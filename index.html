@@ -54,7 +54,9 @@
   .guide { border:1px solid var(--line); border-radius:12px; background:var(--raise); padding:2px 14px; margin:0 0 12px; }
   .guide summary { color:var(--acc); font-weight:600; font-size:14px; padding:10px 0; list-style:none; display:flex; align-items:center; gap:8px; }
   .guide summary::-webkit-details-marker { display:none; } .guide summary::after { content:'+'; margin-left:auto; font-size:18px; } .guide[open] summary::after { content:'−'; }
-  .guide .vid { display:inline-flex; align-items:center; gap:8px; margin:2px 0 12px; padding:9px 14px; border-radius:10px; background:var(--acc); color:var(--onacc); font-weight:600; font-size:14px; text-decoration:none; }
+  .guide .vid { display:inline-block; margin:0 0 12px; color:var(--acc); font-size:13px; font-weight:600; }
+  .yt { aspect-ratio:16/9; border-radius:12px; overflow:hidden; background:#000; margin:2px 0 8px; display:grid; place-items:center; color:var(--mut); font-size:13px; text-align:center; padding:0; }
+  .yt > * { grid-area:1/1; } .yt iframe { width:100%; height:100%; border:0; }
   .guide ol { margin:0 0 8px; padding-left:20px; } .guide li { margin:4px 0; } .guide p { margin:6px 0 10px; font-size:14px; }
   .more { max-width:1200px; margin:8px auto 0; padding:0 16px calc(24px + env(safe-area-inset-bottom)); }
   .more h3 { font-size:16px; font-weight:600; margin:0 0 10px; } .more nav { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
@@ -4016,6 +4018,8 @@ const GQ = { CMJ: 'salto con contramovimiento CMJ test protocolo', SJ: 'squat ju
   rts: 'hop test battery single hop crossover triple hop 6 m timed', mat: 'medir talla sentado maduración pico de crecimiento', ybal: 'Y Balance test protocolo',
   mob: 'knee to wall test dorsiflexión tobillo', grip: 'test dinamometría prensión manual', hrv: 'cómo medir HRV rMSSD por la mañana', sweat: 'cómo calcular tasa de sudoración',
   wellness: 'cuestionario de bienestar deportistas wellness', rpe: 'RPE de sesión Foster carga de entrenamiento', asym: 'test asimetría entre piernas salto a una pierna' };
+// vídeo de ejemplo de cada test (comprobados: existen y se pueden incrustar)
+const GV = {"CMJ": "46aNKGQiHLY", "SJ": "L2Hzr16Q2zA", "DJ": "OCIxj-uhm1w", "BOSCO": "YYCWpgmaalo", "HOP": "j0nl5dWuqN4", "sprint": "V9MAKODCfFk", "flying": "tKzeKgMKRfk", "505": "zxnBwf0XRVk", "T": "uceDmmo9Rg0", "illinois": "M71542AkYeY", "stride": "ntmgm3-TC4w", "vbt": "sBhU48y6_Oo", "vbtset": "mdObGxbN5aE", "gct": "dN9sChyubSc", "fv": "5CqCOpM4Xhw", "body": "fo_3A8ZOkSw", "rm": "NIatFT-NDGA", "hr": "zFsMMoxBp7I", "cooper": "c9KCIo8bjN4", "nav": "H2YB-cuCkHM", "ift": "zbvb-Nf-Pqg", "rast": "zMGmOrfGX9g", "broad": "08lOyHI9XAo", "less": "BSQFmnZmJSM", "rts": "mZk26NvfIVI", "mat": "JENGHUMZwaY", "ybal": "7K35e9mndt4", "mob": "U7woPNLUT3Q", "grip": "uUKpbHZ_OtI", "hrv": "zrCjD8VfMZg", "sweat": "xx2IK6CRRLY", "wellness": "0GHwGSkzm5A", "rpe": "4xZ9v5oUSYA", "asym": "sClrsX29DVc"};
 // tarjetas de Calculadoras → guía
 const GUIDE_CARD = { 'Composición corporal': 'body', 'Fuerza máxima (1RM)': 'rm', 'Zonas de frecuencia cardíaca': 'hr', 'Test de Cooper (12 minutos)': 'cooper',
   'Course Navette (test de 20 m)': 'nav', '30-15 IFT (test intermitente)': 'ift', 'Test RAST (sprints repetidos)': 'rast', 'Tiempo de reacción': 'react',
@@ -4023,9 +4027,14 @@ const GUIDE_CARD = { 'Composición corporal': 'body', 'Fuerza máxima (1RM)': 'r
   'Maduración (pico de crecimiento)': 'mat', 'Y-Balance (equilibrio dinámico)': 'ybal', 'Movilidad': 'mob', 'Prensión manual y batería ALPHA': 'grip',
   'Variabilidad de la frecuencia cardíaca (VFC)': 'hrv', 'Tasa de sudoración': 'sweat', 'Bienestar diario': 'wellness', 'Carga de entrenamiento (RPE de sesión)': 'rpe',
   'Índices de salto': 'asym', 'Saltos con carga (método Samozino)': 'fv' };
-const guideHTML = (g, k) => `<details class="guide"><summary>Cómo hacer el test</summary>${GQ[k] ? `<a class="vid" href="https://www.youtube.com/results?search_query=${encodeURIComponent(GQ[k])}" target="_blank" rel="noopener">▶ Ver vídeos de ejemplo</a>` : ''}${g.mat ? `<p><b>Material:</b> ${g.mat}</p>` : ''}<ol>${g.pasos.map(x => `<li>${x}</li>`).join('')}</ol>`
+const guideHTML = (g, k) => `<details class="guide"><summary>Cómo hacer el test</summary>${GV[k] ? `<div class="yt" data-id="${GV[k]}"><span>Necesitas internet para ver el vídeo de ejemplo</span></div>` : ''}${GQ[k] ? `<a class="vid" href="https://www.youtube.com/results?search_query=${encodeURIComponent(GQ[k])}" target="_blank" rel="noopener">Más vídeos en YouTube ›</a>` : ''}${g.mat ? `<p><b>Material:</b> ${g.mat}</p>` : ''}<ol>${g.pasos.map(x => `<li>${x}</li>`).join('')}</ol>`
   + `<p><b>Para meter los datos en SaltoLab:</b> ${g.app}</p>${g.ojo ? `<p class="mut"><b>Ojo:</b> ${g.ojo}</p>` : ''}</details>`;
 $$('.card > h2:first-child').forEach(h => { const k = GUIDE_CARD[(h.querySelector('.n') ? h.textContent.slice(1) : h.textContent).trim()]; if (GUIDE[k]) h.insertAdjacentHTML('afterend', guideHTML(GUIDE[k], k)); });
+// el vídeo se carga solo al abrir la guía (no 35 reproductores a la vez)
+document.addEventListener('toggle', e => {
+  const y = e.target.classList?.contains('guide') && e.target.open && e.target.querySelector('.yt:not(.on)');
+  if (y && navigator.onLine) { y.classList.add('on'); y.insertAdjacentHTML('beforeend', `<iframe src="https://www.youtube-nocookie.com/embed/${y.dataset.id}?rel=0" title="Vídeo de ejemplo" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`); }
+}, true);
 function showGuideV() { const k = mode === 'jump' ? $('#type').value : sTest(); $('#guideV').innerHTML = GUIDE[k] ? guideHTML(GUIDE[k], k) : ''; }
 $('#type').addEventListener('change', showGuideV); $('#sTest').addEventListener('change', showGuideV);
 $$('nav button').forEach(b => b.addEventListener('click', showGuideV));
