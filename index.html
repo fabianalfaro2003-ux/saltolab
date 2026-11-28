@@ -4134,7 +4134,7 @@ function wrap(g, s, maxW) { const out = []; let line = ''; s.split(' ').forEach(
 function slideScene(s) {
   const T = s.T ?? 3.4, n = s.steps.length, dur = n * T;
   return { dur, cap: () => '', draw(g, t) {
-    bg(g, false); const i = Math.min(n - 1, Math.floor(t / T)), u = (t - i * T) / T, al = Math.min(1, u * 5, (1 - u) * 5);
+    bg(g, false); const i = Math.max(0, Math.min(n - 1, Math.floor(t / T))), u = Math.max(0, (t - i * T) / T), al = Math.min(1, u * 5, (1 - u) * 5);
     for (let k = 0; k < n; k++) { g.fillStyle = k === i ? C_ACC : C_LINE; g.beginPath(); g.arc(AW / 2 + (k - (n - 1) / 2) * 22, 34, 5, 0, 7); g.fill(); }
     g.globalAlpha = al; const dx = (1 - Math.min(1, u * 5)) * 30;
     g.fillStyle = C_ACC; g.beginPath(); g.arc(96 + dx, 150, 44, 0, 7); g.fill(); txt(g, String(i + 1), 96 + dx, 152, { size: 30, col: '#0b281b', w: 700 });
@@ -4291,19 +4291,22 @@ const ANIM = {
 const ANIM_KIND = { stick: stickScene, field: fieldScene, slides: slideScene };
 function animStart(el) {
   if (el._run) return;
-  const spec = ANIM[el.dataset.k], S = spec._s ??= spec.draw ? spec : ANIM_KIND[spec.kind](spec);
-  const c = el.querySelector('canvas'), g = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
-  c.width = AW * dpr; c.height = AH * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const btn = el.querySelector('.ap'), bar = el.querySelector('.abar i'), cap = el.querySelector('.acap');
-  let t = el._t ?? 0, last = performance.now(); el._run = true;
+  const cap = el.querySelector('.acap'), btn = el.querySelector('.ap'), bar = el.querySelector('.abar i'), c = el.querySelector('canvas');
+  let S, g;
+  try { const spec = ANIM[el.dataset.k]; S = spec._s ??= spec.draw ? spec : ANIM_KIND[spec.kind](spec); } catch (e) { cap.textContent = 'No se pudo preparar la animación.'; console.error(e); return; }
+  // tamaño según lo que ocupa en pantalla (no 1280 × 720 fijo): los teléfonos limitan la memoria total de los lienzos
+  const fit = () => { const w = Math.round(Math.min(2, devicePixelRatio || 1) * (c.clientWidth || 320)); if (c.width !== w) { c.width = w; c.height = Math.round(w * AH / AW); } g = c.getContext('2d'); if (!g) throw new Error('sin lienzo'); g.setTransform(w / AW, 0, 0, w / AW, 0, 0); };
+  let t = Math.max(0, el._t || 0), last = performance.now(); el._run = true;
+  const frame = () => { fit(); S.draw(g, t); bar.style.width = (t / S.dur * 100).toFixed(1) + '%'; const tx = S.cap(t); if (cap.textContent !== tx) cap.textContent = tx; };
+  const stop = () => { el._run = false; el._t = t; c.width = c.height = 0; };   // libera la memoria del lienzo al cerrar la guía
   const tick = now => {
-    if (!el.isConnected || !el.closest('details')?.open) { el._run = false; el._t = t; return; }
-    if (!el._pause) t = (t + Math.min(0.1, (now - last) / 1000)) % S.dur; last = now;
-    S.draw(g, t); bar.style.width = (t / S.dur * 100).toFixed(1) + '%';
-    const tx = S.cap(t); if (cap.textContent !== tx) cap.textContent = tx;
+    if (!el.isConnected || !el.closest('details')?.open) return stop();
+    if (!el._pause) t = (t + Math.max(0, Math.min(0.1, (now - last) / 1000))) % S.dur; last = now;   // el reloj de rAF puede ir por detrás de performance.now()
+    try { frame(); } catch (e) { stop(); cap.textContent = 'No se pudo dibujar la animación en este teléfono.'; console.error(e); return; }
     requestAnimationFrame(tick);
   };
   btn.onclick = c.onclick = () => { el._pause = !el._pause; btn.textContent = el._pause ? '▶' : '❚❚'; btn.setAttribute('aria-label', el._pause ? 'Reproducir' : 'Pausar'); };
+  try { frame(); } catch (e) { stop(); cap.textContent = 'No se pudo dibujar la animación en este teléfono.'; console.error(e); return; }
   requestAnimationFrame(tick);
 }
 
