@@ -53,7 +53,7 @@
     body > *:not(#report) { display:none !important; }
     #report { display:block; --tx:#111; --mut:#555; --card:#fff; --acc:#15925f; --line:#ddd; color:#111; font:12px/1.4 system-ui,sans-serif; }
     #report h1 { font-size:20px; margin:0; } #report h2 { color:#15925f; margin:16px 0 6px; font-size:13px; }
-    #report section { break-inside:avoid; }
+    #report section { break-inside:avoid; } #report .rdr text { fill:#111; font:11px system-ui,sans-serif; }
     #report table td, #report table th { border-color:#ddd; padding:4px; }
     #report .stats div { background:#f2f4f7; color:#555; } #report .stats b { color:#111; font-size:15px; }
     #report svg text { fill:#555; } #report svg line[stroke="#2a2f3a"] { stroke:#e3e3e3; }
@@ -65,6 +65,7 @@
   #vPair { display:grid; gap:8px; } #vPair.two { grid-template-columns:1fr 1fr; }
   body.ath > :not(#athMode) { display:none !important; } body.ath #athMode { display:block !important; }
   #radar svg { width:100%; height:auto; display:block; } #radar text { fill:var(--tx); font:12px system-ui,sans-serif; }
+  textarea { background:#20242e; color:var(--tx); border:1px solid var(--line); border-radius:8px; padding:8px; font:inherit; }
   .vbox { position:relative; } #angC { position:absolute; inset:0; width:100%; height:100%; cursor:crosshair; touch-action:none; }
   .badge { display:inline-block; padding:2px 8px; border-radius:10px; font-size:12px; font-weight:700; color:#111; }
   .lv0 { background:#e5484d; } .lv1 { background:#f5c542; } .lv2 { background:#3ddc97; } .lv3 { background:#3e8ef7; color:#fff; }
@@ -141,6 +142,8 @@
   <div class="row" style="margin-top:0" id="athS"></div>
   <div class="row"><button id="athSess" class="mark set" style="flex:1">Enviar sesión</button></div>
   <p id="athMsg" style="font-weight:600;margin:10px 0 0"></p>
+  <h2 style="margin-top:16px">Mi progreso</h2>
+  <div style="overflow-x:auto"><table><thead><tr><th>Métrica</th><th>Mejor</th><th>Último</th><th>Fecha</th></tr></thead><tbody id="athProg"></tbody></table></div>
   <div class="row" style="margin-top:20px"><button id="athExit" style="flex:1">Salir del modo atleta</button></div>
 </section>
 <dialog id="teamDlg" style="background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;max-width:420px;width:calc(100% - 32px)">
@@ -224,6 +227,7 @@
           <option value="stride">Zancada (frecuencia y amplitud)</option>
           <option value="vbt">Velocidad de barra (VBT)</option>
           <option value="vbtset">VBT: pérdida de velocidad en la serie</option>
+          <option value="gct">Tiempo de contacto en carrera</option>
         </select>
       </label>
       <label class="tx-vbt hide">Ejercicio<select id="vbtEx"><option>Sentadilla</option><option>Press banca</option><option>Peso muerto</option><option>Hip thrust</option><option>Otro</option></select></label>
@@ -368,7 +372,7 @@
   </section>
   <section class="card hide" data-show="cmp" style="grid-column:1/-1">
     <h2>Panel del equipo</h2>
-    <div style="overflow-x:auto"><table><thead><tr><th>Atleta</th><th>Último CMJ</th><th>Último sprint</th><th>Bienestar hoy</th><th>A:C</th><th>Alertas</th></tr></thead><tbody id="teamTb"></tbody></table></div>
+    <div style="overflow-x:auto"><table><thead><tr><th>Atleta</th><th>Hoy</th><th>Último CMJ</th><th>Último sprint</th><th>Bienestar hoy</th><th>A:C</th><th>Alertas</th></tr></thead><tbody id="teamTb"></tbody></table></div>
     <p class="mut">Alertas: bienestar ≤12 o 10 % por debajo de su media de 7 días · relación aguda:crónica &gt;1,3 (precaución) o &gt;1,5 (riesgo) · lesión activa · más de 4 semanas sin tests.</p>
   </section>
   <section class="card hide" data-show="cmp" style="grid-column:1/-1">
@@ -386,6 +390,11 @@
   </section>
 
   <!-- ========== PROGRESO ========== -->
+  <section class="card hide" data-show="prog" style="grid-column:1/-1">
+    <h2>Disponibilidad de hoy</h2>
+    <div id="rdBox"></div>
+    <p class="mut" style="margin:8px 0 0">Criterios de SaltoLab: CMJ de hoy frente a sus días anteriores (por debajo de 1 error típico = amarillo, de 2 = rojo), bienestar, relación aguda:crónica, VFC y lesiones. Mide el CMJ al llegar, tras el calentamiento.</p>
+  </section>
   <section class="card hide" data-show="prog" style="grid-column:1/-1">
     <div class="row" style="margin-top:0">
       <label style="flex:1">Métrica <select id="metric" style="width:100%"></select></label>
@@ -415,6 +424,11 @@
     <table><thead><tr><th>Métrica</th><th>Objetivo</th><th>Actual</th><th>Progreso</th></tr></thead><tbody id="gList"></tbody></table>
     <div class="row"><button id="reportBtn" class="mark set" style="flex:1">📄 Informe PDF del atleta</button></div>
     <p class="mut" style="margin:6px 0 0">Abre la ventana de imprimir: elige «Guardar como PDF» para guardarlo o compartirlo.</p>
+  </section>
+  <section class="card hide" data-show="prog" style="grid-column:1/-1">
+    <h2>Notas del entrenador</h2>
+    <div class="row" style="margin-top:0"><textarea id="noteTxt" maxlength="300" rows="2" style="flex:1;min-width:0" placeholder="Ej.: molestia leve en el isquio derecho; buena técnica de salida"></textarea><button id="noteSave">Guardar nota</button></div>
+    <table style="margin-top:8px"><tbody id="noteList"></tbody></table>
   </section>
   <!-- ========== CALCULADORAS ========== -->
   <section class="card hide" data-show="tools" style="grid-column:1/-1">
@@ -624,7 +638,7 @@
     <section class="card">
       <h2>Course Navette (test de 20 m)</h2>
       <div class="row" style="margin-top:0">
-        <label>Etapa alcanzada<input type="number" id="tNav" step="0.5" min="1" inputmode="decimal" placeholder="ej. 9,5"></label>
+        <label>Etapa alcanzada<input type="number" id="tNav" step="0.5" min="1" inputmode="decimal" placeholder="ej. 9,5"></label><button id="navSave">Guardar</button>
       </div>
       <div class="stats">
         <div>Velocidad final<b id="oNavV">—</b></div>
@@ -635,7 +649,7 @@
     <section class="card">
       <h2>30-15 IFT (test intermitente)</h2>
       <div class="row" style="margin-top:0">
-        <label>VIFT: velocidad de la última etapa completa (km/h)<input type="number" id="tIft" step="0.5" min="8" inputmode="decimal" placeholder="ej. 19"></label>
+        <label>VIFT: velocidad de la última etapa completa (km/h)<input type="number" id="tIft" step="0.5" min="8" inputmode="decimal" placeholder="ej. 19"></label><button id="iftSave">Guardar</button>
       </div>
       <div class="stats"><div>VO₂máx estimado<b id="oIftVo2">—</b></div></div>
       <p class="mut" style="margin:8px 0 0">30 s de carrera de ida y vuelta en 40 m y 15 s caminando; empieza a 8 km/h y sube 0,5 km/h por etapa. Usa los pitidos «30-15 IFT». Termina cuando no llega a tiempo a la zona 3 veces. VO₂máx con la fórmula de Buchheit (2008), usa sexo, edad y peso del atleta.</p>
@@ -772,6 +786,20 @@
       <div class="row" style="margin-top:0;align-items:center"><button id="plPrev">◀</button><b id="plWeek"></b><button id="plNext">▶</button></div>
       <div style="overflow-x:auto"><table class="qs"><thead><tr><th>Día</th><th>Tipo</th><th>Min</th><th>RPE</th><th>Plan</th><th>Real</th></tr></thead><tbody id="plBody"></tbody></table></div>
       <p class="mut" id="plTot"></p>
+      <p id="plPhase" style="font-weight:600;margin:4px 0 0"></p>
+    </section>
+    <section class="card">
+      <h2>Calendario de temporada</h2>
+      <p id="calNow" style="font-weight:600;margin:0 0 8px"></p>
+      <div class="row" style="margin-top:0">
+        <label class="wide">Tipo<select id="evType"></select></label>
+        <label>Nombre<input id="evName" maxlength="40" placeholder="ej. Torneo regional" style="width:160px"></label>
+        <label>Desde<input type="date" id="evFrom"></label>
+        <label>Hasta (opcional)<input type="date" id="evTo"></label>
+        <button id="evSave">Guardar</button>
+      </div>
+      <table style="margin-top:10px"><thead><tr><th>Fechas</th><th>Tipo</th><th>Nombre</th><th></th></tr></thead><tbody id="evList"></tbody></table>
+      <p class="mut" style="margin:8px 0 0">Es para todo el equipo y se comparte con el código del equipo. La fase actual y la próxima competición también aparecen en el planificador.</p>
     </section>
     <section class="card">
       <h2>Plantillas de rutinas</h2>
@@ -857,6 +885,37 @@
       </div>
       <p id="oSwTxt" style="margin:8px 0 0;font-weight:600"></p>
       <p class="mut" style="margin:6px 0 0">Pésate seco y con poca ropa antes y después de entrenar. Sudor = (peso antes − peso después) + lo que bebió − orina. El ACSM (Sawka 2007) recomienda no perder más del 2 % del peso por deshidratación y planear la bebida según la tasa de cada persona.</p>
+    </section>
+    <section class="card">
+      <h2>Prensión manual y batería ALPHA</h2>
+      <div class="row" style="margin-top:0"><label>Mano izq. (kg)<input type="number" step="0.5" inputmode="decimal" style="width:80px" id="gpL"></label><label>Mano der. (kg)<input type="number" step="0.5" inputmode="decimal" style="width:80px" id="gpR"></label><button id="gpSave">Guardar</button></div>
+      <div class="stats">
+        <div>Media de las dos manos<b id="oGpM">—</b></div>
+        <div>Relativa al peso<b id="oGpRel">—</b></div>
+        <div>Asimetría<b id="oGpAs">—</b></div>
+      </div>
+      <h2 style="margin-top:16px">Batería ALPHA (prioridad alta)</h2>
+      <table><thead><tr><th>Prueba</th><th>Último resultado</th><th>Fecha</th></tr></thead><tbody id="alphaTb"></tbody></table>
+      <table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="gpHist"></tbody></table>
+      <p class="mut" style="margin:8px 0 0">Dinamómetro con el brazo estirado, sin tocar el cuerpo; 2 intentos por mano y se anota el mejor de cada mano. La batería ALPHA para niños y adolescentes (Ruiz 2011) incluye prensión, salto horizontal, Course Navette, IMC y cintura: guarda cada prueba en su tarjeta. SaltoLab todavía no muestra percentiles por edad.</p>
+    </section>
+    <section class="card">
+      <h2>Variabilidad de la frecuencia cardíaca (VFC)</h2>
+      <div class="row" style="margin-top:0"><label>rMSSD de hoy (ms)<input type="number" step="0.5" inputmode="decimal" style="width:80px" id="hrvIn"></label><button id="hrvSave">Guardar</button></div>
+      <div class="stats">
+        <div>ln rMSSD, media 7 días<b id="oHrv7">—</b></div>
+        <div>Rango normal (4 semanas previas)<b id="oHrvB">—</b></div>
+        <div>CV 7 días<b id="oHrvCv">—</b></div>
+      </div>
+      <p id="oHrvTxt" style="margin:8px 0 0;font-weight:600"></p>
+      <table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="hrvHist"></tbody></table>
+      <p class="mut" style="margin:8px 0 0">Mide al despertar, siempre en la misma posición, con una app, banda o reloj que dé el rMSSD; al menos 3 días por semana. Se sigue la media de 7 días del logaritmo del rMSSD (Plews 2012, 2013): un descenso sostenido, o un CV que va bajando, puede indicar fatiga acumulada. Rango normal = media de las 4 semanas previas ± 0,5 desviaciones estándar (criterio de SaltoLab). Una medición por día: la nueva reemplaza a la de hoy.</p>
+    </section>
+    <section class="card">
+      <h2>Copia de seguridad</h2>
+      <div class="row" style="margin-top:0"><button id="bkSave" class="mark set" style="flex:1">⬇ Descargar copia</button><button id="bkLoad" style="flex:1">⬆ Restaurar copia</button><input type="file" id="bkFile" accept=".json,application/json" class="hide"></div>
+      <p id="bkMsg" style="font-weight:600;margin:8px 0 0"></p>
+      <p class="mut" style="margin:6px 0 0">Guarda todos los atletas y registros en un archivo. Guárdalo fuera del teléfono (correo, Drive). Al restaurar se combina con lo que ya hay: si un registro está en los dos, gana la versión más reciente.</p>
     </section>
     <section class="card">
       <h2>Recordatorios</h2>
@@ -1002,6 +1061,8 @@ db.injuries ??= [];
 db.plans ??= [];
 db.routines ??= [];
 db.rms ??= [];
+db.events ??= [];
+db.notes ??= [];
 db.deleted ??= [];   // registros borrados, para avisar a los otros teléfonos
 const uid = () => crypto.randomUUID();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -1130,20 +1191,22 @@ $('#fps').onchange = refresh;
 // Compara una franja alrededor de los pies con el frame de referencia (atleta quieto): en el aire los pies desaparecen
 // de la franja y la diferencia se dispara. ponytail: diferencia de píxeles simple; falla con cámara movida o sombras fuertes.
 const det = { wait: false, busy: false };
-$('#detBtn').onclick = () => {
+function detStart(mode) {
   if (!v.src) return alert('Primero carga un video');
   if (det.busy) return;
   if (ang.on) $('#angBtn').click();
-  v.pause(); det.wait = true; angC.classList.remove('hide');
-  $('#angOut').textContent = 'Ve a un frame con el atleta quieto en el suelo, antes del salto, y toca sus pies.';
-};
+  v.pause(); det.wait = true; det.mode = mode; angC.classList.remove('hide');
+  $('#angOut').textContent = mode === 'bar' ? 'Ve al inicio de la serie y toca el extremo de la barra (el centro del disco).'
+    : 'Ve a un frame con el atleta quieto en el suelo, antes del salto, y toca sus pies.';
+}
+$('#detBtn').onclick = () => detStart('jump');
 async function detTap(e) {
   det.wait = false; angC.classList.add('hide');
   const r = v.getBoundingClientRect(), k = Math.min(r.width / v.videoWidth, r.height / v.videoHeight);   // el video puede tener bandas negras
   const px = (e.clientX - r.left - (r.width - v.videoWidth * k) / 2) / (v.videoWidth * k), py = (e.clientY - r.top - (r.height - v.videoHeight * k) / 2) / (v.videoHeight * k);
   if (!(px >= 0 && px <= 1 && py >= 0 && py <= 1)) return $('#angOut').textContent = 'Toca dentro del video.';
   det.busy = true; $('#detBtn').disabled = true;
-  try { detShow(await detectJump(px, py)); }
+  try { det.mode === 'bar' ? barShow(await trackBar(px, py)) : detShow(await detectJump(px, py)); }
   catch (err) { $('#angOut').textContent = 'No se pudo analizar el video: ' + err.message; }
   det.busy = false; $('#detBtn').disabled = false;
 }
@@ -1185,6 +1248,55 @@ function detShow(r) {
   $('#angOut').textContent = `Detectado: despegue f${r.takeoff}, aterrizaje f${r.landing}. Revísalos frame a frame antes de guardar.`;
 }
 
+// Barra: sigue un recuadro alrededor del disco (búsqueda por diferencia mínima) y separa cada subida por sus puntos de giro.
+// ponytail: plantilla fija del primer frame; si el disco se tapa o la cámara se mueve, se pierde. Hasta 20 s de video.
+const seekTo = f => new Promise(res => { const t = setTimeout(res, 1500); v.addEventListener('seeked', () => { clearTimeout(t); res(); }, { once: true }); v.currentTime = f / fps(); });
+async function trackBar(px, py) {
+  const W = 240, H = Math.max(2, Math.round(W * v.videoHeight / v.videoWidth)), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d', { willReadFrequently: true }), fp = fps(), f0 = frame(), cs = Math.max(1, Math.round(fp / 30));
+  const fEnd = Math.min(f0 + 20 * fp, Math.floor(duration() * fp) - 1);
+  const gray = async f => { await seekTo(f); g.drawImage(v, 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data, o = new Float32Array(W * H);
+    for (let i = 0; i < o.length; i++) o[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]; return o; };
+  const r = Math.max(4, Math.round(W * 0.03)), cl = (x, a, b) => Math.max(a, Math.min(b, x)), first = await gray(f0);
+  let cx = cl(Math.round(px * (W - 1)), r, W - 1 - r), cy = cl(Math.round(py * (H - 1)), r, H - 1 - r);
+  const tpl = []; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) tpl.push(first[(cy + y) * W + cx + x]);
+  const match = (img, x0, y0, sx, sy) => { let best = Infinity, b = [x0, y0];
+    for (let yy = Math.max(r, y0 - sy); yy <= Math.min(H - 1 - r, y0 + sy); yy++) for (let xx = Math.max(r, x0 - sx); xx <= Math.min(W - 1 - r, x0 + sx); xx++) {
+      let s = 0, k = 0; for (let y = -r; y <= r && s < best; y++) { const row = (yy + y) * W + xx; for (let x = -r; x <= r; x++) s += Math.abs(img[row + x] - tpl[k++]); }
+      if (s < best) { best = s; b = [xx, yy]; } }
+    return b; };
+  const sx = Math.round(W * 0.04), sy = Math.round(H * 0.12), Y = { [f0]: cy }, fs = [f0];
+  for (let f = f0 + cs, n = 0; f <= fEnd; f += cs, n++) {
+    [cx, cy] = match(await gray(f), cx, cy, sx, sy); Y[f] = cy; fs.push(f);
+    if (n % 10 === 0) $('#angOut').textContent = `Siguiendo la barra… ${Math.round((f - f0) / (fEnd - f0) * 100)} %`;
+  }
+  const hs = fs.map(f => -Y[f]), R = Math.max(...hs) - Math.min(...hs);
+  if (fs.length < 10 || R < 4) return null;
+  const th = 0.15 * R, piv = []; let mode = 0, ei = 0, lo = 0, hi = 0;   // zigzag: puntos de giro alternos
+  for (let i = 1; i < hs.length; i++) {
+    if (mode === 0) { if (hs[i] <= hs[lo]) lo = i; if (hs[i] > hs[hi]) hi = i;
+      if (hs[i] - hs[lo] >= th) { piv.push([lo, 'b']); mode = 1; ei = i; } else if (hs[hi] - hs[i] >= th) { piv.push([hi, 't']); mode = -1; ei = i; } }
+    else if (mode === 1) { if (hs[i] > hs[ei]) ei = i; else if (hs[ei] - hs[i] >= th) { piv.push([ei, 't']); mode = -1; ei = i; } }
+    else { if (hs[i] <= hs[ei]) ei = i; else if (hs[i] - hs[ei] >= th) { piv.push([ei, 'b']); mode = 1; ei = i; } }
+  }
+  if (mode === 1) piv.push([ei, 't']);
+  const reps = [];
+  for (let k = 0; k + 1 < piv.length; k++) if (piv[k][1] === 'b' && piv[k + 1][1] === 't' && hs[piv[k + 1][0]] - hs[piv[k][0]] >= 0.5 * R) reps.push([piv[k][0], piv[k + 1][0]]);
+  const refine = async (i, top) => {   // afinar el punto de giro frame a frame
+    let bf = fs[i], bh = hs[i], px0 = cx;
+    for (let f = Math.max(f0, fs[i] - cs + 1); f < Math.min(fEnd, fs[i] + cs); f++) { if (f === fs[i]) continue;
+      const [, y] = match(await gray(f), px0, Y[fs[i]], sx, Math.round(sy / 2)); if (top ? -y > bh : -y <= bh) { bh = -y; bf = f; } }
+    return bf; };
+  const out = [];
+  for (const [b, t] of reps) { out.push(await refine(b, false), await refine(t, true)); $('#angOut').textContent = `Afinando repeticiones… ${out.length / 2} de ${reps.length}`; }
+  return out.length ? out : null;
+}
+function barShow(fr) {
+  if (!fr) return $('#angOut').textContent = 'No se detectaron repeticiones. Toca el centro del disco, con la cámara fija y el disco siempre visible, o marca a mano.';
+  sMulti.length = 0; sMulti.push(...fr); buildSprintMarksKeep(); v.currentTime = fr[0] / fps();
+  $('#angOut').textContent = `Detectadas ${fr.length / 2} repeticiones. Revisa cada marca antes de guardar.`;
+}
+
 // ---------- marcas (salto y sprint comparten mecánica) ----------
 const marks = {};
 let sMarks = {};   // se recrea junto con sus botones en buildSprintMarks
@@ -1209,13 +1321,15 @@ const TESTS = {
     help: 'Graba de lado, con la barra entera a la vista. Marca el frame en que la barra empieza a subir y el frame en que termina de subir. Escribe la carga y el recorrido de la barra.' },
   vbtset: { name: 'Pérdida de velocidad', multi: true,
     help: 'Graba de lado la serie completa. En cada repetición marca el inicio y el final de la subida de la barra. Escribe la carga y el recorrido. Pérdida = (mejor rep − última) ÷ mejor rep.' },
+  gct: { name: 'Tiempo de contacto', multi: true,
+    help: 'Graba de lado en cámara lenta (120 fps o más). En cada paso marca el frame en que el pie toca el suelo (apoyo) y el frame en que despega. Contacto = despegue − apoyo; vuelo = siguiente apoyo − despegue.' },
   stride: { name: 'Zancada', multi: true,
     help: 'Graba de lado la zona de máxima velocidad. Marca cada apoyo (cuando el pie toca el suelo) y escribe la distancia entre el primer y el último apoyo (usa conos o líneas medidas).' },
   illinois: { name: 'Illinois', a: 'Salida', b: 'Llegada', d: 60,
     help: 'Circuito de 10 × 5 m con 4 conos centrales en zigzag; sale tumbado boca abajo. Marca el primer movimiento y cuando cruza la llegada.' },
 };
 const sTest = () => $('#sTest').value;
-const EXTRA_TESTS = { broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance' };
+const EXTRA_TESTS = { broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance', grip: 'Prensión manual', nav: 'Course Navette', ift: '30-15 IFT', hrv: 'VFC (rMSSD)' };
 const MOB = { lunge: { name: 'Rodilla a la pared', unit: 'cm' }, lungeA: { name: 'Inclinación de la tibia', unit: '°' }, slr: { name: 'Elevación de pierna recta', unit: '°' } };
 const testName = x => x.test === 'vbt' ? `VBT ${esc(x.ex ?? '')}` : x.test === 'vbtset' ? `Serie ${esc(x.ex ?? '')}` : x.test === 'mob' ? MOB[x.ex]?.name ?? 'Movilidad' : TESTS[x.test]?.name ?? EXTRA_TESTS[x.test] ?? x.test;
 function testCells(x) {
@@ -1223,6 +1337,11 @@ function testCells(x) {
   if (x.test === 'vbtset') return `<td><b>−${fx(x.loss, 1, '%')}</b></td><td>${fx(x.kg, 1, 'kg')} · ${x.n} reps</td>`;
   if (x.test === 'stride') return `<td><b>${fx(x.freq, 2, 'p/s')}</b></td><td>${fx(x.len, 2, 'm')}</td>`;
   if (x.test === 'broad') return `<td><b>${fx(x.dist, 0, 'cm')}</b></td><td></td>`;
+  if (x.test === 'grip') return `<td><b>I ${fx(x.left, 1)} · D ${fx(x.right, 1)} kg</b></td><td>media ${fx((x.left + x.right) / 2, 1, 'kg')}</td>`;
+  if (x.test === 'nav') return `<td><b>etapa ${fx(x.n, 1)}</b></td><td>${fx(x.v, 1, 'km/h')}</td>`;
+  if (x.test === 'ift') return `<td><b>VIFT ${fx(x.v, 1, 'km/h')}</b></td><td></td>`;
+  if (x.test === 'hrv') return `<td><b>${fx(x.v, 0, 'ms')}</b></td><td>ln ${fx(Math.log(x.v), 2)}</td>`;
+  if (x.test === 'gct') return `<td><b>${fx(x.ct * 1000, 0, 'ms')}</b> contacto</td><td>vuelo ${fx(x.ft * 1000, 0, 'ms')}</td>`;
   if (x.test === 'ybal') return `<td><b>I ${fx(x.left, 0)} · D ${fx(x.right, 0)} %</b></td><td>dif. ant. ${fx(x.d, 1, 'cm')}</td>`;
   if (x.test === 'mob') return `<td><b>I ${fx(x.left, 1)} · D ${fx(x.right, 1)} ${MOB[x.ex]?.unit ?? ''}</b></td><td></td>`;
   if (x.test === 'triple') return `<td><b>I ${fx(x.left, 0)} · D ${fx(x.right, 0)} cm</b></td><td></td>`;
@@ -1247,12 +1366,18 @@ $('#sTest').onchange = () => {
   buildSprintMarks();
 };
 const sMulti = [];
+function buildSprintMarksKeep() {   // rehace los botones conservando las marcas detectadas
+  const keep = [...sMulti]; buildSprintMarks(); sMulti.push(...keep);
+  $('#strMark').textContent = `${sMulti.length % 2 ? 'Fin' : 'Inicio'} rep ${(sMulti.length >> 1) + 1}`; refresh();
+}
 function buildSprintMarks() {
   sMarks = {}; sMulti.length = 0;
   const tt = TESTS[sTest()];
   if (tt?.multi) {
-    const lbl = () => sTest() === 'vbtset' ? `${sMulti.length % 2 ? 'Fin' : 'Inicio'} rep ${(sMulti.length >> 1) + 1}` : `Apoyo ${sMulti.length + 1}`;
-    $('#sprintMarks').innerHTML = `<button class="mark" id="strMark">${lbl()}</button><button id="strUndo">↶ Deshacer</button>`;
+    const lbl = () => sTest() === 'vbtset' ? `${sMulti.length % 2 ? 'Fin' : 'Inicio'} rep ${(sMulti.length >> 1) + 1}`
+      : sTest() === 'gct' ? `${sMulti.length % 2 ? 'Despegue' : 'Apoyo'} ${(sMulti.length >> 1) + 1}` : `Apoyo ${sMulti.length + 1}`;
+    $('#sprintMarks').innerHTML = `<button class="mark" id="strMark">${lbl()}</button><button id="strUndo">↶ Deshacer</button>${sTest() === 'vbtset' ? '<button id="barDet">🔍 Detectar repeticiones</button>' : ''}`;
+    $('#barDet')?.addEventListener('click', () => detStart('bar'));
     $('#strMark').onclick = () => {
       if (!v.src) return alert('Primero carga un video');
       const f = frame(); if (sMulti.length && f <= sMulti.at(-1)) return alert('Avanza el video: cada marca debe ir después de la anterior.');
@@ -1314,6 +1439,8 @@ Object.keys(TESTS).forEach(k => GUIDES[k] = testGuide(k));
 GUIDES.vbt = () => ['Pon el teléfono fijo de lado, a la altura de la barra, a 2–3 m.', 'Encuadra: debe verse la barra en todo su recorrido. No muevas el teléfono.',
   'Escribe la carga total y mide el recorrido de la barra (cm) en una repetición.', 'Pulsa ● Grabar. Tras la cuenta: sube la barra lo más rápido posible (bajada controlada). Luego pulsa ■ Detener.'];
 GUIDES.vbtset = () => [...GUIDES.vbt().slice(0, 3), 'Pulsa ● Grabar. Tras la cuenta: haz la serie completa, cada subida lo más rápido posible. Luego pulsa ■ Detener.'];
+GUIDES.gct = () => ['Elige una zona de la carrera donde el atleta ya vaya rápido.', 'Pon el teléfono fijo de lado, cerca del suelo, en cámara lenta (120 fps o más).',
+  'Encuadra: los pies sobre la línea verde, que se vean 2–4 pasos. No muevas el teléfono.', 'Pulsa ● Grabar. Tras la cuenta: el atleta corre por la zona. Luego pulsa ■ Detener.'];
 GUIDES.stride = () => ['Marca con conos una zona de 10–20 m donde el atleta ya vaya a máxima velocidad.', 'Pon el teléfono fijo de lado, perpendicular, que se vea toda la zona.',
   'Encuadra: los pies sobre la línea verde. No muevas el teléfono al grabar.', 'Pulsa ● Grabar. Tras la cuenta: el atleta corre lanzado al máximo por la zona. Luego pulsa ■ Detener.'];
 const camSteps = () => GUIDES[mode === 'sprint' ? sTest() : $('#type').value]();
@@ -1483,6 +1610,16 @@ function calcTest(tt) {
       : `<tr><td colspan="4" class="mut">Marca al menos 3 apoyos (${sMulti.length} marcados) y escribe la distancia.</td></tr>`;
     return;
   }
+  if (sTest() === 'gct') {
+    const f = fps(), ct = [], ft = [];
+    for (let i = 0; i + 1 < sMulti.length; i += 2) { ct.push((sMulti[i + 1] - sMulti[i]) / f); if (sMulti[i + 2] != null) ft.push((sMulti[i + 2] - sMulti[i + 1]) / f); }
+    const mean = a => a.reduce((s, x) => s + x, 0) / a.length, ok = ct.length >= 1;
+    if (ok) currentTest = { test: 'gct', n: ct.length, ct: mean(ct), ft: ft.length ? mean(ft) : undefined };
+    $('#splits').innerHTML = ok ? ct.map((c, i) => `<tr><td>Paso ${i + 1}</td><td>contacto <b>${fx(c * 1000, 0, 'ms')}</b></td><td colspan="2">${ft[i] != null ? 'vuelo ' + fx(ft[i] * 1000, 0, 'ms') : ''}</td></tr>`).join('')
+      + `<tr><td>Promedio</td><td><b>${fx(mean(ct) * 1000, 0, 'ms')}</b></td><td colspan="2">${ft.length ? 'vuelo ' + fx(mean(ft) * 1000, 0, 'ms') : ''}</td></tr>`
+      : `<tr><td colspan="4" class="mut">Marca el apoyo y el despegue de al menos un paso (${sMulti.length} marcas).${fps() < 120 ? ' Usa 120 fps o más para que sea preciso.' : ''}</td></tr>`;
+    return;
+  }
   if (sTest() === 'vbtset') {
     const kg = nv('#vbtKg'), rom = nv('#vbtRom'), ex = $('#vbtEx').value, f = fps(), vs = [];
     for (let i = 0; i + 1 < sMulti.length; i += 2) vs.push(rom / 100 / ((sMulti[i + 1] - sMulti[i]) / f));
@@ -1640,7 +1777,7 @@ function renderHist() {
     const [list, i] = b.dataset.del.split(':');
     if (confirm('¿Borrar este registro?')) {
       const [r] = db[list].splice(+i, 1);
-      db.deleted.push({ id: r.id, kind: { jumps: 'jump', sprints: 'sprint', bodies: 'body', sessions: 'session', wellness: 'wellness', tests: 'test', injuries: 'injury' }[list], u: Date.now() });
+      db.deleted.push({ id: r.id, kind: { jumps: 'jump', sprints: 'sprint', bodies: 'body', sessions: 'session', wellness: 'wellness', tests: 'test', injuries: 'injury', events: 'event', notes: 'note' }[list], u: Date.now() });
       persist(); refresh();
     }
   });
@@ -1661,7 +1798,7 @@ $$('.csv').forEach(b => b.onclick = () => {
     ...db.wellness.map(x => ['bienestar', name(x.athlete), who(x.athlete).kg, x.date, 'bienestar', ...none(22), x.sleep, x.fatigue, x.soreness, x.stress, x.mood, x.score].join(',')),
     ...db.tests.map(x => ['test', name(x.athlete), who(x.athlete).kg, x.date, `"${x.test === 'vbt' ? 'VBT ' + (x.ex ?? '') : TESTS[x.test]?.name ?? EXTRA_TESTS[x.test] ?? x.test}"`,
       x.kg ?? '', ...none(5), x.test === 'broad' ? f(x.dist / 100, 2) : x.d ?? TESTS[x.test]?.d ?? '', f(x.t, 2),
-      x.test === 'vbt' ? `v=${f(x.v, 2)}m/s rom=${x.rom}cm` : x.test === 'stride' ? `frecuencia=${f(x.freq, 2)} amplitud=${f(x.len, 2)}` : x.test === 'vbtset' ? `pérdida=${f(x.loss, 1)}% reps=${x.n}` : x.test === 'triple' || x.test === 'ybal' || x.test === 'mob' ? `${x.test === 'mob' ? MOB[x.ex]?.name + ' ' : ''}izq=${f(x.left, 1)} der=${f(x.right, 1)}` : '',
+      x.test === 'vbt' ? `v=${f(x.v, 2)}m/s rom=${x.rom}cm` : x.test === 'stride' ? `frecuencia=${f(x.freq, 2)} amplitud=${f(x.len, 2)}` : x.test === 'vbtset' ? `pérdida=${f(x.loss, 1)}% reps=${x.n}` : x.test === 'gct' ? `contacto=${f(x.ct * 1000, 0)}ms vuelo=${f((x.ft ?? 0) * 1000, 0)}ms` : x.test === 'hrv' || x.test === 'ift' ? `v=${f(x.v, 1)}` : x.test === 'nav' ? `etapa=${x.n}` : x.test === 'triple' || x.test === 'ybal' || x.test === 'mob' || x.test === 'grip' ? `${x.test === 'mob' ? MOB[x.ex]?.name + ' ' : ''}izq=${f(x.left, 1)} der=${f(x.right, 1)}` : '',
       ...none(3), ...none(7), ...none(3), ...none(6)].join(','))];
   const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
   Object.assign(document.createElement('a'), { href: url, download: 'saltolab.csv' }).click();
@@ -1670,8 +1807,8 @@ $$('.csv').forEach(b => b.onclick = () => {
 // el óptimo de sprint tarda ~0.2 s: solo se recalcula en su pestaña
 // ---------- progreso ----------
 // Cada métrica: de dónde sale el valor, si más alto es mejor y cómo se muestra. Se agrupa el mejor valor de cada día.
-function metrics(id = athlete().id) {
-  const J = db.jumps.filter(j => j.athlete === id), S = db.sprints.filter(s => s.athlete === id);
+function metrics(id = athlete().id, D = db) {
+  const J = D.jumps.filter(j => j.athlete === id), S = D.sprints.filter(s => s.athlete === id);
   const jump = (type, label) => ({ label, items: J.filter(j => j.type === type && !(j.load > 0)), get: j => j.h, up: true, unit: 'cm', dec: 1 });
   const list = [jump('CMJ', 'Altura CMJ'), jump('SJ', 'Altura SJ'), jump('DJ', 'Altura Drop Jump'),
     { label: 'RSI Drop Jump', items: J.filter(j => j.type === 'DJ' && j.rsi != null), get: j => j.rsi, up: true, unit: '', dec: 2 },
@@ -1684,12 +1821,12 @@ function metrics(id = athlete().id) {
     { label: 'Sprint F0', items: S, get: s => s.F0, up: true, unit: 'N/kg', dec: 2 },
     { label: 'Sprint V0', items: S, get: s => s.V0, up: true, unit: 'm/s', dec: 2 },
     { label: 'Sprint Pmax', items: S, get: s => s.Pmax, up: true, unit: 'W/kg', dec: 1 });
-  const B = db.bodies.filter(b => b.athlete === id), body = (label, k, up, unit, dec) =>
+  const B = D.bodies.filter(b => b.athlete === id), body = (label, k, up, unit, dec) =>
     ({ label, items: B.filter(b => b[k] != null), get: b => b[k], up, unit, dec, last: true });
   list.push(body('Peso', 'kg', null, 'kg', 1), body('% grasa', 'fat', false, '%', 1), body('Masa magra', 'ffm', true, 'kg', 1),
     body('IMC', 'bmi', null, '', 1), body('Cintura', 'waist', false, 'cm', 1),
-    { label: 'Bienestar (sobre 25)', items: db.wellness.filter(w => w.athlete === id), get: w => w.score, up: true, unit: '', dec: 0, last: true });
-  const T = db.tests.filter(x => x.athlete === id);
+    { label: 'Bienestar (sobre 25)', items: D.wellness.filter(w => w.athlete === id), get: w => w.score, up: true, unit: '', dec: 0, last: true });
+  const T = D.tests.filter(x => x.athlete === id);
   list.push({ label: 'Sprint lanzado 10 m (velocidad)', items: T.filter(x => x.test === 'flying'), get: x => 36 / x.t, up: true, unit: 'km/h', dec: 1 },
     ...['505', 'T', 'illinois'].map(k => ({ label: TESTS[k].name, items: T.filter(x => x.test === k), get: x => x.t, up: false, unit: 's', dec: 2 })),
     { label: 'Rigidez de piernas (saltitos)', items: J.filter(j => j.type === 'HOP' && j.stiff != null), get: j => j.stiff, up: true, unit: 'kN/m', dec: 1 },
@@ -1700,6 +1837,11 @@ function metrics(id = athlete().id) {
     { label: 'Triple salto pierna der.', items: T.filter(x => x.test === 'triple'), get: x => x.right, up: true, unit: 'cm', dec: 0 },
     { label: 'Y-Balance compuesto izq.', items: T.filter(x => x.test === 'ybal'), get: x => x.left, up: true, unit: '%', dec: 1 },
     { label: 'Y-Balance compuesto der.', items: T.filter(x => x.test === 'ybal'), get: x => x.right, up: true, unit: '%', dec: 1 },
+    { label: 'Prensión manual (media)', items: T.filter(x => x.test === 'grip'), get: x => (x.left + x.right) / 2, up: true, unit: 'kg', dec: 1 },
+    { label: 'Course Navette (etapa)', items: T.filter(x => x.test === 'nav'), get: x => x.n, up: true, unit: '', dec: 1 },
+    { label: '30-15 IFT (VIFT)', items: T.filter(x => x.test === 'ift'), get: x => x.v, up: true, unit: 'km/h', dec: 1 },
+    { label: 'Tiempo de contacto (sprint)', items: T.filter(x => x.test === 'gct'), get: x => x.ct * 1000, up: false, unit: 'ms', dec: 0 },
+    { label: 'VFC (ln rMSSD)', items: T.filter(x => x.test === 'hrv'), get: x => Math.log(x.v), up: true, unit: '', dec: 2, last: true },
     ...Object.keys(MOB).flatMap(k => [['left', 'izq.'], ['right', 'der.']].map(([s, n]) => ({ label: `${MOB[k].name} ${n}`, items: T.filter(x => x.test === 'mob' && x.ex === k), get: x => x[s], up: true, unit: MOB[k].unit, dec: 1 }))),
     ...[...new Set(T.filter(x => x.test === 'vbt').map(x => x.ex))].map(ex => ({ label: `VBT ${ex} (velocidad)`, items: T.filter(x => x.test === 'vbt' && x.ex === ex), get: x => x.v, up: true, unit: 'm/s', dec: 2 })),
     ...[...new Set(T.filter(x => x.test === 'vbtset').map(x => x.ex))].map(ex => ({ label: `Pérdida de velocidad ${ex}`, items: T.filter(x => x.test === 'vbtset' && x.ex === ex), get: x => x.loss, up: null, unit: '%', dec: 1, last: true })));
@@ -1877,7 +2019,14 @@ function buildReport() {
     CH.goal = goalOf(a.id, m.label)?.target ?? null; const svg = lineChart(pts, best, fmtM(m)); CH.goal = null;
     return `<section><h2>${m.label}${m.unit ? ' (' + m.unit + ')' : ''}</h2>${svg.replace(/<div id="pTip"[^]*$/, '')}</section>`; });
   CH.W = W0; CH.H = H0;
-  const goals = $('#gList').innerHTML;
+  const goals = $('#gList').innerHTML, rd = readiness(a.id), hv = hrvStats(a.id);
+  renderRadar(); const radarSvg = $('#radar').querySelector('svg')?.outerHTML ?? '';
+  const injs = db.injuries.filter(x => x.athlete === a.id && injActive(x)), notes = db.notes.filter(x => x.athlete === a.id).sort(SORT_DESC).slice(0, 5);
+  const extra = `<section><h2>Disponibilidad de hoy</h2><p><b>${RD[rd.lv][0]} ${RD[rd.lv][1]}</b> · ${RD[rd.lv][2]}</p><p>${rd.why.map(w => esc(w[1])).join(' · ')}</p></section>`
+    + (radarSvg ? `<section><h2>Perfil frente al equipo (z)</h2><div class="rdr" style="max-width:440px">${radarSvg}</div></section>` : '')
+    + (hv ? `<section><h2>Variabilidad de la frecuencia cardíaca</h2><p>ln rMSSD media 7 días ${fx(hv.m7, 2)}${isFinite(hv.bm) ? ` · base ${fx(hv.bm, 2)}` : ''} · ${esc(hv.txt)}</p></section>` : '')
+    + (injs.length ? `<section><h2>Lesiones activas</h2><p>${injs.map(x => `${esc(x.zone)} (${x.days} días)`).join(' · ')}</p></section>` : '')
+    + (notes.length ? `<section><h2>Notas del entrenador</h2><ul>${notes.map(x => `<li>${new Date(x.date).toLocaleDateString()}: ${esc(x.text)}</li>`).join('')}</ul></section>` : '');
   $('#report').innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #15925f;padding-bottom:8px">
       <div><div style="color:#15925f;font-weight:700">SaltoLab · Informe del atleta</div><h1>${esc(a.name)}</h1></div>
@@ -1901,6 +2050,7 @@ function buildReport() {
     ${db.sessions.some(x => x.athlete === a.id) ? `<section><h2>Carga de entrenamiento</h2><div class="stats" style="grid-template-columns:repeat(4,1fr)">
       <div>Aguda (7 d)<b>${txt('#oAcute')}</b></div><div>Crónica<b>${txt('#oChronic')}</b></div><div>Aguda:crónica<b>${txt('#oAcwr')}</b></div><div>Bienestar 7 d<b>${txt('#oWAvg')}</b></div></div>
       <p>${txt('#oAcwrTxt')}</p></section>` : ''}
+    ${extra}
     <section><h2>Objetivos</h2><table><thead><tr><th>Métrica</th><th>Objetivo</th><th>Actual</th><th>Progreso</th></tr></thead><tbody>${goals}</tbody></table></section>
     ${charts.join('')}
     <p style="color:#888;margin-top:16px;font-size:10px">Generado con SaltoLab el ${today}.</p>`;
@@ -2430,7 +2580,7 @@ $('#saveBody').onclick = () => {
   $('#bodyMsg').textContent = 'Medición guardada ✓' + (okFat ? '' : ' (sin % grasa: faltan cintura y cuello' + (sex === 'F' ? ' y cadera' : '') + ')');
 };
 
-function refresh() { syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') renderProgress(); if (mode === 'cmp') { renderCompare(); renderTeam(); renderQS(); renderRadar(); } if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); } renderRemind(); }
+function refresh() { syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); } if (mode === 'cmp') { renderCompare(); renderTeam(); renderQS(); renderRadar(); } if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); } renderRemind(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -2459,7 +2609,7 @@ async function rpc(fn, args) {
 const num = x => Number.isFinite(+x) ? +x : undefined;
 const okId = x => typeof x === 'string' && /^[\w-]{1,64}$/.test(x) ? x : null;
 const okDate = x => isNaN(Date.parse(x)) ? null : new Date(x).toISOString();
-const NUMS = { test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', 'len', 'dist', 'left', 'right', 'loss'], injury: ['sev', 'days'], plan: ['min', 'rpe'], routine: [], rm: ['kg'],
+const NUMS = { test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', 'len', 'dist', 'left', 'right', 'loss', 'ct', 'ft'], event: [], note: [], injury: ['sev', 'days'], plan: ['min', 'rpe'], routine: [], rm: ['kg'],
   athlete: ['kg', 'cm', 'hpo', 'age'], body: ['kg', 'cm', 'bmi', 'waist', 'neck', 'hip', 'fat', 'ffm'], session: ['min', 'rpe', 'load'], wellness: ['sleep', 'fatigue', 'soreness', 'stress', 'mood', 'score'], jump: ['load', 'fps', 'h', 'ft', 'pw', 'ct', 'rsi', 'n', 'dur', 'fatigue', 'pwkg', 'stiff'], goal: ['target', 'start'],
   sprint: ['fps', 'vmax', 'tau', 'err', 'F0', 'V0', 'Pmax', 'km', 'Sfv', 'd', 'tModel', 'ratio', 'FVimb'] };
 function clean(kind, d, id, u) {
@@ -2477,11 +2627,17 @@ function clean(kind, d, id, u) {
   if (kind === 'test') {
     const k = d.test, ok = k === 'vbt' ? o.v > 0 && o.kg > 0 : k === 'vbtset' ? o.v > 0 && o.kg > 0 && o.n >= 2 && o.loss >= 0 && o.loss < 100 : k === 'stride' ? o.freq > 0 && o.len > 0 : k === 'broad' ? o.dist > 0
       : k === 'triple' ? o.left > 0 && o.right > 0 : k === 'ybal' ? o.left > 0 && o.right > 0 && o.d >= 0
-      : k === 'mob' ? o.left > 0 && o.right > 0 && Object.hasOwn(MOB, d.ex) : TESTS[k] && o.t > 0;
+      : k === 'mob' ? o.left > 0 && o.right > 0 && Object.hasOwn(MOB, d.ex) : k === 'grip' ? o.left > 0 && o.right > 0
+      : k === 'nav' ? o.n > 0 : k === 'ift' || k === 'hrv' ? o.v > 0 : k === 'gct' ? o.ct > 0 && o.n >= 1 : TESTS[k] && o.t > 0;
     if (k === 'mob') o.ex = d.ex;
     if (k === 'vbt' || k === 'vbtset') o.ex = Object.keys(MVT).includes(d.ex) ? d.ex : 'Otro';
     return ok ? (o.test = k, o) : null;
   }
+  if (kind === 'event') {
+    o.type = EV_TYPES.includes(d.type) ? d.type : null; o.name = String(d.name ?? '').slice(0, 40); o.end = okDate(d.end) ?? o.date;
+    return o.type && o.end >= o.date ? o : null;
+  }
+  if (kind === 'note') { o.text = String(d.text ?? '').slice(0, 300); return o.text ? o : null; }
   if (kind === 'injury') {
     o.zone = INJ_ZONES.includes(d.zone) ? d.zone : 'Otra'; o.side = ['—', 'Izquierda', 'Derecha', 'Ambos'].includes(d.side) ? d.side : '—';
     o.note = String(d.note ?? '').slice(0, 120); return o.days >= 0 && o.sev >= 1 && o.sev <= 3 ? o : null;
@@ -2506,7 +2662,7 @@ function clean(kind, d, id, u) {
 
 const SESS_TYPES = ['Fuerza', 'Velocidad', 'Pliometría', 'Resistencia', 'Técnica', 'Partido', 'Otro'];
 const LISTS = { athlete: () => db.athletes, jump: () => db.jumps, sprint: () => db.sprints, body: () => db.bodies, session: () => db.sessions, wellness: () => db.wellness, goal: () => db.goals, test: () => db.tests,
-  injury: () => db.injuries, plan: () => db.plans, routine: () => db.routines, rm: () => db.rms };
+  injury: () => db.injuries, plan: () => db.plans, routine: () => db.routines, rm: () => db.rms, event: () => db.events, note: () => db.notes };
 function merge(rows) {
   let changed = false;
   for (const r of rows) {
@@ -2636,6 +2792,13 @@ function renderExtraHist(a, del) {
   const row = x => `<tr><td>${new Date(x.date).toLocaleDateString()}</td><td>${testName(x)}</td>${testCells(x)}<td>${del('tests', x.i)}</td></tr>`;
   $('#yHist').innerHTML = withI(db.tests).filter(x => x.test === 'ybal').slice(0, 8).map(row).join('') || '<tr><td colspan="5" class="mut">Sin registros</td></tr>';
   $('#mobHist').innerHTML = withI(db.tests).filter(x => x.test === 'mob').slice(0, 10).map(row).join('') || '<tr><td colspan="5" class="mut">Sin registros</td></tr>';
+  $('#gpHist').innerHTML = withI(db.tests).filter(x => ['grip', 'nav', 'ift'].includes(x.test)).slice(0, 10).map(row).join('') || '<tr><td colspan="5" class="mut">Sin registros</td></tr>';
+  $('#hrvHist').innerHTML = withI(db.tests).filter(x => x.test === 'hrv').slice(0, 14).map(row).join('') || '<tr><td colspan="5" class="mut">Sin registros</td></tr>';
+  $('#noteList').innerHTML = withI(db.notes).slice(0, 20).map(x => `<tr><td style="white-space:nowrap">${new Date(x.date).toLocaleDateString()}</td><td>${esc(x.text)}</td><td>${del('notes', x.i)}</td></tr>`).join('')
+    || '<tr><td class="mut">Sin notas para este atleta</td></tr>';
+  const td = dayKey(Date.now());
+  $('#evList').innerHTML = db.events.map((x, i) => ({ ...x, i })).filter(x => dayKey(x.end) >= td).sort((p, q) => p.date < q.date ? -1 : 1)
+    .map(x => `<tr><td>${evDates(x)}</td><td>${esc(x.type)}</td><td>${esc(x.name)}</td><td>${del('events', x.i)}</td></tr>`).join('') || '<tr><td colspan="4" class="mut">Sin eventos próximos</td></tr>';
 }
 
 // --- salto horizontal y triple salto ---
@@ -2676,6 +2839,7 @@ function calcNew(sex, kg, cm, age) {
   $('#oSwL').textContent = fx(sw.L, 2, 'L'); $('#oSwRate').textContent = fx(sw.rate, 2, 'L/h'); $('#oSwPct').textContent = fx(sw.pct, 1, '%');
   $('#oSwTxt').textContent = !isFinite(sw.pct) ? '' : sw.pct > 2 ? '⚠ Perdió más del 2 % del peso: en sesiones así debe beber más.'
     : sw.pct < 0 ? 'Ganó peso: bebió más de lo que sudó. Beber de más tampoco es bueno.' : '✔ Perdió menos del 2 % del peso.';
+  renderMore(kg);
 }
 $('#ySave').onclick = () => { if (!ybCur) return $('#oYTxt').textContent = 'Completa el largo de pierna y los 6 alcances.'; pushTest(ybCur); };
 $('#mobSave').onclick = () => { const l = nv('#mobL'), r = nv('#mobR'); if (!l || !r) return $('#oMobTxt').textContent = 'Escribe las dos piernas.';
@@ -2739,7 +2903,7 @@ function renderTeam() {
     if (r > 1.5) al.push(['lv0', 'Carga muy alta']); else if (r > 1.3) al.push(['lv1', 'Carga en aumento']);
     if (db.injuries.some(x => x.athlete === a.id && injActive(x))) al.push(['lv0', 'Lesionado']);
     if (!lastTest) al.push(['lv1', 'Sin tests']); else if (Date.now() - lastTest > 4 * WEEK) al.push(['lv1', `Sin tests hace ${Math.floor((Date.now() - lastTest) / WEEK)} sem.`]);
-    return `<tr><td>${esc(a.name)}</td><td>${cmj ? fx(cmj.h, 1, 'cm') : '—'}</td>
+    return `<tr><td>${esc(a.name)}</td><td>${RD[readiness(a.id).lv][0]}</td><td>${cmj ? fx(cmj.h, 1, 'cm') : '—'}</td>
       <td>${sp ? `${fx(sp.splits.at(-1)[1], 2, 's')} <span class="mut">${sp.splits.at(-1)[0]} m</span>` : '—'}</td>
       <td>${wt ? wt.score + '/25' : '<span class="mut">sin dato</span>'}</td><td>${fx(r, 2)}</td>
       <td>${al.map(([c, t]) => `<span class="badge ${c}">${t}</span>`).join(' ') || '<span class="badge lv2">OK</span>'}</td></tr>`;
@@ -2913,6 +3077,8 @@ const SCI = [
     'Getchell B (1979). Physical fitness: a way of life (2.ª ed.). New York: John Wiley & Sons.']],
   ['Zancada', 'Frecuencia y amplitud de paso; velocidad = frecuencia × amplitud.', [
     'Hunter JP, Marshall RN, McNair PJ (2004). Interaction of step length and step rate during sprint running. Medicine & Science in Sports & Exercise, 36(2), 261–271.']],
+  ['Tiempo de contacto en carrera', 'Contacto = despegue − apoyo; vuelo = siguiente apoyo − despegue, medidos frame a frame. A más velocidad, contactos más cortos con más fuerza contra el suelo.', [
+    'Weyand PG, Sternlight DB, Bellizzi MJ, Wright S (2000). Faster top running speeds are achieved with greater ground forces not more rapid leg movements. Journal of Applied Physiology, 89(5), 1991–1999.']],
   ['Medidor de ángulos', 'Ángulos e inclinaciones a partir de puntos marcados sobre el video, como en Kinovea.', [
     'Puig-Diví A, Escalona-Marfil C, Padullés-Riu JM, Busquets A, Padullés-Chando X, Marcos-Ruiz D (2019). Validity and reliability of the Kinovea program in obtaining angles and distances using coordinates in 4 perspectives. PLoS ONE, 14(6), e0216448.']],
   ['Velocidad de barra (VBT) y 1RM por velocidad', 'Regresión carga-velocidad hasta la velocidad mínima del ejercicio (sentadilla 0,30 · banca 0,17 · peso muerto 0,15 m/s).', [
@@ -2925,6 +3091,7 @@ const SCI = [
   ['Pérdida de velocidad en la serie', 'Pérdida = (repetición más rápida − última) ÷ más rápida. Perder ~20 % mejoró la fuerza igual que ~40 %, con menos fatiga y más mejora del salto; ~40 % dio más hipertrofia.', [
     'Sánchez-Medina L, González-Badillo JJ (2011). Velocity loss as an indicator of neuromuscular fatigue during resistance training. Medicine & Science in Sports & Exercise, 43(9), 1725–1734.',
     'Pareja-Blanco F, Rodríguez-Rosell D, Sánchez-Medina L, et al. (2017). Effects of velocity loss during resistance training on athletic performance, strength gains and muscle adaptations. Scandinavian Journal of Medicine & Science in Sports, 27(7), 724–735.']],
+  ['Detección automática de repeticiones', 'Sigue el disco frame a frame y separa cada subida por sus puntos de giro. Es una ayuda de SaltoLab, no un método validado: revisa las marcas.', []],
   ['Fuerza máxima (1RM) y carga por RPE / RIR', 'Promedio de Epley y Brzycki; repeticiones en reserva.', [
     'Epley B (1985). Poundage chart. Boyd Epley Workout (p. 86). Lincoln, NE: Body Enterprises.',
     'Brzycki M (1993). Strength testing: predicting a one-rep max from reps-to-fatigue. Journal of Physical Education, Recreation & Dance, 64(1), 88–90.',
@@ -2944,11 +3111,19 @@ const SCI = [
   ['Bienestar diario', 'Cuestionario de sueño, fatiga, dolor muscular, estrés y ánimo.', [
     'Hooper SL, Mackinnon LT (1995). Monitoring overtraining in athletes. Sports Medicine, 20(5), 321–327.',
     'McLean BD, Coutts AJ, Kelly V, McGuigan MR, Cormack SJ (2010). Neuromuscular, endocrine, and perceptual fatigue responses during different length between-match microcycles in professional rugby league players. International Journal of Sports Physiology and Performance, 5(3), 367–383.']],
+  ['Variabilidad de la frecuencia cardíaca (VFC)', 'Media móvil de 7 días del logaritmo natural del rMSSD y su coeficiente de variación. El rango normal (media de 4 semanas ± 0,5 DE) es criterio de SaltoLab.', [
+    'Plews DJ, Laursen PB, Kilding AE, Buchheit M (2012). Heart rate variability in elite triathletes, is variation in variability the key to effective training? A case comparison. European Journal of Applied Physiology, 112, 3729–3741.',
+    'Plews DJ, Laursen PB, Stanley J, Kilding AE, Buchheit M (2013). Training adaptation and heart rate variability in elite endurance athletes: opening the door to effective monitoring. Sports Medicine, 43, 773–781.']],
   ['Modo atleta', 'El atleta envía desde su teléfono el mismo cuestionario de bienestar y el RPE de sesión (carga = RPE × minutos).', [
     'Foster C, Florhaug JA, Franklin J, et al. (2001). A new approach to monitoring exercise training. Journal of Strength and Conditioning Research, 15(1), 109–115.',
     'Hooper SL, Mackinnon LT (1995). Monitoring overtraining in athletes. Sports Medicine, 20(5), 321–327.']],
   ['Panel del equipo', 'Alertas por CMJ, carga y bienestar (ver también los apartados de carga y bienestar).', [
     'Claudino JG, Cronin J, Mezêncio B, et al. (2017). The countermovement jump to monitor neuromuscular status: a meta-analysis. Journal of Science and Medicine in Sport, 20(4), 397–402.']],
+  ['Semáforo de disponibilidad', 'Criterios de SaltoLab: CMJ de hoy frente a sus días previos (1 y 2 errores típicos), bienestar, relación aguda:crónica, VFC y lesiones activas. Los umbrales del semáforo no son normas validadas.', [
+    'Claudino JG, Cronin J, Mezêncio B, et al. (2017). The countermovement jump to monitor neuromuscular status: a meta-analysis. Journal of Science and Medicine in Sport, 20(4), 397–402.',
+    'Hopkins WG (2000). Measures of reliability in sports medicine and science. Sports Medicine, 30(1), 1–15.',
+    'Hooper SL, Mackinnon LT (1995). Monitoring overtraining in athletes. Sports Medicine, 20(5), 321–327.',
+    'Foster C, Florhaug JA, Franklin J, et al. (2001). A new approach to monitoring exercise training. Journal of Strength and Conditioning Research, 15(1), 109–115.']],
   ['Progreso: cambio real o ruido', 'Error típico = desviación estándar de las diferencias entre días seguidos ÷ √2. El último valor se compara con el promedio de los 3 anteriores: si la diferencia es menor que el error típico, puede ser ruido de medición.', [
     'Hopkins WG (2000). Measures of reliability in sports medicine and science. Sports Medicine, 30(1), 1–15.',
     'Turner A, Brazier J, Bishop C, Chavda S, Cree J, Read P (2015). Data analysis for strength and conditioning coaches: using Excel to analyze reliability, differences, and relationships. Strength and Conditioning Journal, 37(1), 76–83.']],
@@ -2961,6 +3136,8 @@ const SCI = [
     'Bishop C, Turner A, Read P (2018). Effects of inter-limb asymmetries on physical and sports performance: a systematic review. Journal of Sports Sciences, 36(10), 1135–1144.',
     'Noyes FR, Barber SD, Mangine RE (1991). Abnormal lower limb symmetry determined by function hop tests after anterior cruciate ligament rupture. American Journal of Sports Medicine, 19(5), 513–518.',
     'Hamilton RT, Shultz SJ, Schmitz RJ, Perrin DH (2008). Triple-hop distance as a valid predictor of lower limb strength and power. Journal of Athletic Training, 43(2), 144–151.']],
+  ['Prensión manual y batería ALPHA', 'Media del mejor intento de cada mano, relativa al peso y asimetría; batería de prioridad alta: prensión, salto horizontal, Course Navette, IMC y cintura.', [
+    'Ruiz JR, Castro-Piñero J, España-Romero V, et al. (2011). Field-based fitness assessment in young people: the ALPHA health-related fitness test battery for children and adolescents. British Journal of Sports Medicine, 45(6), 518–524.']],
   ['Y-Balance (equilibrio dinámico)', 'Compuesto = (anterior + posteromedial + posterolateral) ÷ (3 × largo de pierna) × 100. Diferencia anterior > 4 cm y, en mujeres, compuesto < 94 % se asociaron a más lesiones.', [
     'Plisky PJ, Rauh MJ, Kaminski TW, Underwood FB (2006). Star Excursion Balance Test as a predictor of lower extremity injury in high school basketball players. Journal of Orthopaedic & Sports Physical Therapy, 36(12), 911–919.']],
   ['Movilidad', 'Rodilla a la pared (cm o grados de la tibia) y elevación de pierna recta. Se compara izquierda con derecha; no se usan puntos de corte.', [
@@ -2996,10 +3173,132 @@ const SCI = [
     'American College of Sports Medicine (2021). ACSM\u2019s guidelines for exercise testing and prescription (11.ª ed.). Philadelphia: Wolters Kluwer.',
     'Haugen T, Buchheit M (2016). Sprint running performance monitoring: methodological and practical considerations. Sports Medicine, 46(5), 641–656.',
     'Flanagan EP, Comyns TM (2008). The use of contact time and the reactive strength index to optimize fast stretch-shortening cycle training. Strength and Conditioning Journal, 30(5), 32–38.']],
+  ['Calendario, notas, informe y copia de seguridad', 'Herramientas de organización: no usan fórmulas que necesiten respaldo.', []],
   ['Tiempo de reacción', 'Test práctico de pantalla táctil; sirve para comparar al mismo atleta con el mismo teléfono, no con valores de laboratorio.', []],
 ];
 $('#sciList').innerHTML = SCI.map(([t, d, refs]) => `<h3 style="margin:16px 0 4px;font-size:15px">${t}</h3><p class="mut" style="margin:0 0 6px">${d}</p>`
   + (refs.length ? `<ul style="margin:0;padding-left:18px">${refs.map(r => `<li style="margin:4px 0;font-size:13px;line-height:1.4"><a href="https://scholar.google.com/scholar?q=${encodeURIComponent(r)}" target="_blank" rel="noopener" style="color:var(--tx)">${esc(r)}</a></li>`).join('')}</ul>` : '')).join('');
+
+// ---------- semáforo de disponibilidad (criterios de SaltoLab) ----------
+const RD = [['🔴', 'Rojo', 'Sesión suave o descanso; habla con el atleta.'], ['🟡', 'Amarillo', 'Entrena, pero baja el volumen o la intensidad y vigila cómo responde.'],
+  ['🟢', 'Verde', 'Entrena normal.'], ['⚪', 'Sin datos', 'Registra el CMJ o el bienestar de hoy.']];
+const mean = a => a.reduce((s, x) => s + x, 0) / a.length, sdev = a => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
+function hrvStats(aid) {
+  const now = Date.now(), H = db.tests.filter(x => x.athlete === aid && x.test === 'hrv').map(x => ({ t: Date.parse(x.date), l: Math.log(x.v) }));
+  const w7 = H.filter(x => now - x.t < 7 * 864e5).map(x => x.l), base = H.filter(x => now - x.t >= 7 * 864e5 && now - x.t < 35 * 864e5).map(x => x.l);
+  if (w7.length < 3) return null;
+  const r = { m7: mean(w7), cv7: sdev(w7) / mean(w7) * 100, n7: w7.length, bm: base.length >= 7 ? mean(base) : NaN, bsd: base.length >= 7 ? sdev(base) : NaN };
+  r.low = r.m7 < r.bm - 0.5 * r.bsd;
+  r.txt = !isFinite(r.bm) ? 'Faltan datos de base: al menos 7 días en las 4 semanas anteriores.' : r.low ? 'Por debajo de su rango normal: posible fatiga acumulada.'
+    : r.m7 > r.bm + 0.5 * r.bsd ? 'Por encima de su rango normal.' : 'Dentro de su rango normal.';
+  return r;
+}
+function readiness(aid) {
+  const today = dayKey(Date.now()), why = []; let lv = 3, data = 0;
+  const set = (l, t) => { why.push([l, t]); lv = Math.min(lv, l); data++; };
+  const byDay = {};
+  db.jumps.filter(j => j.athlete === aid && j.type === 'CMJ' && !(j.load > 0) && Date.now() - Date.parse(j.date) < 60 * 864e5)
+    .forEach(j => { const d = dayKey(j.date); byDay[d] = Math.max(byDay[d] ?? 0, j.h); });
+  const tdy = byDay[today], base = Object.keys(byDay).filter(d => d !== today).sort().slice(-10).map(d => byDay[d]);
+  if (tdy != null) {
+    if (base.length < 3) set(2, `CMJ de hoy ${fx(tdy, 1, 'cm')} (faltan 3 días anteriores para comparar)`);
+    else {
+      const m = mean(base), d = base.slice(1).map((x, i) => x - base[i]), te = Math.max(sdev(d) / Math.SQRT2, 0.01 * m), drop = m - tdy;   // ponytail: mínimo 1 % para no dividir entre 0
+      set(drop > 2 * te ? 0 : drop > te ? 1 : 2, `CMJ ${fx(tdy, 1, 'cm')} frente a ${fx(m, 1, 'cm')} habitual` + (drop > te ? ` (${fx(drop / m * 100, 0, '%')} menos)` : ''));
+    }
+  }
+  const W = db.wellness.filter(w => w.athlete === aid), wt = W.find(w => dayKey(w.date) === today);
+  const prev = W.filter(w => dayKey(w.date) !== today && Date.now() - Date.parse(w.date) < 8 * 864e5);
+  if (wt) set(wt.score <= 12 ? 0 : prev.length && wt.score < 0.9 * mean(prev.map(w => w.score)) ? 1 : 2, `Bienestar ${wt.score}/25${prev.length ? ` (media 7 días ${fx(mean(prev.map(w => w.score)), 1)})` : ''}`);
+  const r = acwrAt(aid, Date.now());
+  if (isFinite(r)) { why.push([r > 1.5 ? 0 : r > 1.3 ? 1 : 2, `Relación aguda:crónica ${fx(r, 2)}`]); if (r > 1.3) lv = Math.min(lv, r > 1.5 ? 0 : 1); }
+  const hv = hrvStats(aid);
+  if (hv && isFinite(hv.bm)) set(hv.low ? 1 : 2, `VFC: ${hv.txt.toLowerCase()}`);
+  if (db.injuries.some(x => x.athlete === aid && injActive(x))) { why.push([0, 'Lesión activa']); lv = 0; data++; }
+  return { lv: data ? lv : 3, why };
+}
+function renderReady() {
+  const r = readiness(athlete().id), [ic, nm, rec] = RD[r.lv];
+  $('#rdBox').innerHTML = `<div style="font-size:22px;font-weight:700">${ic} ${nm}</div><p style="margin:6px 0">${rec}</p>`
+    + `<ul style="margin:0;padding-left:18px">${r.why.map(([l, t]) => `<li>${RD[l][0]} ${esc(t)}</li>`).join('')}</ul>`;
+}
+
+// ---------- prensión, batería ALPHA, VFC, calendario, notas y copia de seguridad ----------
+const EV_TYPES = ['Competición', 'Pretemporada', 'Periodo competitivo', 'Puesta a punto', 'Semana de descarga', 'Transición'];
+const evDates = x => dayKey(x.date) === dayKey(x.end) ? new Date(x.date).toLocaleDateString() : `${new Date(x.date).toLocaleDateString()} – ${new Date(x.end).toLocaleDateString()}`;
+function renderMore(kg) {
+  const a = athlete(), T = db.tests.filter(x => x.athlete === a.id), lg = lastOf(T, x => x.test === 'grip');
+  const gl = nv('#gpL') || lg?.left, gr = nv('#gpR') || lg?.right, gm = (gl + gr) / 2;
+  $('#oGpM').textContent = fx(gm, 1, 'kg'); $('#oGpRel').textContent = fx(gm / kg, 2, 'kg/kg');
+  $('#oGpAs').textContent = gl && gr ? fx(Math.abs(gl - gr) / Math.max(gl, gr) * 100, 0, '%') + (gl === gr ? '' : ` · más débil la ${gl < gr ? 'izquierda' : 'derecha'}`) : '—';
+  const lb = lastOf(db.bodies, b => b.athlete === a.id), lw = lastOf(db.bodies, b => b.athlete === a.id && b.waist != null);
+  const it = (n, x, val) => `<tr><td>${n}</td><td>${x ? `<b>${val(x)}</b>` : '<span class="mut">falta</span>'}</td><td>${x ? new Date(x.date).toLocaleDateString() : ''}</td></tr>`;
+  $('#alphaTb').innerHTML = it('Prensión manual (media)', lg, x => fx((x.left + x.right) / 2, 1, 'kg')) + it('Salto horizontal', lastOf(T, x => x.test === 'broad'), x => fx(x.dist, 0, 'cm'))
+    + it('Course Navette', lastOf(T, x => x.test === 'nav'), x => 'etapa ' + fx(x.n, 1)) + it('IMC', lb, x => fx(x.bmi ?? CALC.bmi(x.kg, a.cm), 1)) + it('Cintura', lw, x => fx(x.waist, 1, 'cm'));
+  const hv = hrvStats(a.id);
+  $('#oHrv7').textContent = hv ? `${fx(hv.m7, 2)} (${hv.n7} días)` : '—';
+  $('#oHrvB').textContent = hv && isFinite(hv.bm) ? `${fx(hv.bm - 0.5 * hv.bsd, 2)} a ${fx(hv.bm + 0.5 * hv.bsd, 2)}` : '—';
+  $('#oHrvCv').textContent = hv ? fx(hv.cv7, 1, '%') : '—';
+  $('#oHrvTxt').textContent = hv ? hv.txt : 'Se necesitan al menos 3 mediciones en los últimos 7 días.';
+  const td = dayKey(Date.now()), cur = db.events.filter(x => x.type !== 'Competición' && dayKey(x.date) <= td && dayKey(x.end) >= td).map(x => x.type + (x.name ? ` (${x.name})` : ''));
+  const nx = db.events.filter(x => x.type === 'Competición' && dayKey(x.end) >= td).sort((p, q) => p.date < q.date ? -1 : 1)[0];
+  const days = nx ? Math.round((Date.parse(dayKey(nx.date)) - Date.parse(td)) / 864e5) : 0;
+  const t = [cur.length ? 'Fase actual: ' + cur.join(', ') : '', nx ? `Próxima competición: ${nx.name || 'sin nombre'} ${days > 0 ? `en ${days} días` : 'hoy'}` : ''].filter(Boolean).join(' · ');
+  $('#calNow').textContent = t || 'Sin fase ni competiciones próximas.'; $('#plPhase').textContent = t;
+}
+$('#gpSave').onclick = () => { const l = nv('#gpL'), r = nv('#gpR'); if (!l || !r) return alert('Escribe el mejor intento de cada mano.');
+  $('#gpL').value = $('#gpR').value = ''; pushTest({ test: 'grip', left: l, right: r }); };
+$('#navSave').onclick = () => { const st = nv('#tNav'); if (!st) return alert('Escribe la etapa alcanzada.'); pushTest({ test: 'nav', n: st, v: 8 + 0.5 * st }); };
+$('#iftSave').onclick = () => { const x = nv('#tIft'); if (!x) return alert('Escribe la VIFT.'); pushTest({ test: 'ift', v: x }); };
+$('#hrvSave').onclick = () => {
+  const x = nv('#hrvIn'); if (!x) return $('#oHrvTxt').textContent = 'Escribe el rMSSD en milisegundos.';
+  const a = athlete().id, td = dayKey(Date.now());
+  db.tests.filter(t => t.athlete === a && t.test === 'hrv' && dayKey(t.date) === td).forEach(t => { db.tests.splice(db.tests.indexOf(t), 1); db.deleted.push({ id: t.id, kind: 'test', u: Date.now() }); });
+  $('#hrvIn').value = ''; pushTest({ test: 'hrv', v: x });
+};
+$('#evType').innerHTML = EV_TYPES.map(t => `<option>${t}</option>`).join('');
+$('#evSave').onclick = () => {
+  const a = $('#evFrom').value, b = $('#evTo').value || a;
+  if (!a) return alert('Elige la fecha de inicio.'); if (b < a) return alert('La fecha final es anterior a la inicial.');
+  db.events.push({ id: uid(), u: Date.now(), athlete: 'equipo', date: new Date(a + 'T12:00').toISOString(), end: new Date(b + 'T12:00').toISOString(), type: $('#evType').value, name: $('#evName').value.trim().slice(0, 40) });
+  $('#evName').value = $('#evFrom').value = $('#evTo').value = ''; persist(); refresh();
+};
+$('#noteSave').onclick = () => {
+  const t = $('#noteTxt').value.trim(); if (!t) return;
+  db.notes.push({ id: uid(), u: Date.now(), athlete: athlete().id, date: new Date().toISOString(), text: t.slice(0, 300) });
+  $('#noteTxt').value = ''; persist(); refresh();
+};
+const bkInfo = () => { const t = +localStorage.getItem('saltolab_bk'); $('#bkMsg').textContent = t ? 'Última copia descargada: ' + new Date(t).toLocaleDateString() : 'Todavía no has descargado ninguna copia.'; };
+$('#bkSave').onclick = () => {
+  const data = Object.fromEntries(Object.entries(LISTS).map(([k, g]) => [k, g()]));
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'SaltoLab', v: 1, date: new Date().toISOString(), data, deleted: db.deleted })], { type: 'application/json' }));
+  Object.assign(document.createElement('a'), { href: url, download: `saltolab-copia-${dayKey(Date.now())}.json` }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  localStorage.setItem('saltolab_bk', Date.now()); bkInfo();
+};
+$('#bkLoad').onclick = () => $('#bkFile').click();
+$('#bkFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {   // todo pasa por clean() dentro de merge(): solo entran campos conocidos y válidos
+    const j = JSON.parse(await f.text());
+    if (j?.app !== 'SaltoLab' || !j.data || typeof j.data !== 'object') throw new Error('el archivo no es una copia de SaltoLab');
+    const rows = Object.keys(LISTS).flatMap(k => (Array.isArray(j.data[k]) ? j.data[k] : []).map(x => ({ id: x?.id, kind: k, data: x, u: +x?.u || 1 })))
+      .concat((Array.isArray(j.deleted) ? j.deleted : []).filter(d => LISTS[d?.kind]).map(d => ({ id: d.id, kind: d.kind, deleted: true, u: +d.u || 1 })));
+    merge(rows); db.pushedAt = 0; persist(); renderAthletes(); refresh();
+    $('#bkMsg').textContent = `Copia restaurada ✓ · ${rows.length} registros en el archivo; ahora tienes ${Object.values(LISTS).reduce((n, g) => n + g().length, 0)} en total.`;
+  } catch (err) { $('#bkMsg').textContent = 'No se pudo restaurar: ' + err.message; }
+};
+bkInfo();
+async function athProgress() {   // el atleta ve solo sus propios resultados (el servidor filtra por su enlace)
+  try {
+    const rows = await rpc('sl_athlete_pull', { token: athTok() }), D = { jumps: [], sprints: [], bodies: [], wellness: [], tests: [] };
+    const L = { jump: 'jumps', sprint: 'sprints', body: 'bodies', wellness: 'wellness', test: 'tests' }; let id = null;
+    rows.forEach(r => { const x = L[r.kind] && clean(r.kind, r.data, r.id, +r.u); if (x) { D[L[r.kind]].push(x); id = x.athlete; } });
+    $('#athProg').innerHTML = (id ? metrics(id, D) : []).map(m => {
+      const pts = dailyBest(m), vals = pts.map(p => p.v), best = (m.up ? Math.max : Math.min)(...vals), last = pts.at(-1);
+      return `<tr><td>${esc(m.label)}</td><td>${m.last || m.up === null ? '—' : fx(best, m.dec, m.unit)}</td><td><b>${fx(last.v, m.dec, m.unit)}</b></td><td>${last.day}</td></tr>`;
+    }).join('') || '<tr><td colspan="4" class="mut">Todavía no hay resultados tuyos.</td></tr>';
+  } catch { $('#athProg').innerHTML = '<tr><td colspan="4" class="mut">No se pudo cargar (¿hay internet?).</td></tr>'; }
+}
 
 // ---------- perfil radar frente al equipo (z-scores) ----------
 function renderRadar() {
@@ -3056,20 +3355,20 @@ function athStart() {
   document.body.classList.add('ath');
   const copy = ids => ids.map(id => $(id).closest('label').outerHTML.replace(/id="(\w+)"/, 'id="a$1"')).join('');
   $('#athW').innerHTML = copy(W_IDS); $('#athS').innerHTML = copy(['#sMin', '#sRpe', '#sType']);
-  rpc('sl_athlete_info', { token: athTok() }).then(n => $('#athName').textContent = n)
+  rpc('sl_athlete_info', { token: athTok() }).then(n => { $('#athName').textContent = n; athProgress(); })
     .catch(() => { $('#athName').closest('h2').textContent = 'Enlace no válido'; $('#athMsg').textContent = 'Este enlace no es válido o fue revocado. Pide uno nuevo a tu entrenador.'; });
 }
 $('#athWell').onclick = async () => {
   const vals = W_IDS.map(id => +$('#a' + id.slice(1)).value), day = new Date().toLocaleDateString('sv');
   const dev = localStorage.getItem('saltolab_dev') || (localStorage.setItem('saltolab_dev', uid().slice(-6).replace(/\W/g, 'x')), localStorage.getItem('saltolab_dev'));
   const w = { date: new Date().toISOString(), score: vals.reduce((s, x) => s + x, 0) }; W_KEYS.forEach((k, i) => w[k] = vals[i]);
-  if (await athPush('wellness', `aw${day.replaceAll('-', '')}${dev}`, w)) $('#athMsg').textContent = `Bienestar enviado ✓ · ${w.score} / 25 (si lo envías otra vez hoy, se reemplaza)`;
+  if (await athPush('wellness', `aw${day.replaceAll('-', '')}${dev}`, w)) { athProgress(); $('#athMsg').textContent = `Bienestar enviado ✓ · ${w.score} / 25 (si lo envías otra vez hoy, se reemplaza)`; }
 };
 $('#athSess').onclick = async () => {
   const min = Math.round(nv('#asMin')), rpe = +$('#asRpe').value;
   if (!(min > 0)) return $('#athMsg').textContent = 'Escribe la duración en minutos.';
   if (await athPush('session', 'as' + uid(), { date: new Date(new Date().toLocaleDateString('sv') + 'T12:00').toISOString(), min, rpe, load: min * rpe, type: $('#asType').value })) {
-    $('#asMin').value = ''; $('#athMsg').textContent = `Sesión enviada ✓ · carga ${min * rpe} UA`; }
+    $('#asMin').value = ''; athProgress(); $('#athMsg').textContent = `Sesión enviada ✓ · carga ${min * rpe} UA`; }
 };
 $('#athExit').onclick = () => { localStorage.removeItem('saltolab_ath'); document.body.classList.remove('ath'); };
 { const m = location.hash.match(/^#atleta=([A-Za-z0-9]{20,64})$/);

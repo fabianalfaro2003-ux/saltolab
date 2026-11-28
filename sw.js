@@ -1,5 +1,5 @@
 // ponytail: caché primero, todo offline. Al cambiar index.html, sube la versión para que los teléfonos la actualicen.
-const CACHE = 'saltolab-v22';
+const CACHE = 'saltolab-v23';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
