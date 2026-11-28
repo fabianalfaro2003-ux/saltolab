@@ -57,6 +57,11 @@
   .guide .vid { display:inline-block; margin:0 0 12px; color:var(--acc); font-size:13px; font-weight:600; }
   .yt { aspect-ratio:16/9; border-radius:12px; overflow:hidden; background:#000; margin:2px 0 8px; display:grid; place-items:center; color:var(--mut); font-size:13px; text-align:center; padding:0; }
   .yt > * { grid-area:1/1; } .yt iframe { width:100%; height:100%; border:0; }
+  .anim { margin:2px 0 6px; } .anim canvas { width:100%; aspect-ratio:16/9; display:block; border-radius:12px; background:#0f1615; cursor:pointer; }
+  .actl { display:flex; align-items:center; gap:10px; margin-top:6px; } .actl .ap { min-height:34px; padding:4px 12px; font-size:13px; }
+  .abar { flex:1; height:4px; border-radius:2px; background:var(--line); overflow:hidden; } .abar i { display:block; height:100%; width:0; background:var(--acc); }
+  .acap { margin:6px 0 8px !important; color:var(--tx); font-weight:600; min-height:1.4em; }
+  .ytb { width:100%; margin:4px 0 6px; font-size:14px; }
   .guide ol { margin:0 0 8px; padding-left:20px; } .guide li { margin:4px 0; } .guide p { margin:6px 0 10px; font-size:14px; }
   .more { max-width:1200px; margin:8px auto 0; padding:0 16px calc(24px + env(safe-area-inset-bottom)); }
   .more h3 { font-size:16px; font-weight:600; margin:0 0 10px; } .more nav { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
@@ -4027,14 +4032,292 @@ const GUIDE_CARD = { 'Composición corporal': 'body', 'Fuerza máxima (1RM)': 'r
   'Maduración (pico de crecimiento)': 'mat', 'Y-Balance (equilibrio dinámico)': 'ybal', 'Movilidad': 'mob', 'Prensión manual y batería ALPHA': 'grip',
   'Variabilidad de la frecuencia cardíaca (VFC)': 'hrv', 'Tasa de sudoración': 'sweat', 'Bienestar diario': 'wellness', 'Carga de entrenamiento (RPE de sesión)': 'rpe',
   'Índices de salto': 'asym', 'Saltos con carga (método Samozino)': 'fv' };
-const guideHTML = (g, k) => `<details class="guide"><summary>Cómo hacer el test</summary>${GV[k] ? `<div class="yt" data-id="${GV[k]}"><span>Necesitas internet para ver el vídeo de ejemplo</span></div>` : ''}${GQ[k] ? `<a class="vid" href="https://www.youtube.com/results?search_query=${encodeURIComponent(GQ[k])}" target="_blank" rel="noopener">Más vídeos en YouTube ›</a>` : ''}${g.mat ? `<p><b>Material:</b> ${g.mat}</p>` : ''}<ol>${g.pasos.map(x => `<li>${x}</li>`).join('')}</ol>`
+// ---------- animaciones propias de cada test (se dibujan en la app: funcionan sin internet) ----------
+const { ANIM, animStart } = (() => {
+const AW = 640, AH = 360, GY = 300, FONT = 'Inter, system-ui, sans-serif';
+const C_TX = '#f3f7f5', C_MUT = '#a0b2a9', C_FAR = '#6f827b', C_ACC = '#73e2a7', C_LINE = '#2b3834', C_PROP = '#4b5d57', C_BG = '#0f1615';
+const rad = d => d * Math.PI / 180, ease = u => u * u * (3 - 2 * u);
+const dn = (p, l, a) => [p[0] + l * Math.sin(rad(a)), p[1] + l * Math.cos(rad(a))];   // a: grados desde la vertical hacia abajo, + = hacia delante
+const upw = (p, l, a) => [p[0] + l * Math.sin(rad(a)), p[1] - l * Math.cos(rad(a))];
+function stroke(g, pts, col, w = 7, dash) {
+  g.strokeStyle = col; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.setLineDash(dash || []);
+  g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.setLineDash([]);
+}
+function txt(g, s, x, y, { size = 15, col = C_MUT, w = 600, al = 'center' } = {}) { g.font = `${w} ${size * 1.45}px ${FONT}`; g.fillStyle = col; g.textAlign = al; g.textBaseline = 'middle'; g.fillText(s, x, y); }
+function bg(g, ground = true) { g.fillStyle = C_BG; g.fillRect(0, 0, AW, AH); if (ground) stroke(g, [[0, GY], [AW, GY]], C_LINE, 2); }
+function arrowH(g, x0, x1, y, label) {
+  stroke(g, [[x0, y], [x1, y]], C_ACC, 2); stroke(g, [[x0, y - 6], [x0, y + 6]], C_ACC, 2); stroke(g, [[x1, y - 6], [x1, y + 6]], C_ACC, 2);
+  txt(g, label, (x0 + x1) / 2, y + 16, { col: C_ACC, size: 14 });
+}
+function arrowV(g, x, y0, y1, label) {
+  stroke(g, [[x, y0], [x, y1]], C_ACC, 2); stroke(g, [[x - 6, y0], [x + 6, y0]], C_ACC, 2); stroke(g, [[x - 6, y1], [x + 6, y1]], C_ACC, 2);
+  txt(g, label, x + 12, (y0 + y1) / 2, { col: C_ACC, size: 14, al: 'left' });
+}
+
+// --- figura de perfil (mira a la derecha). Brazos relativos al tronco ---
+function figPts(P, X, Y) {
+  const hip = [X, Y], sho = upw(hip, 62, P.t), head = upw(sho, 18, P.t);
+  const leg = (a, b, c) => { const k = dn(hip, 46, a), an = dn(k, 46, b); return [hip, k, an, dn(an, 16, c)]; };
+  const arm = (a, b) => { const e = dn(sho, 34, a - P.t); return [sho, e, dn(e, 32, b - P.t)]; };
+  return { hip, sho, head, L: leg(P.l0, P.l1, P.l2), R: leg(P.r0, P.r1, P.r2), A: arm(P.a0, P.a1), B: arm(P.b0, P.b1) };
+}
+function drawFig(g, f, P) {
+  stroke(g, f.R, C_FAR); stroke(g, f.B, C_FAR);
+  if (P.plate > 1) { stroke(g, [[f.sho[0] - 30, f.sho[1] + 4], [f.sho[0] + 26, f.sho[1] + 4]], '#8a9a94', 4); g.fillStyle = C_PROP; g.beginPath(); g.arc(f.sho[0] - 4, f.sho[1] + 4, P.plate, 0, 7); g.fill(); g.strokeStyle = '#8a9a94'; g.lineWidth = 2; g.stroke(); }
+  stroke(g, [f.hip, f.sho], C_TX, 8);
+  g.fillStyle = C_TX; g.beginPath(); g.arc(f.head[0], f.head[1], 12, 0, 7); g.fill();
+  stroke(g, f.L, C_TX); stroke(g, f.A, C_TX);
+}
+const CARRY = ['x', 'gy', 'plate', 'gl'];
+function kfs(list) {
+  const keep = { x: 320, gy: 0, plate: 0, gl: 0 }; let t = 0;
+  return list.map(k => {
+    CARRY.forEach(c => { if (k[c] !== undefined) keep[c] = k[c]; }); t += k.d ?? 0.5;
+    return { a0: 0, a1: 10, ...k, ...keep, air: k.air ?? 0, r0: k.r0 ?? k.l0, r1: k.r1 ?? k.l1, r2: k.r2 ?? k.l2, b0: k.b0 ?? k.a0 ?? 0, b1: k.b1 ?? k.a1 ?? 10, at: t };
+  });
+}
+function poseAt(F, t) {
+  if (t <= F[0].at) return F[0];
+  for (let i = 1; i < F.length; i++) if (t <= F[i].at) {
+    const a = F[i - 1], b = F[i], u = ease(Math.min(1, (t - a.at) / ((b.at - a.at) || 1))), o = { ...b };
+    for (const k in b) if (typeof b[k] === 'number' && typeof a[k] === 'number' && k !== 'at') o[k] = a[k] + (b[k] - a[k]) * u;
+    return o;
+  }
+  return F[F.length - 1];
+}
+function capAt(F, t) { let c = ''; F.forEach((k, i) => { if (k.cap && (i ? F[i - 1].at : 0) <= t) c = k.cap; }); return c; }
+const PROPS = {
+  box: (g, p) => { g.fillStyle = C_PROP; g.fillRect(p.x, GY - p.h, p.w, p.h); txt(g, p.label ?? '30 cm', p.x + p.w / 2, GY - p.h / 2, { size: 12, col: C_TX }); },
+  wall: (g, p) => { g.fillStyle = C_PROP; g.fillRect(p.x, 70, 16, GY - 70); txt(g, 'Pared', p.x + 8, 58, { size: 12 }); },
+  tape: (g, p) => { for (let i = 0; i <= p.n; i++) { const x = p.x0 + i * p.px; stroke(g, [[x, GY], [x, GY + (i ? 8 : 14)]], i ? C_MUT : C_ACC, 2); txt(g, i ? i + ' m' : 'Línea', x, GY + 24, { size: 12 }); } },
+  mark: (g, p) => { stroke(g, [[p.x - 18, GY + 1], [p.x + 18, GY + 1]], C_ACC, 4); txt(g, p.label, p.x, GY + 18, { size: 12, col: C_ACC }); },
+};
+function stickScene(s) {
+  const F = kfs(s.f), dur = F[F.length - 1].at + (s.hold ?? 1);
+  const at = P => { const f0 = figPts(P, 0, 0), pts = P.gl ? f0.L.slice(1) : [...f0.L.slice(1), ...f0.R.slice(1)]; return figPts(P, P.x, GY - P.gy - Math.max(...pts.map(p => p[1])) - P.air); };
+  const marks = s.run ? F.filter((k, i) => i % 3 === 0).map(k => [k.at, (k.run ? at({ ...k, l0: k.r0, l1: k.r1, l2: k.r2 }) : at(k)).L[2][0]]) : [];
+  return { dur, cap: t => capAt(F, t), draw(g, t) {
+    bg(g); (s.props || []).forEach(p => PROPS[p.k](g, p, t));
+    marks.forEach(([mt, x], i) => { if (t >= mt) { stroke(g, [[x - 10, GY + 2], [x + 10, GY + 2]], C_ACC, 4); txt(g, String(i + 1), x, GY + 18, { size: 12, col: C_ACC }); } });
+    const P = poseAt(F, t), f = at(P); drawFig(g, f, P); s.over?.(g, t, P, f);
+  } };
+}
+// --- vista de campo desde arriba (metros), con corredor, conos y estela ---
+function timed(pts, v, t0 = 0.5) { let t = t0; return pts.map((p, i) => { if (i) t += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) / v; return [p[0], p[1], t, p[2]]; }); }
+function fieldScene(s) {
+  const pts = s.path, dur = pts[pts.length - 1][2] + (s.hold ?? 1.2);
+  const all = [...s.cones, ...pts, ...(s.lines || []).flatMap(l => [[l[0], l[1]], [l[2], l[3]]]), ...(s.cam ? [s.cam] : [])];
+  const xs = all.map(p => p[0]), ys = all.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const sc = Math.min((AW - 140) / ((x1 - x0) || 1), (AH - 120) / ((y1 - y0) || 1));
+  const P = p => [AW / 2 + (p[0] - (x0 + x1) / 2) * sc, AH / 2 + 8 - (p[1] - (y0 + y1) / 2) * sc];
+  const pos = t => {
+    if (t <= pts[0][2]) return [pts[0], 0];
+    for (let i = 1; i < pts.length; i++) if (t <= pts[i][2]) { const a = pts[i - 1], b = pts[i], u = (t - a[2]) / ((b[2] - a[2]) || 1); return [[a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], i]; }
+    return [pts[pts.length - 1], pts.length - 1];
+  };
+  return { dur, cap: t => { let c = ''; (s.caps || []).forEach(([ct, tx]) => { if (t >= ct) c = tx; }); return c; }, draw(g, t) {
+    bg(g, false);
+    (s.zones || []).forEach(([a, b, lab]) => { const p = P([a, y1 + 1]), q = P([b, y0 - 1]); g.fillStyle = '#1b2a26'; g.fillRect(p[0], p[1], q[0] - p[0], q[1] - p[1]); if (lab) txt(g, lab, (p[0] + q[0]) / 2, q[1] + 14, { size: 12, col: C_ACC }); });
+    (s.lines || []).forEach(l => stroke(g, [P(l), P([l[2], l[3]])], l[5] || C_LINE, 3, l[6]));
+    if (s.track) stroke(g, s.track.map(P), C_LINE, 10);
+    if (s.cam) { const c = P(s.cam); (s.camTo || []).forEach(i => stroke(g, [c, P(s.cones[i])], '#3b4c47', 1.5, [5, 5])); g.fillStyle = C_MUT; g.fillRect(c[0] - 12, c[1] - 8, 24, 16); txt(g, 'Cámara', c[0], c[1] + 20, { size: 12 }); }
+    s.cones.forEach(c => { const p = P(c); g.fillStyle = '#ffb547'; g.beginPath(); g.moveTo(p[0], p[1] - 8); g.lineTo(p[0] - 7, p[1] + 6); g.lineTo(p[0] + 7, p[1] + 6); g.fill();
+      if (c[2]) txt(g, c[2], p[0], p[1] + (c[5] ?? -20), { size: 12 }); if (c[3] != null && t >= c[3]) txt(g, c[4], p[0], p[1] + 24, { size: 13, col: C_ACC }); });
+    const tr = []; for (let u = Math.max(0, t - 1.2); u <= t; u += 0.04) tr.push(P(pos(u)[0])); if (tr.length > 1) stroke(g, tr, '#2f5f4a', 5);
+    if (s.beep) pts.forEach((p, i) => { const dt = t - p[2]; if (i && p[3] !== 'w' && dt >= 0 && dt < 0.4) { const q = P(p); g.strokeStyle = C_ACC; g.globalAlpha = 1 - dt / 0.4; g.lineWidth = 2; g.beginPath(); g.arc(q[0], q[1], 10 + dt * 60, 0, 7); g.stroke(); g.globalAlpha = 1; txt(g, '¡pip!', q[0], q[1] - 26, { col: C_ACC, size: 13 }); } });
+    const [p, i] = pos(t), q = P(p); g.fillStyle = pts[i]?.[3] === 'w' ? C_MUT : C_ACC; g.beginPath(); g.arc(q[0], q[1], 9, 0, 7); g.fill();
+    const h = s.hud?.(t, p); if (h) txt(g, h, AW - 20, 30, { size: 20, col: C_TX, w: 700, al: 'right' });
+  } };
+}
+// --- pasos animados (cuestionarios y mediciones sencillas) ---
+function wrap(g, s, maxW) { const out = []; let line = ''; s.split(' ').forEach(w => { const tt = line ? line + ' ' + w : w; if (g.measureText(tt).width > maxW && line) { out.push(line); line = w; } else line = tt; }); out.push(line); return out; }
+function slideScene(s) {
+  const T = s.T ?? 3.4, n = s.steps.length, dur = n * T;
+  return { dur, cap: () => '', draw(g, t) {
+    bg(g, false); const i = Math.min(n - 1, Math.floor(t / T)), u = (t - i * T) / T, al = Math.min(1, u * 5, (1 - u) * 5);
+    for (let k = 0; k < n; k++) { g.fillStyle = k === i ? C_ACC : C_LINE; g.beginPath(); g.arc(AW / 2 + (k - (n - 1) / 2) * 22, 34, 5, 0, 7); g.fill(); }
+    g.globalAlpha = al; const dx = (1 - Math.min(1, u * 5)) * 30;
+    g.fillStyle = C_ACC; g.beginPath(); g.arc(96 + dx, 150, 44, 0, 7); g.fill(); txt(g, String(i + 1), 96 + dx, 152, { size: 30, col: '#0b281b', w: 700 });
+    txt(g, s.steps[i][0], 164 + dx, 118, { size: 24, col: C_TX, w: 700, al: 'left' });
+    g.font = `400 ${17 * 1.45}px ${FONT}`; wrap(g, s.steps[i][1], 440).forEach((l, k) => txt(g, l, 164 + dx, 168 + k * 34, { size: 17, col: C_MUT, w: 400, al: 'left' }));
+    g.globalAlpha = 1;
+    if (s.pulse) { const pts = []; for (let x = 40; x <= AW - 40; x += 3) { const ph = ((x + t * 160) % 150) / 150; const y = ph > 0.45 && ph < 0.5 ? -40 : ph >= 0.5 && ph < 0.55 ? 22 : Math.sin(ph * 6.28 * 2) * 3; pts.push([x, 300 + y]); } stroke(g, pts, '#e5484d', 2.5); }
+  } };
+}
+
+// posturas base
+const ST = { t: 0, l0: 0, l1: 0, l2: 90 }, HI = { a0: -25, a1: 70 }, AD = { a0: 4, a1: 12 }, BAR = { a0: -55, a1: 155 };
+const SQ = { t: 38, l0: 82, l1: -38, l2: 90 }, SQ2 = { t: 28, l0: 62, l1: -34, l2: 90 }, QS = { t: 18, l0: 38, l1: -24, l2: 90 }, EX = { t: 4, l0: -3, l1: 0, l2: 35 };
+const SL = { r0: 30, r1: -75, r2: 30 };
+const onR = X => ({ ...X, r0: X.l0, r1: X.l1, r2: X.l2, l0: 30, l1: -75, l2: 30 });
+const jump = (A, air = 55, cap) => [{ ...EX, ...A, d: 0.22, cap }, { ...EX, ...A, air, d: 0.36 }, { ...EX, ...A, air: 0, d: 0.36 }, { ...QS, ...A, d: 0.22 }, { ...ST, ...A, d: 0.55 }];
+const mir = o => ({ ...o, l0: o.r0, l1: o.r1, l2: o.r2, r0: o.l0, r1: o.l1, r2: o.l2, a0: o.b0, a1: o.b1, b0: o.a0, b1: o.a1, run: 1 });
+function runFrames(n, x0 = 50, dx = 31, dt = 0.2) {
+  const C = { t: 12, l0: 22, l1: 2, l2: 95, r0: -15, r1: -95, r2: 40, a0: -35, a1: 45, b0: 35, b1: 110 };
+  const O = { t: 12, l0: -28, l1: -35, l2: 35, r0: 55, r1: -15, r2: 95, a0: 30, a1: 100, b0: -35, b1: 40 };
+  const Fl = { t: 12, l0: -10, l1: -100, l2: 30, r0: 45, r1: 10, r2: 95, a0: 20, a1: 90, b0: -20, b1: 50, air: 10 };
+  return Array.from({ length: n }, (_, i) => { const ph = [C, O, Fl][i % 3]; return { ...(Math.floor(i / 3) % 2 ? mir(ph) : ph), x: x0 + i * dx, d: i ? dt : 0 }; });
+}
+const reps = (vs, down = 0.85) => vs.flatMap(([up, cap]) => [{ ...SQ, ...BAR, d: down }, { ...ST, ...BAR, d: up, cap }]);
+const stadium = laps => { const out = [], N = 48; for (let k = 0; k <= laps * N; k++) { const s = (k % N) / N * 400; let p;
+  if (s < 80) p = [-40 + s, -38]; else if (s < 199.4) { const a = (s - 80) / 119.4 * Math.PI; p = [40 + 38 * Math.sin(a), -38 * Math.cos(a)]; }
+  else if (s < 279.4) p = [40 - (s - 199.4), 38]; else { const a = (s - 279.4) / 120.6 * Math.PI; p = [-40 - 38 * Math.sin(a), 38 * Math.cos(a)]; } out.push(p); } return out; };
+
+const ANIM = {
+  CMJ: { kind: 'stick', f: [{ ...ST, ...HI, d: 0, cap: 'De pie, quieto, con las manos en la cintura' }, { ...ST, ...HI, d: 1.3 },
+    { ...SQ2, ...HI, d: 0.45, cap: 'Baja rápido a la profundidad que te salga natural…' }, ...jump(HI, 60, '…y salta sin pausa, lo más alto posible'),
+    { ...ST, ...HI, d: 1.1, cap: 'Piernas estiradas en el aire · 3 saltos, 30–60 s de descanso' }] },
+  SJ: { kind: 'stick', f: [{ ...ST, ...HI, d: 0, cap: 'Manos en la cintura' }, { ...ST, ...HI, d: 0.8 }, { ...SQ, ...HI, d: 0.9, cap: 'Baja a media sentadilla (rodillas a 90°)' },
+    { ...SQ, ...HI, d: 1.8, cap: 'Quieto 2–3 segundos' }, ...jump(HI, 55, 'Salta sin bajar antes: nada de rebote')] },
+  DJ: { kind: 'stick', props: [{ k: 'box', x: 196, w: 84, h: 50 }], f: [
+    { ...ST, ...HI, x: 236, gy: 50, d: 0, cap: 'Sube al cajón, manos en la cintura' }, { ...ST, ...HI, d: 1 },
+    { ...ST, ...HI, l0: 35, l1: 5, l2: 70, r0: 0, r1: 0, r2: 90, d: 0.4, cap: 'Da un paso al frente y déjate caer (no saltes)' },
+    { ...EX, ...HI, x: 262, d: 0.25 }, { ...EX, ...HI, gy: 0, air: 50, d: 0 },
+    { ...EX, ...HI, x: 318, air: 0, d: 0.32, cap: 'Cae con los dos pies a la vez' },
+    { ...QS, ...HI, d: 0.12, cap: 'Rebota lo más rápido y alto posible: «suelo caliente»' }, ...jump(HI, 55)] },
+  BOSCO: { kind: 'stick', f: [{ ...ST, ...HI, d: 0, cap: 'Manos en la cintura' }, { ...ST, ...HI, d: 0.6 },
+    ...[0, 1, 2, 3].flatMap(i => [{ ...SQ, ...HI, d: 0.34, cap: ['Salta seguido durante 15, 30 o 60 s', null, 'Rodillas a 90° en cada apoyo', 'Piernas estiradas en el aire'][i] }, { ...EX, ...HI, d: 0.2 }, { ...EX, ...HI, air: 50, d: 0.32 }, { ...EX, ...HI, air: 0, d: 0.32 }]),
+    { ...ST, ...HI, d: 0.6, cap: 'Marca despegue y aterrizaje de cada salto' }] },
+  HOP: { kind: 'stick', f: [{ ...ST, ...HI, d: 0, cap: 'Manos en la cintura, rodillas casi rectas' }, { ...ST, ...HI, d: 0.6 },
+    ...Array.from({ length: 8 }, (_, i) => [{ ...ST, ...HI, l2: 45, air: 16, d: 0.17, cap: i === 1 ? 'Saltitos seguidos solo con los tobillos' : i === 5 ? 'Contactos cortos, como saltar a la comba' : null }, { ...ST, ...HI, l2: 100, d: 0.17 }]).flat()] },
+  broad: { kind: 'stick', props: [{ k: 'tape', x0: 180, px: 80, n: 4 }], f: [
+    { ...ST, ...AD, x: 166, d: 0, cap: 'Pies juntos detrás de la línea' }, { ...ST, ...AD, d: 0.8 },
+    { ...SQ2, a0: -60, a1: -40, d: 0.6, cap: 'Balancea los brazos hacia atrás…' }, { ...EX, t: 30, a0: 150, a1: 160, x: 190, d: 0.25, cap: '…y salta lo más lejos posible' },
+    { t: 20, l0: 40, l1: 10, l2: 70, a0: 120, a1: 130, x: 280, air: 55, d: 0.35 }, { t: 30, l0: 75, l1: 30, l2: 80, a0: 80, a1: 90, x: 345, air: 10, d: 0.3 },
+    { ...SQ, a0: 60, a1: 70, x: 350, air: 0, d: 0.18, cap: 'Cae con los dos pies, sin irte hacia atrás' }, { ...ST, ...AD, d: 0.7, cap: 'Mide desde la línea hasta el talón más cercano' }],
+    hold: 1.6, over: (g, t, P, f) => { if (t > 3.6) arrowH(g, 180, f.L[2][0], GY + 32, ((f.L[2][0] - 180) / 80).toFixed(2).replace('.', ',') + ' m'); } },
+  less: { kind: 'stick', props: [{ k: 'box', x: 118, w: 80, h: 50 }, { k: 'mark', x: 300, label: 'mitad de tu estatura' }], f: [
+    { ...ST, ...AD, x: 156, gy: 50, d: 0, cap: 'LESS: de pie en un cajón de 30 cm' }, { ...ST, ...AD, d: 0.8 },
+    { ...EX, ...AD, x: 182, d: 0.3, cap: 'Salta hacia la marca…' }, { ...EX, ...AD, gy: 0, air: 50, d: 0 }, { ...EX, a0: 30, a1: 40, x: 296, air: 0, d: 0.45 },
+    { ...QS, a0: 20, a1: 30, d: 0.14, cap: '…y en cuanto toca el suelo, salta lo más alto posible' }, ...jump({ a0: 150, a1: 160 }, 55),
+    { ...ST, ...AD, x: 470, d: 0, cap: 'Tuck jump: 10 s seguidos, rodillas al pecho' }, { ...ST, ...AD, d: 0.6 },
+    ...[0, 1].flatMap(() => [{ ...QS, a0: -30, a1: -20, d: 0.22 }, { ...EX, a0: 60, a1: 70, d: 0.14 }, { t: 10, l0: 110, l1: -15, l2: 50, a0: 70, a1: 80, air: 55, d: 0.3 }, { ...EX, ...AD, air: 0, d: 0.3 }]),
+    { ...ST, ...AD, d: 0.5, cap: 'Graba de frente y de lado' }] },
+  rts: { kind: 'stick', props: [{ k: 'tape', x0: 180, px: 80, n: 3 }], f: [
+    { ...ST, ...HI, ...SL, x: 172, d: 0, cap: 'De pie sobre la pierna que vas a evaluar' }, { ...ST, ...HI, ...SL, d: 0.8 },
+    { ...SQ2, ...HI, ...SL, d: 0.45, cap: 'Salta lo más lejos posible con una pierna' }, { ...EX, ...HI, ...SL, x: 196, d: 0.2 },
+    { t: 15, l0: 35, l1: 15, l2: 60, ...HI, ...SL, x: 285, air: 40, d: 0.35 }, { ...EX, ...HI, ...SL, x: 336, air: 0, d: 0.3 },
+    { ...SQ2, ...HI, ...SL, x: 340, d: 0.18, cap: 'Aguanta el aterrizaje 2 s sin perder el equilibrio' }, { ...SQ2, ...HI, ...SL, d: 1.6 },
+    { ...ST, ...HI, ...SL, d: 0.5, cap: '2 intentos válidos por pierna; empieza por la sana' }] },
+  fv: { kind: 'stick', f: [[0, 6, 58], [20, 16, 38], [40, 22, 20]].flatMap(([kg, pl, air], i) => [
+    { ...ST, ...BAR, plate: pl, d: i ? 0.4 : 0, cap: `Carga extra: ${kg} kg` }, { ...ST, ...BAR, d: 0.5 }, { ...SQ, ...BAR, d: 0.8, cap: 'Baja a 90°, quieto 2 s…' }, { ...SQ, ...BAR, d: 0.8 },
+    ...jump(BAR, air, '…y salta sin rebote')]).concat([{ ...ST, ...BAR, d: 0.8, cap: 'Con más carga se salta menos: la app usa el mejor salto de cada carga' }]) },
+  vbt: { kind: 'stick', f: [{ ...ST, ...BAR, plate: 22, x: 300, d: 0, cap: 'Cámara de lado: que se vea el disco entero' }, { ...ST, ...BAR, d: 1.2 },
+    { ...SQ, ...BAR, d: 0.9, cap: 'Baja controlado…' }, { ...ST, ...BAR, d: 0.42, cap: '…y sube lo más rápido posible' }, { ...ST, ...BAR, d: 1.2, cap: 'Marca el inicio y el final de la subida' }],
+    over: (g, t, P, f) => stroke(g, [[f.sho[0] + 36, 140], [f.sho[0] + 36, 200]], '#3b4c47', 2, [4, 4]) },
+  vbtset: { kind: 'stick', f: [{ ...ST, ...BAR, plate: 22, x: 300, d: 0, cap: 'Graba la serie completa' }, { ...ST, ...BAR, d: 0.8 },
+    ...reps([[0.42, 'Rep 1: 0,82 m/s'], [0.48, 'Rep 2: 0,76 m/s'], [0.56, 'Rep 3: 0,68 m/s'], [0.68, 'Rep 4: 0,61 m/s']]), { ...ST, ...BAR, d: 1.2, cap: 'Pérdida de velocidad: 26 %' }] },
+  rm: { kind: 'stick', f: [{ ...ST, ...BAR, plate: 22, x: 300, d: 0, cap: 'Carga con la que hagas entre 3 y 10 repeticiones' }, { ...ST, ...BAR, d: 0.8 },
+    ...reps([[0.5, 'Rep 1'], [0.55, 'Rep 2'], [0.6, 'Rep 3'], [0.7, 'Rep 4'], [0.85, 'Rep 5'], [1.1, 'Rep 6: la última con buena técnica']]), { ...ST, ...BAR, d: 1.2, cap: 'Escribe el peso y las repeticiones' }] },
+  asym: { kind: 'stick', f: [{ ...ST, ...HI, ...SL, d: 0, cap: 'CMJ a una pierna: pierna cercana' }, { ...ST, ...HI, ...SL, d: 0.7 },
+    { ...SQ2, ...HI, ...SL, d: 0.4 }, ...jump({ ...HI, ...SL }, 40), { ...ST, ...HI, ...SL, d: 0.6, cap: 'Resultado: 18 cm' },
+    { ...onR(ST), ...HI, d: 0.5, cap: 'Ahora la otra pierna' }, { ...onR(SQ2), ...HI, d: 0.4 }, { ...onR(EX), ...HI, d: 0.22 }, { ...onR(EX), ...HI, air: 32, d: 0.34 }, { ...onR(EX), ...HI, air: 0, d: 0.34 }, { ...onR(QS), ...HI, d: 0.22 },
+    { ...onR(ST), ...HI, d: 0.6, cap: 'Resultado: 15 cm → asimetría del 17 %' }], hold: 1.6 },
+  mob: { kind: 'stick', props: [{ k: 'wall', x: 400 }], f: (() => {
+    const base = { t: 5, l0: 40, l1: -10, l2: 90, r0: -28, r1: -35, r2: 62, ...HI, gl: 1 }, lean = { t: 10, l0: 55, l1: -38, l2: 90, r0: -40, r1: -75, r2: 40, ...HI };
+    return [{ ...base, x: 354, d: 0, cap: 'Descalzo, con el pie de delante cerca de la pared' }, { ...base, d: 0.8 },
+      { ...lean, x: 366, d: 0.9, cap: 'Lleva la rodilla a tocar la pared sin levantar el talón' }, { ...lean, d: 0.6 }, { ...base, x: 354, d: 0.6 },
+      { ...base, x: 342, d: 0.6, cap: 'Aleja el pie poco a poco y repite' }, { ...lean, x: 354, d: 0.9 }, { ...lean, d: 0.3, cap: 'Mide del dedo gordo a la pared' }];
+  })(), hold: 1.8, over: (g, t, P, f) => { if (t > 5.4) arrowH(g, f.L[3][0], 400, GY + 30, '8 cm'); } },
+  grip: { kind: 'stick', f: [{ ...ST, a0: 14, a1: 14, d: 0, cap: 'De pie, con el brazo estirado y sin tocar el cuerpo' }, { ...ST, a0: 14, a1: 14, d: 1.5, cap: 'Aprieta al máximo 2–3 s' },
+    { ...ST, a0: 14, a1: 14, d: 2.5, cap: '2 intentos por mano; se anota el mejor' }, { ...ST, a0: 14, a1: 14, d: 1.6 }], hold: 0,
+    over: (g, t, P, f) => { const h = f.A[2], on = t > 1.5 && t < 4; g.fillStyle = C_PROP; g.fillRect(h[0] - 7, h[1] - 6, 14, 28); g.strokeStyle = on ? C_ACC : '#8a9a94'; g.lineWidth = 2; g.strokeRect(h[0] - 7, h[1] - 6, 14, 28);
+      const v = t < 1.5 ? 0 : Math.min(1, (t - 1.5) / 1.2); g.fillStyle = C_LINE; g.fillRect(430, 120, 160, 14); g.fillStyle = C_ACC; g.fillRect(430, 120, 160 * v, 14); txt(g, Math.round(42 * v) + ' kg', 510, 100, { size: 22, col: C_TX, w: 700 }); } },
+  stride: { kind: 'stick', run: 1, f: runFrames(18).map((k, i) => i === 0 ? { ...k, cap: 'Graba de lado la zona de máxima velocidad' } : i === 6 ? { ...k, cap: 'Marca cada apoyo: el frame en que el pie toca el suelo' } : k)
+    .concat([{ ...runFrames(18)[17], d: 0.6, cap: 'Escribe la distancia entre el primer y el último apoyo' }]), hold: 1.4 },
+  gct: { kind: 'stick', run: 1, f: runFrames(18).map((k, i) => i === 0 ? { ...k, cap: 'Graba de lado en cámara lenta (120 fps o más)' } : i === 6 ? { ...k, cap: 'En cada paso: frame en que toca el suelo y frame en que despega' } : k)
+    .concat([{ ...runFrames(18)[17], d: 0.6, cap: 'Contacto = despegue − apoyo' }]), hold: 1.4 },
+  sprint: { kind: 'field', cam: [15, -14], camTo: [0, 1, 2, 3, 4],
+    cones: [[0, 0, '0 m', 0.6, ''], [5, 0, '5 m', 1.65, '1,05 s'], [10, 0, '10 m', 2.4, '1,80 s'], [20, 0, '20 m', 3.7, '3,10 s'], [30, 0, '30 m', 4.9, '4,30 s'], [5, 4], [10, 4], [20, 4], [30, 4]],
+    path: [[0, 0, 0.6], [5, 0, 1.65], [10, 0, 2.4], [20, 0, 3.7], [30, 0, 4.9], [34, 0, 5.3]],
+    caps: [[0, 'Conos a cada distancia y su pareja al otro lado'], [0.6, 'Salida parada: corre al máximo hasta pasar el último cono'], [5.3, 'Cámara lejos y a mitad del recorrido: marca cuando la cadera cruza cada cono']], hold: 2 },
+  flying: { kind: 'field', zones: [[30, 40, 'zona cronometrada']], cones: [[0, 0, 'Inicio'], [30, 0, '30 m'], [40, 0, '40 m', 4.4, '1,05 s']],
+    path: [[0, 0, 0.4], [30, 0, 3.6], [40, 0, 4.4], [46, 0, 4.9]],
+    caps: [[0, 'Acelera 20–30 m antes de la zona'], [3.6, 'Cruza los 10 m a máxima velocidad'], [4.6, 'Marca cuando la cadera cruza cada cono']], hold: 1.6 },
+  '505': { kind: 'field', zones: [[10, 15, '5 m']], lines: [[10, -2, 10, 2, '', C_ACC], [15, -2, 15, 2, '', C_MUT]],
+    cones: [[0, 0, 'Salida'], [10, 0, 'Cronometraje', 3.9, '2,35 s'], [15, 0, 'Giro']],
+    path: [[0, 0, 0.5], [10, 0, 2.2], [15, 0, 2.9], [15, 0, 3.12], [10, 0, 3.9], [5, 0, 4.5]],
+    caps: [[0, 'Sale 10 m antes de la línea de cronometraje'], [2.2, 'Pisa la línea de giro y gira 180°'], [3.2, 'Se cronometran solo los 5 m de ida y los 5 de vuelta'], [4.5, 'Haz 2 intentos girando con cada pierna']], hold: 1.6 },
+  T: { kind: 'field', cones: [[0, 0, 'A · salida', null, null, 20], [0, 10, 'B'], [-5, 10, 'C'], [5, 10, 'D']],
+    path: [[0, 0, 0.5], [0, 10, 2.1], [-5, 10, 3.2], [5, 10, 5.1], [0, 10, 6.1], [0, 0, 7.7]],
+    caps: [[0, 'Sprint al frente hasta B y toca el cono'], [2.1, 'De lado, sin cruzar los pies, hasta C'], [3.2, 'De lado 10 m hasta D'], [5.1, 'De lado de vuelta a B'], [6.1, 'De espaldas hasta A']], hold: 1.2 },
+  illinois: { kind: 'field', cones: [[0, 0, 'Salida', null, null, 20], [0, 10], [5, 0, 'Llegada', null, null, 20], [5, 10], [2.5, 0], [2.5, 3.33], [2.5, 6.67], [2.5, 10]],
+    path: timed([[0, 0], [0, 10], [2.5, -0.6], [3.2, 1.65], [1.8, 5], [3.2, 8.35], [2.5, 10.6], [1.8, 8.35], [3.2, 5], [1.8, 1.65], [2.5, -0.6], [5, 10], [5, 0]], 8),
+    caps: [[0, 'Sale tumbado boca abajo: se levanta y corre 10 m'], [2, 'Zigzag entre los conos centrales, ida y vuelta'], [7.2, 'Últimos 10 m, gira y cruza la llegada']] },
+  nav: { kind: 'field', beep: true, lines: [[0, -3, 0, 3, '', C_ACC], [20, -3, 20, 3, '', C_ACC]], cones: [[0, -3, 'Línea', null, null, -16], [20, -3, '20 m', null, null, -16]],
+    path: (() => { const p = [[0, 0, 0.5]]; let t = 0.5; [1.5, 1.5, 1.4, 1.4, 1.3, 1.3, 1.2, 1.2].forEach((d, i) => { t += d; p.push([i % 2 ? 0 : 20, 0, t]); }); p.push([17, 0, t + 1.2, 'w']); return p; })(),
+    hud: t => 'Etapa ' + (t < 3.5 ? 1 : t < 6.3 ? 2 : t < 8.9 ? 3 : 4),
+    caps: [[0, 'Ida y vuelta entre dos líneas a 20 m'], [2, 'Pisa la línea antes de que suene el pitido'], [5, 'Cada minuto, un poco más rápido'], [11.2, 'Dos pitidos sin llegar: fin. Anota la última etapa']], hold: 1.6 },
+  ift: { kind: 'field', zones: [[-3, 0], [17, 23], [40, 43]], lines: [[0, -3, 0, 3, '', C_ACC], [20, -3, 20, 3, '', C_MUT, [6, 6]], [40, -3, 40, 3, '', C_ACC]],
+    cones: [[0, -3, '0 m', null, null, -16], [20, -3, '20 m', null, null, -16], [40, -3, '40 m', null, null, -16]],
+    path: [[0, 0, 0.4], [40, 0, 1.8], [0, 0, 3.2], [3, 0, 3.4], [3, 0, 3.4, 'w'], [8, 0, 4.9, 'w'], [8, 0, 4.9], [40, 0, 6.0], [0, 0, 7.3], [6, 0, 7.6]],
+    caps: [[0, '30 s de ida y vuelta en 40 m al ritmo de los pitidos'], [3.4, '15 s caminando hasta la siguiente línea'], [4.9, 'Cada etapa, 0,5 km/h más rápido'], [7.6, 'Fin: no llega a la zona de 3 m tres veces. Anota la VIFT']], hold: 1.6 },
+  rast: { kind: 'field', lines: [[0, -3, 0, 3, '', C_ACC], [35, -3, 35, 3, '', C_ACC]], cones: [[0, -3, '0 m', null, null, -16], [35, -3, '35 m', null, null, -16]],
+    path: (() => { const p = [[0, 0, 0.4]]; let t = 0.4; for (let i = 0; i < 6; i++) { t += 1.2 + i * 0.06; p.push([i % 2 ? 0 : 35, 0, t]); if (i < 5) { t += 0.8; p.push([i % 2 ? 0 : 35, 0, t, 'w']); } } return p; })(),
+    hud: t => { const k = Math.min(5, Math.floor((t - 0.4) / 2.15)); return t < 0.4 ? '' : ((t - 0.4) % 2.15 > 1.2 + k * 0.06 && k < 5 ? 'Pausa 10 s' : `Sprint ${k + 1} de 6`); },
+    caps: [[0, '6 sprints de 35 m al máximo'], [1.6, 'Solo 10 s de pausa entre sprints'], [12.5, 'Escribe los 6 tiempos']], hold: 1.4 },
+  cooper: { kind: 'field', track: stadium(1), cones: Array.from({ length: 8 }, (_, i) => stadium(1)[i * 6]), path: timed(stadium(2), 100, 0.4),
+    hud: t => { const s = Math.max(0, Math.min(720, Math.round((t - 0.4) / 8 * 720))); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; },
+    caps: [[0, 'Corre la mayor distancia posible en 12 minutos'], [3, 'Conos cada 50 m para saber dónde acabó'], [7.6, 'Al final, anota los metros recorridos']], hold: 1.6 },
+  ybal: { kind: 'field', lines: [[0, 0, 0, 90, '', C_LINE], [0, 0, -64, -64, '', C_LINE], [0, 0, 64, -64, '', C_LINE]],
+    cones: [[0, 0, 'Pie de apoyo', null, null, 22], [0, 90, 'Anterior'], [-64, -64, 'Posteromedial', null, null, 20], [64, -64, 'Posterolateral', null, null, 20]],
+    path: timed([[0, 0], [0, 74], [0, 0], [-50, -50], [0, 0], [53, -53], [0, 0]], 70),
+    hud: (t, p) => Math.round(Math.hypot(p[0], p[1])) + ' cm',
+    caps: [[0, 'Sobre una pierna, manos en la cintura'], [0.5, 'Empuja con el otro pie lo más lejos posible'], [2.6, 'En las 3 direcciones, rozando el suelo'], [6.2, 'Mejor de 3 intentos por dirección']], hold: 1.4 },
+  body: { dur: 9.6, cap: t => ['Cuello: justo por debajo de la nuez', 'Cintura: hombres en el ombligo; mujeres en la parte más estrecha', 'Cadera (solo mujeres): la parte más ancha'][Math.min(2, Math.floor(t / 3.2))],
+    draw(g, t) {
+      bg(g); const i = Math.min(2, Math.floor(t / 3.2)), fill = '#2a3a35';
+      g.fillStyle = fill; g.beginPath(); g.moveTo(268, 128); g.lineTo(372, 128); g.lineTo(356, 206); g.lineTo(374, 250); g.lineTo(266, 250); g.lineTo(284, 206); g.closePath(); g.fill();
+      g.fillRect(310, 100, 20, 30); g.fillRect(278, 248, 34, GY - 248); g.fillRect(328, 248, 34, GY - 248);
+      stroke(g, [[270, 134], [246, 250]], fill, 18); stroke(g, [[370, 134], [394, 250]], fill, 18);
+      g.fillStyle = C_TX; g.beginPath(); g.arc(320, 78, 24, 0, 7); g.fill();
+      const Y = [116, 206, 240], RX = [16, 40, 56]; g.strokeStyle = C_ACC; g.lineWidth = 4; g.setLineDash([8, 5]); g.beginPath(); g.ellipse(320, Y[i], RX[i], 7, 0, 0, 7); g.stroke(); g.setLineDash([]);
+      stroke(g, [[320 + RX[i] + 6, Y[i]], [460, Y[i]]], C_ACC, 2); txt(g, ['Cuello', 'Cintura', 'Cadera'][i], 470, Y[i], { col: C_ACC, size: 18, al: 'left' });
+      txt(g, 'Cinta flexible, sin apretar · mide 2 veces', AW / 2, 334, { size: 13 });
+    } },
+  mat: { dur: 8.4, cap: t => t < 4.2 ? 'Estatura: descalzo, de espaldas a la pared' : 'Talla sentado: en un banco, espalda recta; resta la altura del banco',
+    draw(g, t) {
+      bg(g); g.fillStyle = C_PROP; g.fillRect(236, 60, 14, GY - 60);
+      if (t < 4.2) { const f = figPts({ ...ST, a0: 2, a1: 6, b0: 2, b1: 6, r0: 0, r1: 0, r2: 90 }, 270, GY - 92); drawFig(g, f, {}); arrowV(g, 360, GY, f.head[1] - 12, 'Estatura'); }
+      else { g.fillStyle = C_PROP; g.fillRect(252, GY - 50, 70, 50); const P = { t: 0, l0: 90, l1: 0, l2: 90, r0: 90, r1: 0, r2: 90, a0: 30, a1: 80, b0: 30, b1: 80 }, f = figPts(P, 270, GY - 54); drawFig(g, f, P);
+        arrowV(g, 360, GY - 50, f.head[1] - 12, 'Talla sentado'); txt(g, 'banco', 287, GY - 25, { size: 12, col: C_TX }); }
+    } },
+  hr: { kind: 'slides', pulse: 1, steps: [['Al despertar', 'Tumbado y tranquilo 1–2 minutos, antes de levantarte.'], ['Mide el pulso', 'Con pulsómetro, reloj o contando 60 s en la muñeca.'], ['Anota la más baja', 'Escríbela en «FC en reposo». La máxima sale del final de un test máximo.']] },
+  hrv: { kind: 'slides', pulse: 1, steps: [['Cada mañana', 'Al despertar, después de ir al baño.'], ['Misma posición', 'Tumbado o sentado, siempre igual, respirando normal.'], ['Mide 1–5 minutos', 'Con banda de pecho o una app validada.'], ['Anota el rMSSD', 'La app lo compara con tus últimos días.']] },
+  sweat: { kind: 'slides', steps: [['Pésate antes', 'Con poca ropa y seco.'], ['Entrena y apunta', 'Todo lo que bebes y, si vas al baño, la orina.'], ['Pésate después', 'Sécate el sudor y usa la misma ropa.'], ['Escríbelo', 'La app calcula cuánto sudas por hora.']] },
+  wellness: { kind: 'slides', steps: [['Al despertar', 'Cada día, antes de entrenar.'], ['5 preguntas', 'Sueño, energía, dolor muscular, estrés y ánimo, de 1 a 5.'], ['Con sinceridad', 'No hay respuestas buenas ni malas.']] },
+  rpe: { kind: 'slides', steps: [['30 min después', 'Cuando acaba la sesión, espera unos 30 minutos.'], ['Pregunta', '«¿Qué tan dura fue la sesión?», de 1 a 10.'], ['Duración', 'Minutos de toda la sesión, calentamiento incluido.'], ['Carga', 'Minutos × RPE. Por ejemplo, 60 × 6 = 360.']] },
+};
+const ANIM_KIND = { stick: stickScene, field: fieldScene, slides: slideScene };
+function animStart(el) {
+  if (el._run) return;
+  const spec = ANIM[el.dataset.k], S = spec._s ??= spec.draw ? spec : ANIM_KIND[spec.kind](spec);
+  const c = el.querySelector('canvas'), g = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
+  c.width = AW * dpr; c.height = AH * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const btn = el.querySelector('.ap'), bar = el.querySelector('.abar i'), cap = el.querySelector('.acap');
+  let t = el._t ?? 0, last = performance.now(); el._run = true;
+  const tick = now => {
+    if (!el.isConnected || !el.closest('details')?.open) { el._run = false; el._t = t; return; }
+    if (!el._pause) t = (t + Math.min(0.1, (now - last) / 1000)) % S.dur; last = now;
+    S.draw(g, t); bar.style.width = (t / S.dur * 100).toFixed(1) + '%';
+    const tx = S.cap(t); if (cap.textContent !== tx) cap.textContent = tx;
+    requestAnimationFrame(tick);
+  };
+  btn.onclick = c.onclick = () => { el._pause = !el._pause; btn.textContent = el._pause ? '▶' : '❚❚'; btn.setAttribute('aria-label', el._pause ? 'Reproducir' : 'Pausar'); };
+  requestAnimationFrame(tick);
+}
+
+return { ANIM, animStart };
+})();
+const guideHTML = (g, k) => `<details class="guide"><summary>Cómo hacer el test</summary>${ANIM[k] ? `<div class="anim" data-k="${k}"><canvas role="img" aria-label="Animación de cómo hacer el test"></canvas><div class="actl"><button class="ap" aria-label="Pausar">❚❚</button><div class="abar"><i></i></div></div><p class="acap"></p></div>` : ''}${GV[k] ? `<button class="ytb" data-id="${GV[k]}">▶ Ver un vídeo real (YouTube)</button>` : ''}${GQ[k] ? `<a class="vid" href="https://www.youtube.com/results?search_query=${encodeURIComponent(GQ[k])}" target="_blank" rel="noopener">Más vídeos en YouTube ›</a>` : ''}${g.mat ? `<p><b>Material:</b> ${g.mat}</p>` : ''}<ol>${g.pasos.map(x => `<li>${x}</li>`).join('')}</ol>`
   + `<p><b>Para meter los datos en SaltoLab:</b> ${g.app}</p>${g.ojo ? `<p class="mut"><b>Ojo:</b> ${g.ojo}</p>` : ''}</details>`;
 $$('.card > h2:first-child').forEach(h => { const k = GUIDE_CARD[(h.querySelector('.n') ? h.textContent.slice(1) : h.textContent).trim()]; if (GUIDE[k]) h.insertAdjacentHTML('afterend', guideHTML(GUIDE[k], k)); });
-// el vídeo se carga solo al abrir la guía (no 35 reproductores a la vez)
-document.addEventListener('toggle', e => {
-  const y = e.target.classList?.contains('guide') && e.target.open && e.target.querySelector('.yt:not(.on)');
-  if (y && navigator.onLine) { y.classList.add('on'); y.insertAdjacentHTML('beforeend', `<iframe src="https://www.youtube-nocookie.com/embed/${y.dataset.id}?rel=0" title="Vídeo de ejemplo" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`); }
-}, true);
+// al abrir una guía arranca su animación; el vídeo de YouTube solo si se pide
+document.addEventListener('toggle', e => { const a = e.target.classList?.contains('guide') && e.target.open && e.target.querySelector('.anim'); if (a) animStart(a); }, true);
+document.addEventListener('click', e => {
+  const b = e.target.closest('.ytb'); if (!b) return;
+  b.outerHTML = `<div class="yt on">${navigator.onLine ? `<iframe src="https://www.youtube-nocookie.com/embed/${b.dataset.id}?rel=0&autoplay=1" title="Vídeo de ejemplo" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>` : '<span>Necesitas internet para ver el vídeo</span>'}</div>`;
+});
 function showGuideV() { const k = mode === 'jump' ? $('#type').value : sTest(); $('#guideV').innerHTML = GUIDE[k] ? guideHTML(GUIDE[k], k) : ''; }
 $('#type').addEventListener('change', showGuideV); $('#sTest').addEventListener('change', showGuideV);
 $$('nav button').forEach(b => b.addEventListener('click', showGuideV));
