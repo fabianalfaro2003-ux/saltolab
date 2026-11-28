@@ -44,6 +44,13 @@
   .pb { display:flex; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; margin-top:10px; }
   .pb button { flex:1; border:0; border-radius:0; background:none; min-height:48px; color:var(--mut); display:flex; align-items:center; justify-content:center; gap:4px; font-size:12px; padding:6px 2px; }
   .pb button + button { border-left:1px solid var(--line); } .pb #play { background:var(--raise); color:var(--tx); }
+  .card > h2:first-child:not(:has(.n))::before { content:''; width:4px; height:18px; border-radius:2px; background:var(--acc); margin-right:10px; flex:none; }
+  .card h2:not(:first-child) { font-size:14px; color:var(--mut); font-weight:600; }
+  .row > label:not(.chk) { flex:1 1 150px; } .row > label:not(.chk) :is(select, input:not([type=checkbox]):not([type=radio])) { width:100% !important; min-height:46px; }
+  th { color:var(--mut); font-weight:500; font-size:12px; } td, th { padding:8px 6px; }
+  .stats div { border-radius:12px !important; padding:10px 12px !important; }
+  textarea { border-radius:10px !important; } summary { cursor:pointer; padding:6px 0; }
+  details { border-top:1px solid var(--line); margin-top:10px; }
   .more { max-width:1200px; margin:8px auto 0; padding:0 16px calc(24px + env(safe-area-inset-bottom)); }
   .more h3 { font-size:16px; font-weight:600; margin:0 0 10px; } .more nav { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
   .more nav button { min-height:70px; background:var(--card); border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font-size:13px; font-weight:600; }
@@ -252,6 +259,7 @@
 <main>
   <section class="card hide" id="remind"><div class="row" style="margin-top:0;justify-content:space-between;align-items:center;flex-wrap:nowrap">
     <div id="remTxt"></div><button id="remOff">Ocultar hoy</button></div></section>
+  <div class="hero hide" data-show="fv prog cmp tools sci" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="prog">Tu progreso</span><span data-show="cmp">Compara al equipo</span><span data-show="tools">Calculadoras</span><span data-show="sci">Base científica</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado.</span><span data-show="tools">Herramientas para el día a día del entrenamiento.</span><span data-show="sci">De dónde sale cada número.</span></p></div>
   <!-- ========== VIDEO (salto + sprint) ========== -->
   <section class="flow" data-show="jump sprint">
    <div class="hero"><p class="ht"><span data-show="jump">Analiza tu salto</span><span data-show="sprint">Analiza tu sprint</span></p><p>Del movimiento a los datos.</p></div>
@@ -403,7 +411,7 @@
 
   <!-- ========== PERFIL F-V VERTICAL ========== -->
   <section class="card hide" data-show="fv">
-    <h2>Perfil fuerza-velocidad vertical (método Samozino)</h2>
+    <h2><i class="n">1</i>Saltos con carga (método Samozino)</h2>
     <p class="mut">Haz saltos con diferentes cargas en la pestaña <b>Salto</b> (ej. 0, 20, 40, 60 kg) indicando la «Carga extra». Aquí se usa el mejor salto de cada carga.</p>
     <div class="row">
       <label>Tipo de salto
@@ -418,7 +426,7 @@
     <div id="fvPlot"></div>
   </section>
   <aside class="card hide" data-show="fv">
-    <h2>Resultado</h2>
+    <h2><i class="n">2</i>Resultado</h2>
     <div class="stats">
       <div>F0<b id="vF0">—</b></div>
       <div>V0<b id="vV0">—</b></div>
@@ -435,6 +443,7 @@
 
   <!-- ========== COMPARAR ========== -->
   <section class="card hide" data-show="cmp" style="grid-column:1/-1">
+    <h2>Ranking por métrica</h2>
     <div class="row" style="margin-top:0">
       <label class="wide" style="flex:1">Métrica <select id="cMetric" style="width:100%"></select></label>
       <label>Valor
@@ -462,7 +471,7 @@
     <p class="mut" style="margin-top:0">Escribe el resultado de cada atleta y guarda todo de una vez. Deja vacío a quien no lo hizo.</p>
     <div class="row" style="margin-top:0"><label>Test<select id="qsTest"></select></label><label id="qsTypeL" class="hide">Tipo<select id="qsType"></select></label></div>
     <div style="overflow-x:auto"><table class="qs"><thead id="qsHead"></thead><tbody id="qsBody"></tbody></table></div>
-    <div class="row"><button class="mark" id="qsSave">💾 Guardar todo</button><span class="mut" id="qsMsg"></span></div>
+    <div class="row"><button class="mark" id="qsSave">Guardar todo</button><span class="mut" id="qsMsg"></span></div>
   </section>
 
   <section class="card hide" data-show="cmp" style="grid-column:1/-1">
@@ -473,7 +482,7 @@
     <div class="row">
       <label>Guardar como<select id="gcAs"><option value="chrono">Cronómetro (tiempo y vueltas)</option><option value="505">5-0-5</option><option value="T">Test T</option><option value="illinois">Illinois</option></select></label>
       <label>Metros por vuelta (opcional)<input type="number" id="gcD" min="0" step="any" inputmode="decimal" style="width:110px"></label>
-      <button id="gcSave" class="mark">💾 Guardar todo</button><span class="mut" id="gcMsg"></span>
+      <button id="gcSave" class="mark">Guardar todo</button><span class="mut" id="gcMsg"></span>
     </div>
     <p class="mut">Se guarda el último tiempo de cada atleta (el total si hubo varias vueltas). Cronometrar a mano suma algunas décimas por el tiempo de reacción de quien pulsa: compara siempre con el mismo método.</p>
   </section>
@@ -494,6 +503,7 @@
     <p class="mut" style="margin:8px 0 0">Criterios de SaltoLab: CMJ de hoy frente a sus días anteriores (por debajo de 1 error típico = amarillo, de 2 = rojo), bienestar, relación aguda:crónica, VFC y lesiones. Mide el CMJ al llegar, tras el calentamiento.</p>
   </section>
   <section class="card hide" data-show="prog" style="grid-column:1/-1">
+    <h2>Evolución por métrica</h2>
     <div class="row" style="margin-top:0">
       <label style="flex:1">Métrica <select id="metric" style="width:100%"></select></label>
     </div>
@@ -520,7 +530,7 @@
     </details>
     <h2 style="margin-top:18px">Objetivos del atleta</h2>
     <table><thead><tr><th>Métrica</th><th>Objetivo</th><th>Actual</th><th>Progreso</th></tr></thead><tbody id="gList"></tbody></table>
-    <div class="row"><button id="reportBtn" class="mark set" style="flex:1">📄 Informe PDF del atleta</button></div>
+    <div class="row"><button id="reportBtn" class="mark set" style="flex:1">Informe PDF del atleta</button></div>
     <p class="mut" style="margin:6px 0 0">Abre la ventana de imprimir: elige «Guardar como PDF» para guardarlo o compartirlo.</p>
   </section>
   <section class="card hide" data-show="prog" style="grid-column:1/-1">
@@ -904,7 +914,7 @@
       <p class="mut" id="rtsInj" style="margin-top:0"></p>
       <div class="row" style="margin-top:0"><label>Pierna lesionada<select id="rtsSide"><option value="left">Izquierda</option><option value="right">Derecha</option></select></label></div>
       <div style="overflow-x:auto"><table class="qs"><thead><tr><th>Test</th><th>Izq.</th><th>Der.</th><th>Simetría</th><th></th></tr></thead><tbody id="rtsBody"></tbody></table></div>
-      <div class="row"><button id="rtsSave" class="mark">💾 Guardar lo escrito</button><span class="mut" id="rtsMsg"></span></div>
+      <div class="row"><button id="rtsSave" class="mark">Guardar lo escrito</button><span class="mut" id="rtsMsg"></span></div>
       <h2 style="margin-top:16px">Criterios para el alta</h2>
       <ul id="rtsCrit" style="margin:0;padding-left:18px;list-style:none"></ul>
       <table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="rtsHist"></tbody></table>
@@ -1060,8 +1070,8 @@
       <p class="mut" style="margin:8px 0 0">Los avisos salen arriba al abrir la app, para el atleta seleccionado.</p>
     </section>
   </div>
-  <section class="card" data-show="sci">
-    <h2>Base científica</h2>
+  <section class="card hide" data-show="sci" style="grid-column:1/-1">
+    <h2>Estudios y referencias</h2>
     <p class="mut" style="margin-top:0">Estos son los estudios de donde salen las fórmulas, los tests y los criterios de SaltoLab. Toca un artículo para buscarlo en Google Académico.</p>
     <p class="mut">La precisión del video depende de los fps: a 30 fps cada frame son 33 ms. Para saltos y sprints graba a 120–240 fps si el teléfono lo permite.</p>
     <div id="sciList"></div>
