@@ -51,6 +51,10 @@
   .stats div { border-radius:12px !important; padding:10px 12px !important; }
   textarea { border-radius:10px !important; } summary { cursor:pointer; padding:6px 0; }
   details { border-top:1px solid var(--line); margin-top:10px; }
+  .guide { border:1px solid var(--line); border-radius:12px; background:var(--raise); padding:2px 14px; margin:0 0 12px; }
+  .guide summary { color:var(--acc); font-weight:600; font-size:14px; padding:10px 0; list-style:none; display:flex; align-items:center; gap:8px; }
+  .guide summary::-webkit-details-marker { display:none; } .guide summary::after { content:'+'; margin-left:auto; font-size:18px; } .guide[open] summary::after { content:'−'; }
+  .guide ol { margin:0 0 8px; padding-left:20px; } .guide li { margin:4px 0; } .guide p { margin:6px 0 10px; font-size:14px; }
   .more { max-width:1200px; margin:8px auto 0; padding:0 16px calc(24px + env(safe-area-inset-bottom)); }
   .more h3 { font-size:16px; font-weight:600; margin:0 0 10px; } .more nav { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
   .more nav button { min-height:70px; background:var(--card); border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font-size:13px; font-weight:600; }
@@ -265,6 +269,7 @@
    <div class="hero"><p class="ht"><span data-show="jump">Analiza tu salto</span><span data-show="sprint">Analiza tu sprint</span></p><p>Del movimiento a los datos.</p></div>
    <div class="card">
     <h2><i class="n">1</i>Configura la prueba</h2>
+    <div id="guideV"></div>
     <div class="cfg">
       <label>FPS del vídeo
         <select id="fps"><option>30</option><option>60</option><option>120</option><option selected>240</option></select>
@@ -3882,6 +3887,138 @@ $('#roOff').onclick = async () => {
 
 renderAthletes();
 buildSprintMarks();
+// ---------- guías: cómo hacer cada test y cómo meter los datos ----------
+const CAM = 'Cámara de lado, quieta (trípode o apoyada) a la altura de los pies, a 2–4 m, con el cuerpo entero en el cuadro. Graba a 120–240 fps si el teléfono lo permite.';
+const GUIDE = {
+  CMJ: { mat: 'Teléfono, suelo firme y plano. ' + CAM,
+    pasos: ['Calienta 5–10 min: trote suave, movilidad y 3–5 saltos progresivos.', 'De pie, quieto, con las manos en la cintura durante todo el salto.', 'Baja rápido hasta la profundidad que te salga natural y, sin pausa, salta lo más alto posible.', 'En el aire mantén las piernas estiradas y los pies en punta; no encojas las rodillas.', 'Cae en el mismo sitio con las piernas estiradas y luego amortigua.', 'Haz 3 saltos válidos con 30–60 s de descanso. Un vídeo por salto.'],
+    app: 'Elige «CMJ», pon los fps con los que grabaste y sube el vídeo (o usa «Grabar con guía»). Toca los pies del atleta cuando te lo pida y la app detecta el despegue y el aterrizaje. Si falla, márcalos a mano: despegue = último frame con los pies en el suelo; aterrizaje = primer frame que toca. Pulsa guardar.',
+    ojo: 'Soltar las manos, encoger las rodillas en el aire o caer con las rodillas dobladas: alargan el vuelo y dan más altura de la real.' },
+  SJ: { mat: 'Teléfono. ' + CAM,
+    pasos: ['Calienta igual que para el CMJ.', 'Manos en la cintura. Baja a media sentadilla (rodillas a unos 90°) y quédate quieto 2–3 s.', 'Salta lo más alto posible sin bajar antes: nada de rebote ni contramovimiento.', 'Piernas estiradas en el aire y caída con las piernas estiradas.', '3 saltos válidos, 30–60 s de descanso.'],
+    app: 'Elige «SJ» y sigue los mismos pasos que en el CMJ. Usa siempre la misma profundidad para poder comparar.',
+    ojo: 'Si baja un poco justo antes de subir ya es un CMJ: repite el salto.' },
+  DJ: { mat: 'Cajón estable de 30 cm (20–40 cm según el nivel). ' + CAM + ' Que se vea el cajón y el suelo.',
+    pasos: ['Sube al cajón con las manos en la cintura.', 'Da un paso al frente y déjate caer: no saltes hacia arriba desde el cajón.', 'Cae con los dos pies a la vez y rebota lo más alto y lo más rápido posible.', 'Piensa en «suelo caliente»: tocar el suelo el menor tiempo posible.', '3 saltos válidos con 1 min de descanso.'],
+    app: 'Elige «Drop Jump». Marca tres frames: contacto (primer frame que toca el suelo al caer del cajón), despegue y aterrizaje. La app calcula el tiempo de contacto y el RSI.',
+    ojo: 'Si el contacto pasa de 250 ms ya no es un rebote rápido: baja la altura del cajón.' },
+  BOSCO: { mat: 'Cronómetro. ' + CAM,
+    pasos: ['Manos en la cintura.', 'Salta seguido durante el tiempo elegido (15, 30 o 60 s), lo más alto posible en cada salto.', 'Baja hasta unos 90° de rodilla en cada apoyo y estira las piernas en el aire.', 'Haz un solo intento: es muy fatigante.'],
+    app: 'Elige «Bosco». Ve frame a frame y pulsa el botón que va cambiando de nombre: Despegue 1, Aterrizaje 1, Despegue 2… en cada salto. Con «Deshacer» quitas la última marca.',
+    ojo: 'Con 60 s el vídeo es largo: graba a 120 fps para que el teléfono no se quede sin memoria.' },
+  HOP: { mat: CAM,
+    pasos: ['Manos en la cintura.', 'Haz 10–20 saltitos seguidos solo con los tobillos, con las rodillas casi rectas.', 'Contactos cortos y a ritmo constante, como saltar a la comba.'],
+    app: 'Elige «Saltitos de tobillo». Marca despegue y aterrizaje de cada saltito con el botón que va cambiando de nombre. La app calcula la rigidez de piernas.',
+    ojo: 'Si dobla mucho las rodillas mide otra cosa: repite con las piernas más rígidas.' },
+  sprint: { mat: 'Conos a las distancias que vayas a medir (por ejemplo 0, 5, 10, 20 y 30 m), cinta métrica y teléfono.',
+    pasos: ['Coloca los conos en línea recta y mide bien las distancias.', 'Pon la cámara lejos (10–15 m), de lado y a mitad del recorrido, para ver todos los conos. Mejor en horizontal.', 'Pon un segundo cono al otro lado de la pista, alineado con cada cono y la cámara: así ves bien cuándo cruza.', 'Calienta con progresivos. Salida parada con un pie adelantado, sin balanceo.', 'Corre al máximo hasta pasar el último cono. 2–3 intentos con 2–3 min de descanso.'],
+    app: 'Elige «Sprint con parciales» y escribe las distancias separadas por comas. Marca «Salida» en el primer movimiento y cada distancia cuando la cadera cruza el cono.',
+    ojo: 'Si la cámara está muy cerca o en diagonal, los conos lejanos se ven desplazados y los tiempos salen mal.' },
+  flying: { mat: 'Conos para 20–30 m de impulso y una zona de 10 m.',
+    pasos: ['Marca la zona de 10 m con dos conos (y sus parejas al otro lado de la pista).', 'Cámara de lado, centrada en la zona, que se vean los dos conos.', 'El atleta acelera 20–30 m antes de la zona y la cruza a máxima velocidad.', '2–3 intentos con 3 min de descanso.'],
+    app: 'Elige «Sprint lanzado». Usa «Detectar cruces» o marca cuando la cadera cruza cada cono. La app da el tiempo y la velocidad máxima.' },
+  '505': { mat: 'Tres líneas o conos: salida, línea de cronometraje 10 m después y línea de giro 5 m más allá.',
+    pasos: ['Sale desde 10 m antes de la línea de cronometraje.', 'Corre, cruza esa línea, llega a la línea de giro, la pisa con un pie, gira 180° y vuelve.', 'El tiempo es solo el de los 10 m: 5 m de ida y 5 m de vuelta desde la línea de cronometraje.', 'Haz 2 intentos girando con cada pierna.'],
+    app: 'Elige «5-0-5». Graba de lado la línea de cronometraje y marca cuando la cadera la cruza al ir y al volver (o usa «Detectar cruces»).',
+    ojo: 'Si no pisa la línea de giro, el intento no vale.' },
+  T: { mat: '4 conos: A (salida), B a 10 m al frente, C y D a 5 m a izquierda y derecha de B.',
+    pasos: ['Sale desde A y corre al frente hasta B; toca la base del cono.', 'Se desplaza de lado (sin cruzar los pies) 5 m a la izquierda hasta C y lo toca.', 'Lateral 10 m a la derecha hasta D y lo toca.', 'Lateral 5 m a la izquierda, de vuelta a B, y lo toca.', 'Vuelve a A corriendo de espaldas.', '2 intentos con 3 min de descanso.'],
+    app: 'Elige «Test T». Graba desde atrás o de lado con todo el circuito a la vista y marca el primer movimiento y la llegada a A.',
+    ojo: 'Cruzar los pies o no tocar los conos anula el intento.' },
+  illinois: { mat: '8 conos: un rectángulo de 10 × 5 m y 4 conos centrales en línea, separados 3,3 m.',
+    pasos: ['Empieza tumbado boca abajo, con las manos junto a los hombros, detrás de la salida.', 'A la señal se levanta, corre 10 m, gira y vuelve.', 'Hace el zigzag entre los conos centrales, ida y vuelta.', 'Corre los últimos 10 m, gira y cruza la llegada.', '2 intentos con 3 min de descanso.'],
+    app: 'Elige «Test de Illinois». Graba con todo el circuito a la vista y marca el primer movimiento y la llegada.' },
+  stride: { mat: 'Conos o líneas para medir una zona de 10–20 m. ' + CAM,
+    pasos: ['Graba de lado la zona donde va a máxima velocidad (después de 20–30 m de aceleración).', 'Mide la distancia exacta entre dos marcas del suelo.'],
+    app: 'Elige «Zancada». Marca cada apoyo (el frame en que el pie toca el suelo) y escribe la distancia entre el primer y el último apoyo. La app da la frecuencia y la longitud de zancada.' },
+  vbt: { mat: 'Barra con discos, teléfono en trípode de lado a la altura de la barra, a 1,5–3 m.',
+    pasos: ['Calienta con cargas ligeras.', 'Que se vea el extremo de la barra (el centro del disco) durante toda la repetición.', 'Haz la subida lo más rápido posible con buena técnica.', 'Mide el recorrido de la barra en cm (desde abajo hasta arriba) con una cinta.'],
+    app: 'Elige «Velocidad de barra», el ejercicio, la carga total (barra + discos) y el recorrido. Marca el frame en que la barra empieza a subir y el frame en que termina.',
+    ojo: 'Si la cámara está en diagonal, el recorrido se ve más corto y la velocidad sale baja.' },
+  vbtset: { mat: 'La misma que para la velocidad de barra.',
+    pasos: ['Graba la serie completa sin cortar.', 'Cada repetición, lo más rápido posible.'],
+    app: 'Elige «VBT: pérdida de velocidad». En cada repetición marca el inicio y el final de la subida. La app calcula cuánto cae la velocidad en la serie (20–30 % suele ser un buen límite para la fuerza).' },
+  gct: { mat: 'Cámara de lado a la altura del suelo, a 120–240 fps.',
+    pasos: ['Graba la zona de carrera rápida, de lado, con los pies bien visibles.', 'Unos 4–6 pasos en el cuadro bastan.'],
+    app: 'Elige «Tiempo de contacto en carrera». En cada paso marca el frame en que el pie toca el suelo y el frame en que despega.' },
+  fv: { mat: 'Barra o máquina Smith y discos, cinta métrica, cajón o banco para controlar la profundidad.',
+    pasos: ['Mide el largo de la pierna estirada: de la cresta ilíaca (hueso de la cadera) a la punta del pie, con el tobillo en punta.', 'En la posición de inicio del salto (rodillas a 90°), mide la altura de la cresta ilíaca al suelo.', 'hpo = largo de pierna − esa altura.', 'Haz SJ (o CMJ) con 4–5 cargas, de 0 kg hasta una con la que salte unos 10 cm (por ejemplo 0, 20, 40, 60 kg).', 'Con cada carga, 2–3 saltos con 2 min de descanso; con barra, que no se separe de los hombros.'],
+    app: 'Graba cada salto en la pestaña Salto, escribiendo la «Carga extra» de cada uno. Luego vuelve aquí, elige el tipo de salto y escribe el hpo: la app usa el mejor salto de cada carga.' },
+  body: { mat: 'Cinta métrica flexible (no metálica).',
+    pasos: ['Mide por la mañana, en ayunas, de pie y relajado, sin apretar la cinta.', 'Cuello: justo por debajo de la nuez.', 'Cintura: hombres a la altura del ombligo; mujeres en la parte más estrecha.', 'Cadera (solo mujeres): en la parte más ancha de los glúteos.', 'Mide dos veces y usa la media.'],
+    app: 'Escribe las medidas y guarda. Usa el peso y la estatura de «Datos del atleta».',
+    ojo: 'Es una estimación (método de la Marina de EE. UU.): sirve para ver la tendencia, no el valor exacto.' },
+  rm: { mat: 'Barra y discos, y alguien que asista (spotter).',
+    pasos: ['Calienta con 2–3 series ligeras.', 'Elige una carga con la que puedas hacer entre 3 y 10 repeticiones con buena técnica.', 'Haz todas las repeticiones posibles sin perder la técnica.'],
+    app: 'Escribe el peso levantado y las repeticiones. Cuantas menos repeticiones (≤ 10), más precisa la estimación del 1RM.' },
+  hr: { mat: 'Pulsómetro o reloj.',
+    pasos: ['FC en reposo: al despertar, tumbado, después de 1–2 min tranquilo; anota la más baja.', 'FC máxima (opcional): la más alta que veas al final de un test máximo, como la Course Navette o el 30-15 IFT.'],
+    app: 'Escribe las dos. Si no tienes la máxima medida, la app la estima por la edad.' },
+  cooper: { mat: 'Pista de atletismo de 400 m (o un circuito medido), conos cada 50 m y cronómetro.',
+    pasos: ['Calienta 10 min.', 'Corre (o camina si hace falta) la mayor distancia posible en 12 minutos.', 'Al sonar el final, para y anota hasta qué cono llegó.'],
+    app: 'Escribe la distancia en metros. La app estima el VO₂máx.' },
+  nav: { mat: 'Espacio de 20 m entre dos líneas, conos y los pitidos de la tarjeta «Pitidos para tests de resistencia».',
+    pasos: ['Marca dos líneas separadas exactamente 20 m.', 'Pon los pitidos de la Course Navette con el altavoz alto.', 'Corre de una línea a otra al ritmo de los pitidos: pisa la línea antes de que suene el siguiente.', 'Empieza a 8,5 km/h y cada minuto va 0,5 km/h más rápido.', 'El test acaba cuando falla dos pitidos seguidos.'],
+    app: 'Escribe la última etapa que completó. Se pueden evaluar varios atletas a la vez.' },
+  ift: { mat: 'Espacio de 40 m con una zona de 3 m en el centro y en cada extremo, y los pitidos del 30-15 IFT.',
+    pasos: ['Corre 30 s de ida y vuelta en los 40 m al ritmo de los pitidos y camina 15 s.', 'Empieza a 8 km/h y sube 0,5 km/h en cada etapa.', 'El test acaba cuando no llega a la zona de 3 m tres veces.'],
+    app: 'Escribe la velocidad de la última etapa completa (VIFT). Sirve para programar intervalos.' },
+  rast: { mat: 'Recta de 35 m, conos y cronómetro (mejor fotocélulas o el cronómetro de grupo).',
+    pasos: ['Calienta 10 min con algún sprint corto.', 'Haz 6 sprints de 35 m al máximo.', 'Entre sprints hay solo 10 s de pausa: se hacen yendo y volviendo.'],
+    app: 'Escribe los 6 tiempos en segundos. La app calcula la potencia y el índice de fatiga con el peso del atleta.' },
+  react: { pasos: ['Siéntate cómodo, con el teléfono en la mano o sobre la mesa.', 'Toca la zona para empezar y espera a que se ponga verde.', 'Toca lo más rápido posible. Son 5 intentos.'],
+    app: 'Se guarda solo. Compara siempre con el mismo teléfono.' },
+  broad: { mat: 'Cinta métrica en el suelo y una línea de salida. Suelo que no resbale.',
+    pasos: ['Salto horizontal: pies juntos detrás de la línea, balancea los brazos y salta lo más lejos posible.', 'Cae con los dos pies y sin irte hacia atrás.', 'Mide desde la línea hasta el talón más cercano.', 'Triple salto: tres saltos seguidos con la misma pierna y aguanta el aterrizaje 2 s.', 'Mejor de 2–3 intentos.'],
+    app: 'Escribe la distancia en cm de cada prueba y guarda.',
+    ojo: 'Si apoya las manos o se cae hacia atrás, el intento no vale.' },
+  less: { mat: 'Cajón de 30 cm y dos teléfonos (o grabar dos veces): de frente y de lado.',
+    pasos: ['LESS: cae desde el cajón a una distancia de la mitad de la estatura y salta lo más alto posible en cuanto toca el suelo.', 'Tuck jump: saltos seguidos durante 10 s subiendo las rodillas al pecho.', 'Haz 2–3 intentos de práctica y luego graba el bueno.'],
+    app: 'Elige la prueba, revisa el vídeo frame a frame (contacto inicial y máxima flexión de rodilla) y marca cada error de la lista.' },
+  rts: { mat: 'Cinta métrica en el suelo, una línea de 15 cm de ancho (para el triple cruzado) y un cronómetro.',
+    pasos: ['Salto simple: salta lo más lejos posible con una pierna y aguanta el aterrizaje 2 s.', 'Triple cruzado: tres saltos seguidos con una pierna, cruzando la línea en cada salto.', '6 m cronometrado: recorre 6 m a la pata coja lo más rápido posible.', 'Haz 1–2 intentos de práctica y 2 válidos con cada pierna. Empieza por la sana.'],
+    app: 'Elige la pierna lesionada y escribe el mejor resultado de cada pierna. La app calcula la simetría.',
+    ojo: 'Si pierde el equilibrio al caer, el intento no vale. Hazlo solo con el permiso del equipo médico.' },
+  mat: { mat: 'Tallímetro o cinta en la pared, un banco de altura conocida y báscula.',
+    pasos: ['Estatura: descalzo, de espaldas a la pared, mirando al frente.', 'Talla sentado: sentado en el banco con la espalda recta; resta la altura del banco.', 'Mide dos veces y usa la media.'],
+    app: 'Escribe la fecha de nacimiento, la estatura y la talla sentado. El peso se toma de «Datos del atleta».' },
+  ybal: { mat: 'Cinta métrica y tres cintas en el suelo en forma de Y (o el kit Y-Balance).',
+    pasos: ['Descalzo, de pie sobre una pierna en el centro, con las manos en la cintura.', 'Empuja con el otro pie lo más lejos posible hacia delante, atrás-dentro y atrás-fuera.', 'El pie que se estira solo roza el suelo: no apoya peso ni da patadas.', 'Haz 3–4 intentos de práctica y luego 3 válidos por dirección.'],
+    app: 'Escribe el largo de pierna y el mejor alcance de cada dirección con cada pierna de apoyo.' },
+  mob: { mat: 'Pared, cinta métrica y el teléfono para medir ángulos.',
+    pasos: ['Rodilla a la pared: descalzo, lleva la rodilla a tocar la pared sin levantar el talón y aleja el pie todo lo que puedas.', 'Mide del dedo gordo a la pared.', 'Elevación de pierna recta: boca arriba, otra persona sube la pierna estirada hasta que la rodilla empiece a doblarse.'],
+    app: 'Elige el test y escribe izquierda y derecha. Para los ángulos, graba un vídeo y usa «Medir ángulo».' },
+  grip: { mat: 'Dinamómetro de mano ajustado al tamaño de la mano.',
+    pasos: ['De pie, con el brazo estirado y separado del cuerpo.', 'Aprieta al máximo durante 2–3 s.', '2 intentos con cada mano alternando, con 1 min de descanso.'],
+    app: 'Escribe el mejor resultado de cada mano en kg.' },
+  hrv: { mat: 'Banda de pecho o una app validada que mida con la cámara del teléfono.',
+    pasos: ['Cada mañana al despertar, después de ir al baño.', 'Siempre en la misma posición (tumbado o sentado), respirando normal.', 'Mide 1–5 minutos.'],
+    app: 'Escribe el rMSSD en ms. La app lo compara con la media de los últimos días.',
+    ojo: 'Un solo día no dice mucho: lo útil es medir todos los días.' },
+  sweat: { mat: 'Báscula y una botella para medir lo que bebe.',
+    pasos: ['Pésate antes del entrenamiento, con poca ropa y seco.', 'Apunta todo lo que bebes durante la sesión.', 'Al terminar, sécate el sudor y pésate con la misma ropa.', 'Si orinas durante la sesión, apunta la cantidad aproximada.'],
+    app: 'Escribe los pesos, lo bebido, la orina y la duración. La app calcula cuánto sudas por hora.' },
+  wellness: { pasos: ['Respóndelo cada mañana al despertar, antes de entrenar.', 'Contesta con sinceridad: no hay respuestas buenas ni malas.'],
+    app: 'Elige un valor en cada pregunta y guarda.' },
+  rpe: { pasos: ['Unos 30 minutos después de entrenar, pregunta al atleta: «¿Qué tan dura fue la sesión?».', 'Usa la escala de 1 a 10 de la lista.', 'La duración es la de toda la sesión en minutos, calentamiento incluido.'],
+    app: 'Escribe la fecha, la duración y el RPE. La app calcula la carga (minutos × RPE).' },
+  asym: { pasos: ['Haz el mismo test con cada pierna, por ejemplo un CMJ a una pierna, una sentadilla búlgara o una isometría.', 'Usa el mejor intento de cada pierna.'],
+    app: 'Escribe el resultado de cada pierna en la tarjeta «Asimetría entre piernas».' },
+};
+// tarjetas de Calculadoras → guía
+const GUIDE_CARD = { 'Composición corporal': 'body', 'Fuerza máxima (1RM)': 'rm', 'Zonas de frecuencia cardíaca': 'hr', 'Test de Cooper (12 minutos)': 'cooper',
+  'Course Navette (test de 20 m)': 'nav', '30-15 IFT (test intermitente)': 'ift', 'Test RAST (sprints repetidos)': 'rast', 'Tiempo de reacción': 'react',
+  'Salto horizontal y triple salto': 'broad', 'Valoración del aterrizaje (LESS y Tuck Jump)': 'less', 'Vuelta al deporte: saltos a una pierna': 'rts',
+  'Maduración (pico de crecimiento)': 'mat', 'Y-Balance (equilibrio dinámico)': 'ybal', 'Movilidad': 'mob', 'Prensión manual y batería ALPHA': 'grip',
+  'Variabilidad de la frecuencia cardíaca (VFC)': 'hrv', 'Tasa de sudoración': 'sweat', 'Bienestar diario': 'wellness', 'Carga de entrenamiento (RPE de sesión)': 'rpe',
+  'Índices de salto': 'asym', 'Saltos con carga (método Samozino)': 'fv' };
+const guideHTML = g => `<details class="guide"><summary>Cómo hacer el test</summary>${g.mat ? `<p><b>Material:</b> ${g.mat}</p>` : ''}<ol>${g.pasos.map(x => `<li>${x}</li>`).join('')}</ol>`
+  + `<p><b>Para meter los datos en SaltoLab:</b> ${g.app}</p>${g.ojo ? `<p class="mut"><b>Ojo:</b> ${g.ojo}</p>` : ''}</details>`;
+$$('.card > h2:first-child').forEach(h => { const g = GUIDE[GUIDE_CARD[(h.querySelector('.n') ? h.textContent.slice(1) : h.textContent).trim()]]; if (g) h.insertAdjacentHTML('afterend', guideHTML(g)); });
+function showGuideV() { const g = GUIDE[mode === 'jump' ? $('#type').value : sTest()]; $('#guideV').innerHTML = g ? guideHTML(g) : ''; }
+$('#type').addEventListener('change', showGuideV); $('#sTest').addEventListener('change', showGuideV);
+$$('nav button').forEach(b => b.addEventListener('click', showGuideV));
+
 $('nav button.on').click();
 sync();
 </script>
