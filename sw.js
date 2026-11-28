@@ -1,5 +1,5 @@
 // ponytail: caché primero, todo offline. Al cambiar index.html, sube la versión para que los teléfonos la actualicen.
-const CACHE = 'saltolab-v25', MODELS = 'saltolab-modelos';   // el detector de postura (~20 MB) no se borra al actualizar
+const CACHE = 'saltolab-v26', MODELS = 'saltolab-modelos';   // el detector de postura (~20 MB) no se borra al actualizar
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 const isModel = url => /^https:\/\/(cdn\.jsdelivr\.net\/npm\/@mediapipe|storage\.googleapis\.com\/mediapipe-models)\//.test(url);
 

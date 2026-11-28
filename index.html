@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SaltoLab</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0f1115">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<meta name="theme-color" content="#0c1010">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,39 +15,67 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="SaltoLab">
 <style>
-  :root { --bg:#0f1115; --card:#181b22; --line:#2a2f3a; --tx:#e8eaf0; --mut:#8a91a3; --acc:#3ddc97; }
+  :root { --bg:#0c1010; --card:#151c1b; --raise:#202a28; --line:#2b3834; --tx:#f3f7f5; --mut:#a0b2a9; --acc:#73e2a7; --onacc:#0b281b; }
   * { box-sizing:border-box; }
-  body { margin:0; font:15px/1.4 system-ui,sans-serif; background:var(--bg); color:var(--tx); }
-  header { padding:14px 18px; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
-  header h1 { font-size:18px; margin:0 auto 0 0; } header h1 span { color:var(--acc); }
-  nav { display:flex; gap:4px; } nav button.on { background:var(--acc); color:#06140d; font-weight:600; }
+  body { margin:0; font:15px/1.45 Inter,system-ui,sans-serif; background:var(--bg); color:var(--tx); }
+  header { padding:18px 16px 4px; display:flex; gap:14px; flex-wrap:wrap; align-items:center; max-width:1200px; margin:auto; }
+  header .top { display:flex; align-items:center; gap:12px; width:100%; }
+  header .brand { margin-right:auto; } header h1 { font-size:27px; line-height:1.1; margin:0; font-weight:700; letter-spacing:-.02em; } header h1 span { color:var(--acc); }
+  header .brand small { display:block; font-size:9px; letter-spacing:.14em; text-transform:uppercase; color:var(--mut); margin-top:3px; }
+  #teamBtn { display:flex; align-items:center; gap:8px; background:var(--card); border-radius:12px; padding:9px 14px; }
+  .athrow { display:flex; gap:8px; flex:1 1 360px; }
+  .selw { position:relative; flex:1; min-width:0; } .selw select { width:100%; appearance:none; -webkit-appearance:none; padding-left:38px; padding-right:34px; }
+  .selw .ic { position:absolute; left:12px; top:50%; transform:translateY(-50%); pointer-events:none; color:var(--mut); } .selw .chev { left:auto; right:12px; width:16px; height:16px; }
+  #addAthlete { color:var(--acc); font-weight:600; white-space:nowrap; } #editAthlete { display:grid; place-items:center; padding:8px 12px; color:var(--mut); }
+  nav.seg { display:flex; gap:2px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:3px; flex:1 1 360px; }
+  nav.seg button { flex:1; border:0; background:none; border-radius:9px; padding:9px 4px; font-size:12px; font-weight:600; color:var(--mut); white-space:nowrap; }
+  nav.seg button.on { background:var(--acc); color:var(--onacc); }
+  .ic { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; vertical-align:middle; }
+  .flow { display:grid; gap:16px; align-content:start; min-width:0; }
+  .hero .ht { color:var(--tx); font-size:28px; font-weight:600; letter-spacing:-.02em; margin:6px 0 2px; } .hero p { margin:0; color:var(--mut); font-size:14px; }
+  h2 .n { display:inline-grid; place-items:center; width:24px; height:24px; border-radius:8px; background:var(--raise); color:var(--acc); font:700 13px Inter,system-ui,sans-serif; margin-right:10px; }
+  h2 .st { margin-left:auto; font-size:12px; font-weight:500; color:var(--mut); }
+  .cfg { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; } .cfg label { display:block; } .cfg label input, .cfg label select { width:100% !important; min-height:46px; }
+  #vEmpty { border:1.5px dashed var(--line); border-radius:14px; padding:26px 16px; text-align:center; display:grid; justify-items:center; gap:4px; }
+  #vEmpty .tile { width:44px; height:40px; border-radius:10px; background:var(--raise); display:grid; place-items:center; color:var(--acc); margin-bottom:8px; } #vEmpty .tile .ic { width:24px; height:24px; }
+  #vEmpty b { font-size:16px; font-weight:600; } #vEmpty small { font-size:11px; color:var(--mut); letter-spacing:.04em; margin-top:6px; }
+  .two > button { flex:1 1 0; white-space:nowrap; min-height:48px; display:flex; align-items:center; justify-content:center; gap:8px; font-weight:600; }
+  .tl > button { flex:1 1 auto; justify-content:center; background:var(--card); color:var(--mut); display:inline-flex; align-items:center; gap:8px; }
+  .pb { display:flex; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; margin-top:10px; }
+  .pb button { flex:1; border:0; border-radius:0; background:none; min-height:48px; color:var(--mut); display:flex; align-items:center; justify-content:center; gap:4px; font-size:12px; padding:6px 2px; }
+  .pb button + button { border-left:1px solid var(--line); } .pb #play { background:var(--raise); color:var(--tx); }
+  .more { max-width:1200px; margin:8px auto 0; padding:0 16px calc(24px + env(safe-area-inset-bottom)); }
+  .more h3 { font-size:16px; font-weight:600; margin:0 0 10px; } .more nav { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .more nav button { min-height:70px; background:var(--card); border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font-size:13px; font-weight:600; }
+  .more nav button .ic { width:20px; height:20px; color:var(--acc); } .more nav button.on { border-color:var(--acc); }
+  .foot { text-align:center; font-size:10px; letter-spacing:.14em; color:var(--mut); margin:22px 0 0; } .foot b { color:var(--tx); }
   main { display:grid; grid-template-columns: minmax(0,1fr) 360px; gap:16px; padding:16px; max-width:1200px; margin:auto; }
   @media (max-width:860px){ main{ grid-template-columns:minmax(0,1fr); } }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
-  h2 { font-size:14px; text-transform:uppercase; letter-spacing:.06em; color:var(--mut); margin:0 0 10px; }
-  video { width:100%; max-height:60vh; background:#000; border-radius:8px; display:block; }
-  button, select, input { font:inherit; color:var(--tx); background:#222733; border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; min-width:0; }
+  h2 { font-size:16px; font-weight:600; color:var(--tx); margin:0 0 12px; display:flex; align-items:center; }
+  video { width:100%; max-height:60vh; background:#000; border-radius:12px; display:block; }
+  button, select, input { font:inherit; color:var(--tx); background:var(--raise); border:1px solid var(--line); border-radius:10px; padding:9px 12px; }
   button { cursor:pointer; } button:hover { border-color:var(--acc); }
-  button.mark { background:#1d3a2e; border-color:#2f6b52; }
-  button.mark.set { background:var(--acc); color:#06140d; font-weight:600; }
+  button.mark { background:#1b3a2d; border-color:#2f6b52; }
+  button.mark.set { background:var(--acc); border-color:var(--acc); color:var(--onacc); font-weight:600; }
   .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; }
   input[type=range] { flex:1; padding:0; }
   .big { font-size:42px; font-weight:700; color:var(--acc); }
   .stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
-  .stats div { background:#20242e; border-radius:8px; padding:8px; font-size:13px; color:var(--mut); } .stats b { display:block; font-size:18px; color:var(--tx); }
+  .stats div { background:#202a28; border-radius:8px; padding:8px; font-size:13px; color:var(--mut); } .stats b { display:block; font-size:18px; color:var(--tx); }
   .mut { color:var(--mut); font-size:13px; }
   table { width:100%; border-collapse:collapse; font-size:13px; } td,th { padding:6px 4px; border-bottom:1px solid var(--line); text-align:left; }
   .hide { display:none !important; }
   .tools { grid-column:1/-1; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); gap:16px; align-items:start; }
   .tools .stats b small { font-size:12px; color:var(--mut); font-weight:400; }
-  #tmBox { text-align:center; border-radius:12px; padding:14px 8px; margin-top:10px; background:#20242e; transition:background .3s; }
-  #tmBox[data-ph=work] { background:#1d3a2e; } #tmBox[data-ph=rest] { background:#3a2a1d; } #tmBox[data-ph=prep] { background:#1d2a3a; }
+  #tmBox { text-align:center; border-radius:12px; padding:14px 8px; margin-top:10px; background:#202a28; transition:background .3s; }
+  #tmBox[data-ph=work] { background:#1b3a2d; } #tmBox[data-ph=rest] { background:#3a2a1d; } #tmBox[data-ph=prep] { background:#1d2a3a; }
   #tmPhase { font-size:18px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; }
   #tmTime { font-size:72px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.1; }
   #rtPad { margin-top:10px; height:170px; border-radius:12px; display:grid; place-items:center; text-align:center; padding:10px;
-    font-size:20px; font-weight:700; background:#20242e; cursor:pointer; user-select:none; touch-action:manipulation; }
-  #rtPad[data-st=wait] { background:#7a2329; } #rtPad[data-st=go] { background:#2f9e6b; color:#06140d; }
-  .gbar { height:10px; background:#2a2f3a; border-radius:5px; overflow:hidden; margin-top:6px; } .gbar i { display:block; height:100%; background:var(--acc); }
+    font-size:20px; font-weight:700; background:#202a28; cursor:pointer; user-select:none; touch-action:manipulation; }
+  #rtPad[data-st=wait] { background:#7a2329; } #rtPad[data-st=go] { background:#2f9e6b; color:#0b281b; }
+  .gbar { height:10px; background:#2b3834; border-radius:5px; overflow:hidden; margin-top:6px; } .gbar i { display:block; height:100%; background:var(--acc); }
   #report { display:none; }
   @media print {
     @page { margin:12mm; }
@@ -56,21 +86,21 @@
     #report section { break-inside:avoid; } #report .rdr text { fill:#111; font:11px system-ui,sans-serif; }
     #report table td, #report table th { border-color:#ddd; padding:4px; }
     #report .stats div { background:#f2f4f7; color:#555; } #report .stats b { color:#111; font-size:15px; }
-    #report svg text { fill:#555; } #report svg line[stroke="#2a2f3a"] { stroke:#e3e3e3; }
+    #report svg text { fill:#555; } #report svg line[stroke="#2b3834"] { stroke:#e3e3e3; }
     #report .gbar { background:#e3e3e3; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
   }
   #bpBig { font-size:44px; font-weight:700; font-variant-numeric:tabular-nums; text-align:center; }
-  #mtDots { display:flex; gap:8px; justify-content:center; margin-top:10px; } #mtDots i { width:22px; height:22px; border-radius:50%; background:#2a2f3a; }
+  #mtDots { display:flex; gap:8px; justify-content:center; margin-top:10px; } #mtDots i { width:22px; height:22px; border-radius:50%; background:#2b3834; }
   #mtDots i.on { background:var(--acc); } #mtDots i.acc.on { background:#ffb547; }
   #vPair { display:grid; gap:8px; } #vPair.two { grid-template-columns:1fr 1fr; }
   body.ath > :not(#athMode) { display:none !important; } body.ath #athMode { display:block !important; }
   #radar svg { width:100%; height:auto; display:block; } #radar text { fill:var(--tx); font:12px system-ui,sans-serif; }
-  textarea { background:#20242e; color:var(--tx); border:1px solid var(--line); border-radius:8px; padding:8px; font:inherit; }
+  textarea { background:#202a28; color:var(--tx); border:1px solid var(--line); border-radius:8px; padding:8px; font:inherit; }
   .vbox { position:relative; } #angC { position:absolute; inset:0; width:100%; height:100%; cursor:crosshair; touch-action:none; }
   .chk { display:flex; gap:8px; align-items:center; color:var(--tx); margin:3px 0; } .chk input { display:inline-block; width:auto; margin:0; }
   .gcgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:8px; margin-top:10px; } .gcb { padding:14px 8px; font-weight:700; display:flex; flex-direction:column; gap:4px; } .gcb small { font-weight:400; color:var(--mut); }
   .badge { display:inline-block; padding:2px 8px; border-radius:10px; font-size:12px; font-weight:700; color:#111; }
-  .lv0 { background:#e5484d; } .lv1 { background:#f5c542; } .lv2 { background:#3ddc97; } .lv3 { background:#3e8ef7; color:#fff; }
+  .lv0 { background:#e5484d; } .lv1 { background:#f5c542; } .lv2 { background:#73e2a7; } .lv3 { background:#3e8ef7; color:#fff; }
   #remind { grid-column:1/-1; border-color:#ffb547; }
   .qs input { width:100%; min-width:60px; }
   .plate { display:inline-grid; place-items:center; min-width:34px; height:34px; padding:0 6px; border-radius:6px; font-size:13px; font-weight:700; color:#111; margin:2px; }
@@ -94,14 +124,12 @@
   body { padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overscroll-behavior-y:none; }
   button { touch-action:manipulation; user-select:none; }
   @media (max-width:600px) {
-    header { position:sticky; top:0; z-index:5; background:var(--bg); padding:10px 12px; gap:8px; }
-    header nav { order:3; width:100%; flex-wrap:wrap; } header nav button { flex:1 1 22%; white-space:nowrap; padding:8px 4px; font-size:14px; }
-    header select { flex:1; min-width:0; }
+    header { padding:14px 16px 2px; gap:12px; }
+    nav.seg button { min-height:40px; font-size:13px; } .pb button { font-size:11px; min-height:48px; }
     main { padding:10px; gap:10px; }
     .card { padding:12px; }
     button, select, input { min-height:44px; font-size:16px; }   /* 16px evita el zoom de iOS al enfocar */
     #file { width:100%; }
-    [data-step], #play { flex:1; padding:8px 2px; min-width:0; font-size:14px; }
     input[type=range] { flex-basis:100%; height:32px; }
     #frameInfo { width:100%; text-align:center; }
     button.mark { flex:1 1 30%; }
@@ -115,21 +143,41 @@
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-equipo" viewBox="0 0 18 18"><path d="M9 6a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0ZM2.25 15v-1.5a4.5 4.5 0 0 1 9 0V15M12 3.75a2.25 2.25 0 0 1 0 4.5M13.5 10.5a3.75 3.75 0 0 1 2.25 3V15"/></symbol>
+  <symbol id="i-atleta" viewBox="0 0 18 18"><path d="M11.25 6a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0ZM3.75 15.75v-1.5a5.25 5.25 0 0 1 10.5 0v1.5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M4.67 6.67 8 10l3.33-3.33"/></symbol>
+  <symbol id="i-editar" viewBox="0 0 18 18"><path d="M10.5 3.75l3.75 3.75M12 2.25 15.75 6l-9 9-4.5.75.75-4.5 9-9Z"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><path d="M5 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2ZM15 10l6-3v10l-6-3"/></symbol>
+  <symbol id="i-grabar" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.67"/><circle cx="10" cy="10" r="2.5" fill="currentColor"/></symbol>
+  <symbol id="i-subir" viewBox="0 0 20 20"><path d="M10 13.33V2.5M14.17 6.67 10 2.5 5.83 6.67M3.33 12.5v4.17h13.34V12.5"/></symbol>
+  <symbol id="i-angulo" viewBox="0 0 18 18"><path d="M3 10.5A4.5 4.5 0 0 1 7.5 15M3 3v12h12L3 3Z"/></symbol>
+  <symbol id="i-compv" viewBox="0 0 18 18"><rect x="2.25" y="3.75" width="5.25" height="10.5" rx=".75"/><rect x="10.5" y="3.75" width="5.25" height="10.5" rx=".75"/></symbol>
+  <symbol id="i-m10" viewBox="0 0 18 18"><path d="M3.75 3.75v10.5M14.25 3.75 6.75 9l7.5 5.25V3.75Z"/></symbol>
+  <symbol id="i-m1" viewBox="0 0 18 18"><path d="M11.25 3.75 4.5 9l6.75 5.25V3.75Z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 18 18"><path d="M6 3.75 14.25 9 6 14.25V3.75Z"/></symbol>
+  <symbol id="i-p1" viewBox="0 0 18 18"><path d="M6.75 3.75 13.5 9l-6.75 5.25V3.75Z"/></symbol>
+  <symbol id="i-p10" viewBox="0 0 18 18"><path d="M14.25 3.75v10.5M3.75 3.75 11.25 9l-7.5 5.25V3.75Z"/></symbol>
+  <symbol id="i-comparar" viewBox="0 0 20 20"><path d="M3.33 16.67V8.33M10 16.67V3.33M16.67 16.67v-5.84"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 20 20"><rect x="4.17" y="2.5" width="11.67" height="15" rx="1.67"/><path d="M6.67 5.83h6.66M6.67 9.17h.83M12.5 9.17h.83M6.67 12.5h.83M12.5 12.5h.83M6.67 15h.83M12.5 15h.83"/></symbol>
+  <symbol id="i-ciencia" viewBox="0 0 20 20"><path d="M7.5 2.5h5M8.33 2.5v5.83l-5 8.34h13.34l-5-8.34V2.5M6.67 12.5h6.66"/></symbol>
+</svg>
 <header>
-  <h1>Salto<span>Lab</span></h1>
-  <nav>
+  <div class="top">
+    <div class="brand"><h1>Salto<span>Lab</span></h1><small>Rendimiento en movimiento</small></div>
+    <button id="teamBtn" title="Compartir datos entre teléfonos"><svg class="ic"><use href="#i-equipo"/></svg><span id="syncState">Equipo</span></button>
+  </div>
+  <div class="athrow">
+    <div class="selw"><svg class="ic"><use href="#i-atleta"/></svg><select id="athlete" aria-label="Atleta"></select><svg class="ic chev"><use href="#i-chev"/></svg></div>
+    <button id="addAthlete">+ Atleta</button>
+    <button id="editAthlete" aria-label="Editar atleta" title="Editar atleta"><svg class="ic"><use href="#i-editar"/></svg></button>
+  </div>
+  <nav class="seg">
     <button data-mode="jump" class="on">Salto</button>
     <button data-mode="sprint">Sprint</button>
     <button data-mode="fv">Perfil F-V</button>
     <button data-mode="prog">Progreso</button>
-    <button data-mode="cmp">Comparar</button>
-    <button data-mode="tools">Calculadoras</button>
-    <button data-mode="sci">Ciencia</button>
   </nav>
-  <select id="athlete" aria-label="Atleta"></select>
-  <button id="addAthlete">+ Atleta</button>
-  <button id="editAthlete">Editar</button>
-  <button id="teamBtn" title="Compartir datos entre teléfonos">☁ <span id="syncState">Equipo</span></button>
 </header>
 
 <section id="athMode" class="card hide" style="max-width:520px;margin:16px auto">
@@ -183,7 +231,7 @@
   <div class="stage">
     <video id="camV" playsinline muted autoplay></video>
     <svg id="camG" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      <line x1="0" y1="82" x2="100" y2="82" stroke="#3ddc97" stroke-width="3" stroke-dasharray="10 6" vector-effect="non-scaling-stroke"/>
+      <line x1="0" y1="82" x2="100" y2="82" stroke="#73e2a7" stroke-width="3" stroke-dasharray="10 6" vector-effect="non-scaling-stroke"/>
       <rect class="gj" x="30" y="8" width="40" height="74" fill="none" stroke="#ffffff99" stroke-width="2" stroke-dasharray="6 6" vector-effect="non-scaling-stroke"/>
       <line class="gs" x1="50" y1="4" x2="50" y2="96" stroke="#ffffff99" stroke-width="2" stroke-dasharray="6 6" vector-effect="non-scaling-stroke"/>
     </svg>
@@ -205,12 +253,12 @@
   <section class="card hide" id="remind"><div class="row" style="margin-top:0;justify-content:space-between;align-items:center;flex-wrap:nowrap">
     <div id="remTxt"></div><button id="remOff">Ocultar hoy</button></div></section>
   <!-- ========== VIDEO (salto + sprint) ========== -->
-  <section class="card" data-show="jump sprint">
-    <h2>1 · Video</h2>
-    <div class="row" style="margin-top:0">
-      <button id="camOpen" class="mark set">🎥 Grabar con guía</button>
-      <input type="file" id="file" accept="video/*">
-      <label>FPS del video
+  <section class="flow" data-show="jump sprint">
+   <div class="hero"><p class="ht"><span data-show="jump">Analiza tu salto</span><span data-show="sprint">Analiza tu sprint</span></p><p>Del movimiento a los datos.</p></div>
+   <div class="card">
+    <h2><i class="n">1</i>Configura la prueba</h2>
+    <div class="cfg">
+      <label>FPS del vídeo
         <select id="fps"><option>30</option><option>60</option><option>120</option><option selected>240</option></select>
       </label>
       <label data-show="jump">Tipo de salto
@@ -246,25 +294,43 @@
         <input id="dists" value="5,10,15,20,30" style="width:150px">
       </label>
     </div>
-    <div id="vPair">
+   </div>
+   <div class="card">
+    <h2><i class="n">2</i>Añade tu vídeo<span class="st" id="vState">Sin vídeo</span></h2>
+    <div id="vEmpty">
+      <div class="tile"><svg class="ic"><use href="#i-video"/></svg></div>
+      <b>Tu próximo <span data-show="jump">salto</span><span data-show="sprint">sprint</span> empieza aquí</b>
+      <span class="mut">Graba con guía o sube un vídeo para analizarlo.</span>
+      <small>Cámara lateral · Cuerpo completo</small>
+    </div>
+    <div class="row two">
+      <button id="camOpen" class="mark set"><svg class="ic"><use href="#i-grabar"/></svg>Grabar con guía</button>
+      <button id="upBtn"><svg class="ic"><use href="#i-subir"/></svg>Subir vídeo</button><input type="file" id="file" accept="video/*" class="hide">
+    </div>
+    <div id="vPair" class="hide">
       <div class="vbox"><video id="v" playsinline muted preload="auto"></video><canvas id="angC" class="hide"></canvas></div>
       <div class="vbox hide" id="v2box"><video id="v2" playsinline muted preload="auto"></video></div>
     </div>
-    <div class="row">
-      <button id="angBtn">📐 Medir ángulo</button>
-      <button id="poseBtn">🤖 Ángulos automáticos</button>
-      <button id="cmpBtn">🎞 Comparar con otro video</button><input type="file" id="file2" accept="video/*" class="hide">
+    <div class="row tl">
+      <button id="angBtn"><svg class="ic"><use href="#i-angulo"/></svg>Medir ángulo</button>
+      <button id="poseBtn"><svg class="ic"><use href="#i-atleta"/></svg>Ángulos automáticos</button>
+      <button id="cmpBtn"><svg class="ic"><use href="#i-compv"/></svg>Comparar otro vídeo</button><input type="file" id="file2" accept="video/*" class="hide">
       <span id="v2ctl" class="hide"><button data-step2="-1">2º −1</button> <button data-step2="1">2º +1</button> <button id="cmpClose">✕</button></span>
       <span class="mut" id="angOut"></span>
     </div>
-    <div class="row">
-      <button data-step="-10">⏮ −10</button><button data-step="-1">◀ −1</button>
-      <button id="play">▶︎</button>
-      <button data-step="1">+1 ▶</button><button data-step="10">+10 ⏭</button>
+    <div class="pb">
+      <button data-step="-10" aria-label="Retroceder 10 frames"><svg class="ic"><use href="#i-m10"/></svg>−10</button><button data-step="-1" aria-label="Retroceder 1 frame"><svg class="ic"><use href="#i-m1"/></svg>−1</button>
+      <button id="play" aria-label="Reproducir o pausar"><svg class="ic"><use href="#i-play"/></svg></button>
+      <button data-step="1" aria-label="Avanzar 1 frame">+1<svg class="ic"><use href="#i-p1"/></svg></button><button data-step="10" aria-label="Avanzar 10 frames">+10<svg class="ic"><use href="#i-p10"/></svg></button>
+    </div>
+    <div class="row" id="seekRow">
       <input type="range" id="seek" min="0" max="1" step="0.0001" value="0">
       <span class="mut" id="frameInfo">frame 0</span>
     </div>
-    <h2 style="margin-top:16px">2 · Marca los frames</h2>
+    <p class="mut" id="pbHint" style="text-align:center;margin:8px 0 0">Los controles se activarán al cargar un vídeo.</p>
+   </div>
+   <div class="card">
+    <h2><i class="n">3</i>Marca los frames</h2>
     <div class="row" data-show="jump">
       <button class="mark hide" data-mark="contact">Contacto (caída)</button>
       <button class="mark" data-mark="takeoff">Despegue</button>
@@ -281,11 +347,12 @@
     <p data-show="jump" id="liveJump" style="font-size:20px;font-weight:700;color:var(--acc);margin:10px 0 0"></p>
     <p class="mut" data-show="jump">Usa ◀ −1 / +1 ▶ (o ←/→) para avanzar frame a frame. Despegue = último frame con los pies en el suelo; aterrizaje = primer frame que toca el suelo.</p>
     <p class="mut" data-show="sprint" id="sHelp">Graba de lado. Marca «Salida» en el primer movimiento y cada distancia cuando la cadera cruza el cono. Necesitas al menos 2 distancias.</p>
+   </div>
   </section>
 
   <!-- ========== RESULTADO SALTO ========== -->
   <aside class="card" data-show="jump">
-    <h2>3 · Resultado</h2>
+    <h2><i class="n">4</i>Resultado</h2>
     <div class="big" id="height">— cm</div>
     <p class="mut" id="jumpHint" style="color:#ffb547;margin:4px 0 0"></p>
     <div class="stats">
@@ -306,7 +373,7 @@
 
   <!-- ========== RESULTADO SPRINT ========== -->
   <aside class="card hide" data-show="sprint">
-    <h2>3 · Resultado sprint</h2>
+    <h2><i class="n">4</i>Resultado del sprint</h2>
     <table><thead><tr><th>Distancia</th><th>Tiempo</th><th>Parcial</th><th>Vel. media</th></tr></thead><tbody id="splits"></tbody></table>
     <div id="sfvBox">
     <div class="stats">
@@ -702,7 +769,7 @@
           <select id="bpTest"><option value="nav">Course Navette (20 m, Léger)</option><option value="yoyo">Yo-Yo de recuperación nivel 1 (2 × 20 m)</option><option value="ift">30-15 IFT (40 m, Buchheit)</option></select>
         </label>
       </div>
-      <div id="tmBox2" style="text-align:center;border-radius:12px;padding:12px 8px;margin-top:10px;background:#20242e">
+      <div id="tmBox2" style="text-align:center;border-radius:12px;padding:12px 8px;margin-top:10px;background:#202a28">
         <div class="mut" id="bpPhase">Listo</div>
         <div id="bpBig">—</div>
         <div class="mut" id="bpInfo">Coloca dos líneas a 20 m.</div>
@@ -1001,6 +1068,15 @@
     <p class="mut" style="margin-top:16px">El temporizador de intervalos, el metrónomo, la calculadora de discos, los pitidos y los recordatorios son utilidades prácticas: no usan fórmulas que necesiten respaldo.</p>
   </section>
 </main>
+<footer class="more">
+  <h3>Más herramientas</h3>
+  <nav>
+    <button data-mode="cmp"><svg class="ic"><use href="#i-comparar"/></svg>Comparar</button>
+    <button data-mode="tools"><svg class="ic"><use href="#i-calc"/></svg>Calculadoras</button>
+    <button data-mode="sci"><svg class="ic"><use href="#i-ciencia"/></svg>Ciencia</button>
+  </nav>
+  <p class="foot"><b>SALTO LAB</b> / ANÁLISIS DEL RENDIMIENTO</p>
+</footer>
 <div id="report"></div>
 
 <script>
@@ -1177,6 +1253,7 @@ $$('nav button').forEach(b => b.onclick = () => {
   $$('nav button').forEach(x => x.classList.toggle('on', x === b));
   $$('[data-show]').forEach(el => el.classList.toggle('hide', !el.dataset.show.split(' ').includes(mode)));
   refresh();
+  if (b.closest('.more')) scrollTo({ top: 0, behavior: 'smooth' });
 });
 
 // ---------- video ----------
@@ -1194,8 +1271,10 @@ function useVideo(blob) {
   }, { once: true });
   v.play().then(() => { v.pause(); v.currentTime = 0; }).catch(() => {});
   clearMarks();
+  $('#vEmpty').classList.add('hide'); $('#vPair').classList.remove('hide'); $('#pbHint').classList.add('hide'); $('#vState').textContent = 'Vídeo cargado';
   v.addEventListener('loadeddata', () => setTimeout(() => { if (mode === 'jump' && ['CMJ', 'SJ'].includes($('#type').value)) detStart('jump'); }, 400), { once: true });
 }
+$('#upBtn').onclick = () => $('#file').click();
 $('#file').onchange = e => { const f = e.target.files[0]; if (f) useVideo(f); };
 const duration = () => isFinite(v.duration) && v.duration > 0 ? v.duration : Infinity;
 const showFrame = () => {
@@ -1814,9 +1893,9 @@ function plot(pts, F0, V0, xl, yl, opt) {
   const W = 320, H = 200, p = 34, mx = Math.max(V0, opt?.V0 ?? 0) * 1.05, my = Math.max(F0, opt?.F0 ?? 0) * 1.1;
   const X = x => p + x / mx * (W - p - 8), Y = y => H - p - y / my * (H - p - 8);
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:440px;margin-top:12px">
-    <line x1="${p}" y1="${H - p}" x2="${W - 4}" y2="${H - p}" stroke="#2a2f3a"/>
-    <line x1="${p}" y1="4" x2="${p}" y2="${H - p}" stroke="#2a2f3a"/>
-    <line x1="${X(0)}" y1="${Y(F0)}" x2="${X(V0)}" y2="${Y(0)}" stroke="#3ddc97" stroke-width="2"/>
+    <line x1="${p}" y1="${H - p}" x2="${W - 4}" y2="${H - p}" stroke="#2b3834"/>
+    <line x1="${p}" y1="4" x2="${p}" y2="${H - p}" stroke="#2b3834"/>
+    <line x1="${X(0)}" y1="${Y(F0)}" x2="${X(V0)}" y2="${Y(0)}" stroke="#73e2a7" stroke-width="2"/>
     ${opt ? `<line x1="${X(0)}" y1="${Y(opt.F0)}" x2="${X(opt.V0)}" y2="${Y(0)}" stroke="#ffb547" stroke-width="2" stroke-dasharray="6 4"/>
       <text x="${W - 8}" y="16" text-anchor="end" style="fill:#ffb547">- - óptimo</text>` : ''}
     ${pts.map(([x, y]) => `<circle cx="${X(x)}" cy="${Y(y)}" r="4" fill="#e8eaf0"/>`).join('')}
@@ -1992,7 +2071,7 @@ function barChart(rows, val, fmt) {
   const me = athlete().id;
   const bar = (x, y, w, h, r) => `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}H${x}Z`;
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block;margin-top:8px" role="img" aria-label="Comparación entre atletas">
-    <line x1="${nameW}" x2="${nameW}" y1="0" y2="${H - 4}" stroke="#2a2f3a"/>
+    <line x1="${nameW}" x2="${nameW}" y1="0" y2="${H - 4}" stroke="#2b3834"/>
     ${rows.map((r, i) => {
       const y = 4 + i * (bh + gap), w = Math.max(2, val(r) / max * plotW), mine = r.a.id === me;
       const name = esc(r.a.name.length > 14 ? r.a.name.slice(0, 13) + '…' : r.a.name);
@@ -2003,7 +2082,7 @@ function barChart(rows, val, fmt) {
         <text x="${nameW + w + 6}" y="${y + bh / 2 + 4}" style="fill:var(--tx);font-size:12px">${fmt(val(r))}</text>
       </g>`;
     }).join('')}
-  </svg><div id="cTip" style="position:absolute;pointer-events:none;background:#20242e;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13px;display:none;white-space:nowrap"></div>`;
+  </svg><div id="cTip" style="position:absolute;pointer-events:none;background:#202a28;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13px;display:none;white-space:nowrap"></div>`;
 }
 
 // ---------- objetivos ----------
@@ -2180,7 +2259,7 @@ function lineChart(pts, best, fmt) {
   const bi = pts.findIndex(p => p.v === best), li = pts.length - 1;
   const label = (i, txt) => `<text x="${xy[i][0]}" y="${xy[i][1] - 12}" text-anchor="${i === 0 ? 'start' : i === li ? 'end' : 'middle'}" style="fill:var(--tx);font-size:12px;font-weight:600">${txt}</text>`;
   return `<svg viewBox="0 0 ${CH.W} ${CH.H}" style="width:100%;display:block;margin-top:8px" role="img" aria-label="Progreso">
-    ${ticks.map(t => `<line x1="${CH.l}" x2="${CH.W - CH.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="#2a2f3a" stroke-width="1"/>
+    ${ticks.map(t => `<line x1="${CH.l}" x2="${CH.W - CH.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="#2b3834" stroke-width="1"/>
       <text x="${CH.l - 8}" y="${Y(t) + 4}" text-anchor="end">${+t.toFixed(2)}</text>`).join('')}
     ${xLabels.map(i => `<text x="${xy[i][0]}" y="${CH.H - 8}" text-anchor="${i === 0 && pts.length > 1 ? 'start' : i === li && pts.length > 1 ? 'end' : 'middle'}">${dm(pts[i].day)}</text>`).join('')}
     ${CH.goal != null ? `<line x1="${CH.l}" x2="${CH.W - CH.r}" y1="${Y(CH.goal)}" y2="${Y(CH.goal)}" stroke="#ffb547" stroke-width="1.5" stroke-dasharray="6 4"/>
@@ -2191,7 +2270,7 @@ function lineChart(pts, best, fmt) {
     <line id="pCross" y1="${CH.t}" y2="${CH.H - CH.b}" stroke="var(--mut)" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>
     <circle id="pDot" r="6" fill="var(--acc)" stroke="var(--tx)" stroke-width="2" visibility="hidden"/>
     <rect id="pHit" x="${CH.l}" y="0" width="${CH.W - CH.l - CH.r}" height="${CH.H}" fill="transparent" style="touch-action:pan-y"/>
-  </svg><div id="pTip" style="position:absolute;pointer-events:none;background:#20242e;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13px;display:none;white-space:nowrap"></div>`;
+  </svg><div id="pTip" style="position:absolute;pointer-events:none;background:#202a28;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13px;display:none;white-space:nowrap"></div>`;
 }
 // crosshair + tooltip: el punto más cercano en x al dedo/cursor
 function bindHover(pts, fmt) {
@@ -2633,7 +2712,7 @@ $$('[data-bpm]').forEach(b => b.onclick = () => { $('#mtBpm').value = b.dataset.
 mtDots();
 
 // ---------- calculadora de discos ----------
-const PLATES = [[25, '#e5484d'], [20, '#3e8ef7'], [15, '#f5c542'], [10, '#3ddc97'], [5, '#e8eaf0'], [2.5, '#8a91a3'], [1.25, '#8a91a3']];
+const PLATES = [[25, '#e5484d'], [20, '#3e8ef7'], [15, '#f5c542'], [10, '#73e2a7'], [5, '#e8eaf0'], [2.5, '#8a91a3'], [1.25, '#8a91a3']];
 CALC.plates = (target, bar) => {   // reparto por lado, de mayor a menor
   let side = (target - bar) / 2; const out = [];
   for (const [p] of PLATES) while (side >= p - 1e-9) { out.push(p); side -= p; }
@@ -3626,7 +3705,7 @@ async function poseRun() {
     if (!L) return $('#angOut').textContent = 'No se encontró a ninguna persona en este frame.';
     const vw = v.videoWidth, vh = v.videoHeight, k = Math.min(vr.width / vw, vr.height / vh), ox = vr.left - r.left + (vr.width - vw * k) / 2, oy = vr.top - r.top + (vr.height - vh * k) / 2;
     const S = L.map(q => [ox + q.x * vw * k, oy + q.y * vh * k]), P = L.map(q => [q.x * vw, q.y * vh]);
-    g.lineWidth = 3; g.strokeStyle = '#3ddc97'; g.fillStyle = '#ffb547';
+    g.lineWidth = 3; g.strokeStyle = '#73e2a7'; g.fillStyle = '#ffb547';
     POSE_LINES.forEach(([a, b]) => { g.beginPath(); g.moveTo(...S[a]); g.lineTo(...S[b]); g.stroke(); });
     [11, 12, 23, 24, 25, 26, 27, 28].forEach(i => { g.beginPath(); g.arc(...S[i], 5, 0, 7); g.fill(); });
     const mid = (a, b) => [(P[a][0] + P[b][0]) / 2, (P[a][1] + P[b][1]) / 2], sh = mid(11, 12), hp = mid(23, 24);
