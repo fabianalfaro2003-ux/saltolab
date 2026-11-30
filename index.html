@@ -71,6 +71,9 @@
   .nlog > div { display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--line); font-size:14px; } .nlog > div span { flex:1; }
   .nweek { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; align-items:end; height:120px; margin-top:8px; } .nweek div { display:flex; flex-direction:column; justify-content:flex-end; align-items:center; height:100%; font-size:11px; color:var(--mut); }
   .nweek i { width:100%; max-width:28px; border-radius:4px 4px 0 0; background:var(--acc); min-height:2px; } .nweek i.over { background:#e5734a; } .nweek i.none { background:var(--line); }
+  .nplan { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); gap:12px; margin-top:10px; }
+  .nplan > div { border:1px solid var(--line); border-radius:12px; padding:12px; } .nplan h3 { font-size:15px; margin:0 0 6px; display:flex; justify-content:space-between; gap:6px; } .nplan h3 small { font-weight:400; color:var(--mut); }
+  .nplan p { margin:4px 0; font-size:14px; } .nplan p small { color:var(--mut); } .nplan .row { margin-top:8px; } .nplan .row button { flex:1; padding:6px 8px; font-size:13px; }
   .more { max-width:1200px; margin:8px auto 0; padding:0 16px calc(24px + env(safe-area-inset-bottom)); }
   .more h3 { font-size:16px; font-weight:600; margin:0 0 10px; } .more nav { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
   .more nav button { min-height:70px; background:var(--card); border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font-size:13px; font-weight:600; }
@@ -1126,7 +1129,13 @@
     </details>
   </aside>
   <section class="card hide" data-show="nutri" style="grid-column:1/-1">
-    <h2><i class="n">3</i>Diario del día</h2>
+    <h2><i class="n">3</i>Plan de comidas</h2>
+    <p class="mut" style="margin-top:0">Un menú de ejemplo ajustado al objetivo del atleta: 25 % desayuno, 35 % almuerzo, 15 % merienda y 25 % cena. Cambia cualquier comida con «Otra opción» y pásala al diario cuando la coma.</p>
+    <div class="row"><button id="npGen" class="mark set">Generar plan</button><button id="npAll" class="hide">Añadir todo al diario</button></div>
+    <div id="npOut"></div>
+  </section>
+  <section class="card hide" data-show="nutri" style="grid-column:1/-1">
+    <h2><i class="n">4</i>Diario del día</h2>
     <div class="row" style="margin-top:0"><button id="nCopy">Copiar las comidas del día anterior</button></div>
     <div id="nLog" class="nlog"></div>
     <h2 style="margin-top:18px">Últimos 7 días</h2>
@@ -2558,12 +2567,12 @@ const nFoods = (id, day) => db.foods.filter(x => x.athlete === id && dayKey(x.da
 const nSum = L => L.reduce((s, x) => ({ kcal: s.kcal + x.kcal, p: s.p + (x.p || 0), f: s.f + (x.f || 0), c: s.c + (x.c || 0) }), { kcal: 0, p: 0, f: 0, c: 0 });
 const nTarget = a => macroTarget(a.sex ?? 'M', a.kg, a.cm, a.age || 25, a.act || 1.55, a.obj || 1);
 const nWaterRec = (id, day) => db.waters.find(x => x.athlete === id && dayKey(x.date) === day);
-function nAdd(name, g, per100) {   // per100: [kcal, p, f, c] por 100 g
-  const a = athlete(), k = g / 100;
-  db.foods.push({ id: uid(), u: Date.now(), athlete: a.id, date: new Date(nDay() + 'T12:00').toISOString(), meal: $('#nMeal').value, name: name.slice(0, 60), g: Math.round(g),
+function nPush(name, g, per100, meal) {   // per100: [kcal, p, f, c] por 100 g
+  const k = g / 100;
+  db.foods.push({ id: uid(), u: Date.now(), athlete: athlete().id, date: new Date(nDay() + 'T12:00').toISOString(), meal, name: name.slice(0, 60), g: Math.round(g),
     kcal: Math.round(per100[0] * k), p: +(per100[1] * k).toFixed(1), f: +(per100[2] * k).toFixed(1), c: +(per100[3] * k).toFixed(1) });
-  persist(); renderNutri();
 }
+function nAdd(name, g, per100) { nPush(name, g, per100, $('#nMeal').value); persist(); renderNutri(); }
 function renderNutri() {
   const a = athlete(), day = nDay(), T = nTarget(a), S = nSum(nFoods(a.id, day));
   [['#nAct', a.act || 1.55], ['#nGoal', a.obj || 1]].forEach(([id, v]) => { if (document.activeElement !== $(id)) $(id).value = v; });
@@ -2608,6 +2617,59 @@ function nSearch() {
     nSearch();
   };
 }
+// ---------- plan de comidas ----------
+// Cada comida: huecos con alimentos posibles. x = ración fija (fruta, verdura), p = cubre la proteína, f = cubre la grasa, c = completa las calorías.
+const FRUTA = ['Plátano / banano', 'Manzana', 'Naranja', 'Mandarina', 'Fresas', 'Piña', 'Papaya', 'Mango', 'Pera', 'Kiwi', 'Arándanos'];
+const VERDURA = ['Lechuga', 'Tomate', 'Brócoli cocido', 'Zanahoria', 'Espinaca', 'Pepino', 'Zapallo / calabaza cocida', 'Pimiento', 'Champiñones'];
+const PLATO = { c: ['Arroz blanco cocido', 'Arroz integral cocido', 'Pasta cocida', 'Papa cocida', 'Quinua cocida', 'Camote / batata cocido', 'Yuca cocida', 'Plátano verde cocido', 'Frijoles / porotos cocidos', 'Lentejas cocidas'],
+  p: ['Pechuga de pollo cocida', 'Muslo de pollo cocido', 'Carne de res magra cocida', 'Pescado blanco cocido', 'Salmón cocido', 'Lomo de cerdo cocido', 'Atún en agua (lata)'], f: ['Aceite de oliva', 'Aguacate / palta'] };
+const NPLAN = {
+  Desayuno: [['p', ['Huevo entero', 'Yogur griego natural', 'Queso fresco', 'Requesón / cottage']], ['x', FRUTA], ['c', ['Avena en hojuelas', 'Pan integral', 'Arepa de maíz', 'Tortilla de maíz', 'Pan blanco', 'Granola']]],
+  Almuerzo: [['p', PLATO.p], ['x', VERDURA], ['f', PLATO.f], ['c', PLATO.c]],
+  Merienda: [['p', ['Yogur griego descremado', 'Proteína whey (polvo)', 'Requesón / cottage', 'Atún en agua (lata)']], ['c', [...FRUTA, 'Galletas de soda', 'Pan integral']]],
+  Cena: [['p', [...PLATO.p, 'Huevo entero', 'Tofu']], ['x', VERDURA], ['f', PLATO.f], ['c', PLATO.c]] };
+const NSHARE = { Desayuno: 0.25, Almuerzo: 0.35, Merienda: 0.15, Cena: 0.25 };
+const FOOD_BY = new Map(FOODS.map(f => [f[0], f]));
+let nPlan = null;
+const pick = L => L[Math.floor(Math.random() * L.length)];
+function planMeal(meal, T, avoid) {
+  const sh = NSHARE[meal], need = { kcal: T.kcal * sh, p: T.prot * sh, f: T.fatG * sh }, key = { p: 'p', f: 'f', c: 'kcal' };
+  const S = NPLAN[meal].map(([role, L]) => { let f = FOOD_BY.get(pick(L)); if (f[0] === avoid && L.length > 1) f = FOOD_BY.get(pick(L.filter(n => n !== avoid)));
+    return { role, f, g: role === 'x' ? f[5] : 0 }; });
+  const val = (f, k) => f[{ kcal: 1, p: 2, f: 3 }[k]] / 100;
+  for (let it = 0; it < 6; it++)   // cada hueco cubre lo que le falta a su nutriente, contando lo que aportan los demás
+    for (const s of S) if (s.role !== 'x') {
+      const k = key[s.role], rest = S.reduce((t, o) => o === s ? t : t + o.g * val(o.f, k), 0);
+      s.g = Math.min(s.f[5] * (s.role === 'c' ? 4 : 3), Math.max({ f: 0, c: s.f[5] / 4, p: s.f[5] / 2 }[s.role], (need[k] - rest) / val(s.f, k)));
+    }
+  return S.map(({ f, g }) => [f[0], f[5] <= 50 ? Math.max(1, Math.round(g / f[5])) * f[5] : Math.round(g / 5) * 5])   // huevos, pan, medidas: unidades enteras
+    .filter(([, g]) => g >= 5);
+}
+const planTot = items => nSum(items.map(([n, g]) => { const f = FOOD_BY.get(n); return { kcal: f[1] * g / 100, p: f[2] * g / 100, f: f[3] * g / 100, c: f[4] * g / 100 }; }));
+function renderPlanN() {
+  $('#npAll').classList.toggle('hide', !nPlan);
+  if (!nPlan) return $('#npOut').innerHTML = '';
+  const T = nTarget(athlete()), all = planTot(MEALS.flatMap(m => nPlan[m]));
+  $('#npOut').innerHTML = `<div class="stats" style="grid-template-columns:repeat(4,1fr)"><div>Calorías<b>${fx(all.kcal, 0)}<small> / ${fx(T.kcal, 0)}</small></b></div><div>Proteína<b>${fx(all.p, 0)}<small> / ${fx(T.prot, 0)} g</small></b></div>
+      <div>Carbohidratos<b>${fx(all.c, 0)}<small> / ${fx(T.cho, 0)} g</small></b></div><div>Grasas<b>${fx(all.f, 0)}<small> / ${fx(T.fatG, 0)} g</small></b></div></div>
+    <div class="nplan">${MEALS.map(m => { const s = planTot(nPlan[m]);
+      return `<div><h3>${m}<small>${fx(s.kcal, 0)} kcal · P ${fx(s.p, 0)} g</small></h3>${nPlan[m].map(([n, g]) => { const f = FOOD_BY.get(n), u = g / f[5];
+        return `<p>${esc(n)} <small>· ${g} g${Math.abs(u - Math.round(u)) < 0.05 && !/^[\d]|^media/.test(f[6]) ? ` (${Math.round(u)} ${esc(Math.round(u) > 1 ? f[6].replace(/^(\S+?)(ón)?(?=\s|$)/, (w, a, on) => on ? a + 'ones' : /[dlnr]$/.test(a) ? a + 'es' : a + 's') : f[6])})` : ''} · ${fx(f[1] * g / 100, 0)} kcal</small></p>`; }).join('')}
+        <div class="row"><button data-npr="${m}">Otra opción</button><button data-npa="${m}">Añadir al diario</button></div></div>`; }).join('')}</div>`;
+  $$('[data-npr]').forEach(b => b.onclick = () => { const m = b.dataset.npr; nPlan[m] = planMeal(m, nTarget(athlete()), nPlan[m === 'Cena' ? 'Almuerzo' : 'Cena']?.[0]?.[0]); renderPlanN(); });
+  $$('[data-npa]').forEach(b => b.onclick = () => { nPlanAdd([b.dataset.npa]); b.textContent = 'Añadido ✓'; });
+}
+function nPlanAdd(meals) {
+  meals.forEach(m => nPlan[m].forEach(([n, g]) => nPush(n, g, FOOD_BY.get(n).slice(1, 5), m)));
+  persist(); renderNutri();
+}
+$('#npGen').onclick = () => {
+  const T = nTarget(athlete()); if (!isFinite(T.kcal)) return alert('Faltan el peso o la estatura del atleta.');
+  $('#npAll').textContent = 'Añadir todo al diario'; nPlan = {}; MEALS.forEach(m => nPlan[m] = planMeal(m, T, m === 'Cena' ? nPlan.Almuerzo[0]?.[0] : null)); renderPlanN();
+};
+$('#npAll').onclick = () => { if (confirm('¿Añadir las cuatro comidas del plan al diario de este día?')) { nPlanAdd(MEALS); $('#npAll').textContent = 'Añadido ✓'; } };
+$('#athlete').addEventListener('change', () => { nPlan = null; renderPlanN(); $('#npAll').textContent = 'Añadir todo al diario'; });
+
 let nT; $('#nQ').addEventListener('input', () => { nOff = []; clearTimeout(nT); nT = setTimeout(nSearch, 200); });
 $('#nG').addEventListener('input', nSearch);
 $('#nDay').addEventListener('change', renderNutri);
