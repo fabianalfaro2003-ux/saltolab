@@ -2574,7 +2574,12 @@ const FOODS = [
   ['Azúcar', 387, 0, 0, 100, 5, 'cucharadita'], ['Miel', 304, 0.3, 0, 82, 21, 'cucharada'], ['Chocolate negro 70 %', 598, 7.8, 43, 46, 20, '2 cuadros'], ['Galletas dulces', 480, 6, 20, 70, 30, 'porción'],
   ['Helado', 207, 3.5, 11, 24, 66, 'bola'], ['Gaseosa', 41, 0, 0, 10.6, 355, 'lata'], ['Jugo de naranja', 45, 0.7, 0.2, 10, 250, 'vaso'], ['Bebida deportiva', 26, 0, 0, 6.4, 500, 'botella'],
   ['Cerveza', 43, 0.5, 0, 3.6, 330, 'lata'], ['Café negro', 1, 0.1, 0, 0, 240, 'taza'], ['Proteína whey (polvo)', 400, 80, 6, 8, 30, 'medida'], ['Barra de proteína', 333, 33, 12, 37, 60, 'unidad'],
-  ['Gel energético', 300, 0, 0, 75, 32, 'sobre']];
+  ['Gel energético', 300, 0, 0, 75, 32, 'sobre'],
+  ['Tempeh', 192, 20.3, 10.8, 7.6, 100, 'porción'], ['Seitán', 141, 25, 2, 6, 100, 'porción'], ['Soya texturizada (seca)', 330, 50, 1.2, 30, 30, 'porción'],
+  ['Edamame', 121, 11.9, 5.2, 8.9, 150, 'taza'], ['Chocho / tarwi cocido', 119, 15.6, 2.9, 9.9, 100, 'porción'], ['Proteína vegetal (polvo)', 380, 75, 6, 8, 30, 'medida'],
+  ['Bebida de soya', 54, 3.3, 1.8, 6, 240, 'vaso'], ['Yogur de soya', 66, 3.6, 2.3, 7.6, 150, 'envase'], ['Hummus', 166, 7.9, 9.6, 14.3, 60, 'porción'],
+  ['Habas cocidas', 110, 7.6, 0.4, 19.7, 150, 'taza'], ['Arvejas / guisantes cocidos', 84, 5.4, 0.2, 15.6, 160, 'taza'],
+  ['Semillas de calabaza', 559, 30, 49, 11, 30, 'puñado'], ['Semillas de cáñamo', 553, 31.6, 48.8, 8.7, 30, 'porción']];
 const MEAL_KEY = new Map(MEALS.map((m, i) => [m, i]));
 let nOff = [];   // resultados de Open Food Facts de la última búsqueda en línea
 $('#nAct').innerHTML = $('#tAct').innerHTML; $('#nGoal').innerHTML = $('#tGoal').innerHTML;
@@ -2646,20 +2651,20 @@ const NPLAN = {
   Desayuno: [['p', ['Huevo entero', 'Yogur griego natural', 'Queso fresco', 'Requesón / cottage']], ['x', FRUTA], ['c', ['Avena en hojuelas', 'Pan integral', 'Arepa de maíz', 'Tortilla de maíz', 'Pan blanco', 'Granola']]],
   Almuerzo: [['p', PLATO.p], ['x', VERDURA], ['f', PLATO.f], ['c', PLATO.c]],
   Merienda: [['p', ['Yogur griego descremado', 'Proteína whey (polvo)', 'Requesón / cottage', 'Atún en agua (lata)']], ['c', [...FRUTA, 'Galletas de soda', 'Pan integral']]],
-  Cena: [['p', [...PLATO.p, 'Huevo entero', 'Tofu']], ['x', VERDURA], ['f', PLATO.f], ['c', PLATO.c]] };
+  Cena: [['p', [...PLATO.p, 'Huevo entero', 'Tofu', 'Tempeh', 'Seitán']], ['x', VERDURA], ['f', PLATO.f], ['c', PLATO.c]] };
 const NSHARE = { Desayuno: 0.25, Almuerzo: 0.35, Merienda: 0.15, Cena: 0.25 };
 const FOOD_BY = new Map(FOODS.map(f => [f[0], f]));
 // Alergias y dietas: [nombre, patrón sobre el nombre del alimento, alérgenos de Open Food Facts]
 const EXCL = {
-  lact: ['Lácteos', /leche|yogur|queso|requeson|helado|whey|pizza|^mantequilla$/, ['en:milk']],
+  lact: ['Lácteos', /leche|yogur(?! de soya)|queso|requeson|helado|whey|pizza|^mantequilla$/, ['en:milk']],
   huevo: ['Huevo', /huevo/, ['en:eggs']],
   pesc: ['Pescado y mariscos', /pescado|salmon|atun/, ['en:fish', 'en:crustaceans', 'en:molluscs']],
   nuez: ['Maní y frutos secos', /mani|almendra|nuez|nueces|granola/, ['en:nuts', 'en:peanuts']],
-  glut: ['Gluten', /\bpan\b|pasta|avena|galleta|pizza|hamburguesa|empanada|cereal|granola|cerveza|barra de proteina/, ['en:gluten']],
-  soya: ['Soya', /tofu/, ['en:soybeans']],
+  glut: ['Gluten', /\bpan\b|pasta|avena|galleta|pizza|hamburguesa|empanada|cereal|granola|cerveza|barra de proteina|seitan/, ['en:gluten']],
+  soya: ['Soya', /tofu|soya|tempeh|edamame/, ['en:soybeans']],
   cerdo: ['Cerdo', /cerdo|salchicha/, []],
   vegt: ['Vegetariano (sin carne ni pescado)', /pollo|\bres\b|carne|cerdo|pescado|salmon|atun|jamon|salchicha|hamburguesa|empanada/, ['en:fish', 'en:crustaceans', 'en:molluscs']],
-  vegan: ['Vegano', /pollo|\bres\b|carne|cerdo|pescado|salmon|atun|jamon|salchicha|hamburguesa|empanada|leche|yogur|queso|requeson|helado|whey|pizza|^mantequilla$|huevo|miel|barra de proteina/, ['en:milk', 'en:eggs', 'en:fish', 'en:crustaceans', 'en:molluscs']] };
+  vegan: ['Vegano', /pollo|\bres\b|carne|cerdo|pescado|salmon|atun|jamon|salchicha|hamburguesa|empanada|leche|yogur(?! de soya)|queso|requeson|helado|whey|pizza|^mantequilla$|huevo|miel|barra de proteina/, ['en:milk', 'en:eggs', 'en:fish', 'en:crustaceans', 'en:molluscs']] };
 const nDislikes = a => String(a.dislike || '').split(',').map(normTxt).filter(w => w.length >= 3);
 function nBad(name, tags = []) {   // ¿el atleta seleccionado no debe comer esto?
   const a = athlete(), n = normTxt(name);
@@ -2667,7 +2672,7 @@ function nBad(name, tags = []) {   // ¿el atleta seleccionado no debe comer est
 }
 const WARN = ' <b class="warnx">⚠ excluido</b>';
 // si una comida se queda sin opciones (p. ej. vegano en el desayuno), se buscan sustitutos aquí
-const NFALL = { p: [...new Set([...Object.values(NPLAN).flatMap(m => m.filter(s => s[0] === 'p').flatMap(s => s[1])), 'Tofu', 'Lentejas cocidas', 'Garbanzos cocidos', 'Frijoles / porotos cocidos', 'Clara de huevo'])],
+const NFALL = { p: [...new Set([...Object.values(NPLAN).flatMap(m => m.filter(s => s[0] === 'p').flatMap(s => s[1])), 'Tofu', 'Tempeh', 'Seitán', 'Soya texturizada (seca)', 'Edamame', 'Chocho / tarwi cocido', 'Proteína vegetal (polvo)', 'Clara de huevo'])],
   c: [...PLATO.c, 'Avena en hojuelas', 'Pan integral', 'Tortilla de maíz', ...FRUTA], f: [...PLATO.f, 'Maní', 'Almendras', 'Nueces'] };
 function renderExcl() {
   const a = athlete(), ex = a.excl || [], dis = nDislikes(a);
