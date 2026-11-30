@@ -79,6 +79,8 @@
   #scanBox div::after { content:''; position:absolute; left:10%; right:10%; top:35%; bottom:35%; border:3px solid var(--acc); border-radius:10px; box-shadow:0 0 0 999px rgba(0,0,0,.35); }
   #scanMsg { color:#fff; margin:0; text-align:center; }
   .warnx { color:#e5734a; font-weight:600; font-size:12px; white-space:nowrap; } #nExList { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:2px 12px; margin-top:8px; }
+  #npWeek { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-top:10px; } #npWeek button { padding:6px 2px; font-size:12px; line-height:1.3; min-height:0; position:relative; }
+  #npWeek button.on { border-color:var(--acc); color:var(--acc); } #npWeek button.has::after { content:''; position:absolute; top:4px; right:4px; width:6px; height:6px; border-radius:3px; background:var(--acc); }
   .more { max-width:1200px; margin:8px auto 0; padding:0 16px calc(24px + env(safe-area-inset-bottom)); }
   .more h3 { font-size:16px; font-weight:600; margin:0 0 10px; } .more nav { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
   .more nav button { min-height:70px; background:var(--card); border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font-size:13px; font-weight:600; }
@@ -1137,13 +1139,15 @@
   </aside>
   <section class="card hide" data-show="nutri" style="grid-column:1/-1">
     <h2><i class="n">3</i>Plan de comidas</h2>
-    <p class="mut" style="margin-top:0">Un menú de ejemplo ajustado al objetivo del atleta: 25 % desayuno, 35 % almuerzo, 15 % merienda y 25 % cena. Cambia cualquier comida con «Otra opción» y pásala al diario cuando la coma.</p>
+    <p class="mut" style="margin-top:0">Un menú de ejemplo ajustado al objetivo del atleta: 25 % desayuno, 35 % almuerzo, 15 % merienda y 25 % cena. Los planes se guardan por día: elige el día arriba o en la semana de abajo. Cambia cualquier comida con «Otra opción» y pásala al diario cuando la coma.</p>
     <details><summary>Alergias y alimentos que no come <span id="nExN" class="mut"></span></summary>
       <div id="nExList"></div>
       <label style="display:block; margin-top:10px">No le gusta (separa con comas)<input id="nDis" maxlength="120" placeholder="brócoli, atún, papaya" style="width:100%"></label>
       <p class="mut" style="margin:6px 0 0">Se guardan en el atleta. El plan no usa estos alimentos y el buscador y el escáner los marcan con ⚠. Revisa siempre la etiqueta: la app no sustituye el consejo médico.</p>
     </details>
-    <div class="row"><button id="npGen" class="mark set">Generar plan</button><button id="npAll" class="hide">Añadir todo al diario</button></div>
+    <div id="npWeek"></div>
+    <div class="row"><button id="npGen" class="mark set">Generar plan de este día</button><button id="npGen7">Generar 7 días</button></div>
+    <div class="row"><button id="npAll" class="hide">Añadir todo al diario</button><button id="npDel" class="hide">Borrar plan</button></div>
     <div id="npOut"></div>
   </section>
   <section class="card hide" data-show="nutri" style="grid-column:1/-1">
@@ -1306,6 +1310,7 @@ db.notes ??= [];
 db.atts ??= [];
 db.foods ??= [];
 db.waters ??= [];
+db.mplans ??= [];
 db.deleted ??= [];   // registros borrados, para avisar a los otros teléfonos
 const uid = () => crypto.randomUUID();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -2296,23 +2301,23 @@ function buildReport() {
     <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #15925f;padding-bottom:8px">
       <div><div style="color:#15925f;font-weight:700">SaltoLab · Informe del atleta</div><h1>${esc(a.name)}</h1></div>
       <div style="text-align:right;color:#555">${today}</div></div>
-    <div class="stats" style="grid-template-columns:repeat(4,1fr)">
+    <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
       <div>Peso<b>${fx(a.kg, 1, 'kg')}</b></div><div>Estatura<b>${fx(a.cm, 0, 'cm')}</b></div>
       <div>Edad<b>${a.age ? a.age + ' años' : '—'}</b></div><div>Sexo<b>${a.sex === 'F' ? 'Mujer' : a.sex === 'M' ? 'Hombre' : '—'}</b></div></div>
     <section><h2>Resumen de resultados</h2>
       <table><thead><tr><th>Métrica</th><th>Mejor</th><th>Último</th><th>Cambio</th><th>Fecha</th></tr></thead>
       <tbody>${ms.map(row).join('') || '<tr><td colspan="5">Sin registros</td></tr>'}</tbody></table></section>
-    ${fvOk ? `<section><h2>Perfil fuerza-velocidad vertical</h2><div class="stats" style="grid-template-columns:repeat(4,1fr)">
+    ${fvOk ? `<section><h2>Perfil fuerza-velocidad vertical</h2><div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
       <div>F0<b>${txt('#vF0')}</b></div><div>V0<b>${txt('#vV0')}</b></div><div>Pmax<b>${txt('#vP')}</b></div><div>Desbalance<b>${txt('#vImb')}</b></div></div>
       <p><b>${txt('#fvDx')}</b></p></section>` : ''}
-    ${lastSprint ? `<section><h2>Perfil del sprint (último, ${new Date(lastSprint.date).toLocaleDateString()})</h2><div class="stats" style="grid-template-columns:repeat(4,1fr)">
+    ${lastSprint ? `<section><h2>Perfil del sprint (último, ${new Date(lastSprint.date).toLocaleDateString()})</h2><div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
       <div>F0<b>${lastSprint.F0.toFixed(2)} N/kg</b></div><div>V0<b>${lastSprint.V0.toFixed(2)} m/s</b></div><div>Pmax<b>${lastSprint.Pmax.toFixed(1)} W/kg</b></div>
       <div>Desbalance<b>${lastSprint.FVimb != null ? lastSprint.FVimb.toFixed(0) + ' %' : '—'}</b></div></div>
       ${lastSprint.FVimb != null ? `<p><b>${diagnosis(lastSprint.FVimb, lastSprint.ratio, 'sprints resistidos pesados (trineo, cuestas), fuerza máxima.', 'sprints de velocidad máxima, asistidos o con salida lanzada.')}</b></p>` : ''}</section>` : ''}
-    ${lastBody ? `<section><h2>Composición corporal (${new Date(lastBody.date).toLocaleDateString()})</h2><div class="stats" style="grid-template-columns:repeat(4,1fr)">
+    ${lastBody ? `<section><h2>Composición corporal (${new Date(lastBody.date).toLocaleDateString()})</h2><div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
       <div>Peso<b>${fx(lastBody.kg, 1, 'kg')}</b></div><div>IMC<b>${fx(lastBody.bmi, 1)}</b></div>
       <div>% grasa<b>${lastBody.fat != null ? fx(lastBody.fat, 1, '%') : '—'}</b></div><div>Masa magra<b>${lastBody.ffm != null ? fx(lastBody.ffm, 1, 'kg') : '—'}</b></div></div></section>` : ''}
-    ${db.sessions.some(x => x.athlete === a.id) ? `<section><h2>Carga de entrenamiento</h2><div class="stats" style="grid-template-columns:repeat(4,1fr)">
+    ${db.sessions.some(x => x.athlete === a.id) ? `<section><h2>Carga de entrenamiento</h2><div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
       <div>Aguda (7 d)<b>${txt('#oAcute')}</b></div><div>Crónica<b>${txt('#oChronic')}</b></div><div>Aguda:crónica<b>${txt('#oAcwr')}</b></div><div>Bienestar 7 d<b>${txt('#oWAvg')}</b></div></div>
       <p>${txt('#oAcwrTxt')}</p></section>` : ''}
     ${extra}
@@ -2587,7 +2592,7 @@ function nPush(name, g, per100, meal) {   // per100: [kcal, p, f, c] por 100 g
 }
 function nAdd(name, g, per100) { nPush(name, g, per100, $('#nMeal').value); persist(); renderNutri(); }
 function renderNutri() {
-  renderExcl();
+  renderExcl(); renderPlanN();
   const a = athlete(), day = nDay(), T = nTarget(a), S = nSum(nFoods(a.id, day));
   [['#nAct', a.act || 1.55], ['#nGoal', a.obj || 1]].forEach(([id, v]) => { if (document.activeElement !== $(id)) $(id).value = v; });
   const bar = (lbl, got, need, u) => `<div class="nm"><span>${lbl}</span><b>${fx(got, 0)} / ${fx(need, 0, u)}</b></div><div class="nbar"><i class="${got > need * 1.1 ? 'over' : ''}" style="width:${Math.min(100, need > 0 ? got / need * 100 : 0)}%"></i></div>`;
@@ -2674,11 +2679,19 @@ function renderExcl() {
 function saveExcl() {
   Object.assign(athlete(), { excl: [...$$('[data-ex]')].filter(x => x.checked).map(x => x.dataset.ex), dislike: $('#nDis').value.trim().slice(0, 120), u: Date.now() });
   persist(); renderExcl(); nSearch();
-  if (nPlan) $('#npGen').click();   // el plan se rehace sin lo excluido
+  renderPlanN();   // los planes guardados no se rehacen: se marca con ⚠ lo que ahora está excluido
 }
 $('#nExList').addEventListener('change', saveExcl);
 $('#nDis').addEventListener('change', saveExcl);
-let nPlan = null;
+const mpId = (aid, day) => 'mp' + day.replaceAll('-', '') + aid.slice(0, 50);
+const mpGet = day => db.mplans.find(x => x.id === mpId(athlete().id, day));
+function mpSave(day, meals) {
+  const a = athlete(), id = mpId(a.id, day), r = db.mplans.find(x => x.id === id), u = Date.now();
+  if (r) Object.assign(r, { meals, u }); else db.mplans.push({ id, u, athlete: a.id, date: new Date(day + 'T12:00').toISOString(), meals });
+  const t = db.deleted.findIndex(x => x.id === id); if (t >= 0) db.deleted.splice(t, 1);
+}
+const genDay = T => { const P = {}; MEALS.forEach(m => P[m] = planMeal(m, T, m === 'Cena' ? P.Almuerzo[0]?.[0] : null)); return P; };
+const addDays = (day, n) => { const d = new Date(day + 'T12:00'); d.setDate(d.getDate() + n); return dayKey(d); };
 const pick = L => L[Math.floor(Math.random() * L.length)];
 function planMeal(meal, T, avoid) {
   const sh = NSHARE[meal], need = { kcal: T.kcal * sh, p: T.prot * sh, f: T.fatG * sh }, key = { p: 'p', f: 'f', c: 'kcal' };
@@ -2699,28 +2712,47 @@ function planMeal(meal, T, avoid) {
 }
 const planTot = items => nSum(items.map(([n, g]) => { const f = FOOD_BY.get(n); return { kcal: f[1] * g / 100, p: f[2] * g / 100, f: f[3] * g / 100, c: f[4] * g / 100 }; }));
 function renderPlanN() {
-  $('#npAll').classList.toggle('hide', !nPlan);
-  if (!nPlan) return $('#npOut').innerHTML = '';
+  const day = nDay(), mon = addDays(day, -((new Date(day + 'T12:00').getDay() + 6) % 7));
+  $('#npWeek').innerHTML = [...Array(7)].map((_, i) => { const d = addDays(mon, i), dt = new Date(d + 'T12:00');
+    return `<button data-npd="${d}" class="${d === day ? 'on' : ''}${mpGet(d) ? ' has' : ''}">${dt.toLocaleDateString('es', { weekday: 'short' }).replace('.', '')}<br><b>${dt.getDate()}</b></button>`; }).join('');
+  $$('[data-npd]').forEach(b => b.onclick = () => { $('#nDay').value = b.dataset.npd; renderNutri(); });
+  const R = mpGet(day), nPlan = R?.meals;
+  $('#npAll').textContent = 'Añadir todo al diario';
+  ['#npAll', '#npDel'].forEach(id => $(id).classList.toggle('hide', !R));
+  $('#npGen').textContent = R ? 'Rehacer el plan de este día' : 'Generar plan de este día';
+  if (!R) return $('#npOut').innerHTML = `<p class="mut">No hay plan guardado para el ${new Date(day + 'T12:00').toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' })}.</p>`;
   const T = nTarget(athlete()), all = planTot(MEALS.flatMap(m => nPlan[m]));
-  $('#npOut').innerHTML = `<div class="stats" style="grid-template-columns:repeat(4,1fr)"><div>Calorías<b>${fx(all.kcal, 0)}<small> / ${fx(T.kcal, 0)}</small></b></div><div>Proteína<b>${fx(all.p, 0)}<small> / ${fx(T.prot, 0)} g</small></b></div>
+  $('#npOut').innerHTML = `<div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div>Calorías<b>${fx(all.kcal, 0)}<small> / ${fx(T.kcal, 0)}</small></b></div><div>Proteína<b>${fx(all.p, 0)}<small> / ${fx(T.prot, 0)} g</small></b></div>
       <div>Carbohidratos<b>${fx(all.c, 0)}<small> / ${fx(T.cho, 0)} g</small></b></div><div>Grasas<b>${fx(all.f, 0)}<small> / ${fx(T.fatG, 0)} g</small></b></div></div>
     <div class="nplan">${MEALS.map(m => { const s = planTot(nPlan[m]);
       return `<div><h3>${m}<small>${fx(s.kcal, 0)} kcal · P ${fx(s.p, 0)} g</small></h3>${nPlan[m].map(([n, g]) => { const f = FOOD_BY.get(n), u = g / f[5];
-        return `<p>${esc(n)} <small>· ${g} g${Math.abs(u - Math.round(u)) < 0.05 && !/^[\d]|^media/.test(f[6]) ? ` (${Math.round(u)} ${esc(Math.round(u) > 1 ? f[6].replace(/^(\S+?)(ón)?(?=\s|$)/, (w, a, on) => on ? a + 'ones' : /[dlnr]$/.test(a) ? a + 'es' : a + 's') : f[6])})` : ''} · ${fx(f[1] * g / 100, 0)} kcal</small></p>`; }).join('')}
+        return `<p>${esc(n)}${nBad(n) ? WARN : ''} <small>· ${g} g${Math.abs(u - Math.round(u)) < 0.05 && !/^[\d]|^media/.test(f[6]) ? ` (${Math.round(u)} ${esc(Math.round(u) > 1 ? f[6].replace(/^(\S+?)(ón)?(?=\s|$)/, (w, a, on) => on ? a + 'ones' : /[dlnr]$/.test(a) ? a + 'es' : a + 's') : f[6])})` : ''} · ${fx(f[1] * g / 100, 0)} kcal</small></p>`; }).join('')}
         <div class="row"><button data-npr="${m}">Otra opción</button><button data-npa="${m}">Añadir al diario</button></div></div>`; }).join('')}</div>`;
-  $$('[data-npr]').forEach(b => b.onclick = () => { const m = b.dataset.npr; nPlan[m] = planMeal(m, nTarget(athlete()), nPlan[m === 'Cena' ? 'Almuerzo' : 'Cena']?.[0]?.[0]); renderPlanN(); });
-  $$('[data-npa]').forEach(b => b.onclick = () => { nPlanAdd([b.dataset.npa]); b.textContent = 'Añadido ✓'; });
+  $$('[data-npr]').forEach(b => b.onclick = () => { const m = b.dataset.npr; nPlan[m] = planMeal(m, nTarget(athlete()), nPlan[m === 'Cena' ? 'Almuerzo' : 'Cena']?.[0]?.[0]); mpSave(day, nPlan); persist(); renderPlanN(); });
+  $$('[data-npa]').forEach(b => b.onclick = () => { const m = b.dataset.npa; nPlanAdd([m]); $(`[data-npa="${m}"]`).textContent = 'Añadido ✓'; });
 }
 function nPlanAdd(meals) {
-  meals.forEach(m => nPlan[m].forEach(([n, g]) => nPush(n, g, FOOD_BY.get(n).slice(1, 5), m)));
+  const P = mpGet(nDay()).meals;
+  meals.forEach(m => P[m].forEach(([n, g]) => nPush(n, g, FOOD_BY.get(n).slice(1, 5), m)));
   persist(); renderNutri();
 }
+const nTargetOk = () => { const T = nTarget(athlete()); if (!isFinite(T.kcal)) alert('Faltan el peso o la estatura del atleta.'); return isFinite(T.kcal) && T; };
 $('#npGen').onclick = () => {
-  const T = nTarget(athlete()); if (!isFinite(T.kcal)) return alert('Faltan el peso o la estatura del atleta.');
-  $('#npAll').textContent = 'Añadir todo al diario'; nPlan = {}; MEALS.forEach(m => nPlan[m] = planMeal(m, T, m === 'Cena' ? nPlan.Almuerzo[0]?.[0] : null)); renderPlanN();
+  const T = nTargetOk(); if (!T) return;
+  if (mpGet(nDay()) && !confirm('¿Reemplazar el plan guardado de este día?')) return;
+  mpSave(nDay(), genDay(T)); persist(); renderPlanN();
+};
+$('#npGen7').onclick = () => {
+  const T = nTargetOk(); if (!T) return;
+  const days = [...Array(7)].map((_, i) => addDays(nDay(), i)), had = days.filter(d => mpGet(d)).length;
+  if (!confirm(`¿Generar planes del ${new Date(days[0] + 'T12:00').toLocaleDateString()} al ${new Date(days[6] + 'T12:00').toLocaleDateString()}?` + (had ? `\n${had} día(s) ya tienen plan y se reemplazarán.` : ''))) return;
+  days.forEach(d => mpSave(d, genDay(T))); persist(); renderPlanN();
+};
+$('#npDel').onclick = () => {
+  const R = mpGet(nDay()); if (!R || !confirm('¿Borrar el plan de este día?')) return;
+  db.mplans.splice(db.mplans.indexOf(R), 1); db.deleted.push({ id: R.id, kind: 'mplan', u: Date.now() }); persist(); renderPlanN();
 };
 $('#npAll').onclick = () => { if (confirm('¿Añadir las cuatro comidas del plan al diario de este día?')) { nPlanAdd(MEALS); $('#npAll').textContent = 'Añadido ✓'; } };
-$('#athlete').addEventListener('change', () => { nPlan = null; renderPlanN(); $('#npAll').textContent = 'Añadir todo al diario'; });
 
 // ---------- escáner de códigos de barras ----------
 // BarcodeDetector nativo (Chrome Android); si no existe (iPhone, Firefox) se carga el mismo API hecho con ZXing.
@@ -3143,7 +3175,7 @@ async function rpc(fn, args) {
 const num = x => Number.isFinite(+x) ? +x : undefined;
 const okId = x => typeof x === 'string' && /^[\w-]{1,64}$/.test(x) ? x : null;
 const okDate = x => isNaN(Date.parse(x)) ? null : new Date(x).toISOString();
-const NUMS = { test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', 'len', 'dist', 'left', 'right', 'loss', 'ct', 'ft'], event: [], note: [], att: [], food: ['g', 'kcal', 'p', 'f', 'c'], water: ['ml'], injury: ['sev', 'days'], plan: ['min', 'rpe'], routine: [], rm: ['kg'],
+const NUMS = { test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', 'len', 'dist', 'left', 'right', 'loss', 'ct', 'ft'], event: [], note: [], att: [], food: ['g', 'kcal', 'p', 'f', 'c'], water: ['ml'], mplan: [], injury: ['sev', 'days'], plan: ['min', 'rpe'], routine: [], rm: ['kg'],
   athlete: ['kg', 'cm', 'hpo', 'age', 'act', 'obj'], body: ['kg', 'cm', 'bmi', 'waist', 'neck', 'hip', 'fat', 'ffm'], session: ['min', 'rpe', 'load'], wellness: ['sleep', 'fatigue', 'soreness', 'stress', 'mood', 'score'], jump: ['load', 'fps', 'h', 'ft', 'pw', 'ct', 'rsi', 'n', 'dur', 'fatigue', 'pwkg', 'stiff'], goal: ['target', 'start'],
   sprint: ['fps', 'vmax', 'tau', 'err', 'F0', 'V0', 'Pmax', 'km', 'Sfv', 'd', 'tModel', 'ratio', 'FVimb'] };
 function clean(kind, d, id, u) {
@@ -3180,6 +3212,11 @@ function clean(kind, d, id, u) {
   }
   if (kind === 'food') { o.name = String(d.name ?? '').slice(0, 60); o.meal = MEALS.includes(d.meal) ? d.meal : MEALS[0]; return o.name && o.kcal >= 0 ? o : null; }
   if (kind === 'water') return o.ml >= 0 ? o : null;
+  if (kind === 'mplan') {
+    const m = d.meals && typeof d.meals === 'object' ? d.meals : {};
+    o.meals = Object.fromEntries(MEALS.map(k => [k, Array.isArray(m[k]) ? m[k].slice(0, 8).filter(r => Array.isArray(r) && FOOD_BY.has(r[0]) && num(r[1]) > 0).map(r => [r[0], num(r[1])]) : []]));
+    return o;
+  }
   if (kind === 'note') { o.text = String(d.text ?? '').slice(0, 300); return o.text ? o : null; }
   if (kind === 'injury') {
     o.zone = INJ_ZONES.includes(d.zone) ? d.zone : 'Otra'; o.side = ['—', 'Izquierda', 'Derecha', 'Ambos'].includes(d.side) ? d.side : '—';
@@ -3205,7 +3242,7 @@ function clean(kind, d, id, u) {
 
 const SESS_TYPES = ['Fuerza', 'Velocidad', 'Pliometría', 'Resistencia', 'Técnica', 'Partido', 'Otro'];
 const LISTS = { athlete: () => db.athletes, jump: () => db.jumps, sprint: () => db.sprints, body: () => db.bodies, session: () => db.sessions, wellness: () => db.wellness, goal: () => db.goals, test: () => db.tests,
-  injury: () => db.injuries, plan: () => db.plans, routine: () => db.routines, rm: () => db.rms, event: () => db.events, note: () => db.notes, att: () => db.atts, food: () => db.foods, water: () => db.waters };
+  injury: () => db.injuries, plan: () => db.plans, routine: () => db.routines, rm: () => db.rms, event: () => db.events, note: () => db.notes, att: () => db.atts, food: () => db.foods, water: () => db.waters, mplan: () => db.mplans };
 function merge(rows) {
   let changed = false;
   for (const r of rows) {
