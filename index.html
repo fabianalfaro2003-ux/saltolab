@@ -63,8 +63,16 @@
   .acap { margin:6px 0 8px !important; color:var(--tx); font-weight:600; min-height:1.4em; }
   .ytb { width:100%; margin:4px 0 6px; font-size:14px; }
   .guide ol { margin:0 0 8px; padding-left:20px; } .guide li { margin:4px 0; } .guide p { margin:6px 0 10px; font-size:14px; }
+  .nm { display:flex; justify-content:space-between; gap:8px; font-size:14px; margin-top:8px; } .nm b { font-weight:600; }
+  .nbar { height:8px; border-radius:4px; background:var(--line); overflow:hidden; margin:4px 0 2px; } .nbar i { display:block; height:100%; background:var(--acc); } .nbar i.over { background:#e5734a; }
+  .nres { max-height:320px; overflow:auto; margin-top:8px; } .nres > div { display:flex; align-items:center; gap:6px; padding:8px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  .nres > div span { flex:1; min-width:0; } .nres small, .nlog small { color:var(--mut); display:block; } .nres button { padding:6px 10px; font-size:13px; white-space:nowrap; }
+  .nlog h3 { display:flex; justify-content:space-between; font-size:15px; margin:14px 0 4px; } .nlog h3 small { display:inline; font-weight:400; }
+  .nlog > div { display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--line); font-size:14px; } .nlog > div span { flex:1; }
+  .nweek { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; align-items:end; height:120px; margin-top:8px; } .nweek div { display:flex; flex-direction:column; justify-content:flex-end; align-items:center; height:100%; font-size:11px; color:var(--mut); }
+  .nweek i { width:100%; max-width:28px; border-radius:4px 4px 0 0; background:var(--acc); min-height:2px; } .nweek i.over { background:#e5734a; } .nweek i.none { background:var(--line); }
   .more { max-width:1200px; margin:8px auto 0; padding:0 16px calc(24px + env(safe-area-inset-bottom)); }
-  .more h3 { font-size:16px; font-weight:600; margin:0 0 10px; } .more nav { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .more h3 { font-size:16px; font-weight:600; margin:0 0 10px; } .more nav { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
   .more nav button { min-height:70px; background:var(--card); border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font-size:13px; font-weight:600; }
   .more nav button .ic { width:20px; height:20px; color:var(--acc); } .more nav button.on { border-color:var(--acc); }
   .foot { text-align:center; font-size:10px; letter-spacing:.14em; color:var(--mut); margin:22px 0 0; } .foot b { color:var(--tx); }
@@ -179,6 +187,7 @@
   <symbol id="i-p10" viewBox="0 0 18 18"><path d="M14.25 3.75v10.5M3.75 3.75 11.25 9l-7.5 5.25V3.75Z"/></symbol>
   <symbol id="i-comparar" viewBox="0 0 20 20"><path d="M3.33 16.67V8.33M10 16.67V3.33M16.67 16.67v-5.84"/></symbol>
   <symbol id="i-calc" viewBox="0 0 20 20"><rect x="4.17" y="2.5" width="11.67" height="15" rx="1.67"/><path d="M6.67 5.83h6.66M6.67 9.17h.83M12.5 9.17h.83M6.67 12.5h.83M12.5 12.5h.83M6.67 15h.83M12.5 15h.83"/></symbol>
+  <symbol id="i-nutri" viewBox="0 0 20 20"><path d="M5.83 2.5v5a2.5 2.5 0 0 0 5 0v-5M8.33 2.5v15M14.17 17.5V2.5c-1.84 0-3.34 2.24-3.34 5s1.5 4.17 3.34 4.17"/></symbol>
   <symbol id="i-ciencia" viewBox="0 0 20 20"><path d="M7.5 2.5h5M8.33 2.5v5.83l-5 8.34h13.34l-5-8.34V2.5M6.67 12.5h6.66"/></symbol>
 </svg>
 <header>
@@ -271,7 +280,7 @@
 <main>
   <section class="card hide" id="remind"><div class="row" style="margin-top:0;justify-content:space-between;align-items:center;flex-wrap:nowrap">
     <div id="remTxt"></div><button id="remOff">Ocultar hoy</button></div></section>
-  <div class="hero hide" data-show="fv prog cmp tools sci" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="prog">Tu progreso</span><span data-show="cmp">Compara al equipo</span><span data-show="tools">Calculadoras</span><span data-show="sci">Base científica</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado.</span><span data-show="tools">Herramientas para el día a día del entrenamiento.</span><span data-show="sci">De dónde sale cada número.</span></p></div>
+  <div class="hero hide" data-show="fv prog cmp tools sci nutri" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="prog">Tu progreso</span><span data-show="cmp">Compara al equipo</span><span data-show="tools">Calculadoras</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado.</span><span data-show="tools">Herramientas para el día a día del entrenamiento.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span></p></div>
   <!-- ========== VIDEO (salto + sprint) ========== -->
   <section class="flow" data-show="jump sprint">
    <div class="hero"><p class="ht"><span data-show="jump">Analiza tu salto</span><span data-show="sprint">Analiza tu sprint</span></p><p>Del movimiento a los datos.</p></div>
@@ -1083,6 +1092,47 @@
       <p class="mut" style="margin:8px 0 0">Los avisos salen arriba al abrir la app, para el atleta seleccionado.</p>
     </section>
   </div>
+  <!-- ========== NUTRICIÓN ========== -->
+  <section class="card hide" data-show="nutri">
+    <h2><i class="n">1</i>Objetivo del día</h2>
+    <div class="row" style="margin-top:0">
+      <label>Día<input type="date" id="nDay"></label>
+      <label>Actividad<select id="nAct"></select></label>
+      <label>Objetivo<select id="nGoal"></select></label>
+    </div>
+    <div id="nSum"></div>
+    <h2 style="margin-top:18px">Agua</h2>
+    <div id="nWater"></div>
+    <div class="row"><button data-nw="250">+ Vaso 250 ml</button><button data-nw="500">+ Botella 500 ml</button><button data-nw="-250">− 250 ml</button></div>
+  </section>
+  <aside class="card hide" data-show="nutri">
+    <h2><i class="n">2</i>Añadir alimento</h2>
+    <div class="row" style="margin-top:0">
+      <label>Comida<select id="nMeal"></select></label>
+      <label>Cantidad (g)<input type="number" id="nG" value="100" min="1" step="1" inputmode="decimal"></label>
+    </div>
+    <div class="row"><label class="wide" style="flex:1">Buscar alimento<input type="search" id="nQ" placeholder="arroz, huevo, pollo…" autocomplete="off"></label></div>
+    <div id="nRes" class="nres"></div>
+    <details><summary>Alimento propio (escribe sus datos)</summary>
+      <div class="row">
+        <label class="wide" style="flex:1 1 100%">Nombre<input id="nCName" maxlength="60" placeholder="Batido casero"></label>
+        <label>Calorías<input type="number" id="nCK" min="0" inputmode="decimal"></label>
+        <label>Proteína (g)<input type="number" id="nCP" min="0" step="0.1" inputmode="decimal"></label>
+        <label>Carbohidratos (g)<input type="number" id="nCC" min="0" step="0.1" inputmode="decimal"></label>
+        <label>Grasas (g)<input type="number" id="nCF" min="0" step="0.1" inputmode="decimal"></label>
+      </div>
+      <p class="mut" style="margin:6px 0">Valores de la ración completa que te comes, no por 100 g.</p>
+      <button id="nCAdd" class="mark set">Añadir al diario</button>
+    </details>
+  </aside>
+  <section class="card hide" data-show="nutri" style="grid-column:1/-1">
+    <h2><i class="n">3</i>Diario del día</h2>
+    <div class="row" style="margin-top:0"><button id="nCopy">Copiar las comidas del día anterior</button></div>
+    <div id="nLog" class="nlog"></div>
+    <h2 style="margin-top:18px">Últimos 7 días</h2>
+    <div id="nWeek" class="nweek"></div>
+    <p class="mut" style="margin:8px 0 0">Barra naranja: más del 110 % de las calorías objetivo. Los valores de la lista son aproximados (tablas de composición de alimentos); para productos envasados, la búsqueda en línea usa Open Food Facts.</p>
+  </section>
   <section class="card hide" data-show="sci" style="grid-column:1/-1">
     <h2>Estudios y referencias</h2>
     <p class="mut" style="margin-top:0">Estos son los estudios de donde salen las fórmulas, los tests y los criterios de SaltoLab. Toca un artículo para buscarlo en Google Académico.</p>
@@ -1096,6 +1146,7 @@
   <nav>
     <button data-mode="cmp"><svg class="ic"><use href="#i-comparar"/></svg>Comparar</button>
     <button data-mode="tools"><svg class="ic"><use href="#i-calc"/></svg>Calculadoras</button>
+    <button data-mode="nutri"><svg class="ic"><use href="#i-nutri"/></svg>Nutrición</button>
     <button data-mode="sci"><svg class="ic"><use href="#i-ciencia"/></svg>Ciencia</button>
   </nav>
   <p class="foot"><b>SALTO LAB</b> / ANÁLISIS DEL RENDIMIENTO</p>
@@ -1231,6 +1282,8 @@ db.rms ??= [];
 db.events ??= [];
 db.notes ??= [];
 db.atts ??= [];
+db.foods ??= [];
+db.waters ??= [];
 db.deleted ??= [];   // registros borrados, para avisar a los otros teléfonos
 const uid = () => crypto.randomUUID();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -2385,6 +2438,12 @@ function checkCalc() {
 }
 const nv = id => { const x = parseFloat($(id).value); return x > 0 ? x : NaN; };
 const fx = (x, d = 0, unit = '') => isFinite(x) ? x.toFixed(d).replace('.', ',') + (unit && ' ' + unit) : '—';
+// TMB (Mifflin-St Jeor) × actividad × objetivo; proteína 1,8 g/kg (2,2 al perder grasa), grasas 25 %, resto carbohidratos
+function macroTarget(sex, kg, cm, age, act, goal) {
+  const bmr = CALC.bmr(sex, kg, cm, age), tdee = bmr * act, kcal = tdee * goal;
+  const prot = kg * (goal < 1 ? 2.2 : 1.8), fatG = kcal * 0.25 / 9, cho = Math.max(0, (kcal - prot * 4 - fatG * 9) / 4);
+  return { bmr, tdee, kcal, prot, fatG, cho };
+}
 function fillTools() {   // pasa los datos del atleta a los campos (sin pisar lo que se está escribiendo)
   const a = athlete();
   [['#tKg', a.kg], ['#tCm', a.cm], ['#tAge', a.age ?? ''], ['#tSex', a.sex ?? 'M']]
@@ -2404,8 +2463,7 @@ function calcTools() {
   const whtr = waist / cm;
   $('#oWhtr').innerHTML = isFinite(whtr) ? fx(whtr, 2) + `<small> ${whtr < 0.5 ? 'saludable' : 'riesgo aumentado'}</small>` : '—';
   // energía
-  const bmr = CALC.bmr(sex, kg, cm, age), tdee = bmr * +$('#tAct').value, goal = +$('#tGoal').value, kcal = tdee * goal;
-  const prot = kg * (goal < 1 ? 2.2 : 1.8), fatG = kcal * 0.25 / 9, cho = Math.max(0, (kcal - prot * 4 - fatG * 9) / 4);
+  const { bmr, tdee, kcal, prot, fatG, cho } = macroTarget(sex, kg, cm, age, +$('#tAct').value, +$('#tGoal').value);
   $('#oBmr').textContent = fx(bmr, 0, 'kcal'); $('#oTdee').textContent = fx(tdee, 0, 'kcal'); $('#oKcal').textContent = fx(kcal, 0, 'kcal');
   $('#oProt').textContent = fx(prot, 0, 'g'); $('#oFatG').textContent = fx(fatG, 0, 'g'); $('#oCho').textContent = fx(cho, 0, 'g');
   $('#oWater').textContent = fx(kg * 0.035, 1, 'L');
@@ -2455,6 +2513,127 @@ $$('[data-show=tools] input, [data-show=tools] select').forEach(el => el.addEven
     kg && { kg }, cm && { cm }, age && { age: Math.round(age) });
   persist(); renderAthletes();
 }));
+
+// ---------- nutrición ----------
+const MEALS = ['Desayuno', 'Almuerzo', 'Merienda', 'Cena'];
+// [nombre, kcal, proteína, grasa, carbohidratos] por 100 g, y ración típica [g, nombre]. Valores aproximados (USDA / tablas latinoamericanas).
+const FOODS = [
+  ['Arroz blanco cocido', 130, 2.7, 0.3, 28, 150, 'taza'], ['Arroz integral cocido', 123, 2.7, 1, 26, 150, 'taza'], ['Pasta cocida', 158, 5.8, 0.9, 31, 140, 'taza'],
+  ['Pan blanco', 265, 9, 3.2, 49, 30, 'rebanada'], ['Pan integral', 247, 13, 3.4, 41, 30, 'rebanada'], ['Avena en hojuelas', 389, 16.9, 6.9, 66, 40, 'media taza'],
+  ['Quinua cocida', 120, 4.4, 1.9, 21, 150, 'taza'], ['Papa cocida', 87, 1.9, 0.1, 20, 150, 'unidad mediana'], ['Camote / batata cocido', 90, 2, 0.2, 21, 150, 'unidad'],
+  ['Yuca cocida', 125, 1.1, 0.3, 30, 150, 'porción'], ['Plátano verde cocido', 116, 0.8, 0.2, 31, 150, 'porción'], ['Choclo / elote cocido', 96, 3.4, 1.5, 21, 100, 'mazorca'],
+  ['Tortilla de maíz', 218, 5.7, 2.9, 45, 30, 'unidad'], ['Arepa de maíz', 200, 4.4, 1.8, 42, 90, 'unidad'], ['Galletas de soda', 421, 9.5, 8.6, 74, 25, 'paquete'],
+  ['Cereal de maíz (copos)', 357, 7.5, 0.4, 84, 30, 'taza'], ['Granola', 471, 10, 20, 64, 50, 'media taza'], ['Lentejas cocidas', 116, 9, 0.4, 20, 180, 'taza'],
+  ['Frijoles / porotos cocidos', 127, 8.7, 0.5, 22.8, 180, 'taza'], ['Garbanzos cocidos', 164, 8.9, 2.6, 27, 160, 'taza'],
+  ['Pechuga de pollo cocida', 165, 31, 3.6, 0, 120, 'filete'], ['Muslo de pollo cocido', 209, 26, 10.9, 0, 100, 'unidad'], ['Pollo asado con piel', 239, 27, 14, 0, 250, 'cuarto'],
+  ['Carne de res magra cocida', 217, 26, 12, 0, 120, 'bistec'], ['Carne molida cocida', 254, 26, 16, 0, 100, 'porción'], ['Lomo de cerdo cocido', 242, 27, 14, 0, 120, 'filete'],
+  ['Pescado blanco cocido', 128, 26, 2.7, 0, 150, 'filete'], ['Salmón cocido', 206, 22, 12, 0, 120, 'filete'], ['Atún en agua (lata)', 116, 26, 0.8, 0, 120, 'lata escurrida'],
+  ['Atún en aceite (lata)', 198, 29, 8, 0, 120, 'lata escurrida'], ['Huevo entero', 143, 12.6, 9.5, 0.7, 50, 'unidad'], ['Clara de huevo', 52, 10.9, 0.2, 0.7, 33, 'unidad'],
+  ['Jamón de pavo', 104, 17, 2, 3, 20, 'lonja'], ['Jamón de cerdo', 145, 21, 6, 1.5, 20, 'lonja'], ['Salchicha', 300, 11, 27, 3, 45, 'unidad'], ['Tofu', 76, 8, 4.8, 1.9, 100, 'porción'],
+  ['Leche entera', 61, 3.2, 3.3, 4.8, 240, 'vaso'], ['Leche descremada', 34, 3.4, 0.1, 5, 240, 'vaso'], ['Leche chocolatada', 83, 3.2, 3.4, 10, 240, 'vaso'],
+  ['Yogur natural', 61, 3.5, 3.3, 4.7, 200, 'envase'], ['Yogur griego natural', 97, 9, 5, 3.6, 170, 'envase'], ['Yogur griego descremado', 59, 10, 0.4, 3.6, 170, 'envase'],
+  ['Queso fresco', 299, 18, 24, 3, 30, 'tajada'], ['Queso mozzarella', 280, 28, 17, 3, 30, 'tajada'], ['Queso cheddar', 403, 25, 33, 1.3, 30, 'tajada'], ['Requesón / cottage', 98, 11, 4.3, 3.4, 100, 'media taza'],
+  ['Aceite de oliva', 884, 0, 100, 0, 14, 'cucharada'], ['Mantequilla', 717, 0.9, 81, 0.1, 14, 'cucharada'], ['Aguacate / palta', 160, 2, 14.7, 8.5, 100, 'media unidad'],
+  ['Maní', 567, 25.8, 49, 16, 30, 'puñado'], ['Almendras', 579, 21, 50, 22, 30, 'puñado'], ['Nueces', 654, 15, 65, 14, 30, 'puñado'],
+  ['Mantequilla de maní', 588, 25, 50, 20, 16, 'cucharada'], ['Semillas de chía', 486, 17, 31, 42, 15, 'cucharada'],
+  ['Plátano / banano', 89, 1.1, 0.3, 23, 120, 'unidad'], ['Manzana', 52, 0.3, 0.2, 14, 180, 'unidad'], ['Naranja', 47, 0.9, 0.1, 12, 150, 'unidad'], ['Mandarina', 53, 0.8, 0.3, 13, 80, 'unidad'],
+  ['Fresas', 32, 0.7, 0.3, 7.7, 150, 'taza'], ['Uvas', 69, 0.7, 0.2, 18, 150, 'taza'], ['Piña', 50, 0.5, 0.1, 13, 165, 'taza'], ['Papaya', 43, 0.5, 0.3, 11, 150, 'taza'],
+  ['Mango', 60, 0.8, 0.4, 15, 200, 'unidad'], ['Sandía', 30, 0.6, 0.2, 7.6, 280, 'tajada'], ['Pera', 57, 0.4, 0.1, 15, 180, 'unidad'], ['Kiwi', 61, 1.1, 0.5, 15, 75, 'unidad'],
+  ['Arándanos', 57, 0.7, 0.3, 14, 150, 'taza'], ['Pasas', 299, 3.1, 0.5, 79, 40, 'puñado'], ['Dátiles', 282, 2.5, 0.4, 75, 24, '3 unidades'],
+  ['Lechuga', 15, 1.4, 0.2, 2.9, 50, 'taza'], ['Tomate', 18, 0.9, 0.2, 3.9, 120, 'unidad'], ['Zanahoria', 41, 0.9, 0.2, 10, 70, 'unidad'], ['Brócoli cocido', 35, 2.4, 0.4, 7.2, 150, 'taza'],
+  ['Espinaca', 23, 2.9, 0.4, 3.6, 30, 'taza'], ['Pepino', 15, 0.7, 0.1, 3.6, 100, 'porción'], ['Cebolla', 40, 1.1, 0.1, 9.3, 100, 'unidad'], ['Pimiento', 31, 1, 0.3, 6, 120, 'unidad'],
+  ['Zapallo / calabaza cocida', 20, 0.7, 0.1, 4.9, 150, 'taza'], ['Champiñones', 22, 3.1, 0.3, 3.3, 70, 'taza'],
+  ['Pizza', 266, 11, 10, 33, 107, 'porción'], ['Hamburguesa con pan', 254, 13, 11, 26, 150, 'unidad'], ['Papas fritas', 312, 3.4, 15, 41, 120, 'porción mediana'], ['Empanada', 300, 8, 15, 33, 120, 'unidad'],
+  ['Azúcar', 387, 0, 0, 100, 5, 'cucharadita'], ['Miel', 304, 0.3, 0, 82, 21, 'cucharada'], ['Chocolate negro 70 %', 598, 7.8, 43, 46, 20, '2 cuadros'], ['Galletas dulces', 480, 6, 20, 70, 30, 'porción'],
+  ['Helado', 207, 3.5, 11, 24, 66, 'bola'], ['Gaseosa', 41, 0, 0, 10.6, 355, 'lata'], ['Jugo de naranja', 45, 0.7, 0.2, 10, 250, 'vaso'], ['Bebida deportiva', 26, 0, 0, 6.4, 500, 'botella'],
+  ['Cerveza', 43, 0.5, 0, 3.6, 330, 'lata'], ['Café negro', 1, 0.1, 0, 0, 240, 'taza'], ['Proteína whey (polvo)', 400, 80, 6, 8, 30, 'medida'], ['Barra de proteína', 333, 33, 12, 37, 60, 'unidad'],
+  ['Gel energético', 300, 0, 0, 75, 32, 'sobre']];
+const MEAL_KEY = new Map(MEALS.map((m, i) => [m, i]));
+let nOff = [];   // resultados de Open Food Facts de la última búsqueda en línea
+$('#nAct').innerHTML = $('#tAct').innerHTML; $('#nGoal').innerHTML = $('#tGoal').innerHTML;
+$('#nMeal').innerHTML = MEALS.map(m => `<option>${m}</option>`).join('');
+$('#nMeal').value = MEALS[new Date().getHours() < 11 ? 0 : new Date().getHours() < 16 ? 1 : new Date().getHours() < 19 ? 2 : 3];
+const nDay = () => $('#nDay').value || ($('#nDay').value = dayKey(Date.now()));
+const nFoods = (id, day) => db.foods.filter(x => x.athlete === id && dayKey(x.date) === day);
+const nSum = L => L.reduce((s, x) => ({ kcal: s.kcal + x.kcal, p: s.p + (x.p || 0), f: s.f + (x.f || 0), c: s.c + (x.c || 0) }), { kcal: 0, p: 0, f: 0, c: 0 });
+const nTarget = a => macroTarget(a.sex ?? 'M', a.kg, a.cm, a.age || 25, a.act || 1.55, a.obj || 1);
+const nWaterRec = (id, day) => db.waters.find(x => x.athlete === id && dayKey(x.date) === day);
+function nAdd(name, g, per100) {   // per100: [kcal, p, f, c] por 100 g
+  const a = athlete(), k = g / 100;
+  db.foods.push({ id: uid(), u: Date.now(), athlete: a.id, date: new Date(nDay() + 'T12:00').toISOString(), meal: $('#nMeal').value, name: name.slice(0, 60), g: Math.round(g),
+    kcal: Math.round(per100[0] * k), p: +(per100[1] * k).toFixed(1), f: +(per100[2] * k).toFixed(1), c: +(per100[3] * k).toFixed(1) });
+  persist(); renderNutri();
+}
+function renderNutri() {
+  const a = athlete(), day = nDay(), T = nTarget(a), S = nSum(nFoods(a.id, day));
+  [['#nAct', a.act || 1.55], ['#nGoal', a.obj || 1]].forEach(([id, v]) => { if (document.activeElement !== $(id)) $(id).value = v; });
+  const bar = (lbl, got, need, u) => `<div class="nm"><span>${lbl}</span><b>${fx(got, 0)} / ${fx(need, 0, u)}</b></div><div class="nbar"><i class="${got > need * 1.1 ? 'over' : ''}" style="width:${Math.min(100, need > 0 ? got / need * 100 : 0)}%"></i></div>`;
+  const left = T.kcal - S.kcal;
+  $('#nSum').innerHTML = (isFinite(T.kcal) ? `<div class="stats" style="grid-template-columns:1fr 1fr 1fr"><div>Objetivo<b>${fx(T.kcal, 0)}</b></div><div>Consumido<b>${fx(S.kcal, 0)}</b></div><div>${left >= 0 ? 'Te quedan' : 'Te pasaste'}<b>${fx(Math.abs(left), 0)}</b></div></div>` : '')
+    + bar('Calorías', S.kcal, T.kcal, 'kcal') + bar('Proteína', S.p, T.prot, 'g') + bar('Carbohidratos', S.c, T.cho, 'g') + bar('Grasas', S.f, T.fatG, 'g')
+    + (a.age && a.sex ? '' : '<p class="mut" style="margin:8px 0 0">Indica edad y sexo del atleta en Calculadoras → Datos del atleta para afinar el objetivo.</p>');
+  const ml = nWaterRec(a.id, day)?.ml ?? 0, needMl = a.kg * 35;
+  $('#nWater').innerHTML = bar('Agua', ml, needMl, 'ml') + '<p class="mut" style="margin:2px 0 0">Base 35 ml por kg; suma 500–750 ml por hora de entrenamiento.</p>';
+  const L = nFoods(a.id, day).map(x => ({ x, i: db.foods.indexOf(x) }));
+  $('#nLog').innerHTML = MEALS.map(m => { const R = L.filter(r => r.x.meal === m), s = nSum(R.map(r => r.x));
+    return `<h3>${m}<small>${fx(s.kcal, 0)} kcal · P ${fx(s.p, 0)} · C ${fx(s.c, 0)} · G ${fx(s.f, 0)}</small></h3>` + (R.map(({ x, i }) =>
+      `<div><span>${esc(x.name)}<small>${x.g ? x.g + ' g · ' : ''}P ${fx(x.p, 1)} · C ${fx(x.c, 1)} · G ${fx(x.f, 1)}</small></span><b>${x.kcal} kcal</b><button data-nd="${i}" aria-label="Quitar" style="padding:2px 8px">✕</button></div>`).join('')
+      || '<p class="mut" style="margin:2px 0">Nada registrado</p>'); }).join('');
+  $$('[data-nd]').forEach(b => b.onclick = () => { const [r] = db.foods.splice(+b.dataset.nd, 1); db.deleted.push({ id: r.id, kind: 'food', u: Date.now() }); persist(); renderNutri(); });
+  const days = [...Array(7)].map((_, i) => { const d = new Date(day + 'T12:00'); d.setDate(d.getDate() - 6 + i); return dayKey(d); });
+  $('#nWeek').innerHTML = days.map(d => { const k = nSum(nFoods(a.id, d)).kcal, h = Math.min(100, k / (T.kcal * 1.3) * 100) || 0;
+    return `<div title="${fx(k, 0)} kcal"><small>${k ? fx(k / 1000, 1) + 'k' : ''}</small><i class="${!k ? 'none' : k > T.kcal * 1.1 ? 'over' : ''}" style="height:${h}%"></i>${new Date(d + 'T12:00').toLocaleDateString('es', { weekday: 'narrow' })}</div>`; }).join('');
+}
+function nSearch() {
+  const q = normTxt($('#nQ').value), g = nv('#nG') || 100;
+  if (q.length < 2) return $('#nRes').innerHTML = '';
+  const words = q.split(/\s+/), hits = FOODS.map((f, i) => ({ f, i })).filter(({ f }) => words.every(w => normTxt(f[0]).includes(w))).slice(0, 12);
+  $('#nRes').innerHTML = hits.map(({ f, i }) => `<div><span>${esc(f[0])}<small>${f[1]} kcal · P ${fx(f[2], 1)} · C ${fx(f[4], 1)} · G ${fx(f[3], 1)} por 100 g</small></span>
+      <button data-nf="${i}" data-g="${g}">+ ${fx(g, 0)} g</button><button data-nf="${i}" data-g="${f[5]}">+ 1 ${esc(f[6])}</button></div>`).join('')
+    + nOff.map((o, i) => `<div><span>${esc(o[0])}<small>${fx(o[1], 0)} kcal · P ${fx(o[2], 1)} · C ${fx(o[4], 1)} · G ${fx(o[3], 1)} por 100 g · Open Food Facts</small></span><button data-no="${i}">+ ${fx(g, 0)} g</button></div>`).join('')
+    + `<div><span class="mut">${hits.length ? '¿No está?' : 'No está en la lista básica.'} Busca productos envasados en línea.</span><button id="nOnline">Buscar en línea</button></div>`;
+  $$('[data-nf]').forEach(b => b.onclick = () => { const f = FOODS[b.dataset.nf]; nAdd(f[0], +b.dataset.g, f.slice(1, 5)); });
+  $$('[data-no]').forEach(b => b.onclick = () => { const o = nOff[b.dataset.no]; nAdd(o[0], nv('#nG') || 100, o.slice(1, 5)); });
+  $('#nOnline').onclick = async () => {
+    if (!navigator.onLine) return alert('Sin conexión: la búsqueda en línea necesita internet.');
+    $('#nOnline').textContent = 'Buscando…'; $('#nOnline').disabled = true;
+    try {
+      const r = await fetch('https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=15&fields=product_name,brands,nutriments&search_terms=' + encodeURIComponent($('#nQ').value.trim()));
+      const P = (await r.json()).products ?? [];
+      nOff = P.map(p => { const n = p.nutriments ?? {}, kcal = +n['energy-kcal_100g'];
+        return [`${p.product_name || 'Producto'}${p.brands ? ' (' + p.brands.split(',')[0] + ')' : ''}`.slice(0, 60), kcal, +n.proteins_100g || 0, +n.fat_100g || 0, +n.carbohydrates_100g || 0]; })
+        .filter(o => o[1] >= 0 && isFinite(o[1]) && o[0] !== 'Producto');
+      if (!nOff.length) alert('No se encontraron productos con datos nutricionales.');
+    } catch { alert('No se pudo conectar con Open Food Facts. Inténtalo más tarde.'); }
+    nSearch();
+  };
+}
+let nT; $('#nQ').addEventListener('input', () => { nOff = []; clearTimeout(nT); nT = setTimeout(nSearch, 200); });
+$('#nG').addEventListener('input', nSearch);
+$('#nDay').addEventListener('change', renderNutri);
+['#nAct', '#nGoal'].forEach(id => $(id).addEventListener('change', () => { Object.assign(athlete(), { act: +$('#nAct').value, obj: +$('#nGoal').value, u: Date.now() }); persist(); renderNutri(); }));
+$$('[data-nw]').forEach(b => b.onclick = () => {
+  const a = athlete(), day = nDay(), id = 'w' + day.replaceAll('-', '') + a.id.slice(0, 50), rec = db.waters.find(x => x.id === id);
+  const ml = Math.max(0, (rec?.ml ?? 0) + +b.dataset.nw);
+  if (rec) Object.assign(rec, { ml, u: Date.now() }); else db.waters.push({ id, u: Date.now(), athlete: a.id, date: new Date(day + 'T12:00').toISOString(), ml });
+  persist(); renderNutri();
+});
+$('#nCAdd').onclick = () => {
+  const name = $('#nCName').value.trim(), k = parseFloat($('#nCK').value);
+  if (!name || !(k >= 0)) return alert('Escribe al menos el nombre y las calorías.');
+  const v = id => Math.max(0, parseFloat($(id).value) || 0);
+  db.foods.push({ id: uid(), u: Date.now(), athlete: athlete().id, date: new Date(nDay() + 'T12:00').toISOString(), meal: $('#nMeal').value, name: name.slice(0, 60),
+    kcal: Math.round(k), p: v('#nCP'), f: v('#nCF'), c: v('#nCC') });
+  ['#nCName', '#nCK', '#nCP', '#nCC', '#nCF'].forEach(id => $(id).value = '');
+  persist(); renderNutri();
+};
+$('#nCopy').onclick = () => {
+  const a = athlete(), day = nDay(), d = new Date(day + 'T12:00'); d.setDate(d.getDate() - 1);
+  const prev = nFoods(a.id, dayKey(d));
+  if (!prev.length) return alert('El día anterior no tiene comidas registradas.');
+  prev.forEach(x => db.foods.push({ ...x, id: uid(), u: Date.now(), date: new Date(day + 'T12:00').toISOString() }));
+  persist(); renderNutri();
+};
 
 // ---------- temporizador de intervalos ----------
 const TM = { plan: [], i: 0, left: 0, end: 0, running: false, tick: 0, lock: null, ac: null };
@@ -2776,7 +2955,7 @@ $('#saveBody').onclick = () => {
   $('#bodyMsg').textContent = 'Medición guardada ✓' + (okFat ? '' : ' (sin % grasa: faltan cintura y cuello' + (sex === 'F' ? ' y cadera' : '') + ')');
 };
 
-function refresh() { syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp') { renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
+function refresh() { syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp') { renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -2805,8 +2984,8 @@ async function rpc(fn, args) {
 const num = x => Number.isFinite(+x) ? +x : undefined;
 const okId = x => typeof x === 'string' && /^[\w-]{1,64}$/.test(x) ? x : null;
 const okDate = x => isNaN(Date.parse(x)) ? null : new Date(x).toISOString();
-const NUMS = { test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', 'len', 'dist', 'left', 'right', 'loss', 'ct', 'ft'], event: [], note: [], att: [], injury: ['sev', 'days'], plan: ['min', 'rpe'], routine: [], rm: ['kg'],
-  athlete: ['kg', 'cm', 'hpo', 'age'], body: ['kg', 'cm', 'bmi', 'waist', 'neck', 'hip', 'fat', 'ffm'], session: ['min', 'rpe', 'load'], wellness: ['sleep', 'fatigue', 'soreness', 'stress', 'mood', 'score'], jump: ['load', 'fps', 'h', 'ft', 'pw', 'ct', 'rsi', 'n', 'dur', 'fatigue', 'pwkg', 'stiff'], goal: ['target', 'start'],
+const NUMS = { test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', 'len', 'dist', 'left', 'right', 'loss', 'ct', 'ft'], event: [], note: [], att: [], food: ['g', 'kcal', 'p', 'f', 'c'], water: ['ml'], injury: ['sev', 'days'], plan: ['min', 'rpe'], routine: [], rm: ['kg'],
+  athlete: ['kg', 'cm', 'hpo', 'age', 'act', 'obj'], body: ['kg', 'cm', 'bmi', 'waist', 'neck', 'hip', 'fat', 'ffm'], session: ['min', 'rpe', 'load'], wellness: ['sleep', 'fatigue', 'soreness', 'stress', 'mood', 'score'], jump: ['load', 'fps', 'h', 'ft', 'pw', 'ct', 'rsi', 'n', 'dur', 'fatigue', 'pwkg', 'stiff'], goal: ['target', 'start'],
   sprint: ['fps', 'vmax', 'tau', 'err', 'F0', 'V0', 'Pmax', 'km', 'Sfv', 'd', 'tModel', 'ratio', 'FVimb'] };
 function clean(kind, d, id, u) {
   if (!d || typeof d !== 'object' || !okId(id)) return null;
@@ -2838,6 +3017,8 @@ function clean(kind, d, id, u) {
     const ids = x => Array.isArray(x) ? x.slice(0, 300).map(okId).filter(Boolean) : [];
     o.ids = ids(d.ids); o.all = ids(d.all); return o.all.length ? o : null;
   }
+  if (kind === 'food') { o.name = String(d.name ?? '').slice(0, 60); o.meal = MEALS.includes(d.meal) ? d.meal : MEALS[0]; return o.name && o.kcal >= 0 ? o : null; }
+  if (kind === 'water') return o.ml >= 0 ? o : null;
   if (kind === 'note') { o.text = String(d.text ?? '').slice(0, 300); return o.text ? o : null; }
   if (kind === 'injury') {
     o.zone = INJ_ZONES.includes(d.zone) ? d.zone : 'Otra'; o.side = ['—', 'Izquierda', 'Derecha', 'Ambos'].includes(d.side) ? d.side : '—';
@@ -2863,7 +3044,7 @@ function clean(kind, d, id, u) {
 
 const SESS_TYPES = ['Fuerza', 'Velocidad', 'Pliometría', 'Resistencia', 'Técnica', 'Partido', 'Otro'];
 const LISTS = { athlete: () => db.athletes, jump: () => db.jumps, sprint: () => db.sprints, body: () => db.bodies, session: () => db.sessions, wellness: () => db.wellness, goal: () => db.goals, test: () => db.tests,
-  injury: () => db.injuries, plan: () => db.plans, routine: () => db.routines, rm: () => db.rms, event: () => db.events, note: () => db.notes, att: () => db.atts };
+  injury: () => db.injuries, plan: () => db.plans, routine: () => db.routines, rm: () => db.rms, event: () => db.events, note: () => db.notes, att: () => db.atts, food: () => db.foods, water: () => db.waters };
 function merge(rows) {
   let changed = false;
   for (const r of rows) {
