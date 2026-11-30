@@ -2587,7 +2587,15 @@ const FOODS = [
   ['Edamame', 121, 11.9, 5.2, 8.9, 150, 'taza'], ['Chocho / tarwi cocido', 119, 15.6, 2.9, 9.9, 100, 'porción'], ['Proteína vegetal (polvo)', 380, 75, 6, 8, 30, 'medida'],
   ['Bebida de soya', 54, 3.3, 1.8, 6, 240, 'vaso'], ['Yogur de soya', 66, 3.6, 2.3, 7.6, 150, 'envase'], ['Hummus', 166, 7.9, 9.6, 14.3, 60, 'porción'],
   ['Habas cocidas', 110, 7.6, 0.4, 19.7, 150, 'taza'], ['Arvejas / guisantes cocidos', 84, 5.4, 0.2, 15.6, 160, 'taza'],
-  ['Semillas de calabaza', 559, 30, 49, 11, 30, 'puñado'], ['Semillas de cáñamo', 553, 31.6, 48.8, 8.7, 30, 'porción']];
+  ['Semillas de calabaza', 559, 30, 49, 11, 30, 'puñado'], ['Semillas de cáñamo', 553, 31.6, 48.8, 8.7, 30, 'porción'],
+  ['Plátano maduro', 122, 1.3, 0.4, 32, 150, 'porción'], ['Papa criolla cocida', 97, 2, 0.1, 21, 150, 'taza'], ['Arracacha cocida', 104, 0.8, 0.2, 25, 150, 'porción'],
+  ['Queso campesino', 260, 18, 20, 2, 40, 'tajada'], ['Crema de leche', 340, 2.1, 35, 3, 15, 'cucharada'], ['Chorizo', 455, 24, 38, 2, 60, 'unidad'],
+  ['Panela', 380, 0.4, 0.1, 95, 20, 'trozo'], ['Chocolate de mesa', 450, 5, 25, 55, 20, 'pastilla'],
+  ['Guayaba', 68, 2.6, 1, 14, 100, 'unidad'], ['Mora', 43, 1.4, 0.5, 10, 100, 'taza'], ['Lulo', 25, 0.7, 0.2, 6, 100, 'unidad'], ['Maracuyá (pulpa)', 97, 2.2, 0.7, 23, 50, 'porción']];
+// otros nombres con los que se buscan (Colombia y otros países)
+const ALIAS = { 'Zapallo / calabaza cocida': 'ahuyama auyama', 'Choclo / elote cocido': 'mazorca', 'Pimiento': 'pimenton', 'Frijoles / porotos cocidos': 'frijol cargamanto',
+  'Arvejas / guisantes cocidos': 'alverja', 'Plátano verde cocido': 'patacon platano verde', 'Queso fresco': 'queso blanco cuajada', 'Yuca cocida': 'mandioca', 'Gaseosa': 'refresco',
+  'Jugo de naranja': 'zumo', 'Carne molida cocida': 'carne picada', 'Plátano / banano': 'guineo', 'Maracuyá (pulpa)': 'parchita fruta de la pasion', 'Lulo': 'naranjilla', 'Cebolla': 'cebolla larga cabezona' };
 const MEAL_KEY = new Map(MEALS.map((m, i) => [m, i]));
 let nOff = [];   // resultados de Open Food Facts de la última búsqueda en línea
 $('#nAct').innerHTML = $('#tAct').innerHTML; $('#nGoal').innerHTML = $('#tGoal').innerHTML;
@@ -2628,7 +2636,7 @@ function renderNutri() {
 function nSearch() {
   const q = normTxt($('#nQ').value), g = nv('#nG') || 100;
   if (q.length < 2 && !nOff.length) return $('#nRes').innerHTML = '';
-  const words = q.split(/\s+/), hits = q.length < 2 ? [] : FOODS.map((f, i) => ({ f, i })).filter(({ f }) => words.every(w => normTxt(f[0]).includes(w))).slice(0, 12);
+  const words = q.split(/\s+/), hits = q.length < 2 ? [] : FOODS.map((f, i) => ({ f, i })).filter(({ f }) => words.every(w => normTxt(f[0] + ' ' + (ALIAS[f[0]] ?? '')).includes(w))).slice(0, 12);
   $('#nRes').innerHTML = hits.map(({ f, i }) => `<div><span>${esc(f[0])}${nBad(f[0]) ? WARN : ''}<small>${f[1]} kcal · P ${fx(f[2], 1)} · C ${fx(f[4], 1)} · G ${fx(f[3], 1)} por 100 g</small></span>
       <button data-nf="${i}" data-g="${g}">+ ${fx(g, 0)} g</button><button data-nf="${i}" data-g="${f[5]}">+ 1 ${esc(f[6])}</button></div>`).join('')
     + nOff.map((o, i) => `<div><span>${esc(o[0])}${nBad(o[0], o[6]) ? WARN : ''}<small>${fx(o[1], 0)} kcal · P ${fx(o[2], 1)} · C ${fx(o[4], 1)} · G ${fx(o[3], 1)} por 100 g · Open Food Facts</small></span><button data-no="${i}" data-g="${g}">+ ${fx(g, 0)} g</button>${o[5] > 0 ? `<button data-no="${i}" data-g="${o[5]}">+ 1 porción (${fx(o[5], 0)} g)</button>` : ''}</div>`).join('')
@@ -2651,7 +2659,7 @@ function nSearch() {
 }
 // ---------- plan de comidas ----------
 // Cada comida: huecos con alimentos posibles. x = ración fija (fruta, verdura), p = cubre la proteína, f = cubre la grasa, c = completa las calorías.
-const FRUTA = ['Plátano / banano', 'Manzana', 'Naranja', 'Mandarina', 'Fresas', 'Piña', 'Papaya', 'Mango', 'Pera', 'Kiwi', 'Arándanos'];
+const FRUTA = ['Plátano / banano', 'Manzana', 'Naranja', 'Mandarina', 'Fresas', 'Piña', 'Papaya', 'Mango', 'Pera', 'Kiwi', 'Arándanos', 'Guayaba', 'Mora', 'Lulo'];
 const VERDURA = ['Lechuga', 'Tomate', 'Brócoli cocido', 'Zanahoria', 'Espinaca', 'Pepino', 'Zapallo / calabaza cocida', 'Pimiento', 'Champiñones'];
 const PLATO = { c: ['Arroz blanco cocido', 'Arroz integral cocido', 'Pasta cocida', 'Papa cocida', 'Quinua cocida', 'Camote / batata cocido', 'Yuca cocida', 'Plátano verde cocido', 'Frijoles / porotos cocidos', 'Lentejas cocidas'],
   p: ['Pechuga de pollo cocida', 'Muslo de pollo cocido', 'Carne de res magra cocida', 'Pescado blanco cocido', 'Salmón cocido', 'Lomo de cerdo cocido', 'Atún en agua (lata)'], f: ['Aceite de oliva', 'Aguacate / palta'] };
@@ -2670,9 +2678,9 @@ const EXCL = {
   nuez: ['Maní y frutos secos', /mani|almendra|nuez|nueces|granola/, ['en:nuts', 'en:peanuts']],
   glut: ['Gluten', /\bpan\b|pasta|avena|galleta|pizza|hamburguesa|empanada|cereal|granola|cerveza|barra de proteina|seitan/, ['en:gluten']],
   soya: ['Soya', /tofu|soya|tempeh|edamame/, ['en:soybeans']],
-  cerdo: ['Cerdo', /cerdo|salchicha/, []],
-  vegt: ['Vegetariano (sin carne ni pescado)', /pollo|\bres\b|carne|cerdo|pescado|salmon|atun|jamon|salchicha|hamburguesa|empanada/, ['en:fish', 'en:crustaceans', 'en:molluscs']],
-  vegan: ['Vegano', /pollo|\bres\b|carne|cerdo|pescado|salmon|atun|jamon|salchicha|hamburguesa|empanada|leche|yogur(?! de soya)|queso|requeson|helado|whey|pizza|^mantequilla$|huevo|miel|barra de proteina/, ['en:milk', 'en:eggs', 'en:fish', 'en:crustaceans', 'en:molluscs']] };
+  cerdo: ['Cerdo', /cerdo|salchicha|chorizo/, []],
+  vegt: ['Vegetariano (sin carne ni pescado)', /pollo|\bres\b|carne|cerdo|pescado|salmon|atun|jamon|salchicha|chorizo|hamburguesa|empanada/, ['en:fish', 'en:crustaceans', 'en:molluscs']],
+  vegan: ['Vegano', /pollo|\bres\b|carne|cerdo|pescado|salmon|atun|jamon|salchicha|chorizo|hamburguesa|empanada|leche|yogur(?! de soya)|queso|requeson|helado|whey|pizza|^mantequilla$|huevo|miel|barra de proteina/, ['en:milk', 'en:eggs', 'en:fish', 'en:crustaceans', 'en:molluscs']] };
 const nDislikes = a => String(a.dislike || '').split(',').map(normTxt).filter(w => w.length >= 3);
 function nBad(name, tags = []) {   // ¿el atleta seleccionado no debe comer esto?
   const a = athlete(), n = normTxt(name);
@@ -2745,6 +2753,50 @@ const RECIPES = [
     s: ['Sofríe la cebolla en el aceite y añade el tomate picado con pimentón y comino.', 'Agrega los garbanzos y un poco de agua; cocina 10 minutos.', 'Añade la espinaca al final y sirve con el pan.'] },
   { id: 'bowl-chocho', n: 'Bowl de chocho, quinua y palta', m: R_AC, t: 20, i: [['Chocho / tarwi cocido', 120], ['Quinua cocida', 150], ['Aguacate / palta', 50], ['Tomate', 60], ['Cebolla', 20]],
     s: ['Cocina la quinua 15 minutos.', 'Pica el tomate y la cebolla y mézclalos con limón y sal.', 'Sirve la quinua con el chocho, la mezcla de tomate y la palta.'] }];
+// Recetas colombianas
+RECIPES.push(
+  { id: 'huevos-pericos', n: 'Huevos pericos con arepa', m: R_D, t: 10, i: [['Huevo entero', 100], ['Tomate', 60], ['Cebolla', 30], ['Aceite de oliva', 5], ['Arepa de maíz', 90]],
+    s: ['Pica finito el tomate y la cebolla larga.', 'Sofríelos en el aceite 2 minutos.', 'Agrega los huevos batidos con sal y revuelve a fuego bajo hasta que cuajen.', 'Asa la arepa en la sartén o en el tiesto y sirve.'] },
+  { id: 'calentado', n: 'Calentado con huevo y arepa', m: R_D, t: 15, i: [['Frijoles / porotos cocidos', 120], ['Arroz blanco cocido', 100], ['Huevo entero', 50], ['Arepa de maíz', 90], ['Aceite de oliva', 5]],
+    s: ['Calienta en la sartén los frijoles y el arroz (los del día anterior sirven) con un poco de hogao.', 'Haz el huevo frito o a la plancha.', 'Sirve con la arepa asada.'] },
+  { id: 'changua', n: 'Changua', m: R_D, t: 15, i: [['Leche descremada', 250], ['Huevo entero', 100], ['Cebolla', 20], ['Pan integral', 30]],
+    s: ['Hierve la leche con igual cantidad de agua, sal y la cebolla larga picada.', 'Baja el fuego y casca los huevos dentro; cocina 3–4 minutos sin remover.', 'Sirve con cilantro picado y el pan en trozos (o calado).'] },
+  { id: 'arepa-chocolate', n: 'Arepa con queso y chocolate caliente', m: R_D, t: 10, i: [['Arepa de maíz', 90], ['Queso campesino', 40], ['Leche descremada', 200], ['Chocolate de mesa', 20]],
+    s: ['Asa la arepa y sírvela con el queso encima o por dentro.', 'Calienta la leche y disuelve la pastilla de chocolate batiendo con el molinillo hasta que haga espuma.'] },
+  { id: 'arepa-frijoles', n: 'Arepa con frijoles, aguacate y hogao', m: R_D, t: 15, i: [['Arepa de maíz', 90], ['Frijoles / porotos cocidos', 100], ['Aguacate / palta', 60], ['Tomate', 60], ['Cebolla', 30], ['Aceite de oliva', 5]],
+    s: ['Haz el hogao: sofríe la cebolla larga y el tomate picados en el aceite con sal y comino, 8 minutos.', 'Calienta los frijoles.', 'Asa la arepa y sírvela con los frijoles, el hogao y el aguacate en tajadas.'] },
+  { id: 'caldo-carne', n: 'Caldo de carne con papa', m: R_D, t: 40, i: [['Carne de res magra cocida', 100], ['Papa cocida', 150], ['Cebolla', 20], ['Arepa de maíz', 45]],
+    s: ['Cocina la carne en agua con cebolla larga, ajo y sal 25 minutos.', 'Añade la papa en trozos y cocina 15 minutos más.', 'Sirve con cilantro picado y la arepa.'] },
+  { id: 'avena-colombiana', n: 'Avena colombiana', m: R_DM, t: 15, i: [['Avena en hojuelas', 40], ['Leche descremada', 250], ['Panela', 10]],
+    s: ['Cocina la avena en la leche con canela y clavos 10 minutos, removiendo.', 'Endulza con la panela rallada.', 'Licúa, deja enfriar y sírvela fría.'] },
+  { id: 'maduro-queso', n: 'Plátano maduro asado con queso', m: R_DM, t: 25, i: [['Plátano maduro', 150], ['Queso campesino', 40]],
+    s: ['Hornea el plátano con cáscara 20 minutos a 200 °C (o ásalo en la sartén sin aceite).', 'Ábrelo a lo largo y rellénalo con el queso.'] },
+  { id: 'salpicon', n: 'Salpicón de frutas', m: R_M, t: 10, i: [['Papaya', 100], ['Piña', 80], ['Plátano / banano', 60], ['Mango', 60], ['Jugo de naranja', 100]],
+    s: ['Pica las frutas en cubos pequeños.', 'Mézclalas con el jugo de naranja (o de sandía) y sirve frío.'] },
+  { id: 'guayaba-queso', n: 'Guayaba con queso campesino', m: R_M, t: 3, i: [['Guayaba', 100], ['Queso campesino', 40]],
+    s: ['Parte la guayaba en tajadas.', 'Sírvela con el queso en trozos.'] },
+  { id: 'jugo-mora', n: 'Jugo de mora en leche con galletas', m: R_M, t: 5, i: [['Mora', 100], ['Leche descremada', 200], ['Panela', 10], ['Galletas de soda', 25]],
+    s: ['Licúa la mora con la leche y la panela.', 'Cuela si no te gustan las semillas y sirve con las galletas.'] },
+  { id: 'ajiaco', n: 'Ajiaco', m: R_AC, t: 60, i: [['Pechuga de pollo cocida', 120], ['Papa cocida', 150], ['Papa criolla cocida', 100], ['Choclo / elote cocido', 80], ['Crema de leche', 15], ['Aguacate / palta', 40]],
+    s: ['Cocina el pollo en agua con cebolla larga, ajo y sal 25 minutos; sácalo y desméchalo.', 'En ese caldo cocina la papa en rodajas, la papa criolla y la mazorca en ruedas 30 minutos, hasta que la criolla espese el caldo.', 'Agrega guascas los últimos 5 minutos.', 'Sirve con el pollo, la crema, alcaparras y el aguacate.'] },
+  { id: 'sancocho', n: 'Sancocho de pollo', m: R_AC, t: 60, i: [['Muslo de pollo cocido', 120], ['Yuca cocida', 100], ['Plátano verde cocido', 80], ['Papa cocida', 80], ['Choclo / elote cocido', 60], ['Arroz blanco cocido', 80], ['Aguacate / palta', 30]],
+    s: ['Cocina el pollo en agua con cebolla larga, ajo, comino y sal 20 minutos.', 'Añade el plátano verde y la mazorca; a los 10 minutos, la yuca y la papa.', 'Cocina 25 minutos más y termina con cilantro.', 'Sirve con el arroz y el aguacate.'] },
+  { id: 'bandeja-ligera', n: 'Bandeja paisa (versión ligera)', m: R_AC, t: 45, i: [['Frijoles / porotos cocidos', 150], ['Arroz blanco cocido', 120], ['Carne molida cocida', 80], ['Huevo entero', 50], ['Plátano maduro', 80], ['Aguacate / palta', 40], ['Arepa de maíz', 45]],
+    s: ['Calienta los frijoles con un poco de hogao.', 'Sofríe la carne molida con hogao y comino hasta que dore.', 'Asa el maduro al horno o en la sartén sin aceite y haz el huevo a la plancha.', 'Sirve todo con el arroz, el aguacate y la arepa.'] },
+  { id: 'arroz-pollo', n: 'Arroz con pollo', m: R_AC, t: 40, i: [['Pechuga de pollo cocida', 120], ['Arroz blanco cocido', 180], ['Zanahoria', 40], ['Arvejas / guisantes cocidos', 50], ['Pimiento', 30], ['Aceite de oliva', 5]],
+    s: ['Cocina y desmecha el pollo; guarda el caldo.', 'Sofríe en el aceite el pimentón, la zanahoria y la cebolla con color (achiote).', 'Añade el arroz, las arvejas y el pollo con un poco de caldo; cocina tapado a fuego bajo 10 minutos.'] },
+  { id: 'sudado-pollo', n: 'Sudado de pollo con papa y yuca', m: R_AC, t: 45, i: [['Muslo de pollo cocido', 130], ['Papa cocida', 120], ['Yuca cocida', 80], ['Tomate', 80], ['Cebolla', 40], ['Aceite de oliva', 5]],
+    s: ['Haz un hogao con el tomate, la cebolla y el aceite.', 'Añade el pollo, la papa y la yuca en trozos y medio vaso de agua.', 'Tapa y cocina a fuego bajo 30 minutos, hasta que la yuca esté blanda.'] },
+  { id: 'pescado-patacon', n: 'Pescado con patacones y ensalada', m: R_AC, t: 30, i: [['Pescado blanco cocido', 150], ['Plátano verde cocido', 120], ['Aceite de oliva', 10], ['Lechuga', 40], ['Tomate', 60]],
+    s: ['Corta el plátano verde en trozos gruesos, ásalos o fríelos poco, aplástalos y vuelve a dorarlos (en horno o freidora de aire usan menos aceite).', 'Haz el pescado a la plancha con sal y limón, 3–4 minutos por lado.', 'Sirve con ensalada de lechuga y tomate.'] },
+  { id: 'bistec-caballo', n: 'Bistec a caballo con arroz', m: R_AC, t: 25, i: [['Carne de res magra cocida', 130], ['Huevo entero', 50], ['Tomate', 80], ['Cebolla', 50], ['Arroz blanco cocido', 150], ['Aceite de oliva', 7]],
+    s: ['Haz la carne a la plancha con sal y comino.', 'Sofríe el tomate y la cebolla en el aceite y ponlos sobre la carne.', 'Corónala con el huevo a la plancha y sirve con el arroz.'] },
+  { id: 'lentejas-maduro', n: 'Lentejas con arroz y maduro', m: R_AC, t: 40, i: [['Lentejas cocidas', 200], ['Arroz blanco cocido', 120], ['Plátano maduro', 80], ['Tomate', 40], ['Cebolla', 30], ['Aceite de oliva', 5]],
+    s: ['Haz un hogao con el tomate, la cebolla y el aceite; añade las lentejas cocidas con comino y un poco de agua.', 'Cocina 10 minutos a fuego bajo.', 'Sirve con el arroz y el maduro asado.'] },
+  { id: 'frijoles-maduro', n: 'Frijoles con arroz, maduro y aguacate', m: R_AC, t: 40, i: [['Frijoles / porotos cocidos', 200], ['Arroz blanco cocido', 120], ['Plátano maduro', 80], ['Aguacate / palta', 50], ['Tomate', 40], ['Cebolla', 20]],
+    s: ['Calienta los frijoles con un hogao de tomate y cebolla.', 'Asa el maduro al horno o en la sartén sin aceite.', 'Sirve con el arroz y el aguacate.'] },
+  { id: 'patacon-guacamole', n: 'Patacones con guacamole y frijoles', m: R_AC, t: 30, i: [['Plátano verde cocido', 150], ['Aceite de oliva', 10], ['Aguacate / palta', 60], ['Tomate', 40], ['Cebolla', 20], ['Frijoles / porotos cocidos', 100]],
+    s: ['Prepara los patacones: trozos de plátano verde asados o poco fritos, aplastados y dorados otra vez.', 'Machaca el aguacate con tomate, cebolla, limón y sal para el guacamole.', 'Sirve los patacones con el guacamole y los frijoles calientes.'] });
 const REC_BY = new Map(RECIPES.map(r => [r.id, r]));
 const recOk = (r, meal, used) => r.m.includes(meal) && !used.has(r.id) && r.i.every(([n]) => !nBad(n));
 function planRecipe(meal, T, r) {   // escala la receta a las calorías de la comida
@@ -2829,12 +2881,12 @@ function nPlanAdd(meals) {
   persist(); renderNutri();
 }
 // ---------- lista de la compra ----------
-const SHOP_CATS = [['Proteínas', /proteina|whey|pollo|\bres\b|carne|cerdo|pescado|salmon|atun|jamon|salchicha|huevo|tofu|tempeh|seitan|soya texturizada|chocho|edamame/],
+const SHOP_CATS = [['Proteínas', /proteina|whey|pollo|\bres\b|carne|cerdo|pescado|salmon|atun|jamon|salchicha|chorizo|huevo|tofu|tempeh|seitan|soya texturizada|chocho|edamame/],
   ['Lácteos y bebidas vegetales', /leche|yogur|queso|requeson|helado|bebida de soya/],
-  ['Cereales, pan y tubérculos', /arroz|pasta|\bpan\b|avena|quinua|tortilla|arepa|galleta|cereal|granola|\bpapa\b|camote|yuca|platano verde|choclo/],
+  ['Cereales, pan y tubérculos', /arroz|pasta|\bpan\b|avena|quinua|tortilla|arepa|galleta|cereal|granola|\bpapa\b|camote|yuca|arracacha|platano verde|choclo/],
   ['Legumbres', /lentejas|frijoles|garbanzos|habas|arvejas|hummus/],
   ['Frutas y verduras', null], ['Despensa', /./]];
-const shopCat = n => { const t = normTxt(n); return SHOP_CATS.find(([, re]) => re ? re.test(t) : FRUTA.includes(n) || VERDURA.includes(n) || /cebolla|aguacate|tomate|lechuga|espinaca|pepino|uvas|sandia|pasas|datiles/.test(t))[0]; };
+const shopCat = n => { const t = normTxt(n); return SHOP_CATS.find(([, re]) => re ? re.test(t) : FRUTA.includes(n) || VERDURA.includes(n) || /cebolla|aguacate|tomate|lechuga|espinaca|pepino|uvas|sandia|pasas|datiles|maracuya|platano maduro/.test(t))[0]; };
 // cocido → lo que se compra: granos y legumbres en seco, carnes en crudo (pierden agua al cocinarse)
 const RAW = [[/arroz|quinua/, 0.35, 'en seco'], [/pasta/, 0.4, 'en seco'], [/lentejas|frijoles|garbanzos|habas|arvejas/, 0.4, 'en seco'],
   [/pollo|\bres\b|carne|cerdo|pescado|salmon/, 1.33, 'en crudo']];
