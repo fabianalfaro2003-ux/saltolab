@@ -81,6 +81,8 @@
   .warnx { color:#e5734a; font-weight:600; font-size:12px; white-space:nowrap; } #nExList { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:2px 12px; margin-top:8px; }
   #npWeek { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-top:10px; } #npWeek button { padding:6px 2px; font-size:12px; line-height:1.3; min-height:0; position:relative; }
   #npWeek button.on { border-color:var(--acc); color:var(--acc); } #npWeek button.has::after { content:''; position:absolute; top:4px; right:4px; width:6px; height:6px; border-radius:3px; background:var(--acc); }
+  .nplan .rtit { font-weight:600; color:var(--acc); margin:0 0 4px; } .nplan details { border-top:0; margin:6px 0 0; } .nplan details summary { padding:4px 0; font-size:14px; color:var(--acc); }
+  .nplan ol { margin:4px 0 0; padding-left:20px; font-size:14px; } .nplan li { margin:3px 0; }
   .more { max-width:1200px; margin:8px auto 0; padding:0 16px calc(24px + env(safe-area-inset-bottom)); }
   .more h3 { font-size:16px; font-weight:600; margin:0 0 10px; } .more nav { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
   .more nav button { min-height:70px; background:var(--card); border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font-size:13px; font-weight:600; }
@@ -1139,7 +1141,7 @@
   </aside>
   <section class="card hide" data-show="nutri" style="grid-column:1/-1">
     <h2><i class="n">3</i>Plan de comidas</h2>
-    <p class="mut" style="margin-top:0">Un menú de ejemplo ajustado al objetivo del atleta: 25 % desayuno, 35 % almuerzo, 15 % merienda y 25 % cena. Los planes se guardan por día: elige el día arriba o en la semana de abajo. Cambia cualquier comida con «Otra opción» y pásala al diario cuando la coma.</p>
+    <p class="mut" style="margin-top:0">Un menú de ejemplo ajustado al objetivo del atleta: 25 % desayuno, 35 % almuerzo, 15 % merienda y 25 % cena. Algunas comidas salen como receta, con sus pasos; usa «Con receta» o «Sin receta» para cambiarlas. Los planes se guardan por día: elige el día arriba o en la semana de abajo. Cambia cualquier comida con «Otra opción» y pásala al diario cuando la coma.</p>
     <details><summary>Alergias y alimentos que no come <span id="nExN" class="mut"></span></summary>
       <div id="nExList"></div>
       <label style="display:block; margin-top:10px">No le gusta (separa con comas)<input id="nDis" maxlength="120" placeholder="brócoli, atún, papaya" style="width:100%"></label>
@@ -2688,14 +2690,77 @@ function saveExcl() {
 }
 $('#nExList').addEventListener('change', saveExcl);
 $('#nDis').addEventListener('change', saveExcl);
+// Recetas: ingredientes de la lista FOODS en gramos para una ración base; se escalan a las calorías de la comida.
+const R_D = ['Desayuno'], R_DM = ['Desayuno', 'Merienda'], R_M = ['Merienda'], R_AC = ['Almuerzo', 'Cena'];
+const RECIPES = [
+  { id: 'avena-platano', n: 'Avena cocida con plátano y maní', m: R_D, t: 10, i: [['Avena en hojuelas', 50], ['Leche descremada', 200], ['Plátano / banano', 100], ['Mantequilla de maní', 16]],
+    s: ['Pon la leche y la avena en una olla a fuego medio.', 'Cocina 5 minutos removiendo hasta que espese.', 'Sirve con el plátano en rodajas y la mantequilla de maní por encima.'] },
+  { id: 'revuelto-tomate', n: 'Huevos revueltos con tomate y tortillas', m: R_D, t: 10, i: [['Huevo entero', 100], ['Tomate', 80], ['Cebolla', 30], ['Aceite de oliva', 5], ['Tortilla de maíz', 60]],
+    s: ['Pica la cebolla y el tomate.', 'Sofríe la cebolla en el aceite 2 minutos y añade el tomate.', 'Agrega los huevos batidos y remueve a fuego bajo hasta que cuajen.', 'Calienta las tortillas en la sartén y sirve.'] },
+  { id: 'tostada-palta', n: 'Tostadas con palta y huevo', m: R_D, t: 10, i: [['Pan integral', 60], ['Aguacate / palta', 60], ['Huevo entero', 50], ['Tomate', 40]],
+    s: ['Tuesta el pan.', 'Cuece el huevo 8 minutos en agua hirviendo (o hazlo a la plancha).', 'Aplasta la palta con un tenedor y úntala en el pan.', 'Pon encima el tomate en rodajas y el huevo.'] },
+  { id: 'yogur-granola', n: 'Yogur griego con fresas y granola', m: R_DM, t: 3, i: [['Yogur griego natural', 170], ['Fresas', 100], ['Granola', 30], ['Miel', 10]],
+    s: ['Sirve el yogur en un bol.', 'Añade las fresas en trozos y la granola.', 'Termina con un hilo de miel.'] },
+  { id: 'batido-whey', n: 'Batido de proteína, plátano y avena', m: R_DM, t: 3, i: [['Leche descremada', 250], ['Proteína whey (polvo)', 30], ['Plátano / banano', 100], ['Avena en hojuelas', 30]],
+    s: ['Pon todo en la licuadora.', 'Licúa 30 segundos hasta que quede cremoso.', 'Si lo quieres más frío, añade hielo.'] },
+  { id: 'tofu-revuelto', n: 'Revuelto de tofu con espinaca', m: R_D, t: 10, i: [['Tofu', 150], ['Espinaca', 30], ['Cebolla', 30], ['Aceite de oliva', 5], ['Pan integral', 60]],
+    s: ['Desmenuza el tofu con las manos.', 'Sofríe la cebolla picada en el aceite 2 minutos.', 'Añade el tofu, sal, pimienta y una pizca de cúrcuma; cocina 4 minutos.', 'Agrega la espinaca al final, que se ablande, y sirve con el pan tostado.'] },
+  { id: 'avena-soya', n: 'Avena con bebida de soya y arándanos', m: R_D, t: 10, i: [['Avena en hojuelas', 50], ['Bebida de soya', 200], ['Arándanos', 80], ['Semillas de chía', 10]],
+    s: ['Cocina la avena con la bebida de soya 5 minutos removiendo.', 'Sirve con los arándanos y la chía por encima.'] },
+  { id: 'hummus-tostada', n: 'Tostadas de hummus y verduras', m: R_M, t: 5, i: [['Pan integral', 60], ['Hummus', 60], ['Pepino', 50], ['Tomate', 40]],
+    s: ['Tuesta el pan.', 'Unta el hummus.', 'Cubre con pepino y tomate en rodajas finas.'] },
+  { id: 'yogur-manzana', n: 'Yogur con manzana y almendras', m: R_M, t: 3, i: [['Yogur griego descremado', 170], ['Manzana', 120], ['Almendras', 15]],
+    s: ['Corta la manzana en cubos.', 'Mézclala con el yogur y una pizca de canela.', 'Añade las almendras picadas.'] },
+  { id: 'batido-vegetal', n: 'Batido de fresa y proteína vegetal', m: R_M, t: 3, i: [['Bebida de soya', 250], ['Proteína vegetal (polvo)', 30], ['Fresas', 100]],
+    s: ['Pon todo en la licuadora.', 'Licúa 30 segundos y sirve frío.'] },
+  { id: 'sandwich-pavo', n: 'Sándwich de pavo y queso', m: R_M, t: 5, i: [['Pan integral', 60], ['Jamón de pavo', 40], ['Queso mozzarella', 20], ['Tomate', 40]],
+    s: ['Arma el sándwich con el pavo, el queso y el tomate.', 'Si quieres, caliéntalo en la sartén 2 minutos por lado.'] },
+  { id: 'bowl-pollo', n: 'Bowl de pollo, arroz y palta', m: R_AC, t: 25, i: [['Pechuga de pollo cocida', 130], ['Arroz blanco cocido', 150], ['Aguacate / palta', 50], ['Tomate', 60], ['Lechuga', 30], ['Aceite de oliva', 5]],
+    s: ['Cocina el arroz.', 'Sazona el pollo con sal, ajo y comino y hazlo a la plancha 5–6 minutos por lado.', 'Córtalo en tiras.', 'Sirve en un bol el arroz, el pollo, la lechuga, el tomate y la palta; aliña con el aceite.'] },
+  { id: 'lentejas-arroz', n: 'Lentejas guisadas con arroz', m: R_AC, t: 35, i: [['Lentejas cocidas', 200], ['Arroz blanco cocido', 120], ['Zanahoria', 40], ['Cebolla', 30], ['Aceite de oliva', 5]],
+    s: ['Sofríe la cebolla y la zanahoria picadas en el aceite.', 'Añade las lentejas cocidas, un poco de agua, comino y sal.', 'Cocina 10 minutos a fuego bajo hasta que espese.', 'Sirve con el arroz.'] },
+  { id: 'pasta-atun', n: 'Pasta con atún y tomate', m: R_AC, t: 20, i: [['Pasta cocida', 160], ['Atún en agua (lata)', 100], ['Tomate', 120], ['Cebolla', 30], ['Aceite de oliva', 7]],
+    s: ['Cuece la pasta según el paquete.', 'Sofríe la cebolla en el aceite, añade el tomate picado y cocina 8 minutos.', 'Agrega el atún escurrido y mezcla con la pasta.'] },
+  { id: 'salmon-camote', n: 'Salmón al horno con camote y brócoli', m: R_AC, t: 30, i: [['Salmón cocido', 130], ['Camote / batata cocido', 150], ['Brócoli cocido', 120], ['Aceite de oliva', 5]],
+    s: ['Corta el camote en cubos, úntalo con el aceite y hornéalo 15 minutos a 200 °C.', 'Añade el salmón con sal y limón y hornea 12 minutos más.', 'Cuece el brócoli al vapor 5 minutos y sirve todo junto.'] },
+  { id: 'salteado-res', n: 'Salteado de res con papas', m: R_AC, t: 25, i: [['Carne de res magra cocida', 130], ['Papa cocida', 120], ['Tomate', 80], ['Cebolla', 60], ['Arroz blanco cocido', 100], ['Aceite de oliva', 10]],
+    s: ['Corta la carne en tiras y la cebolla y el tomate en gajos.', 'Saltea la carne a fuego fuerte 3 minutos en el aceite.', 'Añade la cebolla, luego el tomate, con sal, pimienta y un chorrito de vinagre.', 'Sirve con las papas en bastones (al horno o cocidas) y el arroz.'] },
+  { id: 'tacos-pollo', n: 'Tacos de pollo con frijoles', m: R_AC, t: 25, i: [['Tortilla de maíz', 90], ['Muslo de pollo cocido', 110], ['Frijoles / porotos cocidos', 100], ['Tomate', 50], ['Lechuga', 30], ['Aguacate / palta', 30]],
+    s: ['Desmenuza el pollo cocido y caliéntalo con comino y pimentón.', 'Calienta los frijoles.', 'Calienta las tortillas y rellénalas con pollo, frijoles, lechuga, tomate y palta.'] },
+  { id: 'quinua-pescado', n: 'Pescado a la plancha con quinua y verduras', m: R_AC, t: 25, i: [['Pescado blanco cocido', 150], ['Quinua cocida', 150], ['Pimiento', 60], ['Zapallo / calabaza cocida', 100], ['Aceite de oliva', 7]],
+    s: ['Cocina la quinua (lávala antes) 15 minutos.', 'Saltea el pimiento y el zapallo en la mitad del aceite.', 'Haz el pescado a la plancha con el resto del aceite, sal y limón, 3–4 minutos por lado.'] },
+  { id: 'tortilla-papa', n: 'Tortilla de papa y espinaca', m: R_AC, t: 25, i: [['Huevo entero', 150], ['Papa cocida', 150], ['Espinaca', 30], ['Cebolla', 30], ['Aceite de oliva', 7]],
+    s: ['Corta la papa cocida en láminas y sofríe la cebolla en el aceite.', 'Bate los huevos con sal y mezcla con la papa, la cebolla y la espinaca.', 'Cuaja en la sartén a fuego bajo 5 minutos, dale la vuelta con un plato y cocina 3 minutos más.'] },
+  { id: 'cerdo-yuca', n: 'Cerdo a la plancha con yuca y ensalada', m: R_AC, t: 30, i: [['Lomo de cerdo cocido', 120], ['Yuca cocida', 150], ['Lechuga', 40], ['Tomate', 60], ['Aceite de oliva', 5]],
+    s: ['Cuece la yuca en agua con sal 20 minutos.', 'Haz el lomo a la plancha 4 minutos por lado.', 'Sirve con la ensalada de lechuga y tomate aliñada con el aceite.'] },
+  { id: 'tempeh-arroz', n: 'Salteado de tempeh con arroz integral', m: R_AC, t: 25, i: [['Tempeh', 120], ['Arroz integral cocido', 150], ['Brócoli cocido', 100], ['Pimiento', 60], ['Aceite de oliva', 5]],
+    s: ['Cocina el arroz integral.', 'Corta el tempeh en cubos y dóralo en el aceite 5 minutos.', 'Añade el brócoli y el pimiento, saltea 4 minutos con un chorrito de salsa de soya.', 'Sirve sobre el arroz.'] },
+  { id: 'garbanzos-guiso', n: 'Guiso de garbanzos con espinaca', m: R_AC, t: 25, i: [['Garbanzos cocidos', 200], ['Espinaca', 40], ['Tomate', 100], ['Cebolla', 40], ['Aceite de oliva', 7], ['Pan integral', 30]],
+    s: ['Sofríe la cebolla en el aceite y añade el tomate picado con pimentón y comino.', 'Agrega los garbanzos y un poco de agua; cocina 10 minutos.', 'Añade la espinaca al final y sirve con el pan.'] },
+  { id: 'bowl-chocho', n: 'Bowl de chocho, quinua y palta', m: R_AC, t: 20, i: [['Chocho / tarwi cocido', 120], ['Quinua cocida', 150], ['Aguacate / palta', 50], ['Tomate', 60], ['Cebolla', 20]],
+    s: ['Cocina la quinua 15 minutos.', 'Pica el tomate y la cebolla y mézclalos con limón y sal.', 'Sirve la quinua con el chocho, la mezcla de tomate y la palta.'] }];
+const REC_BY = new Map(RECIPES.map(r => [r.id, r]));
+const recOk = (r, meal, used) => r.m.includes(meal) && !used.has(r.id) && r.i.every(([n]) => !nBad(n));
+function planRecipe(meal, T, r) {   // escala la receta a las calorías de la comida
+  const need = T.kcal * NSHARE[meal], base = planTot(r.i).kcal, k = Math.min(2, Math.max(0.5, need / base));
+  return r.i.map(([n, g]) => { const f = FOOD_BY.get(n), u = f[5] <= 50 && /unidad|rebanada/.test(f[6]);
+    return [n, u ? Math.max(1, Math.round(g * k / f[5])) * f[5] : Math.max(5, Math.round(g * k / 5) * 5)]; });
+}
+// un plan del día: comidas mezcladas o recetas (más o menos la mitad), sin repetir receta en el día
+function genMeal(meal, T, P, useRec) {
+  const used = new Set(Object.values(P.rec)), C = RECIPES.filter(r => recOk(r, meal, used));
+  if (useRec ?? (C.length && Math.random() < 0.5)) { const r = pick(C); if (r) { P.rec[meal] = r.id; return P.meals[meal] = planRecipe(meal, T, r); } }
+  delete P.rec[meal];
+  P.meals[meal] = planMeal(meal, T, meal === 'Cena' ? P.meals.Almuerzo?.[0]?.[0] : meal === 'Almuerzo' ? P.meals.Cena?.[0]?.[0] : null);
+}
 const mpId = (aid, day) => 'mp' + day.replaceAll('-', '') + aid.slice(0, 50);
 const mpGet = day => db.mplans.find(x => x.id === mpId(athlete().id, day));
-function mpSave(day, meals) {
-  const a = athlete(), id = mpId(a.id, day), r = db.mplans.find(x => x.id === id), u = Date.now();
-  if (r) Object.assign(r, { meals, u }); else db.mplans.push({ id, u, athlete: a.id, date: new Date(day + 'T12:00').toISOString(), meals });
+function mpSave(day, P) {
+  const a = athlete(), id = mpId(a.id, day), r = db.mplans.find(x => x.id === id), u = Date.now(), { meals, rec } = P;
+  if (r) Object.assign(r, { meals, rec, u }); else db.mplans.push({ id, u, athlete: a.id, date: new Date(day + 'T12:00').toISOString(), meals, rec });
   const t = db.deleted.findIndex(x => x.id === id); if (t >= 0) db.deleted.splice(t, 1);
 }
-const genDay = T => { const P = {}; MEALS.forEach(m => P[m] = planMeal(m, T, m === 'Cena' ? P.Almuerzo[0]?.[0] : null)); return P; };
+const genDay = T => { const P = { meals: {}, rec: {} }; MEALS.forEach(m => genMeal(m, T, P)); return P; };
 const addDays = (day, n) => { const d = new Date(day + 'T12:00'); d.setDate(d.getDate() + n); return dayKey(d); };
 const pick = L => L[Math.floor(Math.random() * L.length)];
 // Raciones máximas realistas: así la comida se completa con un acompañamiento en vez de 600 g de un solo alimento.
@@ -2728,7 +2793,7 @@ function renderPlanN() {
   $('#npWeek').innerHTML = [...Array(7)].map((_, i) => { const d = addDays(mon, i), dt = new Date(d + 'T12:00');
     return `<button data-npd="${d}" class="${d === day ? 'on' : ''}${mpGet(d) ? ' has' : ''}">${dt.toLocaleDateString('es', { weekday: 'short' }).replace('.', '')}<br><b>${dt.getDate()}</b></button>`; }).join('');
   $$('[data-npd]').forEach(b => b.onclick = () => { $('#nDay').value = b.dataset.npd; renderNutri(); });
-  const R = mpGet(day), nPlan = R?.meals;
+  const R = mpGet(day), nPlan = R?.meals, rec = R?.rec ?? {};
   $('#npAll').textContent = 'Añadir todo al diario';
   ['#npAll', '#npDel'].forEach(id => $(id).classList.toggle('hide', !R));
   $('#npGen').textContent = R ? 'Rehacer el plan de este día' : 'Generar plan de este día';
@@ -2736,16 +2801,24 @@ function renderPlanN() {
   const T = nTarget(athlete()), all = planTot(MEALS.flatMap(m => nPlan[m]));
   $('#npOut').innerHTML = `<div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div>Calorías<b>${fx(all.kcal, 0)}<small> / ${fx(T.kcal, 0)}</small></b></div><div>Proteína<b>${fx(all.p, 0)}<small> / ${fx(T.prot, 0)} g</small></b></div>
       <div>Carbohidratos<b>${fx(all.c, 0)}<small> / ${fx(T.cho, 0)} g</small></b></div><div>Grasas<b>${fx(all.f, 0)}<small> / ${fx(T.fatG, 0)} g</small></b></div></div>
-    <div class="nplan">${MEALS.map(m => { const s = planTot(nPlan[m]);
-      return `<div><h3>${m}<small>${fx(s.kcal, 0)} kcal · P ${fx(s.p, 0)} g</small></h3>${nPlan[m].map(([n, g]) => { const f = FOOD_BY.get(n), u = g / f[5];
+    <div class="nplan">${MEALS.map(m => { const s = planTot(nPlan[m]), r = REC_BY.get(rec[m]), canR = RECIPES.some(x => recOk(x, m, new Set()));
+      return `<div><h3>${m}<small>${fx(s.kcal, 0)} kcal · P ${fx(s.p, 0)} g</small></h3>${r ? `<p class="rtit">${esc(r.n)}</p>` : ''}${nPlan[m].map(([n, g]) => { const f = FOOD_BY.get(n), u = g / f[5];
         return `<p>${esc(n)}${nBad(n) ? WARN : ''} <small>· ${g} g${Math.abs(u - Math.round(u)) < 0.05 && !/^[\d]|^media/.test(f[6]) ? ` (${Math.round(u)} ${esc(Math.round(u) > 1 ? f[6].replace(/^(\S+?)(ón)?(?=\s|$)/, (w, a, on) => on ? a + 'ones' : /[dlnr]$/.test(a) ? a + 'es' : a + 's') : f[6])})` : ''} · ${fx(f[1] * g / 100, 0)} kcal</small></p>`; }).join('')}
-        <div class="row"><button data-npr="${m}">Otra opción</button><button data-npa="${m}">Añadir al diario</button></div></div>`; }).join('')}</div>`;
-  $$('[data-npr]').forEach(b => b.onclick = () => { const m = b.dataset.npr; nPlan[m] = planMeal(m, nTarget(athlete()), nPlan[m === 'Cena' ? 'Almuerzo' : 'Cena']?.[0]?.[0]); mpSave(day, nPlan); persist(); renderPlanN(); });
+        ${r ? `<details><summary>Preparación · ${r.t} min</summary><ol>${r.s.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>` : ''}
+        <div class="row"><button data-npr="${m}">Otra opción</button>${r || canR ? `<button data-npt="${m}">${r ? 'Sin receta' : 'Con receta'}</button>` : ''}<button data-npa="${m}">Añadir al diario</button></div></div>`; }).join('')}</div>`;
+  const redo = (m, useRec) => { const P = { meals: nPlan, rec: { ...rec } }, was = P.rec[m]; delete P.rec[m];
+    if (useRec && was) { const C = RECIPES.filter(x => x.id !== was && recOk(x, m, new Set(Object.values(P.rec)))); if (!C.length) useRec = false; else { P.rec[m] = pick(C).id; nPlan[m] = planRecipe(m, nTarget(athlete()), REC_BY.get(P.rec[m])); } }
+    if (!(useRec && was)) genMeal(m, nTarget(athlete()), P, useRec);
+    mpSave(day, P); persist(); renderPlanN(); };
+  $$('[data-npr]').forEach(b => b.onclick = () => redo(b.dataset.npr, !!rec[b.dataset.npr]));   // otra receta u otra mezcla, según lo que haya
+  $$('[data-npt]').forEach(b => b.onclick = () => { const m = b.dataset.npt; if (rec[m]) { const P = { meals: nPlan, rec: { ...rec } }; genMeal(m, nTarget(athlete()), P, false); mpSave(day, P); persist(); renderPlanN(); } else redo(m, true); });
   $$('[data-npa]').forEach(b => b.onclick = () => { const m = b.dataset.npa; nPlanAdd([m]); $(`[data-npa="${m}"]`).textContent = 'Añadido ✓'; });
 }
 function nPlanAdd(meals) {
-  const P = mpGet(nDay()).meals;
-  meals.forEach(m => P[m].forEach(([n, g]) => nPush(n, g, FOOD_BY.get(n).slice(1, 5), m)));
+  const R = mpGet(nDay()), P = R.meals;
+  meals.forEach(m => { const r = REC_BY.get(R.rec?.[m]);
+    if (r) { const t = planTot(P[m]), g = P[m].reduce((x, [, q]) => x + q, 0); nPush(r.n, g, [t.kcal, t.p, t.f, t.c].map(v => v * 100 / g), m); }   // la receta entra como un solo plato
+    else P[m].forEach(([n, g]) => nPush(n, g, FOOD_BY.get(n).slice(1, 5), m)); });
   persist(); renderNutri();
 }
 const nTargetOk = () => { const T = nTarget(athlete()); if (!isFinite(T.kcal)) alert('Faltan el peso o la estatura del atleta.'); return isFinite(T.kcal) && T; };
@@ -3226,6 +3299,8 @@ function clean(kind, d, id, u) {
   if (kind === 'water') return o.ml >= 0 ? o : null;
   if (kind === 'mplan') {
     const m = d.meals && typeof d.meals === 'object' ? d.meals : {};
+    const rc = d.rec && typeof d.rec === 'object' ? d.rec : {};
+    o.rec = Object.fromEntries(MEALS.filter(k => REC_BY.has(rc[k])).map(k => [k, rc[k]]));
     o.meals = Object.fromEntries(MEALS.map(k => [k, Array.isArray(m[k]) ? m[k].slice(0, 8).filter(r => Array.isArray(r) && FOOD_BY.has(r[0]) && num(r[1]) > 0).map(r => [r[0], num(r[1])]) : []]));
     return o;
   }
