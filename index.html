@@ -83,6 +83,8 @@
   #npWeek button.on { border-color:var(--acc); color:var(--acc); } #npWeek button.has::after { content:''; position:absolute; top:4px; right:4px; width:6px; height:6px; border-radius:3px; background:var(--acc); }
   .nplan .rtit { font-weight:600; color:var(--acc); margin:0 0 4px; } .nplan details { border-top:0; margin:6px 0 0; } .nplan details summary { padding:4px 0; font-size:14px; color:var(--acc); }
   .nplan ol { margin:4px 0 0; padding-left:20px; font-size:14px; } .nplan li { margin:3px 0; }
+  #npShop h3 { font-size:14px; color:var(--mut); font-weight:600; margin:14px 0 4px; } #npShop label { display:flex; gap:10px; align-items:baseline; padding:7px 0; border-bottom:1px solid var(--line); font-size:14px; color:var(--tx); }
+  #npShop label input { flex:none; width:18px; height:18px; margin:0; align-self:center; } #npShop label span { flex:1; } #npShop label small { color:var(--mut); display:block; font-size:12px; } #npShop label.ok span { text-decoration:line-through; color:var(--mut); }
   .more { max-width:1200px; margin:8px auto 0; padding:0 16px calc(24px + env(safe-area-inset-bottom)); }
   .more h3 { font-size:16px; font-weight:600; margin:0 0 10px; } .more nav { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
   .more nav button { min-height:70px; background:var(--card); border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font-size:13px; font-weight:600; }
@@ -1151,6 +1153,10 @@
     <div class="row"><button id="npGen" class="mark set">Generar plan de este día</button><button id="npGen7">Generar 7 días</button></div>
     <div class="row"><button id="npAll" class="hide">Añadir todo al diario</button><button id="npDel" class="hide">Borrar plan</button></div>
     <div id="npOut"></div>
+    <h2 style="margin-top:20px">Lista de la compra de la semana</h2>
+    <p class="mut" style="margin:0">Suma los planes guardados de la semana que ves arriba (lunes a domingo). Marca lo que ya tienes o compraste.</p>
+    <div id="npShop"></div>
+    <div class="row"><button id="npShare">Compartir lista</button><button id="npUncheck">Desmarcar todo</button></div>
   </section>
   <section class="card hide" data-show="nutri" style="grid-column:1/-1">
     <h2><i class="n">4</i>Diario del día</h2>
@@ -2793,6 +2799,7 @@ function renderPlanN() {
   $('#npWeek').innerHTML = [...Array(7)].map((_, i) => { const d = addDays(mon, i), dt = new Date(d + 'T12:00');
     return `<button data-npd="${d}" class="${d === day ? 'on' : ''}${mpGet(d) ? ' has' : ''}">${dt.toLocaleDateString('es', { weekday: 'short' }).replace('.', '')}<br><b>${dt.getDate()}</b></button>`; }).join('');
   $$('[data-npd]').forEach(b => b.onclick = () => { $('#nDay').value = b.dataset.npd; renderNutri(); });
+  renderShop(mon);
   const R = mpGet(day), nPlan = R?.meals, rec = R?.rec ?? {};
   $('#npAll').textContent = 'Añadir todo al diario';
   ['#npAll', '#npDel'].forEach(id => $(id).classList.toggle('hide', !R));
@@ -2820,6 +2827,52 @@ function nPlanAdd(meals) {
     if (r) { const t = planTot(P[m]), g = P[m].reduce((x, [, q]) => x + q, 0); nPush(r.n, g, [t.kcal, t.p, t.f, t.c].map(v => v * 100 / g), m); }   // la receta entra como un solo plato
     else P[m].forEach(([n, g]) => nPush(n, g, FOOD_BY.get(n).slice(1, 5), m)); });
   persist(); renderNutri();
+}
+// ---------- lista de la compra ----------
+const SHOP_CATS = [['Proteínas', /proteina|whey|pollo|\bres\b|carne|cerdo|pescado|salmon|atun|jamon|salchicha|huevo|tofu|tempeh|seitan|soya texturizada|chocho|edamame/],
+  ['Lácteos y bebidas vegetales', /leche|yogur|queso|requeson|helado|bebida de soya/],
+  ['Cereales, pan y tubérculos', /arroz|pasta|\bpan\b|avena|quinua|tortilla|arepa|galleta|cereal|granola|\bpapa\b|camote|yuca|platano verde|choclo/],
+  ['Legumbres', /lentejas|frijoles|garbanzos|habas|arvejas|hummus/],
+  ['Frutas y verduras', null], ['Despensa', /./]];
+const shopCat = n => { const t = normTxt(n); return SHOP_CATS.find(([, re]) => re ? re.test(t) : FRUTA.includes(n) || VERDURA.includes(n) || /cebolla|aguacate|tomate|lechuga|espinaca|pepino|uvas|sandia|pasas|datiles/.test(t))[0]; };
+// cocido → lo que se compra: granos y legumbres en seco, carnes en crudo (pierden agua al cocinarse)
+const RAW = [[/arroz|quinua/, 0.35, 'en seco'], [/pasta/, 0.4, 'en seco'], [/lentejas|frijoles|garbanzos|habas|arvejas/, 0.4, 'en seco'],
+  [/pollo|\bres\b|carne|cerdo|pescado|salmon/, 1.33, 'en crudo']];
+const fmtQ = (g, liq) => g >= 1000 ? fx(g / 1000, 1, liq ? 'L' : 'kg') : Math.round(g / 10) * 10 + (liq ? ' ml' : ' g');
+const shopKey = mon => 'shop' + athlete().id + mon;
+const shopDone = mon => new Set(JSON.parse(localStorage.getItem('saltolab_shop') || '{}')[shopKey(mon)] || []);
+function shopList(mon) {
+  const tot = new Map(); let days = 0;
+  for (let i = 0; i < 7; i++) { const R = mpGet(addDays(mon, i)); if (!R) continue; days++;
+    MEALS.forEach(m => R.meals[m].forEach(([n, g]) => tot.set(n, (tot.get(n) || 0) + g))); }
+  const rows = [...tot].map(([n, g]) => {
+    const f = FOOD_BY.get(n), t = normTxt(n), liq = /leche|bebida|jugo|gaseosa|cerveza/.test(t), unit = f[5] <= 60 && /^(unidad|rebanada)$/.test(f[6]);
+    const raw = RAW.find(([re]) => re.test(t)), name = n.replace(/ cocid[oa]s?$/, '');
+    const q = unit ? `${Math.ceil(g / f[5])} ${f[6] === 'unidad' ? 'unidades' : 'rebanadas'}` : fmtQ(g, liq);
+    return { n, cat: shopCat(n), name, q, extra: raw ? `≈ ${fmtQ(g * raw[1])} ${raw[2]}` : '' };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+  return { days, rows };
+}
+function renderShop(mon) {
+  const { days, rows } = shopList(mon), done = shopDone(mon);
+  $('#npShare').parentElement.classList.toggle('hide', !rows.length);
+  if (!rows.length) return $('#npShop').innerHTML = '<p class="mut">No hay planes guardados esta semana. Usa «Generar 7 días» para tener la lista completa.</p>';
+  $('#npShop').innerHTML = `<p class="mut" style="margin:8px 0 0">${days} de 7 días con plan · ${rows.filter(r => !done.has(r.n)).length} cosas por comprar</p>`
+    + SHOP_CATS.map(([c]) => { const R = rows.filter(r => r.cat === c); return R.length ? `<h3>${c}</h3>` + R.map(r =>
+      `<label class="${done.has(r.n) ? 'ok' : ''}"><input type="checkbox" data-shop="${esc(r.n)}"${done.has(r.n) ? ' checked' : ''}><span>${esc(r.name)}${r.extra ? `<small>${r.extra}</small>` : ''}</span><b style="white-space:nowrap">${r.q}</b></label>`).join('') : ''; }).join('');
+  $$('[data-shop]').forEach(b => b.onchange = () => {
+    const all = JSON.parse(localStorage.getItem('saltolab_shop') || '{}'), set = new Set(all[shopKey(mon)] || []);
+    b.checked ? set.add(b.dataset.shop) : set.delete(b.dataset.shop); all[shopKey(mon)] = [...set];
+    localStorage.setItem('saltolab_shop', JSON.stringify(all)); renderShop(mon);
+  });
+  $('#npUncheck').onclick = () => { const all = JSON.parse(localStorage.getItem('saltolab_shop') || '{}'); delete all[shopKey(mon)]; localStorage.setItem('saltolab_shop', JSON.stringify(all)); renderShop(mon); };
+  $('#npShare').onclick = async () => {
+    const d0 = new Date(mon + 'T12:00'), d6 = new Date(addDays(mon, 6) + 'T12:00'), opt = { day: 'numeric', month: 'short' };
+    const txt = `Lista de la compra · ${athlete().name} · ${d0.toLocaleDateString('es', opt)} – ${d6.toLocaleDateString('es', opt)}\n`
+      + SHOP_CATS.map(([c]) => { const R = rows.filter(r => r.cat === c && !done.has(r.n)); return R.length ? `\n${c}\n` + R.map(r => `- ${r.name}: ${r.q}${r.extra ? ` (${r.extra})` : ''}`).join('\n') : ''; }).join('');
+    try { if (navigator.share) await navigator.share({ title: 'Lista de la compra', text: txt }); else { await navigator.clipboard.writeText(txt); alert('Lista copiada: pégala en WhatsApp o en tus notas.'); } }
+    catch (e) { if (e.name !== 'AbortError') alert('No se pudo compartir la lista.'); }
+  };
 }
 const nTargetOk = () => { const T = nTarget(athlete()); if (!isFinite(T.kcal)) alert('Faltan el peso o la estatura del atleta.'); return isFinite(T.kcal) && T; };
 $('#npGen').onclick = () => {
