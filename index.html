@@ -74,6 +74,10 @@
   .nplan { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); gap:12px; margin-top:10px; }
   .nplan > div { border:1px solid var(--line); border-radius:12px; padding:12px; } .nplan h3 { font-size:15px; margin:0 0 6px; display:flex; justify-content:space-between; gap:6px; } .nplan h3 small { font-weight:400; color:var(--mut); }
   .nplan p { margin:4px 0; font-size:14px; } .nplan p small { color:var(--mut); } .nplan .row { margin-top:8px; } .nplan .row button { flex:1; padding:6px 8px; font-size:13px; }
+  #scanBox:not(.hide) { position:fixed; inset:0; z-index:60; background:#000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:16px; }
+  #scanBox div { position:relative; width:min(100%,520px); } #scanV { width:100%; border-radius:14px; display:block; background:#111; }
+  #scanBox div::after { content:''; position:absolute; left:10%; right:10%; top:35%; bottom:35%; border:3px solid var(--acc); border-radius:10px; box-shadow:0 0 0 999px rgba(0,0,0,.35); }
+  #scanMsg { color:#fff; margin:0; text-align:center; }
   .more { max-width:1200px; margin:8px auto 0; padding:0 16px calc(24px + env(safe-area-inset-bottom)); }
   .more h3 { font-size:16px; font-weight:600; margin:0 0 10px; } .more nav { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
   .more nav button { min-height:70px; background:var(--card); border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font-size:13px; font-weight:600; }
@@ -1115,6 +1119,8 @@
       <label>Cantidad (g)<input type="number" id="nG" value="100" min="1" step="1" inputmode="decimal"></label>
     </div>
     <div class="row"><label class="wide" style="flex:1">Buscar alimento<input type="search" id="nQ" placeholder="arroz, huevo, pollo…" autocomplete="off"></label></div>
+    <div class="row"><button id="scanBtn" class="mark set" style="flex:1">Escanear código de barras</button></div>
+    <div class="row"><label style="flex:1">o escribe el número del código<input id="nCode" inputmode="numeric" maxlength="14" placeholder="7751234567890"></label><button id="nCodeGo" style="align-self:flex-end">Buscar</button></div>
     <div id="nRes" class="nres"></div>
     <details><summary>Alimento propio (escribe sus datos)</summary>
       <div class="row">
@@ -1161,6 +1167,7 @@
   <p class="foot"><b>SALTO LAB</b> / ANÁLISIS DEL RENDIMIENTO</p>
 </footer>
 <div id="report"></div>
+<div id="scanBox" class="hide"><div><video id="scanV" playsinline muted></video></div><p id="scanMsg"></p><button id="scanClose">Cerrar</button></div>
 
 <script>
 const G = 9.81;
@@ -2595,15 +2602,15 @@ function renderNutri() {
 }
 function nSearch() {
   const q = normTxt($('#nQ').value), g = nv('#nG') || 100;
-  if (q.length < 2) return $('#nRes').innerHTML = '';
-  const words = q.split(/\s+/), hits = FOODS.map((f, i) => ({ f, i })).filter(({ f }) => words.every(w => normTxt(f[0]).includes(w))).slice(0, 12);
+  if (q.length < 2 && !nOff.length) return $('#nRes').innerHTML = '';
+  const words = q.split(/\s+/), hits = q.length < 2 ? [] : FOODS.map((f, i) => ({ f, i })).filter(({ f }) => words.every(w => normTxt(f[0]).includes(w))).slice(0, 12);
   $('#nRes').innerHTML = hits.map(({ f, i }) => `<div><span>${esc(f[0])}<small>${f[1]} kcal · P ${fx(f[2], 1)} · C ${fx(f[4], 1)} · G ${fx(f[3], 1)} por 100 g</small></span>
       <button data-nf="${i}" data-g="${g}">+ ${fx(g, 0)} g</button><button data-nf="${i}" data-g="${f[5]}">+ 1 ${esc(f[6])}</button></div>`).join('')
-    + nOff.map((o, i) => `<div><span>${esc(o[0])}<small>${fx(o[1], 0)} kcal · P ${fx(o[2], 1)} · C ${fx(o[4], 1)} · G ${fx(o[3], 1)} por 100 g · Open Food Facts</small></span><button data-no="${i}">+ ${fx(g, 0)} g</button></div>`).join('')
-    + `<div><span class="mut">${hits.length ? '¿No está?' : 'No está en la lista básica.'} Busca productos envasados en línea.</span><button id="nOnline">Buscar en línea</button></div>`;
+    + nOff.map((o, i) => `<div><span>${esc(o[0])}<small>${fx(o[1], 0)} kcal · P ${fx(o[2], 1)} · C ${fx(o[4], 1)} · G ${fx(o[3], 1)} por 100 g · Open Food Facts</small></span><button data-no="${i}" data-g="${g}">+ ${fx(g, 0)} g</button>${o[5] > 0 ? `<button data-no="${i}" data-g="${o[5]}">+ 1 porción (${fx(o[5], 0)} g)</button>` : ''}</div>`).join('')
+    + (q.length < 2 ? '' : `<div><span class="mut">${hits.length ? '¿No está?' : 'No está en la lista básica.'} Busca productos envasados en línea.</span><button id="nOnline">Buscar en línea</button></div>`);
   $$('[data-nf]').forEach(b => b.onclick = () => { const f = FOODS[b.dataset.nf]; nAdd(f[0], +b.dataset.g, f.slice(1, 5)); });
-  $$('[data-no]').forEach(b => b.onclick = () => { const o = nOff[b.dataset.no]; nAdd(o[0], nv('#nG') || 100, o.slice(1, 5)); });
-  $('#nOnline').onclick = async () => {
+  $$('[data-no]').forEach(b => b.onclick = () => { const o = nOff[b.dataset.no]; nAdd(o[0], +b.dataset.g, o.slice(1, 5)); });
+  if ($('#nOnline')) $('#nOnline').onclick = async () => {
     if (!navigator.onLine) return alert('Sin conexión: la búsqueda en línea necesita internet.');
     $('#nOnline').textContent = 'Buscando…'; $('#nOnline').disabled = true;
     try {
@@ -2669,6 +2676,51 @@ $('#npGen').onclick = () => {
 };
 $('#npAll').onclick = () => { if (confirm('¿Añadir las cuatro comidas del plan al diario de este día?')) { nPlanAdd(MEALS); $('#npAll').textContent = 'Añadido ✓'; } };
 $('#athlete').addEventListener('change', () => { nPlan = null; renderPlanN(); $('#npAll').textContent = 'Añadir todo al diario'; });
+
+// ---------- escáner de códigos de barras ----------
+// BarcodeDetector nativo (Chrome Android); si no existe (iPhone, Firefox) se carga el mismo API hecho con ZXing.
+let scanStream = null;
+async function scanStart() {
+  if (!navigator.mediaDevices?.getUserMedia) return alert('Este navegador no deja usar la cámara. Escribe el número del código.');
+  $('#scanBox').classList.remove('hide'); $('#scanMsg').textContent = 'Preparando la cámara…';
+  try {
+    const native = 'BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes('ean_13');
+    const BD = native ? BarcodeDetector : (await import('https://cdn.jsdelivr.net/npm/barcode-detector@3.2.5/dist/es/ponyfill.js')).BarcodeDetector;
+    const det = new BD({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
+    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } });
+    if ($('#scanBox').classList.contains('hide')) return scanStop();   // se cerró mientras pedía la cámara
+    const v = $('#scanV'); v.srcObject = scanStream; await v.play();
+    $('#scanMsg').textContent = 'Apunta al código de barras del envase';
+    while (scanStream) {
+      const [c] = await det.detect(v).catch(() => []);
+      if (c?.rawValue) { navigator.vibrate?.(80); scanStop(); return nBarcode(c.rawValue); }
+      await new Promise(r => setTimeout(r, 150));
+    }
+  } catch (e) {
+    scanStop();
+    alert(e.name === 'NotAllowedError' ? 'No hay permiso para usar la cámara. Actívalo en los ajustes del navegador o escribe el número del código.' : 'No se pudo abrir el escáner. Escribe el número del código.');
+  }
+}
+function scanStop() { scanStream?.getTracks().forEach(t => t.stop()); scanStream = null; $('#scanV').srcObject = null; $('#scanBox').classList.add('hide'); }
+async function nBarcode(raw) {
+  const code = String(raw).replace(/\D/g, '');
+  if (code.length < 8) return alert('El código debe tener al menos 8 números.');
+  if (!navigator.onLine) return alert('Sin conexión: buscar un código necesita internet.');
+  nOff = []; $('#nQ').value = ''; $('#nCode').value = code;
+  $('#nRes').innerHTML = '<p class="mut">Buscando el producto…</p>';
+  try {
+    const j = await (await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,brands,nutriments,serving_quantity`)).json();
+    const P = j.product, n = P?.nutriments ?? {}, kcal = +n['energy-kcal_100g'];
+    if (!P || !isFinite(kcal)) return $('#nRes').innerHTML = `<p class="mut">El código ${code} no está en Open Food Facts o no tiene datos nutricionales. Añádelo en «Alimento propio» con los datos de la etiqueta.</p>`;
+    nOff = [[`${P.product_name || 'Producto ' + code}${P.brands ? ' (' + P.brands.split(',')[0] + ')' : ''}`.slice(0, 60), kcal, +n.proteins_100g || 0, +n.fat_100g || 0, +n.carbohydrates_100g || 0, +P.serving_quantity || 0]];
+    nSearch();
+  } catch { $('#nRes').innerHTML = '<p class="mut">No se pudo conectar con Open Food Facts. Inténtalo más tarde.</p>'; }
+}
+$('#scanBtn').onclick = scanStart;
+$('#scanClose').onclick = scanStop;
+document.addEventListener('visibilitychange', () => { if (document.hidden && scanStream) scanStop(); });
+$('#nCodeGo').onclick = () => nBarcode($('#nCode').value);
+$('#nCode').addEventListener('keydown', e => { if (e.key === 'Enter') nBarcode($('#nCode').value); });
 
 let nT; $('#nQ').addEventListener('input', () => { nOff = []; clearTimeout(nT); nT = setTimeout(nSearch, 200); });
 $('#nG').addEventListener('input', nSearch);
