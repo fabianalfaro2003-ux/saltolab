@@ -1646,6 +1646,12 @@ const sRom = [];   // recorrido medido en el video de cada repetición (cm); se 
 function barShow(res) {
   if (!res) return $('#angOut').textContent = 'No se detectaron repeticiones. Toca el centro del disco, con la cámara fija y el disco siempre visible, o marca a mano.';
   const { fr, roms } = res;
+  if (sTest() === 'vbt') {   // una repetición: la subida con más recorrido (la serie completa si hay varias)
+    let k = 0; roms.forEach((x, i) => { if (x > roms[k]) k = i; });
+    sMarks[0] = fr[2 * k]; sMarks.end = fr[2 * k + 1]; sRom.length = 0; if (roms.length) sRom.push(roms[k]); markLabels();
+    v.currentTime = frameT(sMarks[0]); refresh();
+    return $('#angOut').textContent = `Subida detectada (f${sMarks[0]} → f${sMarks.end})` + (roms.length ? ` con un recorrido de ${roms[k].toFixed(1)} cm.` : '.') + ' Revísala frame a frame antes de guardar.';
+  }
   sMulti.length = 0; sMulti.push(...fr); buildSprintMarksKeep(); sRom.length = 0; sRom.push(...roms); v.currentTime = frameT(fr[0]); refresh();
   $('#angOut').textContent = `Detectadas ${fr.length / 2} repeticiones` + (roms.length ? ` con su recorrido medido (${roms.map(x => x.toFixed(0)).join(', ')} cm).` : '.') + ' Revisa cada marca antes de guardar.';
 }
@@ -1749,8 +1755,9 @@ function buildSprintMarks() {
     return refresh();
   }
   if (tt) {
-    $('#sprintMarks').innerHTML = `<button class="mark" data-mark="0">${tt.a}</button><button class="mark" data-mark="end">${tt.b}</button>${['flying', '505'].includes(sTest()) ? '<button id="lineDet">🔍 Detectar cruces</button>' : ''}`;
-    $$('#sprintMarks [data-mark]').forEach(b => bindMark(b, sMarks));
+    $('#sprintMarks').innerHTML = `<button class="mark" data-mark="0">${tt.a}</button><button class="mark" data-mark="end">${tt.b}</button>${['flying', '505'].includes(sTest()) ? '<button id="lineDet">🔍 Detectar cruces</button>' : ''}${sTest() === 'vbt' ? '<button id="barDet">🔍 Detectar subida</button>' : ''}`;
+    $$('#sprintMarks [data-mark]').forEach(b => { bindMark(b, sMarks); b.addEventListener('click', () => { if (sRom.length) { sRom.length = 0; refresh(); } }); });   // marca a mano: el recorrido medido ya no vale
+    $('#barDet')?.addEventListener('click', () => detStart('bar'));
     $('#lineDet')?.addEventListener('click', () => detStart('line'));
     return refresh();
   }
@@ -2005,11 +2012,12 @@ function calcTest(tt) {
   }
   if (sTest() === 'vbt') {
     const ok = sMarks[0] != null && sMarks.end > sMarks[0], t = ok ? (sMarks.end - sMarks[0]) / fps() : NaN;
-    const kg = nv('#vbtKg'), rom = nv('#vbtRom'), vel = rom / 100 / t, ex = $('#vbtEx').value;
+    const meas = sRom.length === 1 && sRom[0] > 0, rom = meas ? sRom[0] : nv('#vbtRom'), vel = rom / 100 / t, kg = nv('#vbtKg'), ex = $('#vbtEx').value;
     if (ok && kg && rom) currentTest = { test: 'vbt', t, kg, rom, v: vel, ex };
     const rm = currentTest ? vbt1RM(athlete().id, ex, [kg, vel]) : NaN;
     $('#splits').innerHTML = currentTest ? `<tr><td>Velocidad media</td><td><b>${fx(vel, 2, 'm/s')}</b></td><td>Tiempo</td><td>${fx(t, 2, 's')}</td></tr>
-      <tr><td>1RM estimado</td><td colspan="3"><b>${isFinite(rm) ? fx(rm, 1, 'kg') : '—'}</b> <span class="mut">${isFinite(rm) ? '(perfil carga-velocidad de los últimos 60 días)' : 'guarda series con al menos 2 cargas distintas'}</span></td></tr>`
+      <tr><td>1RM estimado</td><td colspan="3"><b>${isFinite(rm) ? fx(rm, 1, 'kg') : '—'}</b> <span class="mut">${isFinite(rm) ? '(perfil carga-velocidad de los últimos 60 días)' : 'guarda series con al menos 2 cargas distintas'}</span></td></tr>
+      <tr><td colspan="4" class="mut">${meas ? `Recorrido medido en el video: ${fx(rom, 1, 'cm')} (disco de ${$('#vbtPlate').value} cm).` : `Recorrido fijo de ${rom} cm: usa «Detectar subida» para medirlo en el video.`}</td></tr>`
       : `<tr><td colspan="4" class="mut">Marca «Inicio subida» y «Final subida» y escribe la carga y el recorrido.</td></tr>`;
     return;
   }
