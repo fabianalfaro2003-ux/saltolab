@@ -574,6 +574,13 @@
 
   <!-- ========== COMPARAR ========== -->
   <section class="card hide" data-show="cmp" style="grid-column:1/-1">
+    <div class="row" style="margin-top:0;align-items:center"><h2 style="flex:1;margin:0">Resumen de la semana</h2>
+      <button id="wkPrev" aria-label="Semana anterior">‹</button><b id="wkLbl" style="min-width:120px;text-align:center"></b><button id="wkNext" aria-label="Semana siguiente">›</button></div>
+    <div style="overflow-x:auto"><table style="margin-top:10px"><thead><tr><th>Atleta</th><th>Sesiones</th><th>Carga (UA)</th><th>Bienestar</th><th>Mejor CMJ</th></tr></thead><tbody id="wkTb"></tbody></table></div>
+    <div class="row"><button id="wkShare" class="mark set">Compartir resumen</button></div>
+    <p class="mut">Sesiones: días con sesión registrada / días planificados (sin contar descansos). Carga = minutos × RPE de la sesión (Foster 2001), con el cambio frente a la semana anterior. Bienestar: media de la semana sobre 25. CMJ: mejor salto sin carga y diferencia con la semana anterior.</p>
+  </section>
+  <section class="card hide" data-show="cmp" style="grid-column:1/-1">
     <h2>Ranking por métrica</h2>
     <div class="row" style="margin-top:0">
       <label class="wide" style="flex:1">Métrica <select id="cMetric" style="width:100%"></select></label>
@@ -2373,6 +2380,40 @@ function dailyBest(m) {
 }
 
 // ---------- comparar atletas ----------
+// ---------- resumen semanal del equipo (lunes a domingo) ----------
+function weekData() {
+  const off = renderWeek.off || 0, m = new Date(); m.setHours(12, 0, 0, 0); m.setDate(m.getDate() - (m.getDay() + 6) % 7 + off * 7);
+  const keys = o => Array.from({ length: 7 }, (_, i) => { const d = new Date(m); d.setDate(m.getDate() + i + o); return dayKey(d); });
+  const W = keys(0), P = keys(-7), inW = (d, K = W) => K.includes(dayKey(d));
+  const rows = crew().map(a => {
+    const S = db.sessions.filter(x => x.athlete === a.id), sum = K => S.filter(x => inW(x.date, K)).reduce((t, x) => t + (x.load || 0), 0);
+    const cmj = K => Math.max(...db.jumps.filter(j => j.athlete === a.id && j.type === 'CMJ' && !(j.load > 0) && inW(j.date, K)).map(j => j.h));
+    const wl = db.wellness.filter(w => w.athlete === a.id && inW(w.date)).map(w => w.score);
+    return { a, done: new Set(S.filter(x => inW(x.date)).map(x => dayKey(x.date))).size,
+      plan: db.plans.filter(x => x.athlete === a.id && x.type !== 'Descanso' && inW(x.date)).length,
+      load: sum(W), prev: sum(P), well: wl.length ? mean(wl) : NaN, c: cmj(W), cp: cmj(P) };
+  });
+  const f = k => new Date(k + 'T12:00').toLocaleDateString('es', { day: 'numeric', month: 'short' });
+  return { rows, lbl: `${f(W[0])} – ${f(W[6])}` };
+}
+function wkTxt(r) { return { ses: r.plan ? `${r.done}/${r.plan}` : String(r.done),
+  load: r.load ? fx(r.load) + (r.prev ? ` (${r.load >= r.prev ? '+' : '−'}${fx(Math.abs(r.load - r.prev) / r.prev * 100)} %)` : '') : '—',
+  well: fx(r.well, 1), cmj: isFinite(r.c) ? fx(r.c, 1, 'cm') + (isFinite(r.cp) ? ` (${r.c >= r.cp ? '+' : '−'}${fx(Math.abs(r.c - r.cp), 1)})` : '') : "—" }; }
+function renderWeek() {
+  const { rows, lbl } = weekData();
+  $('#wkLbl').textContent = lbl; $('#wkNext').disabled = !(renderWeek.off < 0);
+  $('#wkTb').innerHTML = rows.length ? rows.map(r => { const t = wkTxt(r);
+    return `<tr><td>${esc(r.a.name)}</td><td>${t.ses}</td><td>${t.load}</td><td>${t.well}</td><td>${t.cmj}</td></tr>`; }).join('')
+    : '<tr><td colspan="5" class="mut">No hay atletas en este equipo.</td></tr>';
+}
+$('#wkPrev').onclick = () => { renderWeek.off = (renderWeek.off || 0) - 1; renderWeek(); };
+$('#wkNext').onclick = () => { renderWeek.off = Math.min(0, (renderWeek.off || 0) + 1); renderWeek(); };
+$('#wkShare').onclick = async () => {
+  const { rows, lbl } = weekData(), g = db.groups.find(x => x.id === localStorage.getItem('saltolab_grp'));
+  const txt = `Resumen de la semana ${lbl}${g ? ' · ' + g.name : ''}\n\n` + rows.map(r => { const t = wkTxt(r);
+    return `${r.a.name}: sesiones ${t.ses} · carga ${t.load} UA · bienestar ${t.well}/25 · CMJ ${t.cmj}`; }).join('\n');
+  try { if (navigator.share) await navigator.share({ title: 'Ímpetu', text: txt }); else { await navigator.clipboard.writeText(txt); alert('Resumen copiado: pégalo en WhatsApp o en tu correo.'); } } catch {}
+};
 function renderCompare() {
   const per = crew().map(a => ({ a, ms: metrics(a.id) }));
   const labels = [...new Set(per.flatMap(p => p.ms.map(m => m.label)))];
@@ -3607,7 +3648,7 @@ $('#saveBody').onclick = () => {
   $('#bodyMsg').textContent = 'Medición guardada ✓' + (okFat ? '' : ' (sin % grasa: faltan cintura y cuello' + (sex === 'F' ? ' y cadera' : '') + ')');
 };
 
-function refresh() { syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
+function refresh() { syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
