@@ -1,0 +1,51 @@
+{
+ "brand": "Ímpetu",
+ "tagline": "El rendimiento, cuadro a cuadro",
+ "brief": "App de análisis del rendimiento deportivo para entrenadores y atletas de habla hispana: mide saltos y sprints con el video del teléfono, sigue el progreso y organiza equipos. Debe sentirse precisa, científica y con energía, sin los clichés deportivos (rayos, flechas, siluetas).",
+ "adjectives": [
+  "precisa",
+  "científica",
+  "enérgica",
+  "cercana"
+ ],
+ "criteria": "Distinta de las marcas deportivas genéricas, reconocible a 16 px, funciona a una tinta y sobre el fondo oscuro de la app.",
+ "industry": "consumer-app",
+ "mockups": [
+  "app-icon",
+  "website",
+  "favicon-tab",
+  "social",
+  "tshirt",
+  "badge"
+ ],
+ "nav": [
+  "Medir",
+  "Progreso",
+  "Equipos"
+ ],
+ "brand_color": "#178a56",
+ "greyscale": false,
+ "designer": "Ímpetu",
+ "round": 2,
+ "concepts": [
+  {
+   "name": "Fotogramas",
+   "symbol": "simbolo.svg",
+   "lockup": "horizontal.svg",
+   "symbol_on_tile": "web/simbolo-app-icon.svg",
+   "lockup_on_dark": "horizontal-oscuro.svg",
+   "tile_color": "#0c1010",
+   "idea": "El cuerpo del atleta en cinco cuadros del video, siguiendo la curva del salto.",
+   "rationale": [
+    "Cuenta lo que hace la app: medir el movimiento cuadro a cuadro",
+    "Las cápsulas y el nombre comparten el mismo trazo redondeado",
+    "Versión de 3 cápsulas para íconos pequeños"
+   ]
+  }
+ ],
+ "recommendation": "Fotogramas con el nombre ímpetu: menta sobre fondo oscuro en la app, verde bosque sobre fondos claros.",
+ "next_steps": [
+  "Aplicar el logo y el nombre en la app",
+  "Búsqueda de marca registrada antes de uso comercial"
+ ]
+}
