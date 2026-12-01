@@ -1195,6 +1195,11 @@ const $$ = s => document.querySelectorAll(s);
 // ---------- cálculos ----------
 // altura por tiempo de vuelo: h = g·t²/8 (Bosco, 1983)
 const heightFromFlight = t => G * t * t / 8;
+// marcas: despegue = último frame en el suelo; aterrizaje/apoyo = primer frame en el suelo.
+// El instante real cae entre dos frames, así que en promedio el vuelo es 1 frame menos que la resta y el contacto 1 más.
+const flightT = (to, ld, f) => (ld - to - 1) / f, contactT = (ap, to, f) => (to - ap + 1) / f;
+// margen por la resolución del video: ±1 frame en el vuelo → ±g·t/(4·fps) en la altura
+const heightErr = (t, f) => G * t / (4 * f) * 100;
 
 function linreg(xs, ys) {
   const n = xs.length, mx = xs.reduce((a, b) => a + b) / n, my = ys.reduce((a, b) => a + b) / n;
@@ -1383,7 +1388,29 @@ function useVideo(blob) {
   v.play().then(() => { v.pause(); v.currentTime = 0; }).catch(() => {});
   clearMarks();
   $('#vEmpty').classList.add('hide'); $('#vPair').classList.remove('hide'); $('#pbHint').classList.add('hide'); $('#vState').textContent = 'Vídeo cargado';
-  v.addEventListener('loadeddata', () => setTimeout(() => { if (mode === 'jump' && ['CMJ', 'SJ'].includes($('#type').value)) detStart('jump'); }, 400), { once: true });
+  v.addEventListener('loadeddata', () => setTimeout(async () => {
+    await detectFps();
+    if (mode === 'jump' && ['CMJ', 'SJ'].includes($('#type').value)) detStart('jump');
+  }, 400), { once: true });
+}
+// Mide los fps reales del archivo: reproduce a 1/8 de velocidad y toma el menor salto entre frames presentados.
+// ponytail: a 1/8 una pantalla de 60 Hz ve hasta 480 fps; videos de 960 fps se leerían como 480.
+async function detectFps() {
+  if (!('requestVideoFrameCallback' in HTMLVideoElement.prototype)) return;
+  const ts = [], m = v.muted; v.muted = true; v.playbackRate = 0.125; $('#vState').textContent = 'Midiendo fps del video…';
+  await new Promise(res => {
+    const tick = (_, md) => { ts.push(md.mediaTime); ts.length < 30 ? v.requestVideoFrameCallback(tick) : res(); };
+    v.requestVideoFrameCallback(tick); v.play().catch(res); setTimeout(res, 2500);
+  });
+  v.pause(); v.playbackRate = 1; v.muted = m; v.currentTime = 0;
+  const d = ts.slice(1).map((t, i) => t - ts[i]).filter(x => x > 1e-4).sort((a, b) => a - b);
+  $('#vState').textContent = 'Vídeo cargado';
+  if (d.length < 4) return;
+  const raw = 1 / d[Math.floor(d.length * 0.2)], f = [24, 25, 30, 48, 50, 60, 90, 100, 120, 240, 480].reduce((a, b) => Math.abs(b - raw) < Math.abs(a - raw) ? b : a);
+  const sel = $('#fps'), was = +sel.value;
+  if (![...sel.options].some(o => +o.value === f)) sel.add(new Option(f));
+  sel.value = f; $('#vState').textContent = `Vídeo cargado · ${f} fps` + (was !== f ? ` (detectado; estaba en ${was})` : '');
+  refresh();
 }
 $('#upBtn').onclick = () => $('#file').click();
 $('#file').onchange = e => { const f = e.target.files[0]; if (f) useVideo(f); };
@@ -1682,14 +1709,15 @@ $$('.clear').forEach(b => b.onclick = clearMarks);
 // ---------- grabar con la cámara, con guía paso a paso ----------
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const JUMP_SETUP = 'Pon el teléfono fijo (trípode o apoyado) a 2–3 m del atleta, a la altura de los tobillos. No lo muevas al grabar.';
+const JUMP_LAND = 'Cae en el mismo sitio con las piernas estiradas y en punta de pies: si caes con las rodillas dobladas el vuelo dura más y la altura sale inflada.';
 const JUMP_FRAME = 'Encuadra: los pies del atleta sobre la línea verde y todo el cuerpo dentro del recuadro, con espacio arriba para el salto.';
 const GUIDES = {
   CMJ: () => [JUMP_SETUP, JUMP_FRAME,
     'Posición inicial: de pie, quieto y con las manos en la cintura durante todo el salto.',
-    'Pulsa ● Grabar. Tras la cuenta: baja rápido y salta lo más alto posible. Cae con las piernas estiradas, en punta de pies. Luego pulsa ■ Detener.'],
+    'Pulsa ● Grabar. Tras la cuenta: baja rápido y salta lo más alto posible. Luego pulsa ■ Detener.', JUMP_LAND, 'Haz 3 saltos (con 30–60 s de pausa) y usa el promedio.'],
   SJ: () => [JUMP_SETUP, JUMP_FRAME,
     'Posición inicial: sentadilla con rodillas a ~90°, manos en la cintura. Quieto 2–3 segundos.',
-    'Pulsa ● Grabar. Tras la cuenta: sin rebotar ni bajar más, salta lo más alto posible. Cae con las piernas estiradas. Luego pulsa ■ Detener.'],
+    'Pulsa ● Grabar. Tras la cuenta: sin rebotar ni bajar más, salta lo más alto posible. Luego pulsa ■ Detener.', JUMP_LAND, 'Haz 3 saltos (con 30–60 s de pausa) y usa el promedio.'],
   DJ: () => [JUMP_SETUP,
     'Encuadra el cajón y la zona de caída: la base del cajón y el punto de caída sobre la línea verde.',
     'Sube al cajón (30–40 cm es lo habitual). Manos en la cintura.',
@@ -1785,9 +1813,9 @@ $('#bMark').onclick = () => {
 $('#bUndo').onclick = () => { bMarks.pop(); bLabel(); refresh(); };
 // Bosco (1983): P = g²·Tv·Tt / (4·n·(Tt − Tv)), en W/kg
 function boscoStats(pairs, fpsv) {
-  const tf = pairs.map(([a, b]) => (b - a) / fpsv), tc = pairs.slice(1).map(([a], i) => (a - pairs[i][1]) / fpsv);
+  const tf = pairs.map(([a, b]) => flightT(a, b, fpsv)), tc = pairs.slice(1).map(([a], i) => contactT(pairs[i][1], a, fpsv));
   const hs = tf.map(t => heightFromFlight(t) * 100), n = pairs.length, Tv = tf.reduce((a, b) => a + b, 0);
-  const Tt = (pairs.at(-1)[1] - pairs[0][0]) / fpsv, mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const Tt = flightT(pairs[0][0], pairs.at(-1)[1], fpsv), mean = a => a.reduce((x, y) => x + y, 0) / a.length;
   const k = n >= 10 ? 5 : Math.floor(n / 2), first = mean(hs.slice(0, k)), last = mean(hs.slice(-k));
   return { n, h: mean(hs), ft: mean(tf) * 1000, ct: tc.length ? mean(tc) * 1000 : undefined,
     rsi: tc.length ? mean(hs.slice(1).map((h, i) => h / 100 / tc[i])) : undefined,
@@ -1826,14 +1854,14 @@ function calcJump() {
   current = null;
   if (['BOSCO', 'HOP'].includes($('#type').value)) return calcBosco();
   const out = { h: '— cm', ft: '—', pw: '—', ct: '—', rsi: '—' };
-  if (marks.takeoff != null && marks.landing > marks.takeoff) {
-    const t = (marks.landing - marks.takeoff) / fps();
+  if (marks.takeoff != null && marks.landing > marks.takeoff + 1) {
+    const t = flightT(marks.takeoff, marks.landing, fps());
     const h = heightFromFlight(t) * 100;
     const pw = 60.7 * h + 45.3 * athlete().kg - 2055;   // Sayers et al. (1999)
     current = { h, ft: t * 1000, pw };
     Object.assign(out, { h: h.toFixed(1) + ' cm', ft: (t * 1000).toFixed(0) + ' ms', pw: pw.toFixed(0) + ' W' });
     if ($('#type').value === 'DJ' && marks.contact != null && marks.takeoff > marks.contact) {
-      const tc = (marks.takeoff - marks.contact) / fps();
+      const tc = contactT(marks.contact, marks.takeoff, fps());
       current.ct = tc * 1000; current.rsi = (h / 100) / tc;
       Object.assign(out, { ct: (tc * 1000).toFixed(0) + ' ms', rsi: current.rsi.toFixed(2) });
     }
@@ -1844,8 +1872,9 @@ function calcJump() {
     to == null && ld == null ? 'Marca el despegue y el aterrizaje.'
     : to == null ? 'Falta marcar el despegue.'
     : ld == null ? 'Falta marcar el aterrizaje.'
-    : ld <= to ? `El aterrizaje (f${ld}) debe estar después del despegue (f${to}). Avanza el video entre una marca y otra.`
-    : '';
+    : ld <= to + 1 ? `El aterrizaje (f${ld}) debe estar después del despegue (f${to}). Avanza el video entre una marca y otra.`
+    : current.h > 120 ? 'Altura imposible: el video está ralentizado (cámara lenta exportada a velocidad normal) o los fps no son los del video. Sube el video original de cámara lenta.'
+    : `Margen por la resolución del video (${fps()} fps): ± ${heightErr(current.ft / 1000, fps()).toFixed(1)} cm. Promedia 3 saltos para reducir el error.`;
   $('#liveJump').textContent = current ? `Altura: ${out.h} · vuelo ${out.ft}` : '';
 }
 $('#save').onclick = () => {
@@ -2438,6 +2467,28 @@ const parseTime = txt => {   // "22:30", "1:05:00" o segundos
 };
 const fmtTime = sec => { sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = String(sec % 60).padStart(2, '0');
   return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
+// ponytail: rsi de las series Bosco se reescala de forma aproximada y la fatiga no se toca (no se guardan los frames de cada salto)
+const FRAME_FIX = 1796099429761;   // saltos guardados antes de corregir el sesgo de un frame
+{ let n = 0;
+  db.jumps.forEach(r => {
+    if (!(r.u < FRAME_FIX) || !(r.fps > 0) || !(r.ft > 1000 / r.fps)) return;
+    const d = 1 / r.fps, t = r.ft / 1000, h0 = r.h, ct0 = r.ct;
+    if (['BOSCO', 'HOP'].includes(r.type)) {   // media de g·t²/8 con todos los vuelos 1 frame más cortos
+      r.h = h0 - G / 8 * (2 * d * t - d * d) * 100; r.ft = (t - d) * 1000;
+      if (r.ct > 0) { r.ct += d * 1000; if (r.rsi > 0) r.rsi *= r.h / h0 * ct0 / r.ct; }
+      if (r.dur > d && r.n > 0 && r.pwkg > 0) {
+        const kg = r.pw / r.pwkg; r.dur -= d; const Tv = r.n * r.ft / 1000;
+        r.pwkg = G ** 2 * Tv * r.dur / (4 * r.n * (r.dur - Tv)); if (kg > 0) r.pw = r.pwkg * kg;
+        if (r.stiff > 0 && kg > 0 && r.ct > 0) r.stiff = CALC.stiffness(kg, r.ft / 1000, r.ct / 1000) / 1000;
+      }
+    } else {
+      r.ft = (t - d) * 1000; r.h = heightFromFlight(t - d) * 100;
+      if (Number.isFinite(r.pw)) r.pw += 60.7 * (r.h - h0);   // Sayers: lineal en la altura
+      if (r.ct > 0) { r.ct += d * 1000; r.rsi = r.h / 100 / (r.ct / 1000); }
+    }
+    r.u = Date.now(); n++;
+  });
+  if (n) persistLocal(); }
 function checkCalc() {
   const near = (a, b, t = 0.1) => console.assert(Math.abs(a - b) < t, a, b);
   near(CALC.bmi(70, 175), 22.86); near(CALC.bmr('M', 70, 175, 25), 1673.75); near(CALC.bmr('F', 60, 165, 30), 1320.25);
@@ -2454,7 +2505,8 @@ function checkCalc() {
   const ra = CALC.rast(70, [5, 5, 5, 5, 5, 5.5]); near(ra.max, 686); near(ra.min, 515.4, 0.1); near(ra.dec, 1.67, 0.01);
   console.assert(JSON.stringify(parseTimes('4,9 5.0;5,25')) === '[4.9,5,5.25]', 'parseTimes');
   // Bosco: 15 saltos de 0,5 s de vuelo y 0,5 s de contacto a 100 fps → 30,7 cm y P = 9,81²·7,5·14,5/(4·15·7) ≈ 24,9 W/kg
-  const bp = Array.from({ length: 15 }, (_, i) => [i * 100, i * 100 + 50]), bo = boscoStats(bp, 100);
+  const bp = Array.from({ length: 15 }, (_, i) => [i * 100, i * 100 + 51]), bo = boscoStats(bp, 100);
+  near(flightT(10, 61, 100), 0.5, 1e-9); near(contactT(61, 80, 100), 0.2, 1e-9); near(heightErr(0.5, 100), 1.23, 0.01);
   const nav = beepPlan('nav'), yo = beepPlan('yoyo');
   console.assert(nav[0].n === 7 && nav.filter(e => e.stage === 2).length === 8, 'navette etapas', nav[0].n);
   near(nav[0].s, 8.47, 0.01); near(yo.filter(e => e.leg === 2).at(-1).dist, 3640, 1e-9); near(CALC.yoyoVo2(1000), 44.8);
