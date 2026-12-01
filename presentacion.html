@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ímpetu: mide saltos y sprints con el teléfono</title>
+<meta name="description" content="Ímpetu mide saltos y sprints con el video del teléfono, cuadro a cuadro, y conecta al entrenador con sus atletas: plan del día, comentarios, resumen semanal y percentiles por edad.">
+<meta property="og:title" content="Ímpetu: mide saltos y sprints con el teléfono">
+<meta property="og:description" content="Salto, sprint y perfil fuerza-velocidad con video, para entrenadores y atletas. Funciona en el navegador, sin tienda de apps.">
+<meta property="og:image" content="https://fabianalfaro2003-ux.github.io/saltolab/icon-512.png">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#f3f7f5">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --niebla: #f3f7f5; --tinta: #0c1010; --bosque: #178a56; --menta: #73e2a7;
+    --gris: #56625e; --linea: #d5dfda; --papel: #ffffff;
+    --head: 'Archivo', 'Arial Narrow', system-ui, sans-serif; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--niebla); color: var(--tinta); font: 400 17px/1.6 var(--body); }
+  a { color: var(--bosque); }
+  :focus-visible { outline: 3px solid var(--bosque); outline-offset: 3px; border-radius: 4px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  h1, h2, h3 { font-family: var(--head); font-stretch: 72%; font-weight: 850; line-height: 1.02; letter-spacing: -.01em; margin: 0; }
+  h2 { font-size: clamp(34px, 5vw, 56px); }
+  h3 { font-size: 26px; font-weight: 800; }
+  p { margin: 0; }
+  .lead { font-size: 19px; color: var(--gris); max-width: 34em; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 999px;
+    font: 600 16px/1 var(--body); text-decoration: none; border: 2px solid var(--tinta); color: var(--tinta); background: transparent; }
+  .btn.solid { background: var(--tinta); color: var(--niebla); }
+  .btn:hover { background: var(--tinta); color: var(--niebla); }
+  .btn.solid:hover { background: var(--bosque); border-color: var(--bosque); }
+
+  /* cabecera */
+  .top { display: flex; align-items: center; justify-content: space-between; padding-top: 22px; padding-bottom: 22px; }
+  .top svg { height: 34px; width: auto; display: block; }
+  .top .btn { min-height: 42px; padding: 0 18px; font-size: 15px; }
+
+  /* portada: el salto medido cuadro a cuadro */
+  .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: center; padding-top: 40px; padding-bottom: 96px; }
+  .hero h1 { font-size: clamp(54px, 8.4vw, 112px); font-stretch: 64%; font-weight: 900; }
+  .hero .lead { margin-top: 24px; }
+  .hero .acts { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
+  .jump { width: 100%; height: auto; display: block; overflow: visible; }
+  .jump .cap { fill: var(--bosque); }
+  .jump .ghost { fill: none; stroke: var(--linea); stroke-width: 2; stroke-dasharray: 2 7; stroke-linecap: round; }
+  .jump .ground { stroke: var(--tinta); stroke-width: 2; }
+  .jump .tick { stroke: var(--gris); stroke-width: 1.5; }
+  .jump .lab { font: 500 13px var(--body); fill: var(--gris); }
+  .jump .labb { font: 600 13px var(--body); fill: var(--tinta); }
+  .jump .big { font: 900 76px var(--head); font-stretch: 64%; fill: var(--tinta); }
+  .jump .unit { font: 800 30px var(--head); font-stretch: 72%; fill: var(--tinta); }
+  .jump .brk { fill: none; stroke: var(--tinta); stroke-width: 1.5; }
+  @media (prefers-reduced-motion: no-preference) {
+    .jump .cap, .jump .out { opacity: 0; animation: frame .01s steps(1) forwards; }
+    .jump .cap:nth-of-type(1) { animation-delay: .25s; } .jump .cap:nth-of-type(2) { animation-delay: .45s; } .jump .cap:nth-of-type(3) { animation-delay: .65s; }
+    .jump .cap:nth-of-type(4) { animation-delay: .85s; } .jump .cap:nth-of-type(5) { animation-delay: 1.05s; }
+    .jump .out { animation: show .5s ease-out 1.35s forwards; }
+    @keyframes frame { to { opacity: 1; } }
+    @keyframes show { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  }
+
+  section.block { padding-top: 88px; padding-bottom: 88px; border-top: 1px solid var(--linea); }
+  .head2 { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: end; margin-bottom: 48px; }
+
+  /* hoja de resultados */
+  .sheet { width: 100%; border-collapse: collapse; }
+  .sheet th, .sheet td { text-align: left; vertical-align: top; padding: 20px 16px 20px 0; border-top: 1px solid var(--linea); }
+  .sheet tr:first-child th, .sheet tr:first-child td { border-top: 2px solid var(--tinta); }
+  .sheet th { font: 800 24px/1.1 var(--head); font-stretch: 72%; width: 26%; }
+  .sheet td { color: var(--gris); }
+  .sheet td.val { font: 800 24px/1.1 var(--head); font-stretch: 72%; color: var(--bosque); white-space: nowrap; text-align: right; padding-right: 0; width: 18%; font-variant-numeric: tabular-nums; }
+  .sheet td.val small { display: block; font: 500 13px/1.3 var(--body); color: var(--gris); margin-top: 6px; white-space: normal; }
+
+  /* entrenador y atleta */
+  .duo { display: grid; grid-template-columns: 1fr auto 1fr; gap: 0 36px; }
+  .duo ul { list-style: none; margin: 20px 0 0; padding: 0; }
+  .duo li { padding: 14px 0; border-top: 1px solid var(--linea); }
+  .duo li b { font-weight: 600; }
+  .flow { width: 2px; background: repeating-linear-gradient(var(--bosque) 0 10px, transparent 10px 18px); margin-top: 6px; }
+
+  /* pasos */
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; counter-reset: s; }
+  .steps li { counter-increment: s; border-top: 2px solid var(--tinta); padding-top: 16px; }
+  .steps li::before { content: counter(s); display: block; font: 900 64px/1 var(--head); font-stretch: 64%; color: var(--bosque); margin-bottom: 14px; }
+  .steps h3 { margin-bottom: 8px; }
+  .steps p { color: var(--gris); font-size: 16px; }
+
+  /* ciencia */
+  .refs { columns: 2 380px; column-gap: 48px; margin: 0; padding: 0; list-style: none; }
+  .refs li { break-inside: avoid; padding: 14px 0; border-top: 1px solid var(--linea); font-size: 15px; color: var(--gris); }
+  .refs li b { display: block; color: var(--tinta); font-weight: 600; font-size: 16px; margin-bottom: 4px; }
+  .formula { font: 800 clamp(30px, 4vw, 44px)/1.1 var(--head); font-stretch: 72%; }
+
+  /* preguntas */
+  details { border-top: 1px solid var(--linea); padding: 18px 0; max-width: 780px; }
+  details:last-of-type { border-bottom: 1px solid var(--linea); }
+  summary { cursor: pointer; font: 800 22px/1.2 var(--head); font-stretch: 72%; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '+'; font-weight: 600; color: var(--bosque); }
+  details[open] summary::after { content: '−'; }
+  details p { margin-top: 10px; color: var(--gris); max-width: 40em; }
+
+  /* cierre */
+  .end { background: var(--tinta); color: var(--niebla); padding: 96px 0 40px; }
+  .end h2 { font-size: clamp(44px, 7vw, 88px); font-stretch: 64%; max-width: 12em; }
+  .end .lead { color: #b9c6c0; margin-top: 18px; }
+  .end .btn { border-color: var(--menta); color: var(--tinta); background: var(--menta); margin-top: 32px; }
+  .end .btn:hover { background: var(--niebla); border-color: var(--niebla); }
+  .end footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 88px; padding-top: 24px; border-top: 1px solid #26302d; font-size: 14px; color: #8d9a95; }
+  .end footer svg { height: 26px; width: auto; }
+  .end a { color: var(--menta); }
+
+  @media (max-width: 860px) {
+    .hero, .head2 { grid-template-columns: 1fr; gap: 32px; }
+    .hero { padding-top: 16px; padding-bottom: 64px; }
+    .steps { grid-template-columns: 1fr 1fr; }
+    .duo { grid-template-columns: 1fr; gap: 40px; }
+    .flow { display: none; }
+    section.block { padding-top: 64px; padding-bottom: 64px; }
+    .sheet th { width: auto; }
+    .sheet tr { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; border-top: 1px solid var(--linea); padding: 16px 0; }
+    .sheet tr:first-child { border-top: 2px solid var(--tinta); }
+    .sheet th, .sheet td, .sheet tr:first-child th, .sheet tr:first-child td { border: 0; padding: 0; width: auto; }
+    .sheet td:not(.val) { grid-column: 1 / -1; grid-row: 2; margin-top: 6px; }
+    .sheet td.val { grid-column: 2; grid-row: 1; }
+    .sheet td.val small { display: none; }
+  }
+  @media (max-width: 520px) {
+    body { font-size: 16px; }
+    .wrap { padding: 0 18px; }
+    .steps { grid-template-columns: 1fr; }
+    .top svg { height: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap top">
+  <a href="./" aria-label="Ímpetu, abrir la app">
+    <svg viewBox="-20 14 880 246" role="img" aria-label="Ímpetu"><g fill="#178a56" transform="translate(-25.7 -0.5) scale(.95)"><rect x="27" y="123" width="26" height="88" rx="13"/><rect x="71" y="65" width="26" height="88" rx="13"/><rect x="115" y="46" width="26" height="88" rx="13"/><rect x="159" y="65" width="26" height="88" rx="13"/><rect x="203" y="123" width="26" height="88" rx="13"/></g><g transform="translate(244 0)"><g fill="none" stroke="#0c1010" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M20 111V189"/><path d="M15 75L35 47" stroke-width="19"/><path d="M68 111V189M68 140a25 25 0 0 1 50 0V189M118 140a25 25 0 0 1 50 0V189"/><path d="M216 111V238"/><circle cx="255" cy="150" r="39"/><path d="M338 150H416A39 39 0 1 0 406 176"/><path d="M464 74V172a18 18 0 0 0 18 18H494M446 111H492"/><path d="M536 111V164a25 25 0 0 0 50 0M586 111V189"/></g></g></svg>
+  </a>
+  <a class="btn" href="./">Abrir la app</a>
+</div>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <h1>Mide el salto cuadro a cuadro.</h1>
+      <p class="lead">Graba con el teléfono, marca el cuadro del despegue y el del aterrizaje, y Ímpetu calcula la altura con el tiempo de vuelo. Lo mismo con el sprint, la fuerza y la carga de la semana, para ti o para todo tu equipo.</p>
+      <div class="acts"><a class="btn solid" href="./">Abrir Ímpetu</a><a class="btn" href="#empezar">Cómo instalarla</a></div>
+    </div>
+
+    <svg class="jump" viewBox="0 0 600 400" role="img" aria-labelledby="jt">
+      <title id="jt">Un salto CMJ en cinco cuadros: despegue en el cuadro 112, aterrizaje en el 241. 129 cuadros a 240 por segundo son 0,538 segundos de vuelo, que dan 35,4 centímetros.</title>
+      <path class="ghost" d="M53 300 Q 293 0 533 300"/>
+      <rect class="cap" x="40" y="200" width="26" height="100" rx="13"/>
+      <rect class="cap" x="160" y="125" width="26" height="100" rx="13"/>
+      <rect class="cap" x="280" y="100" width="26" height="100" rx="13"/>
+      <rect class="cap" x="400" y="125" width="26" height="100" rx="13"/>
+      <rect class="cap" x="520" y="200" width="26" height="100" rx="13"/>
+      <line class="ground" x1="0" y1="300" x2="600" y2="300"/>
+      <g class="tick"><line x1="53" y1="300" x2="53" y2="314"/><line x1="173" y1="300" x2="173" y2="308"/><line x1="293" y1="300" x2="293" y2="308"/><line x1="413" y1="300" x2="413" y2="308"/><line x1="533" y1="300" x2="533" y2="314"/></g>
+      <text class="labb" x="53" y="334" text-anchor="middle">Cuadro 112</text><text class="lab" x="53" y="352" text-anchor="middle">despegue</text>
+      <text class="labb" x="533" y="334" text-anchor="middle">Cuadro 241</text><text class="lab" x="533" y="352" text-anchor="middle">aterrizaje</text>
+      <g class="out">
+        <path class="brk" d="M53 372 V380 H533 V372"/>
+        <text class="lab" x="293" y="398" text-anchor="middle">129 cuadros a 240 por segundo = 0,538 s en el aire</text>
+        <text class="big" x="600" y="62" text-anchor="end">35,4<tspan class="unit" dx="6">cm</tspan></text>
+        <text class="lab" x="600" y="86" text-anchor="end">altura = g · t² / 8</text>
+      </g>
+    </svg>
+  </div>
+
+  <section class="block" aria-labelledby="mide">
+    <div class="wrap">
+      <div class="head2">
+        <h2 id="mide">Lo que puedes medir</h2>
+        <p class="lead">Todo sale del video o de datos que escribes tú. Cada resultado se guarda por atleta para ver si mejora de verdad o es ruido de la medición.</p>
+      </div>
+      <table class="sheet">
+        <tr><th scope="row">Saltos</th><td>CMJ, SJ, drop jump y saltos repetidos. Altura, potencia, índice de fuerza reactiva y diferencia CMJ − SJ.</td><td class="val">35,4 cm<small>altura de un CMJ</small></td></tr>
+        <tr><th scope="row">Sprint</th><td>Tiempos parciales con el video y perfil del sprint: fuerza y velocidad máximas, potencia y cómo se reparte la aceleración.</td><td class="val">1,84 s<small>10 m desde parado</small></td></tr>
+        <tr><th scope="row">Fuerza y velocidad</th><td>Perfil fuerza-velocidad con saltos con carga, velocidad de la barra, 1RM estimado y cargas de cada serie según el 1RM.</td><td class="val">72,5 kg<small>80 % de un 1RM de 90 kg</small></td></tr>
+        <tr><th scope="row">Carga y bienestar</th><td>Minutos × esfuerzo percibido de cada sesión, cuestionario diario y relación entre la carga de la última semana y la del último mes.</td><td class="val">420 UA<small>60 min a esfuerzo 7</small></td></tr>
+        <tr><th scope="row">Valores por edad</th><td>Entre qué percentiles cae un chico o una chica de 6 a 18 años en salto horizontal, prensión manual y Course Navette, con tablas publicadas.</td><td class="val">P70–P80<small>salto horizontal, 14 años</small></td></tr>
+        <tr><th scope="row">Nutrición</th><td>Energía y proteína del día frente a lo que necesita el atleta, plan de comidas, hidratación y composición corporal.</td><td class="val">1,6 g/kg<small>proteína del día</small></td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="duo">
+    <div class="wrap">
+      <div class="head2">
+        <h2 id="duo">El entrenador planifica. El atleta lo ve en su teléfono.</h2>
+        <p class="lead">Cada uno usa su propia app. Lo que el atleta mide le llega al entrenador, y lo que el entrenador planifica le llega al atleta.</p>
+      </div>
+      <div class="duo">
+        <div>
+          <h3>Si entrenas a otros</h3>
+          <ul>
+            <li><b>Varios equipos</b> por categoría o grupo, e invitación a cada atleta con un QR, un enlace o un código.</li>
+            <li><b>Planificador semanal</b> con tipo de sesión, minutos, esfuerzo y la rutina con sus cargas.</li>
+            <li><b>Comentarios</b> sobre un salto o un sprint concreto.</li>
+            <li><b>Resumen de la semana</b> por atleta, listo para compartir por WhatsApp.</li>
+            <li><b>Panel del equipo</b> con alertas de bienestar, carga y lesiones.</li>
+          </ul>
+        </div>
+        <div class="flow" aria-hidden="true"></div>
+        <div>
+          <h3>Si entrenas tú</h3>
+          <ul>
+            <li><b>Plan del día</b> con la rutina y los kilos ya calculados para ti.</li>
+            <li><b>Marcar la sesión como hecha</b> con los minutos y el esfuerzo que sentiste.</li>
+            <li><b>Mensajes de tu entrenador</b> sobre tus saltos y sprints.</li>
+            <li><b>Un aviso cada día</b> a la hora que elijas, aunque la app esté cerrada.</li>
+            <li><b>Tu progreso</b> y tus marcas aunque no tengas entrenador.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="empezar" aria-labelledby="emp">
+    <div class="wrap">
+      <div class="head2">
+        <h2 id="emp">Cómo empezar</h2>
+        <p class="lead">Ímpetu funciona en el navegador del teléfono. No hace falta buscarla en una tienda de apps.</p>
+      </div>
+      <ol class="steps">
+        <li><h3>Ábrela</h3><p>Entra a la dirección de Ímpetu desde el teléfono con Chrome (Android) o Safari (iPhone).</p></li>
+        <li><h3>Instálala</h3><p>Android: menú ⋮ y «Instalar app». iPhone: botón Compartir y «Añadir a pantalla de inicio». Queda con su ícono, como cualquier app.</p></li>
+        <li><h3>Elige tu perfil</h3><p>Entrenador o atleta. Si tu entrenador te mandó una invitación, ábrela y quedas en su equipo.</p></li>
+        <li><h3>Guarda tus datos</h3><p>Entra con tu correo para tener una copia en la nube y recuperarla si cambias de teléfono.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="cien">
+    <div class="wrap">
+      <div class="head2">
+        <div>
+          <h2 id="cien">De dónde sale cada número</h2>
+          <p class="formula" style="margin-top:28px">altura = g · t² / 8</p>
+        </div>
+        <p class="lead">Las fórmulas de Ímpetu salen de estudios publicados, y la app los cita en su sección Ciencia: más de 80 artículos y libros. Donde una ayuda de la app no está validada, como la detección automática del salto, lo dice y te pide revisar las marcas a mano.</p>
+      </div>
+      <ul class="refs">
+        <li><b>Altura del salto por video</b>Balsalobre-Fernández C, Glaister M, Lockey RA (2015). The validity and reliability of an iPhone app for measuring vertical jump performance. Journal of Sports Sciences, 33(15), 1574–1579.</li>
+        <li><b>Perfil fuerza-velocidad del salto</b>Samozino P, Morin JB, Hintzy F, Belli A (2008). A simple method for measuring force, velocity and power output during squat jump. Journal of Biomechanics, 41(14), 2940–2945.</li>
+        <li><b>Perfil del sprint</b>Samozino P, Rabita G, Dorel S, et al. (2016). A simple method for measuring power, force, velocity properties, and mechanical effectiveness in sprint running. Scandinavian Journal of Medicine &amp; Science in Sports, 26(6), 648–658.</li>
+        <li><b>Carga de entrenamiento</b>Foster C, Florhaug JA, Franklin J, et al. (2001). A new approach to monitoring exercise training. Journal of Strength and Conditioning Research, 15(1), 109–115.</li>
+        <li><b>Prensión manual por edad</b>Martínez-Torres J, Gallo-Villegas JA, Aguirre-Acevedo DC (2022). Normative values for handgrip strength in Colombian children and adolescents from 6 to 17 years of age. Jornal de Pediatria, 98(6).</li>
+        <li><b>Course Navette por edad</b>Ramírez-Vélez R, García-Hermoso A, et al. (2019). Cardiorespiratory fitness normative values in Latin-American adolescents: role of fatness parameters. IJERPH, 16(20), 3889.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="preg">
+    <div class="wrap">
+      <h2 id="preg" style="margin-bottom:32px">Preguntas</h2>
+      <details><summary>¿Qué teléfono necesito?</summary><p>Cualquiera con navegador actual. Para medir saltos y sprints sirve mejor una cámara que grabe en cámara lenta (120 o 240 cuadros por segundo): cuantos más cuadros, más precisa la altura.</p></details>
+      <details><summary>¿Funciona sin internet?</summary><p>Sí. Una vez abierta, la app guarda todo en el teléfono y puedes medir sin conexión. Solo necesitas internet para sincronizar con tu equipo o con tu cuenta.</p></details>
+      <details><summary>¿Dónde quedan mis datos?</summary><p>En tu teléfono. Si activas la sincronización, te unes a un equipo o entras con tu correo, se guarda además una copia en un servidor para pasarla a los otros teléfonos. Puedes exportar una copia de seguridad cuando quieras.</p></details>
+      <details><summary>¿Sirve en iPhone?</summary><p>Sí, desde Safari. Para recibir avisos con la app cerrada, el iPhone necesita iOS 16.4 o más y tener Ímpetu añadida a la pantalla de inicio.</p></details>
+      <details><summary>¿Cómo se une un atleta a mi equipo?</summary><p>En «Equipos» creas el equipo y tocas «Invitar»: el atleta escanea el QR, abre el enlace o escribe el código en su app. Desde ese momento lo que mida te llega a ti.</p></details>
+    </div>
+  </section>
+</main>
+
+<div class="end">
+  <div class="wrap">
+    <h2>Graba el próximo salto y mira cuánto subió.</h2>
+    <p class="lead">Abre Ímpetu en el teléfono y elige si entrenas a otros o te entrenas tú.</p>
+    <a class="btn" href="./">Abrir Ímpetu</a>
+    <footer>
+      <svg viewBox="-20 14 880 246" role="img" aria-label="Ímpetu"><g fill="#73e2a7" transform="translate(-25.7 -0.5) scale(.95)"><rect x="27" y="123" width="26" height="88" rx="13"/><rect x="71" y="65" width="26" height="88" rx="13"/><rect x="115" y="46" width="26" height="88" rx="13"/><rect x="159" y="65" width="26" height="88" rx="13"/><rect x="203" y="123" width="26" height="88" rx="13"/></g><g transform="translate(244 0)"><g fill="none" stroke="#f3f7f5" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M20 111V189"/><path d="M15 75L35 47" stroke-width="19"/><path d="M68 111V189M68 140a25 25 0 0 1 50 0V189M118 140a25 25 0 0 1 50 0V189"/><path d="M216 111V238"/><circle cx="255" cy="150" r="39"/><path d="M338 150H416A39 39 0 1 0 406 176"/><path d="M464 74V172a18 18 0 0 0 18 18H494M446 111H492"/><path d="M536 111V164a25 25 0 0 0 50 0M586 111V189"/></g></g></svg>
+      <span>Análisis del rendimiento para entrenadores y atletas.</span>
+    </footer>
+  </div>
+</div>
+
+</body>
+</html>
