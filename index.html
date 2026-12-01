@@ -289,9 +289,9 @@
   <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
     <h3 style="margin:0;font-size:15px">Tu cuenta</h3>
     <div id="accOff">
-      <p class="mut" style="margin:4px 0 0">Entra con tu correo y tus datos quedan guardados en la nube: si cambias de teléfono, entras con el mismo correo y vuelve todo. Sin contraseña: te llega un código.</p>
-      <div class="row"><input type="email" id="accMail" placeholder="tu@correo.com" autocomplete="email" style="flex:1 1 140px;min-width:0"><button id="accSend" class="mark set" style="flex:0 0 auto">Enviar código</button></div>
-      <div class="row hide" id="accCodeRow"><input id="accCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Código del correo" style="flex:1 1 140px;min-width:0"><button id="accOk" class="mark set" style="flex:0 0 auto">Entrar</button></div>
+      <p class="mut" style="margin:4px 0 0">Entra con tu correo y tus datos quedan guardados en la nube: si cambias de teléfono, entras con el mismo correo y vuelve todo. Sin contraseña: te llega un enlace al correo.</p>
+      <div class="row"><input type="email" id="accMail" placeholder="tu@correo.com" autocomplete="email" style="flex:1 1 140px;min-width:0"><button id="accSend" class="mark set" style="flex:0 0 auto">Enviar enlace</button></div>
+      <div class="row hide" id="accCodeRow"><input id="accCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Código (si el correo trae uno)" style="flex:1 1 140px;min-width:0"><button id="accOk" class="mark set" style="flex:0 0 auto">Entrar</button></div>
     </div>
     <div id="accOn" class="hide"><p style="margin:4px 0 0">Conectado como <b id="accWho"></b>. Tus datos se guardan solos en la nube.</p><div class="row"><button id="accOut">Salir de la cuenta</button></div></div>
     <p class="mut" id="accMsg" style="margin:6px 0 0"></p>
@@ -5554,7 +5554,8 @@ async function accSave() {
 }
 async function accEnter(j) {
   setAuth(j); $('#accMsg').textContent = 'Recuperando tus datos…';
-  const k = await rpc('sl_account_get', {}, await authTok());
+  let k; try { k = await rpc('sl_account_get', {}, await authTok()); }
+  catch (e) { localStorage.removeItem('saltolab_auth'); showAcc(); $('#accMsg').textContent = ''; throw e; }   // sesión rechazada: no queda a medias
   if (k && (k.team || k.coach)) {   // cuenta con datos: se traen a este teléfono
     if (db.team && k.team && db.team !== k.team && !confirm('Este teléfono ya sincroniza otros datos. ¿Cambiarlos por los de tu cuenta? Lo que solo esté en este teléfono no se borra.')) return showAcc();
     if (k.perfil) localStorage.setItem('saltolab_perfil', k.perfil);
@@ -5577,7 +5578,7 @@ $('#accSend').onclick = async () => {
   try {
     await authPost('otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { email, create_user: true });
     $('#accCodeRow').classList.remove('hide'); $('#accCode').focus();
-    $('#accMsg').textContent = `Te enviamos un correo a ${email}. Escribe el código o toca el enlace del correo. Si no llega, mira en spam.`;
+    $('#accMsg').textContent = `Te enviamos un correo a ${email}. Ábrelo en este teléfono y toca el enlace (si trae un código, escríbelo aquí). Si no llega en un par de minutos, mira en spam.`;
   } catch (e) { $('#accMsg').textContent = /rate|seconds|limit/i.test(e.message) ? 'Se enviaron muchos correos seguidos. Espera unos minutos y vuelve a intentarlo.' : 'No se pudo enviar: ' + e.message; }
   finally { $('#accSend').disabled = false; }
 };
