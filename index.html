@@ -1231,6 +1231,10 @@
       <label><input type="checkbox" id="remPlan"> Mostrar la sesión planificada de hoy</label>
       <label>Avisar si no hay tests en <input type="number" id="remWeeks" min="0" step="1" style="width:70px"> semanas (0 = no avisar)</label>
       <p class="mut" style="margin:8px 0 0">Los avisos salen arriba al abrir la app, para el atleta seleccionado.</p>
+      <h3 style="margin:16px 0 0;font-size:15px">Avisos con la app cerrada</h3>
+      <p class="mut" style="margin:4px 0 0">Una notificación al día, a la hora que elijas, con la sesión planificada y el recordatorio del bienestar (al entrenador: cuántos atletas tienen sesión ese día). Se prepara con lo que hay en la app al cerrarla, para los próximos 7 días.</p>
+      <div class="row" style="align-items:flex-end"><label>Hora<input type="time" id="pushHour" value="07:00"></label><button id="pushOn" class="mark set">Activar avisos</button><button id="pushOff" class="hide">Desactivar</button></div>
+      <p class="mut" id="pushMsg" style="margin:6px 0 0"></p>
     </section>
   </div>
   <!-- ========== NUTRICIÓN ========== -->
@@ -3809,7 +3813,7 @@ async function sync() {
     if (changed) { renderAthletes(); refresh(); }
     syncState(db.ro ? 'Solo lectura' : 'Sincronizado');
     if (coach()) await coachSync();
-    accSave().catch(() => {});
+    accSave().catch(() => {}); pushSave().catch(() => {});
   } catch (e) {
     syncState('Error'); $('#teamErr').textContent = 'No se pudo sincronizar: ' + e.message;
   } finally {
@@ -5458,7 +5462,7 @@ async function coachSync() {
     setCoach({ ...coach(), from: ids });
     if (ch) { persistLocal(); refresh(); }
     renderCoachCard();
-    syncState('Sincronizado'); accSave().catch(() => {});
+    syncState('Sincronizado'); accSave().catch(() => {}); pushSave().catch(() => {});
   } catch (e) {
     if (/no válido/.test(e.message)) { setCoach(null); showCoach(); alert('Tu entrenador te quitó del equipo o renovó tu acceso. Pídele una nueva invitación.'); }
     else syncState('Sin conexión');
@@ -5596,6 +5600,59 @@ $('#perfBtn').addEventListener('click', showAcc);
   if (h.get('access_token')) { history.replaceState(null, '', location.pathname); accEnter(Object.fromEntries(h)).catch(e => alert('No se pudo entrar: ' + e.message)); }
   else if (h.get('error_description')) { history.replaceState(null, '', location.pathname); alert('El enlace del correo no es válido o caducó. Pide otro código.'); } }
 showAcc();
+
+// ---------- avisos con la app cerrada (Web Push): el servidor despierta al teléfono a la hora elegida y el service worker muestra el texto del día ----------
+const VAPID_PUB = 'BEyyJGpcc1fbFELQ-hL3M4SelEEUkWmmbqHghmpt7-rqkspoq1vThf-k1p_Nx_xc6ZsBWhnTMStpuNxEv3CxVBo';
+function pushCfg() { try { return JSON.parse(localStorage.getItem('saltolab_push')); } catch { return null; } }
+function pushTexts() {
+  const isCoach = localStorage.getItem('saltolab_perfil') === 'coach', a = (coach() && db.athletes.find(x => x.id === coach().aid)) || athlete(), out = {};
+  for (let i = 0; i < 8; i++) {
+    const d = new Date(); d.setDate(d.getDate() + i); const k = dayKey(d), msg = [];
+    if (isCoach) {
+      const n = crew().filter(x => db.plans.some(p => p.athlete === x.id && dayKey(p.date) === k && p.type !== 'Descanso')).length;
+      if (n) msg.push(`Hoy hay sesión planificada para ${n} atleta${n > 1 ? 's' : ''}.`);
+    } else if (a) {
+      const p = REM.plan && db.plans.find(x => x.athlete === a.id && dayKey(x.date) === k);
+      if (p) msg.push(p.type === 'Descanso' ? 'Hoy toca descanso.' : `Hoy toca: ${p.type}${p.min ? ` · ${p.min} min` : ''}${p.rpe ? ` · esfuerzo ${p.rpe}/10` : ''}.`);
+      const W = db.wellness.filter(w => w.athlete === a.id);   // solo a quien ya usa el cuestionario
+      if (REM.well && W.length && !W.some(w => dayKey(w.date) === k)) msg.push('Responde el cuestionario de bienestar.');
+    }
+    if (msg.length) out[k] = msg.join(' ');
+  }
+  return out;
+}
+async function pushSave() {
+  const c = pushCfg(); if (!c || !navigator.onLine) return;
+  const [h, m] = c.hour.split(':').map(Number), n = new Date(); n.setHours(h, m, 0, 0); if (n <= Date.now()) n.setDate(n.getDate() + 1);
+  const texts = pushTexts(), sig = JSON.stringify([c.hour, texts, dayKey(Date.now())]);
+  if (sig === c.sig) return;
+  await rpc('sl_push_set', { endpoint: c.ep, next_at: n.toISOString(), tz: -n.getTimezoneOffset(), texts });
+  localStorage.setItem('saltolab_push', JSON.stringify({ ...c, sig }));
+}
+function showPush() {
+  const c = pushCfg(); $('#pushOn').classList.toggle('hide', !!c); $('#pushOff').classList.toggle('hide', !c);
+  if (c) $('#pushHour').value = c.hour;
+}
+$('#pushOn').onclick = async () => {
+  const msg = t => $('#pushMsg').textContent = t;
+  if (!('PushManager' in window) || !navigator.serviceWorker || !('Notification' in window))
+    return msg('Este navegador no permite avisos con la app cerrada. En iPhone (iOS 16.4 o más) primero instala la app: Compartir → «Añadir a pantalla de inicio», y ábrela desde el ícono.');
+  if (await Notification.requestPermission() !== 'granted') return msg('No diste permiso para notificaciones. Puedes activarlo en los ajustes del navegador para esta página.');
+  try {
+    const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('la app no terminó de instalarse; recarga la página e inténtalo de nuevo')), 8000))]), key = Uint8Array.from(atob(VAPID_PUB.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0));
+    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    localStorage.setItem('saltolab_push', JSON.stringify({ ep: sub.endpoint, hour: $('#pushHour').value || '07:00' }));
+    await pushSave(); showPush(); msg(`Listo: te avisaremos cada día a las ${$('#pushHour').value || '07:00'} cuando haya algo planificado.`);
+  } catch (e) { localStorage.removeItem('saltolab_push'); msg('No se pudieron activar: ' + e.message); }
+};
+$('#pushOff').onclick = async () => {
+  const c = pushCfg(); localStorage.removeItem('saltolab_push'); showPush(); $('#pushMsg').textContent = 'Avisos desactivados.';
+  if (c) try { await rpc('sl_push_del', { endpoint: c.ep }); } catch {}
+  try { await (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription())?.unsubscribe(); } catch {}
+};
+$('#pushHour').onchange = () => { const c = pushCfg(); if (!c) return; localStorage.setItem('saltolab_push', JSON.stringify({ ...c, hour: $('#pushHour').value || '07:00', sig: '' })); pushSave().catch(() => {}); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) pushSave().catch(() => {}); });   // al cerrar la app se envían los textos al día
+showPush(); pushSave().catch(() => {});
 
 if (perf) applyPerf(perf);
 else { renderToolHub(); $('nav button.on').click(); if (!document.body.classList.contains('ath')) $('#perfDlg').showModal(); }
