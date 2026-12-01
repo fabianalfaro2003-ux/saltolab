@@ -269,6 +269,16 @@
   <div style="overflow-x:auto"><table><thead><tr><th>Métrica</th><th>Mejor</th><th>Último</th><th>Fecha</th></tr></thead><tbody id="athProg"></tbody></table></div>
   <div class="row" style="margin-top:20px"><button id="athExit" style="flex:1">Salir del modo atleta</button></div>
 </section>
+<dialog id="invDlg" style="background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;max-width:420px;width:calc(100% - 32px);text-align:center">
+  <h2 style="margin-top:4px" id="invName"></h2>
+  <p class="mut" style="margin:0">El atleta escanea el QR con la cámara de su teléfono, abre el enlace o escribe el código en su app (perfil Atleta → Equipo).</p>
+  <div id="invQr" style="margin:12px auto;width:220px;min-height:220px;display:grid;place-items:center;background:#fff;border-radius:12px"></div>
+  <p style="font:700 24px/1.2 ui-monospace,monospace;letter-spacing:.08em;margin:6px 0" id="invCode"></p>
+  <div class="row"><button id="invShare" class="mark set" style="flex:1">Compartir enlace</button></div>
+  <div class="row"><button id="invNew" style="flex:1">Nueva invitación</button><button id="invOff" style="flex:1">Desactivar</button></div>
+  <p id="invMsg" class="mut" style="margin:8px 0 0"></p>
+  <div class="row"><button id="invClose" style="flex:1">Cerrar</button></div>
+</dialog>
 <dialog id="perfDlg" style="background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;max-width:460px;width:calc(100% - 32px)">
   <h2 style="margin-top:4px">¿Cómo vas a usar SaltoLab?</h2>
   <p class="mut" style="margin:0">Elige tu perfil y la app te muestra primero lo que más vas a usar. Todo lo demás sigue disponible y puedes cambiar de perfil cuando quieras con el botón de arriba.</p>
@@ -283,6 +293,19 @@
     <div class="row" style="margin-top:4px">
       <input id="teamCode" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" style="flex:1;min-width:0;text-transform:uppercase">
       <button id="teamJoin">Unirme</button>
+    </div>
+  </div>
+  <div id="teamAth" class="hide">
+    <div id="cOff">
+      <p class="mut">Únete al equipo de tu entrenador: tus saltos, sprints, tests, bienestar y sesiones le llegarán solos, y verás aquí lo que él te mida.</p>
+      <div class="row"><button id="cScan" class="mark set" style="flex:1">Escanear código QR</button></div>
+      <p class="mut" style="margin-top:12px">o escribe el código de la invitación:</p>
+      <div class="row" style="margin-top:4px"><input id="cCode" placeholder="XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" style="flex:1;min-width:0;text-transform:uppercase"><button id="cJoin">Unirme</button></div>
+    </div>
+    <div id="cOn" class="hide">
+      <p>Estás en el equipo <b id="cName"></b>.</p>
+      <p class="mut" style="margin-top:0">Lo que midas en esta app como <b id="cAth"></b> se envía a tu entrenador cuando hay internet. Tu entrenador no ve los demás atletas que tengas en este teléfono.</p>
+      <div class="row"><button id="cSync" style="flex:1">Enviar ahora</button><button id="cLeave" style="flex:1">Salir del equipo</button></div>
     </div>
   </div>
   <div id="teamOn" class="hide">
@@ -532,6 +555,13 @@
   </aside>
 
   <!-- ========== COMPARAR ========== -->
+  <section class="card hide" data-show="cmp" style="grid-column:1/-1" id="grpCard">
+    <h2>Mis equipos</h2>
+    <p class="mut" style="margin-top:0">Agrupa a tus atletas por equipo o categoría e invita a cada atleta con un enlace o un código QR: al unirse desde su app, lo que mida llega a tu equipo.</p>
+    <div class="row" style="margin-top:4px"><label style="flex:1">Ver en Comparar<select id="grpSel"></select></label><button id="grpNew" style="align-self:flex-end">+ Equipo</button></div>
+    <div id="grpList"></div>
+    <details style="margin-top:10px"><summary>Asignar atletas a cada equipo</summary><div id="grpAssign"></div></details>
+  </section>
   <section class="card hide" data-show="cmp" style="grid-column:1/-1">
     <h2>Ranking por métrica</h2>
     <div class="row" style="margin-top:0">
@@ -1386,6 +1416,7 @@ db.atts ??= [];
 db.foods ??= [];
 db.waters ??= [];
 db.mplans ??= [];
+db.groups ??= [];   // equipos del entrenador; cada atleta tiene grp = id del equipo
 db.deleted ??= [];   // registros borrados, para avisar a los otros teléfonos
 const uid = () => crypto.randomUUID();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -1403,7 +1434,10 @@ function renderAthletes() {
   const keep = $('#athlete').value;
   if (!db.athletes.length) db.athletes.push({ id: uid(), name: 'Atleta 1', kg: 75, cm: 175, u: Date.now() });
   db.athletes.sort((x, y) => x.name.localeCompare(y.name));
-  $('#athlete').innerHTML = db.athletes.map(a => `<option value="${esc(a.id)}">${esc(a.name)} (${a.kg} kg)</option>`).join('');
+  const opt = a => `<option value="${esc(a.id)}">${esc(a.name)} (${a.kg} kg)</option>`, gs = db.groups ?? [];
+  $('#athlete').innerHTML = !gs.length ? db.athletes.map(opt).join('')
+    : [...gs.map(g => [g.name, db.athletes.filter(a => a.grp === g.id)]), ['Sin equipo', db.athletes.filter(a => !gs.some(g => g.id === a.grp))]]
+      .filter(([, as]) => as.length).map(([n, as]) => `<optgroup label="${esc(n)}">${as.map(opt).join('')}</optgroup>`).join('');
   if (db.athletes.some(a => a.id === keep)) $('#athlete').value = keep;
 }
 function askAthlete(a = {}) {
@@ -2313,7 +2347,7 @@ function dailyBest(m) {
 
 // ---------- comparar atletas ----------
 function renderCompare() {
-  const per = db.athletes.map(a => ({ a, ms: metrics(a.id) }));
+  const per = crew().map(a => ({ a, ms: metrics(a.id) }));
   const labels = [...new Set(per.flatMap(p => p.ms.map(m => m.label)))];
   const sel = $('#cMetric'), prev = sel.value;
   sel.innerHTML = labels.map(l => `<option>${l}</option>`).join('');
@@ -3157,20 +3191,20 @@ $('#npAll').onclick = () => { if (confirm('¿Añadir las cuatro comidas del plan
 // ---------- escáner de códigos de barras ----------
 // BarcodeDetector nativo (Chrome Android); si no existe (iPhone, Firefox) se carga el mismo API hecho con ZXing.
 let scanStream = null;
-async function scanStart() {
+async function scanStart(fmts = ['ean_13', 'ean_8', 'upc_a', 'upc_e'], onHit = nBarcode, msg = 'Apunta al código de barras del envase') {
   if (!navigator.mediaDevices?.getUserMedia) return alert('Este navegador no deja usar la cámara. Escribe el número del código.');
   $('#scanBox').classList.remove('hide'); $('#scanMsg').textContent = 'Preparando la cámara…';
   try {
-    const native = 'BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes('ean_13');
+    const native = 'BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes(fmts[0]);
     const BD = native ? BarcodeDetector : (await import('https://cdn.jsdelivr.net/npm/barcode-detector@3.2.5/dist/es/ponyfill.js')).BarcodeDetector;
-    const det = new BD({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
+    const det = new BD({ formats: fmts });
     scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } });
     if ($('#scanBox').classList.contains('hide')) return scanStop();   // se cerró mientras pedía la cámara
     const v = $('#scanV'); v.srcObject = scanStream; await v.play();
-    $('#scanMsg').textContent = 'Apunta al código de barras del envase';
+    $('#scanMsg').textContent = msg;
     while (scanStream) {
       const [c] = await det.detect(v).catch(() => []);
-      if (c?.rawValue) { navigator.vibrate?.(80); scanStop(); return nBarcode(c.rawValue); }
+      if (c?.rawValue) { navigator.vibrate?.(80); scanStop(); return onHit(c.rawValue); }
       await new Promise(r => setTimeout(r, 150));
     }
   } catch (e) {
@@ -3193,7 +3227,7 @@ async function nBarcode(raw) {
     nSearch();
   } catch { $('#nRes').innerHTML = '<p class="mut">No se pudo conectar con Open Food Facts. Inténtalo más tarde.</p>'; }
 }
-$('#scanBtn').onclick = scanStart;
+$('#scanBtn').onclick = () => scanStart();
 $('#scanClose').onclick = scanStop;
 document.addEventListener('visibilitychange', () => { if (document.hidden && scanStream) scanStop(); });
 $('#nCodeGo').onclick = () => nBarcode($('#nCode').value);
@@ -3546,7 +3580,7 @@ $('#saveBody').onclick = () => {
   $('#bodyMsg').textContent = 'Medición guardada ✓' + (okFat ? '' : ' (sin % grasa: faltan cintura y cuello' + (sex === 'F' ? ' y cadera' : '') + ')');
 };
 
-function refresh() { syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp') { renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
+function refresh() { syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp') { renderGroups(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -3575,7 +3609,7 @@ async function rpc(fn, args) {
 const num = x => Number.isFinite(+x) ? +x : undefined;
 const okId = x => typeof x === 'string' && /^[\w-]{1,64}$/.test(x) ? x : null;
 const okDate = x => isNaN(Date.parse(x)) ? null : new Date(x).toISOString();
-const NUMS = { test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', 'len', 'dist', 'left', 'right', 'loss', 'ct', 'ft'], event: [], note: [], att: [], food: ['g', 'kcal', 'p', 'f', 'c'], water: ['ml'], mplan: [], injury: ['sev', 'days'], plan: ['min', 'rpe'], routine: [], rm: ['kg'],
+const NUMS = { test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', 'len', 'dist', 'left', 'right', 'loss', 'ct', 'ft'], event: [], note: [], att: [], food: ['g', 'kcal', 'p', 'f', 'c'], group: [], water: ['ml'], mplan: [], injury: ['sev', 'days'], plan: ['min', 'rpe'], routine: [], rm: ['kg'],
   athlete: ['kg', 'cm', 'hpo', 'age', 'act', 'obj'], body: ['kg', 'cm', 'bmi', 'waist', 'neck', 'hip', 'fat', 'ffm'], session: ['min', 'rpe', 'load'], wellness: ['sleep', 'fatigue', 'soreness', 'stress', 'mood', 'score'], jump: ['load', 'fps', 'h', 'ft', 'pw', 'ct', 'rsi', 'n', 'dur', 'fatigue', 'pwkg', 'stiff'], goal: ['target', 'start'],
   sprint: ['fps', 'vmax', 'tau', 'err', 'F0', 'V0', 'Pmax', 'km', 'Sfv', 'd', 'tModel', 'ratio', 'FVimb'] };
 function clean(kind, d, id, u) {
@@ -3587,8 +3621,10 @@ function clean(kind, d, id, u) {
     if (d.sex === 'M' || d.sex === 'F') o.sex = d.sex;
     if (Array.isArray(d.excl)) o.excl = d.excl.filter(k => Object.hasOwn(EXCL, k));
     if (d.dislike) o.dislike = String(d.dislike).slice(0, 120);
+    if (okId(d.grp)) o.grp = d.grp;
     return o;
   }
+  if (kind === 'group') { o.name = String(d.name ?? '').slice(0, 40); return o.name ? o : null; }
   o.athlete = okId(d.athlete); o.date = okDate(d.date);
   if (!o.athlete || !o.date) return null;
   if (kind === 'body') return o.kg !== undefined ? o : null;
@@ -3644,7 +3680,7 @@ function clean(kind, d, id, u) {
 
 const SESS_TYPES = ['Fuerza', 'Velocidad', 'Pliometría', 'Resistencia', 'Técnica', 'Partido', 'Otro'];
 const LISTS = { athlete: () => db.athletes, jump: () => db.jumps, sprint: () => db.sprints, body: () => db.bodies, session: () => db.sessions, wellness: () => db.wellness, goal: () => db.goals, test: () => db.tests,
-  injury: () => db.injuries, plan: () => db.plans, routine: () => db.routines, rm: () => db.rms, event: () => db.events, note: () => db.notes, att: () => db.atts, food: () => db.foods, water: () => db.waters, mplan: () => db.mplans };
+  injury: () => db.injuries, plan: () => db.plans, routine: () => db.routines, rm: () => db.rms, event: () => db.events, note: () => db.notes, att: () => db.atts, food: () => db.foods, water: () => db.waters, mplan: () => db.mplans, group: () => db.groups };
 function merge(rows) {
   let changed = false;
   for (const r of rows) {
@@ -3666,10 +3702,10 @@ function merge(rows) {
 }
 
 let syncing = false, syncAgain = false, syncTimer;
-function scheduleSync() { clearTimeout(syncTimer); if (db.team) syncTimer = setTimeout(sync, 1500); }
+function scheduleSync() { clearTimeout(syncTimer); if (db.team || coach()) syncTimer = setTimeout(sync, 1500); }
 function syncState(txt) { $('#syncState').textContent = txt; $('#teamInfo').textContent = db.syncedAt ? 'Última sincronización: ' + new Date(db.syncedAt).toLocaleString() : ''; }
 async function sync() {
-  if (!db.team) return syncState('Equipo');
+  if (!db.team) { if (coach()) return coachSync(); return syncState('Equipo'); }
   if (!navigator.onLine) return syncState('Sin conexión');
   if (syncing) { syncAgain = true; return; }
   syncing = true; syncState('Sincronizando…');
@@ -3728,7 +3764,7 @@ async function enterTeam(code, create) {
   Object.assign(db, { team: code, ro, pushedAt: 0, pulledAt: null }); persistLocal();
   showTeam(); await sync(); renderAthletes(); refresh();
 }
-$('#teamBtn').onclick = () => { $('#teamErr').textContent = ''; showTeam(); $('#teamDlg').showModal(); };
+$('#teamBtn').onclick = () => { $('#teamErr').textContent = ''; showTeam(); showCoach(); $('#teamDlg').showModal(); };
 $('#teamClose').onclick = () => $('#teamDlg').close();
 $('#teamCreate').onclick = () => enterTeam(newCode(), true);
 $('#teamJoin').onclick = () => {
@@ -3880,7 +3916,7 @@ $('#refVo2').oninput = renderRefs;
 // --- panel del equipo ---
 function renderTeam() {
   const today = dayKey(Date.now());
-  $('#teamTb').innerHTML = db.athletes.map(a => {
+  $('#teamTb').innerHTML = crew().map(a => {
     const cmj = lastOf(db.jumps, j => j.athlete === a.id && j.type === 'CMJ'), sp = lastOf(db.sprints, x => x.athlete === a.id);
     const W = db.wellness.filter(w => w.athlete === a.id), wt = W.find(w => dayKey(w.date) === today);
     const prev = W.filter(w => dayKey(w.date) !== today && Date.now() - Date.parse(w.date) < 8 * 864e5), avg = prev.reduce((t, w) => t + w.score, 0) / prev.length;
@@ -3905,11 +3941,11 @@ $('#qsTest').innerHTML = Object.entries(QS).map(([k, [n, u]]) => `<option value=
 $('#qsType').innerHTML = SESS_TYPES.map(t => `<option>${t}</option>`).join('');
 let qsKey = '';
 function renderQS() {
-  const k = $('#qsTest').value, ses = k === 'sesion', key = k + db.athletes.map(a => a.id + a.name).join();
+  const k = $('#qsTest').value, ses = k === 'sesion', key = k + crew().map(a => a.id + a.name).join();
   if (key === qsKey) return;   // no borrar lo que se está escribiendo
   qsKey = key; $('#qsTypeL').classList.toggle('hide', !ses);
   $('#qsHead').innerHTML = `<tr><th>Atleta</th>${ses ? '<th>Minutos</th><th>RPE (1–10)</th>' : `<th>${QS[k][0]} (${QS[k][1]})</th>`}</tr>`;
-  $('#qsBody').innerHTML = db.athletes.map(a => `<tr><td>${esc(a.name)}</td>${(ses ? ['min', 'rpe'] : ['v']).map(f =>
+  $('#qsBody').innerHTML = crew().map(a => `<tr><td>${esc(a.name)}</td>${(ses ? ['min', 'rpe'] : ['v']).map(f =>
     `<td><input type="number" step="any" min="0" inputmode="decimal" data-qs="${a.id}" data-f="${f}"></td>`).join('')}</tr>`).join('');
 }
 $('#qsTest').onchange = () => { $('#qsMsg').textContent = ''; renderQS(); };
@@ -4304,7 +4340,7 @@ async function athProgress() {   // el atleta ve solo sus propios resultados (el
 // ---------- perfil radar frente al equipo (z-scores) ----------
 function renderRadar() {
   const a = athlete(), bestOf = m => { const v = m.items.map(m.get).filter(Number.isFinite); return v.length ? (m.up ? Math.max : Math.min)(...v) : NaN; };
-  const team = db.athletes.map(x => metrics(x.id)), mine = metrics(a.id).filter(m => !m.last && m.up !== null);   // sin medidas corporales ni bienestar
+  const team = crew().map(x => metrics(x.id)), mine = metrics(a.id).filter(m => !m.last && m.up !== null);   // sin medidas corporales ni bienestar
   const ax = mine.map(m => {
     const vals = team.map(ms => ms.find(x => x.label === m.label)).filter(Boolean).map(bestOf).filter(Number.isFinite);
     if (vals.length < 3) return null;
@@ -4550,7 +4586,7 @@ v.addEventListener('seeked', () => { if (pose.on && !det.busy) poseRun(); });   
 const GC = { t0: 0, laps: {}, hist: [], timer: 0 };
 const gcT = () => (performance.now() - GC.t0) / 1000;
 function renderGC() {
-  $('#gcBtns').innerHTML = db.athletes.map(a => { const L = GC.laps[a.id] ?? [];
+  $('#gcBtns').innerHTML = crew().map(a => { const L = GC.laps[a.id] ?? [];
     return `<button class="gcb" data-gc="${esc(a.id)}">${esc(a.name)}<small>${L.length ? `${fx(L.at(-1), 2, 's')} · ${L.length} ${L.length > 1 ? 'vueltas' : 'vuelta'}` : '—'}</small></button>`; }).join('');
   $$('[data-gc]').forEach(b => b.onclick = () => {
     if (!GC.t0) return $('#gcMsg').textContent = 'Primero pulsa ▶ Salida.';
@@ -4576,14 +4612,14 @@ $('#atDate').value = dayKey(Date.now()); $('#atMonth').value = dayKey(Date.now()
 let atKey = '';
 const atRec = day => db.atts.find(x => dayKey(x.date) === day);
 function renderAtt() {
-  const day = $('#atDate').value, rec = atRec(day), key = day + db.athletes.map(a => a.id).join() + (rec?.u ?? '');
+  const day = $('#atDate').value, rec = atRec(day), key = day + crew().map(a => a.id).join() + (rec?.u ?? '');
   if (key !== atKey) {
     atKey = key;
-    $('#atList').innerHTML = db.athletes.map(a => `<label class="chk"><input type="checkbox" data-at="${esc(a.id)}"${!rec || rec.ids.includes(a.id) ? ' checked' : ''}> ${esc(a.name)}</label>`).join('');
+    $('#atList').innerHTML = crew().map(a => `<label class="chk"><input type="checkbox" data-at="${esc(a.id)}"${!rec || rec.ids.includes(a.id) ? ' checked' : ''}> ${esc(a.name)}</label>`).join('');
     $('#atMsg').textContent = rec ? 'Este día ya está guardado: puedes corregirlo.' : '';
   }
   const R = db.atts.filter(x => dayKey(x.date).startsWith($('#atMonth').value)).sort((p, q) => p.date < q.date ? -1 : 1);
-  $('#atTb').innerHTML = R.length ? db.athletes.map(a => { const tot = R.filter(x => x.all.includes(a.id)).length, n = R.filter(x => x.ids.includes(a.id)).length;
+  $('#atTb').innerHTML = R.length ? crew().map(a => { const tot = R.filter(x => x.all.includes(a.id)).length, n = R.filter(x => x.ids.includes(a.id)).length;
     return `<tr><td>${esc(a.name)}</td><td>${n} de ${tot}</td><td><b>${tot ? fx(n / tot * 100, 0, '%') : '—'}</b></td></tr>`; }).join('')
     : '<tr><td colspan="3" class="mut">Sin asistencia registrada este mes</td></tr>';
   $('#atDays').textContent = R.length ? `Días registrados (${R.length}): ` + R.map(x => new Date(x.date).toLocaleDateString()).join(', ') : '';
@@ -4594,7 +4630,7 @@ $('#atNone').onclick = () => $$('[data-at]').forEach(x => x.checked = false);
 $('#atSave').onclick = () => {
   const day = $('#atDate').value; if (!day) return $('#atMsg').textContent = 'Elige la fecha.';
   const id = 'att' + day.replaceAll('-', ''), old = db.atts.findIndex(x => x.id === id);
-  const rec = { id, u: Date.now(), athlete: 'equipo', date: new Date(day + 'T12:00').toISOString(), ids: [...$$('[data-at]')].filter(x => x.checked).map(x => x.dataset.at), all: db.athletes.map(a => a.id) };
+  const rec = { id, u: Date.now(), athlete: 'equipo', date: new Date(day + 'T12:00').toISOString(), ids: [...$$('[data-at]')].filter(x => x.checked).map(x => x.dataset.at), all: crew().map(a => a.id) };
   if (old >= 0) db.atts[old] = rec; else db.atts.push(rec);
   db.deleted = db.deleted.filter(x => x.id !== id);
   atKey = ''; persist(); refresh(); $('#atMsg').textContent = `Asistencia guardada ✓ · ${rec.ids.length} de ${rec.all.length}`;
@@ -5169,6 +5205,125 @@ $('#sciList').insertAdjacentHTML('beforebegin', '<input type="search" id="sciQ" 
 $('#sciQ').addEventListener('input', () => { const q = nrm($('#sciQ').value.trim());
   $$('#sciList details').forEach(d => { const hit = !q || nrm(d.textContent).includes(q); d.classList.toggle('hide', !hit); d.open = !!q && hit; }); });
 
+// ---------- equipos del entrenador ----------
+const GRP_KEY = 'saltolab_grp';
+function crew() { const g = localStorage.getItem('saltolab_grp'); return g && db.groups.some(x => x.id === g) ? db.athletes.filter(a => a.grp === g) : db.athletes; }
+const shortCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(10))].map(x => A[x % 32]).join('').replace(/(.{5})(?=.)/, '$1-'); };
+function renderGroups() {
+  const g = localStorage.getItem(GRP_KEY), gs = db.groups;
+  $('#grpSel').innerHTML = `<option value="">Todos los atletas (${db.athletes.length})</option>` + gs.map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${db.athletes.filter(a => a.grp === x.id).length})</option>`).join('');
+  $('#grpSel').value = gs.some(x => x.id === g) ? g : '';
+  $('#grpList').innerHTML = gs.length ? gs.map(x => `<div class="row" style="align-items:center"><b style="flex:1">${esc(x.name)}</b>
+    <button data-ginv="${esc(x.id)}" class="mark set">Invitar</button><button data-gren="${esc(x.id)}">Renombrar</button><button data-gdel="${esc(x.id)}" aria-label="Borrar ${esc(x.name)}">✕</button></div>`).join('')
+    : '<p class="mut">Todavía no tienes equipos. Crea uno con «+ Equipo».</p>';
+  $('#grpAssign').innerHTML = db.athletes.map(a => `<div class="row" style="align-items:center;margin-top:6px"><span style="flex:1">${esc(a.name)}</span>
+    <select data-gath="${esc(a.id)}" style="max-width:55%"><option value="">Sin equipo</option>${gs.map(x => `<option value="${esc(x.id)}"${a.grp === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>`).join('');
+  $$('[data-ginv]').forEach(b => b.onclick = () => invOpen(gs.find(x => x.id === b.dataset.ginv)));
+  $$('[data-gren]').forEach(b => b.onclick = () => { const x = gs.find(y => y.id === b.dataset.gren), n = prompt('Nombre del equipo', x.name)?.trim();
+    if (n) { x.name = n.slice(0, 40); x.u = Date.now(); persist(); renderAthletes(); refresh(); } });
+  $$('[data-gdel]').forEach(b => b.onclick = () => { const x = gs.find(y => y.id === b.dataset.gdel);
+    if (!confirm(`¿Borrar el equipo «${x.name}»? Sus atletas y sus datos no se borran: quedan «sin equipo».`)) return;
+    const u = Date.now(); db.athletes.filter(a => a.grp === x.id).forEach(a => { delete a.grp; a.u = u; });
+    gs.splice(gs.indexOf(x), 1); db.deleted.push({ id: x.id, kind: 'group', u });
+    if (db.team) rpc('sl_invite_set', { code: db.team, grp: x.id, gname: x.name, token: null }).catch(() => {});
+    persist(); renderAthletes(); refresh(); });
+  $$('[data-gath]').forEach(sl => sl.onchange = () => { const a = db.athletes.find(y => y.id === sl.dataset.gath);
+    if (sl.value) a.grp = sl.value; else delete a.grp; a.u = Date.now(); persist(); renderAthletes(); refresh(); });
+}
+$('#grpSel').onchange = () => { localStorage.setItem(GRP_KEY, $('#grpSel').value); refresh(); };
+$('#grpNew').onclick = () => { const n = prompt('Nombre del equipo (por ejemplo «Sub-17» o «Velocidad»)')?.trim(); if (!n) return;
+  const x = { id: uid(), name: n.slice(0, 40), u: Date.now() }; db.groups.push(x); persist(); localStorage.setItem(GRP_KEY, x.id); renderAthletes(); refresh(); };
+
+// invitación: un código por equipo; el teléfono del entrenador lo recuerda para volver a mostrarlo
+const INV_KEY = 'saltolab_inv', invAll = () => JSON.parse(localStorage.getItem(INV_KEY) || '{}');
+let invG = null;
+async function invShow() {
+  const code = invAll()[invG.id], url = location.origin + location.pathname + '#unirse=' + code;
+  $('#invName').textContent = 'Invitar a ' + invG.name; $('#invCode').textContent = code;
+  $('#invQr').innerHTML = '<span class="mut">Cargando QR…</span>';
+  try { const qrcode = (await import('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/+esm')).default, q = qrcode(0, 'M');
+    q.addData(url); q.make(); $('#invQr').innerHTML = `<img alt="Código QR de la invitación" style="width:200px;height:200px;image-rendering:pixelated" src="${q.createDataURL(8, 2)}">`; }
+  catch { $('#invQr').innerHTML = '<span style="color:#333;padding:12px">No se pudo crear el QR sin internet. Comparte el enlace o el código.</span>'; }
+}
+async function invMake() {
+  const code = shortCode(); $('#invMsg').textContent = 'Creando la invitación…';
+  try { await rpc('sl_invite_set', { code: db.team, grp: invG.id, gname: invG.name, token: code }); }
+  catch (e) { return $('#invMsg').textContent = 'No se pudo crear (¿hay internet?): ' + e.message; }
+  localStorage.setItem(INV_KEY, JSON.stringify({ ...invAll(), [invG.id]: code })); $('#invMsg').textContent = ''; invShow();
+}
+async function invOpen(g) {
+  if (db.ro) return alert('En modo solo lectura no se pueden crear invitaciones.');
+  if (!db.team) {
+    if (!confirm('Para invitar atletas, tus datos se sincronizan en internet con un código privado de equipo. ¿Activarlo ahora?')) return;
+    await enterTeam(newCode(), true); if (!db.team) return alert($('#teamErr').textContent || 'No se pudo activar la sincronización.');
+    $('#teamDlg').close();
+  }
+  invG = g; $('#invMsg').textContent = ''; $('#invDlg').showModal();
+  invAll()[g.id] ? invShow() : invMake();
+}
+$('#invNew').onclick = () => confirm('La invitación anterior dejará de funcionar (los atletas que ya se unieron siguen en el equipo). ¿Crear una nueva?') && invMake();
+$('#invOff').onclick = async () => {
+  try { await rpc('sl_invite_set', { code: db.team, grp: invG.id, gname: invG.name, token: null }); } catch (e) { return $('#invMsg').textContent = 'Error: ' + e.message; }
+  const all = invAll(); delete all[invG.id]; localStorage.setItem(INV_KEY, JSON.stringify(all)); $('#invDlg').close();
+};
+$('#invShare').onclick = async () => {
+  const code = invAll()[invG.id], url = location.origin + location.pathname + '#unirse=' + code;
+  try { await navigator.share({ title: 'SaltoLab', text: `Únete al equipo ${invG.name} en SaltoLab (código ${code})`, url }); }
+  catch { try { await navigator.clipboard.writeText(url); $('#invMsg').textContent = 'Enlace copiado ✓'; } catch {} }
+};
+$('#invClose').onclick = () => $('#invDlg').close();
+
+// ---------- atleta unido al equipo de su entrenador ----------
+const C_KINDS = ['jump', 'sprint', 'test', 'body', 'wellness', 'session'];
+function coach() { return JSON.parse(localStorage.getItem('saltolab_coach') || 'null'); }   // declaradas como función: scheduleSync las usa desde el arranque
+function setCoach(c) { c ? localStorage.setItem('saltolab_coach', JSON.stringify(c)) : localStorage.removeItem('saltolab_coach'); }
+function showCoach() {
+  const c = coach(), ath = perf === 'atleta' && !db.team;
+  $('#teamAth').classList.toggle('hide', !ath); if (ath) $('#teamOff').classList.add('hide');
+  $('#cOff').classList.toggle('hide', !!c); $('#cOn').classList.toggle('hide', !c);
+  if (c) { $('#cName').textContent = c.name; $('#cAth').textContent = db.athletes.find(a => a.id === c.aid)?.name ?? 'tu atleta'; }
+}
+async function coachJoin(raw) {
+  const code = String(raw).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{5})(?=.)/, '$1-');
+  $('#teamErr').textContent = '';
+  if (code.length !== 11) return $('#teamErr').textContent = 'El código tiene 10 letras o números (XXXXX-XXXXX).';
+  let name; try { name = await rpc('sl_invite_info', { invite: code }); }
+  catch (e) { return $('#teamErr').textContent = /no válida/.test(e.message) ? 'Esa invitación no existe o fue desactivada. Pide una nueva a tu entrenador.' : 'No se pudo conectar (¿hay internet?).'; }
+  let a = athlete();
+  if (!confirm(`¿Unirte al equipo «${name}» como ${a.name}?\n\nTus mediciones de ${a.name} se enviarán a tu entrenador.`)) return;
+  if (a.name === 'Atleta 1') { const b = askAthlete(a); if (!b) return; Object.assign(a, b, { u: Date.now() }); persist(); renderAthletes(); }
+  const tok = [...crypto.getRandomValues(new Uint8Array(24))].map(x => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join('');
+  try { await rpc('sl_join', { invite: code, athlete: a.id, token: tok, data: { name: a.name, kg: a.kg, cm: a.cm, ...(a.sex ? { sex: a.sex } : {}) } }); }
+  catch (e) { return $('#teamErr').textContent = 'No se pudo unir: ' + e.message; }
+  setCoach({ tok, name, aid: a.id, pushedAt: 0 }); showCoach(); $('#teamErr').textContent = `¡Listo! Ya estás en «${name}». Enviando tus mediciones…`;
+  await coachSync(); $('#teamErr').textContent = `¡Listo! Ya estás en «${name}».`;
+}
+let cSyncing = false;
+async function coachSync() {
+  const c = coach(); if (!c || cSyncing || !navigator.onLine) return; cSyncing = true;
+  try {
+    const t = Date.now(), mine = r => r.athlete === c.aid && r.u > c.pushedAt;
+    const rows = C_KINDS.flatMap(k => LISTS[k]().filter(mine).map(x => ({ id: x.id, kind: k, data: x, deleted: false, u: x.u })))
+      .concat(db.deleted.filter(d => C_KINDS.includes(d.kind) && d.u > c.pushedAt).map(d => ({ id: d.id, kind: d.kind, deleted: true, u: d.u })));
+    for (let i = 0; i < rows.length; i += 400) await rpc('sl_athlete_push_rows', { token: c.tok, rows: rows.slice(i, i + 400) });
+    setCoach({ ...c, pushedAt: t });
+    // lo que el entrenador le midió: entra con el mismo id de atleta (gana la edición más reciente)
+    const got = await rpc('sl_athlete_pull', { token: c.tok });
+    if (merge(got.filter(r => C_KINDS.includes(r.kind)).map(r => ({ ...r, data: { ...r.data, athlete: c.aid } })))) { persistLocal(); refresh(); }
+    syncState('Sincronizado');
+  } catch (e) {
+    if (/no válido/.test(e.message)) { setCoach(null); showCoach(); alert('Tu entrenador te quitó del equipo o renovó tu acceso. Pídele una nueva invitación.'); }
+    else syncState('Sin conexión');
+  } finally { cSyncing = false; }
+}
+$('#cJoin').onclick = () => coachJoin($('#cCode').value);
+$('#cCode').addEventListener('keydown', e => { if (e.key === 'Enter') coachJoin($('#cCode').value); });
+$('#cSync').onclick = async () => { $('#teamErr').textContent = 'Enviando…'; await coachSync(); $('#teamErr').textContent = 'Enviado ✓'; };
+$('#cLeave').onclick = () => { if (confirm('¿Salir del equipo? Tus datos siguen en este teléfono; tu entrenador conserva lo que ya le enviaste.')) { setCoach(null); showCoach(); syncState('Equipo'); } };
+$('#cScan').onclick = () => { $('#teamDlg').close(); scanStart(['qr_code'], raw => { $('#teamDlg').showModal(); showCoach();
+  const m = String(raw).match(/unirse=([A-Za-z0-9-]{10,12})/) || String(raw).match(/^([A-Za-z0-9]{5}-?[A-Za-z0-9]{5})$/);
+  m ? coachJoin(m[1]) : $('#teamErr').textContent = 'Ese QR no es una invitación de SaltoLab.'; }, 'Apunta al código QR de la invitación'); };
+
 // ---------- perfiles: cada uno abre su sección y ordena las herramientas según lo que busca ----------
 const PERF = {
   coach: { n: 'Entrenador', d: 'Mide y sigue a varios atletas, compara al equipo y planifica la temporada.', ic: 'i-equipo',
@@ -5191,6 +5346,10 @@ $$('[data-perf]').forEach(b => b.onclick = () => { $('#perfDlg').close(); applyP
 $('#perfDlg').addEventListener('cancel', e => { if (!perf) e.preventDefault(); });   // la primera vez hay que elegir
 $('#perfBtn').onclick = () => { $$('[data-perf]').forEach(b => b.classList.toggle('on', b.dataset.perf === perf)); $('#perfDlg').showModal(); };
 
+{ const m = location.hash.match(/^#unirse=([A-Za-z0-9-]{10,12})$/);
+  if (m) { history.replaceState(null, '', location.pathname + location.search);
+    if (!perf) { localStorage.setItem('saltolab_perfil', 'atleta'); perf = 'atleta'; }
+    setTimeout(() => { $('#teamErr').textContent = ''; showTeam(); showCoach(); $('#teamDlg').showModal(); $('#cCode').value = m[1]; coachJoin(m[1]); }, 300); } }
 if (perf) applyPerf(perf);
 else { renderToolHub(); $('nav button.on').click(); if (!document.body.classList.contains('ath')) $('#perfDlg').showModal(); }
 sync();
