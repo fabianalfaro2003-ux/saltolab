@@ -85,6 +85,23 @@
   .nplan ol { margin:4px 0 0; padding-left:20px; font-size:14px; } .nplan li { margin:3px 0; }
   #npShop h3 { font-size:14px; color:var(--mut); font-weight:600; margin:14px 0 4px; } #npShop label { display:flex; gap:10px; align-items:baseline; padding:7px 0; border-bottom:1px solid var(--line); font-size:14px; color:var(--tx); }
   #npShop label input { flex:none; width:18px; height:18px; margin:0; align-self:center; } #npShop label span { flex:1; } #npShop label small { color:var(--mut); display:block; font-size:12px; } #npShop label.ok span { text-decoration:line-through; color:var(--mut); }
+  #tabbar { display:flex; gap:8px; max-width:1200px; margin:10px auto 0; padding:0 16px; }
+  #tabbar button { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 2px; font-size:12px; font-weight:600; color:var(--mut); background:var(--card); border:1px solid var(--line); border-radius:12px; min-height:0; }
+  #tabbar button .ic { width:22px; height:22px; } #tabbar button.on { color:var(--acc); border-color:var(--acc); }
+  @media (max-width:860px) {
+    #tabbar { position:fixed; left:0; right:0; bottom:0; z-index:60; margin:0; gap:0; padding:5px 4px calc(5px + env(safe-area-inset-bottom)); background:var(--card); border-top:1px solid var(--line); }
+    #tabbar button { background:none; border:0; border-radius:10px; font-size:11px; padding:6px 0; }
+    #tabbar button.on { background:var(--raise); }
+    .more { padding-bottom:calc(88px + env(safe-area-inset-bottom)) !important; }
+  }
+  #jumpBar { grid-column:1/-1; min-width:0; position:sticky; top:0; z-index:20; display:flex; gap:6px; overflow-x:auto; padding:8px 0; margin:-8px 0 -8px; background:var(--bg); scrollbar-width:none; }
+  #jumpBar::-webkit-scrollbar { display:none; } #jumpBar button { flex:none; border-radius:999px; padding:7px 13px; font-size:13px; min-height:0; white-space:nowrap; }
+  main .card { scroll-margin-top:60px; }
+  #toolCats h3 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--mut); margin:18px 0 8px; font-weight:600; }
+  .tgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; }
+  .tgrid button { text-align:left; padding:10px 12px; font-size:14px; line-height:1.25; min-height:52px; border-radius:12px; }
+  #toolBack { position:sticky; top:0; z-index:20; background:var(--bg); padding:6px 0; margin:-6px 0 -6px; }
+  details.sci { border-bottom:1px solid var(--line); padding:10px 0; } details.sci summary { cursor:pointer; font-weight:600; font-size:15px; }
   .more { max-width:1200px; margin:8px auto 0; padding:0 16px calc(24px + env(safe-area-inset-bottom)); }
   .more h3 { font-size:16px; font-weight:600; margin:0 0 10px; } .more nav { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
   .more nav button { min-height:70px; background:var(--card); border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font-size:13px; font-weight:600; }
@@ -118,7 +135,7 @@
   #rtPad[data-st=wait] { background:#7a2329; } #rtPad[data-st=go] { background:#2f9e6b; color:#0b281b; }
   .gbar { height:10px; background:#2b3834; border-radius:5px; overflow:hidden; margin-top:6px; } .gbar i { display:block; height:100%; background:var(--acc); }
   #report { display:none; }
-  @media print {
+  @media print { #tabbar, #jumpBar, #toolBack { display:none !important; }
     @page { margin:12mm; }
     html, body { background:#fff !important; padding:0 !important; }
     body > *:not(#report) { display:none !important; }
@@ -199,6 +216,8 @@
   <symbol id="i-play" viewBox="0 0 18 18"><path d="M6 3.75 14.25 9 6 14.25V3.75Z"/></symbol>
   <symbol id="i-p1" viewBox="0 0 18 18"><path d="M6.75 3.75 13.5 9l-6.75 5.25V3.75Z"/></symbol>
   <symbol id="i-p10" viewBox="0 0 18 18"><path d="M14.25 3.75v10.5M3.75 3.75 11.25 9l-7.5 5.25V3.75Z"/></symbol>
+  <symbol id="i-medir" viewBox="0 0 20 20"><circle cx="10" cy="11.25" r="6.25"/><path d="M10 11.25V7.92M8.33 2.5h3.34M14.58 6.67l1.25-1.25"/></symbol>
+  <symbol id="i-prog" viewBox="0 0 20 20"><path d="M2.5 15l5-5 3.33 3.33L17.5 6.67M12.5 6.67h5v5"/></symbol>
   <symbol id="i-comparar" viewBox="0 0 20 20"><path d="M3.33 16.67V8.33M10 16.67V3.33M16.67 16.67v-5.84"/></symbol>
   <symbol id="i-calc" viewBox="0 0 20 20"><rect x="4.17" y="2.5" width="11.67" height="15" rx="1.67"/><path d="M6.67 5.83h6.66M6.67 9.17h.83M12.5 9.17h.83M6.67 12.5h.83M12.5 12.5h.83M6.67 15h.83M12.5 15h.83"/></symbol>
   <symbol id="i-nutri" viewBox="0 0 20 20"><path d="M5.83 2.5v5a2.5 2.5 0 0 0 5 0v-5M8.33 2.5v15M14.17 17.5V2.5c-1.84 0-3.34 2.24-3.34 5s1.5 4.17 3.34 4.17"/></symbol>
@@ -214,13 +233,19 @@
     <button id="addAthlete">+ Atleta</button>
     <button id="editAthlete" aria-label="Editar atleta" title="Editar atleta"><svg class="ic"><use href="#i-editar"/></svg></button>
   </div>
-  <nav class="seg">
+  <nav class="seg" data-show="jump sprint fv">
     <button data-mode="jump" class="on">Salto</button>
     <button data-mode="sprint">Sprint</button>
     <button data-mode="fv">Perfil F-V</button>
-    <button data-mode="prog">Progreso</button>
   </nav>
 </header>
+<nav id="tabbar" aria-label="Secciones">
+  <button data-mode="measure" class="on"><svg class="ic"><use href="#i-medir"/></svg>Medir</button>
+  <button data-mode="prog"><svg class="ic"><use href="#i-prog"/></svg>Progreso</button>
+  <button data-mode="cmp"><svg class="ic"><use href="#i-comparar"/></svg>Comparar</button>
+  <button data-mode="tools"><svg class="ic"><use href="#i-calc"/></svg>Herramientas</button>
+  <button data-mode="nutri"><svg class="ic"><use href="#i-nutri"/></svg>Nutrición</button>
+</nav>
 
 <section id="athMode" class="card hide" style="max-width:520px;margin:16px auto">
   <h2>Hola, <span id="athName">…</span></h2>
@@ -294,7 +319,8 @@
 <main>
   <section class="card hide" id="remind"><div class="row" style="margin-top:0;justify-content:space-between;align-items:center;flex-wrap:nowrap">
     <div id="remTxt"></div><button id="remOff">Ocultar hoy</button></div></section>
-  <div class="hero hide" data-show="fv prog cmp tools sci nutri" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="prog">Tu progreso</span><span data-show="cmp">Compara al equipo</span><span data-show="tools">Calculadoras</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado.</span><span data-show="tools">Herramientas para el día a día del entrenamiento.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span></p></div>
+  <div class="hero hide" data-show="fv prog cmp tools sci nutri" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="prog">Tu progreso</span><span data-show="cmp">Compara al equipo</span><span data-show="tools">Herramientas</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado.</span><span data-show="tools">Para el día a día del entrenamiento, ordenadas por tema.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span></p></div>
+  <div id="jumpBar" class="hide" data-show="prog cmp nutri"></div>
   <!-- ========== VIDEO (salto + sprint) ========== -->
   <section class="flow" data-show="jump sprint">
    <div class="hero"><p class="ht"><span data-show="jump">Analiza tu salto</span><span data-show="sprint">Analiza tu sprint</span></p><p>Del movimiento a los datos.</p></div>
@@ -598,7 +624,13 @@
     <p class="mut" style="margin:6px 0 0">Últimas 12 semanas, de lunes a domingo. Arriba: carga semanal (minutos × RPE). Abajo: mejor marca de cada semana. Una caída tras semanas de carga alta puede ser fatiga; una subida tras una descarga, que el atleta asimiló el trabajo. Sirve para interpretar, no prueba causa y efecto.</p>
   </section>
   <!-- ========== CALCULADORAS ========== -->
-  <section class="card hide" data-show="tools" style="grid-column:1/-1">
+  <section class="card hide" data-show="tools" id="toolHub" style="grid-column:1/-1">
+    <h2>Elige una herramienta</h2>
+    <input type="search" id="toolQ" placeholder="Buscar: 1RM, Cooper, lesiones, VO₂…" aria-label="Buscar herramienta" style="width:100%">
+    <div id="toolCats"></div>
+  </section>
+  <div id="toolBack" class="hide" data-show="tools" style="grid-column:1/-1"><button id="toolBackB">‹ Todas las herramientas</button></div>
+  <section class="card hide" data-show="tools" id="toolAth" style="grid-column:1/-1">
     <h2>Datos del atleta</h2>
     <div class="row" style="margin-top:0">
       <label>Peso (kg)<input type="number" id="tKg" step="0.1" min="20" inputmode="decimal"></label>
@@ -1184,6 +1216,7 @@
     <p class="mut" style="margin:8px 0 0">Barra naranja: más del 110 % de las calorías objetivo. Los valores de la lista son aproximados (tablas de composición de alimentos); para productos envasados, la búsqueda en línea usa Open Food Facts.</p>
   </section>
   <section class="card hide" data-show="sci" style="grid-column:1/-1">
+    <div class="row" style="margin-top:0"><button id="sciBack">‹ Herramientas</button></div>
     <h2>Estudios y referencias</h2>
     <p class="mut" style="margin-top:0">Estos son los estudios de donde salen las fórmulas, los tests y los criterios de SaltoLab. Toca un artículo para buscarlo en Google Académico.</p>
     <p class="mut">La precisión del video depende de los fps: a 30 fps cada frame son 33 ms. Para saltos y sprints graba a 120–240 fps si el teléfono lo permite.</p>
@@ -1192,13 +1225,6 @@
   </section>
 </main>
 <footer class="more">
-  <h3>Más herramientas</h3>
-  <nav>
-    <button data-mode="cmp"><svg class="ic"><use href="#i-comparar"/></svg>Comparar</button>
-    <button data-mode="tools"><svg class="ic"><use href="#i-calc"/></svg>Calculadoras</button>
-    <button data-mode="nutri"><svg class="ic"><use href="#i-nutri"/></svg>Nutrición</button>
-    <button data-mode="sci"><svg class="ic"><use href="#i-ciencia"/></svg>Ciencia</button>
-  </nav>
   <p class="foot"><b>SALTO LAB</b> / ANÁLISIS DEL RENDIMIENTO</p>
 </footer>
 <div id="report"></div>
@@ -1389,12 +1415,22 @@ $('#athlete').onchange = refresh;
 
 // ---------- pestañas ----------
 let mode = 'jump';
-$$('nav button').forEach(b => b.onclick = () => {
-  mode = b.dataset.mode;
-  $$('nav button').forEach(x => x.classList.toggle('on', x === b));
+const MEASURE = ['jump', 'sprint', 'fv'];
+let lastMeasure = 'jump';
+function setMode(m) {
+  if (m === 'measure') m = lastMeasure;
+  if (MEASURE.includes(m)) lastMeasure = m;
+  mode = m;
+  $$('nav.seg button').forEach(x => x.classList.toggle('on', x.dataset.mode === m));
+  $$('#tabbar button').forEach(x => { const t = x.dataset.mode;
+    x.classList.toggle('on', t === m || t === 'measure' && MEASURE.includes(m) || t === 'tools' && m === 'sci'); });
   $$('[data-show]').forEach(el => el.classList.toggle('hide', !el.dataset.show.split(' ').includes(mode)));
   refresh();
-  if (b.closest('.more')) scrollTo({ top: 0, behavior: 'smooth' });
+  toolView(); buildJumpBar();
+}
+$$('nav button').forEach(b => b.onclick = () => {
+  const was = mode; setMode(b.dataset.mode);
+  if (b.closest('#tabbar')) { if (b.dataset.mode === 'tools' && was === 'tools' && toolSel) toolOpen(null); scrollTo({ top: 0 }); }
 });
 
 // ---------- video ----------
@@ -4130,8 +4166,8 @@ const SCI = [
   ['Cronómetro de grupo, asistencia, importación, carga frente a rendimiento y solo lectura', 'Herramientas de organización y visualización: no usan fórmulas que necesiten respaldo.', []],
   ['Tiempo de reacción', 'Test práctico de pantalla táctil; sirve para comparar al mismo atleta con el mismo teléfono, no con valores de laboratorio.', []],
 ];
-$('#sciList').innerHTML = SCI.map(([t, d, refs]) => `<h3 style="margin:16px 0 4px;font-size:15px">${t}</h3><p class="mut" style="margin:0 0 6px">${d}</p>`
-  + (refs.length ? `<ul style="margin:0;padding-left:18px">${refs.map(r => `<li style="margin:4px 0;font-size:13px;line-height:1.4"><a href="https://scholar.google.com/scholar?q=${encodeURIComponent(r)}" target="_blank" rel="noopener" style="color:var(--tx)">${esc(r)}</a></li>`).join('')}</ul>` : '')).join('');
+$('#sciList').innerHTML = SCI.map(([t, d, refs]) => `<details class="sci"><summary>${t}${refs.length ? ` <span class="mut" style="font-weight:400">· ${refs.length}</span>` : ''}</summary><p class="mut" style="margin:6px 0">${d}</p>`
+  + (refs.length ? `<ul style="margin:0;padding-left:18px">${refs.map(r => `<li style="margin:4px 0;font-size:13px;line-height:1.4"><a href="https://scholar.google.com/scholar?q=${encodeURIComponent(r)}" target="_blank" rel="noopener" style="color:var(--tx)">${esc(r)}</a></li>`).join('')}</ul>` : '') + '</details>').join('');
 
 // ---------- semáforo de disponibilidad (criterios de SaltoLab) ----------
 const RD = [['🔴', 'Rojo', 'Sesión suave o descanso; habla con el atleta.'], ['🟡', 'Amarillo', 'Entrena, pero baja el volumen o la intensidad y vigila cómo responde.'],
@@ -5069,6 +5105,58 @@ document.addEventListener('click', e => {
 function showGuideV() { const k = mode === 'jump' ? $('#type').value : sTest(); $('#guideV').innerHTML = GUIDE[k] ? guideHTML(GUIDE[k], k) : ''; }
 $('#type').addEventListener('change', showGuideV); $('#sTest').addEventListener('change', showGuideV);
 $$('nav button').forEach(b => b.addEventListener('click', showGuideV));
+
+// ---------- índice de herramientas: una a la vez, por categorías y con buscador ----------
+const TOOL_CATS = [
+  ['Atleta y salud', ['Composición corporal', 'Bienestar diario', 'Energía y nutrición diaria', 'Maduración', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Registro de lesiones']],
+  ['Fuerza y potencia', ['Fuerza máxima', 'Fuerza relativa', 'Índices de salto', 'Salto horizontal', 'Prensión manual', 'Calculadora de discos']],
+  ['Velocidad y resistencia', ['Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Tiempo de reacción']],
+  ['Movimiento y vuelta al deporte', ['Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad']],
+  ['Planificación y carga', ['Carga de entrenamiento', 'Carga por RPE', 'Planificador semanal', 'Calendario de temporada', 'Plantillas de rutinas', 'Recordatorios']],
+  ['Durante la sesión', ['Temporizador de intervalos', 'Pitidos para tests', 'Metrónomo']],
+  ['Datos y referencias', ['Valores de referencia', 'Copia de seguridad', 'Importar desde planilla']]];
+const NO_ATH = ['Planificación y carga', 'Durante la sesión', 'Datos y referencias'];   // no usan peso, estatura ni edad
+const nrm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const h2txt = h => [...h.childNodes].filter(n => !n.classList?.contains('n') && !n.classList?.contains('st')).map(n => n.textContent).join('').trim();
+const TOOLS = [...$$('main section.card')].filter(c => c.closest('[data-show]')?.dataset.show.split(' ').includes('tools') && !['toolHub', 'toolAth'].includes(c.id) && c.querySelector('h2'))
+  .map(c => { const t = h2txt(c.querySelector('h2')), cat = TOOL_CATS.find(([, ts]) => ts.some(x => t.startsWith(x)))?.[0] ?? 'Otras'; return { c, t, cat, q: nrm(t + ' ' + cat + ' ' + c.textContent) }; });
+let toolSel = null;
+function toolView() {
+  if (mode !== 'tools') return;
+  $('#toolHub').classList.toggle('hide', !!toolSel); $('#toolBack').classList.toggle('hide', !toolSel);
+  $('#toolAth').classList.toggle('hide', !toolSel || NO_ATH.includes(toolSel.cat));
+  TOOLS.forEach(x => x.c.classList.toggle('hide', x !== toolSel));
+}
+function toolOpen(x, push = true) {
+  toolSel = x; if (x && push) history.pushState({ tool: 1 }, '');
+  toolView(); scrollTo({ top: 0 });
+}
+function renderToolHub() {
+  const q = nrm($('#toolQ').value.trim());
+  $('#toolCats').innerHTML = [...TOOL_CATS.map(([c]) => c), 'Otras'].map(cat => {
+    const xs = TOOLS.map((x, i) => [x, i]).filter(([x]) => x.cat === cat && (!q || x.q.includes(q)));
+    const sci = cat === 'Datos y referencias' && (!q || nrm('ciencia estudios referencias').includes(q));
+    return xs.length || sci ? `<h3>${cat}</h3><div class="tgrid">${xs.map(([x, i]) => `<button data-tool="${i}">${esc(x.t)}</button>`).join('')}${sci ? '<button data-tool="sci">Ciencia: estudios y referencias</button>' : ''}</div>` : '';
+  }).join('') || '<p class="mut">No hay herramientas con ese nombre.</p>';
+  $$('[data-tool]').forEach(b => b.onclick = () => b.dataset.tool === 'sci' ? (setMode('sci'), scrollTo({ top: 0 })) : toolOpen(TOOLS[+b.dataset.tool]));
+}
+$('#toolQ').addEventListener('input', renderToolHub); renderToolHub();
+$('#toolBackB').onclick = () => history.state?.tool ? history.back() : toolOpen(null);
+addEventListener('popstate', () => { if (toolSel) { toolSel = null; toolView(); } });
+$('#sciBack').onclick = () => { setMode('tools'); scrollTo({ top: 0 }); };
+
+// ---------- atajos a cada sección (Progreso, Comparar y Nutrición) ----------
+function buildJumpBar() {
+  const bar = $('#jumpBar'); if (!['prog', 'cmp', 'nutri'].includes(mode)) return;
+  const cs = [...$$('main .card')].filter(c => c.offsetParent && c.querySelector('h2'));
+  bar.innerHTML = cs.map((c, i) => `<button data-jb="${i}">${esc(h2txt(c.querySelector('h2')))}</button>`).join('');
+  $$('[data-jb]').forEach(b => b.onclick = () => cs[+b.dataset.jb].scrollIntoView({ behavior: 'smooth', block: 'start' }));
+}
+
+// ---------- ciencia: temas plegables con buscador ----------
+$('#sciList').insertAdjacentHTML('beforebegin', '<input type="search" id="sciQ" placeholder="Buscar un estudio o un tema…" aria-label="Buscar en ciencia" style="width:100%;margin-bottom:4px">');
+$('#sciQ').addEventListener('input', () => { const q = nrm($('#sciQ').value.trim());
+  $$('#sciList details').forEach(d => { const hit = !q || nrm(d.textContent).includes(q); d.classList.toggle('hide', !hit); d.open = !!q && hit; }); });
 
 $('nav button.on').click();
 sync();
