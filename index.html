@@ -286,6 +286,17 @@
   <h2 style="margin-top:4px">¿Cómo vas a usar Ímpetu?</h2>
   <p class="mut" style="margin:0">Elige tu perfil y la app te muestra primero lo que más vas a usar. Todo lo demás sigue disponible y puedes cambiar de perfil cuando quieras con el botón de arriba.</p>
   <div id="perfList"></div>
+  <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
+    <h3 style="margin:0;font-size:15px">Tu cuenta</h3>
+    <div id="accOff">
+      <p class="mut" style="margin:4px 0 0">Entra con tu correo y tus datos quedan guardados en la nube: si cambias de teléfono, entras con el mismo correo y vuelve todo. Sin contraseña: te llega un código.</p>
+      <div class="row"><input type="email" id="accMail" placeholder="tu@correo.com" autocomplete="email" style="flex:1 1 140px;min-width:0"><button id="accSend" class="mark set" style="flex:0 0 auto">Enviar código</button></div>
+      <div class="row hide" id="accCodeRow"><input id="accCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Código del correo" style="flex:1 1 140px;min-width:0"><button id="accOk" class="mark set" style="flex:0 0 auto">Entrar</button></div>
+    </div>
+    <div id="accOn" class="hide"><p style="margin:4px 0 0">Conectado como <b id="accWho"></b>. Tus datos se guardan solos en la nube.</p><div class="row"><button id="accOut">Salir de la cuenta</button></div></div>
+    <p class="mut" id="accMsg" style="margin:6px 0 0"></p>
+  </div>
+  <div class="row" id="perfCloseRow"><button id="perfClose" style="flex:1">Cerrar</button></div>
 </dialog>
 <dialog id="teamDlg" style="background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;max-width:420px;width:calc(100% - 32px)">
   <h2 id="teamTitle">Mis equipos</h2>
@@ -3670,9 +3681,9 @@ navigator.storage?.persist?.();
 // ---------- equipo compartido (Supabase) ----------
 // El servidor solo se usa con el código del equipo; las tablas no son accesibles directamente.
 const SB_URL = 'https://vropwhnzmdqiigrtiapr.supabase.co', SB_KEY = 'sb_publishable_SSB1Uxgk3yCq_S0HM0PT4Q_zBDUXF7A';
-async function rpc(fn, args) {
+async function rpc(fn, args, tok) {
   const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
-    method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+    method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(args) });
   const body = await r.json().catch(() => null);
   if (!r.ok) throw new Error(body?.message || `Error ${r.status}`);
   return body;
@@ -3797,6 +3808,8 @@ async function sync() {
     db.syncedAt = Date.now(); persistLocal();
     if (changed) { renderAthletes(); refresh(); }
     syncState(db.ro ? 'Solo lectura' : 'Sincronizado');
+    if (coach()) await coachSync();
+    accSave().catch(() => {});
   } catch (e) {
     syncState('Error'); $('#teamErr').textContent = 'No se pudo sincronizar: ' + e.message;
   } finally {
@@ -5441,11 +5454,11 @@ async function coachSync() {
     const got = await rpc('sl_athlete_pull', { token: c.tok }), ids = got.filter(r => C_FROM.includes(r.kind)).map(r => r.id);
     let ch = merge(got.filter(r => [...C_KINDS, ...C_FROM].includes(r.kind)).map(r => ({ ...r, data: r.kind === 'routine' ? r.data : { ...r.data, athlete: c.aid } })));
     // lo que el entrenador borró o cambió de atleta desaparece también aquí
-    (c.from ?? []).filter(id => !ids.includes(id)).forEach(id => C_FROM.forEach(k => { const L = LISTS[k](), i = L.findIndex(x => x.id === id); if (i >= 0) { L.splice(i, 1); ch = true; } }));
+    (c.from ?? []).filter(id => !ids.includes(id)).forEach(id => C_FROM.forEach(k => { const L = LISTS[k](), i = L.findIndex(x => x.id === id); if (i >= 0) { L.splice(i, 1); db.deleted.push({ id, kind: k, u: Date.now() }); ch = true; } }));
     setCoach({ ...coach(), from: ids });
     if (ch) { persistLocal(); refresh(); }
     renderCoachCard();
-    syncState('Sincronizado');
+    syncState('Sincronizado'); accSave().catch(() => {});
   } catch (e) {
     if (/no válido/.test(e.message)) { setCoach(null); showCoach(); alert('Tu entrenador te quitó del equipo o renovó tu acceso. Pídele una nueva invitación.'); }
     else syncState('Sin conexión');
@@ -5512,6 +5525,77 @@ $('#perfBtn').onclick = () => { $$('[data-perf]').forEach(b => b.classList.toggl
   if (m) { history.replaceState(null, '', location.pathname + location.search);
     if (!perf) { localStorage.setItem('saltolab_perfil', 'atleta'); perf = 'atleta'; }
     setTimeout(() => { $('#teamErr').textContent = ''; showTeam(); showCoach(); $('#teamDlg').showModal(); $('#cCode').value = m[1]; coachJoin(m[1]); }, 300); } }
+// ---------- cuenta con correo (Supabase Auth): guarda las «llaves» de los datos para recuperarlos en otro teléfono ----------
+function auth() { try { return JSON.parse(localStorage.getItem('saltolab_auth')); } catch { return null; } }
+async function authPost(path, body) {
+  const r = await fetch(`${SB_URL}/auth/v1/${path}`, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(j?.msg || j?.error_description || j?.message || `Error ${r.status}`);
+  return j;
+}
+function setAuth(j) {
+  const pl = JSON.parse(atob(j.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+  localStorage.setItem('saltolab_auth', JSON.stringify({ email: pl.email, at: j.access_token, rt: j.refresh_token, exp: Date.now() + (+j.expires_in || 3600) * 1000 }));
+}
+async function authTok() {
+  const a = auth(); if (!a) return null;
+  if (a.exp - Date.now() < 60e3) {
+    try { setAuth(await authPost('token?grant_type=refresh_token', { refresh_token: a.rt })); }
+    catch (e) { if (navigator.onLine) { localStorage.removeItem('saltolab_auth'); showAcc(); } throw e; }   // sesión caducada: hay que volver a entrar
+  }
+  return auth().at;
+}
+const accKeys = () => { const c = coach();
+  return { team: db.team || null, ro: !!db.ro, coach: c && { tok: c.tok, name: c.name, aid: c.aid }, perfil: localStorage.getItem('saltolab_perfil'), inv: JSON.parse(localStorage.getItem('saltolab_inv') || '{}') }; };
+async function accSave() {
+  if (!auth()) return; const k = accKeys(), t = JSON.stringify(k);
+  if (t === localStorage.getItem('saltolab_acck')) return;
+  await rpc('sl_account_set', { k }, await authTok()); localStorage.setItem('saltolab_acck', t);
+}
+async function accEnter(j) {
+  setAuth(j); $('#accMsg').textContent = 'Recuperando tus datos…';
+  const k = await rpc('sl_account_get', {}, await authTok());
+  if (k && (k.team || k.coach)) {   // cuenta con datos: se traen a este teléfono
+    if (db.team && k.team && db.team !== k.team && !confirm('Este teléfono ya sincroniza otros datos. ¿Cambiarlos por los de tu cuenta? Lo que solo esté en este teléfono no se borra.')) return showAcc();
+    if (k.perfil) localStorage.setItem('saltolab_perfil', k.perfil);
+    if (k.inv) localStorage.setItem('saltolab_inv', JSON.stringify(k.inv));
+    if (k.coach) setCoach({ ...k.coach, pushedAt: 0, from: [], seen: 0 });
+    if (k.team && k.team !== db.team) { dropUntouchedDefault(); Object.assign(db, { team: k.team, ro: !!k.ro, pushedAt: 0, pulledAt: null }); persistLocal(); }
+    localStorage.setItem('saltolab_acck', JSON.stringify(k));
+    await sync(); location.reload(); return;
+  }
+  if (!db.team) await enterTeam(newCode(), true);   // cuenta nueva: se activa la copia en la nube
+  await accSave(); showAcc(); $('#accMsg').textContent = 'Listo: tus datos se guardan en tu cuenta.';
+}
+function showAcc() {
+  const a = auth(); $('#accOff').classList.toggle('hide', !!a); $('#accOn').classList.toggle('hide', !a);
+  if (a) $('#accWho').textContent = a.email; $('#perfCloseRow').classList.toggle('hide', !localStorage.getItem('saltolab_perfil'));
+}
+$('#accSend').onclick = async () => {
+  const email = $('#accMail').value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return $('#accMsg').textContent = 'Escribe un correo válido.';
+  $('#accSend').disabled = true; $('#accMsg').textContent = 'Enviando…';
+  try {
+    await authPost('otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { email, create_user: true });
+    $('#accCodeRow').classList.remove('hide'); $('#accCode').focus();
+    $('#accMsg').textContent = `Te enviamos un correo a ${email}. Escribe el código o toca el enlace del correo. Si no llega, mira en spam.`;
+  } catch (e) { $('#accMsg').textContent = /rate|seconds|limit/i.test(e.message) ? 'Se enviaron muchos correos seguidos. Espera unos minutos y vuelve a intentarlo.' : 'No se pudo enviar: ' + e.message; }
+  finally { $('#accSend').disabled = false; }
+};
+$('#accOk').onclick = async () => {
+  const token = $('#accCode').value.replace(/\D/g, ''); if (token.length < 6) return $('#accMsg').textContent = 'Escribe el código que te llegó al correo.';
+  try { await accEnter(await authPost('verify', { type: 'email', email: $('#accMail').value.trim(), token })); }
+  catch (e) { $('#accMsg').textContent = /expired|invalid/i.test(e.message) ? 'El código no es válido o caducó. Pide otro.' : 'Error: ' + e.message; }
+};
+$('#accOut').onclick = () => { if (!confirm('¿Salir de la cuenta? Los datos siguen en este teléfono y en la nube.')) return;
+  localStorage.removeItem('saltolab_auth'); localStorage.removeItem('saltolab_acck'); showAcc(); $('#accMsg').textContent = ''; };
+$('#perfClose').onclick = () => $('#perfDlg').close();
+$('#perfBtn').addEventListener('click', showAcc);
+// vuelta desde el enlace del correo: #access_token=…
+{ const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('access_token')) { history.replaceState(null, '', location.pathname); accEnter(Object.fromEntries(h)).catch(e => alert('No se pudo entrar: ' + e.message)); }
+  else if (h.get('error_description')) { history.replaceState(null, '', location.pathname); alert('El enlace del correo no es válido o caducó. Pide otro código.'); } }
+showAcc();
+
 if (perf) applyPerf(perf);
 else { renderToolHub(); $('nav button.on').click(); if (!document.body.classList.contains('ath')) $('#perfDlg').showModal(); }
 sync();
