@@ -22,6 +22,11 @@
   header .top { display:flex; align-items:center; gap:12px; width:100%; }
   header .brand { margin-right:auto; } header h1 { font-size:27px; line-height:1.1; margin:0; font-weight:700; letter-spacing:-.02em; } header h1 span { color:var(--acc); }
   header .brand small { display:block; font-size:9px; letter-spacing:.14em; text-transform:uppercase; color:var(--mut); margin-top:3px; }
+  #perfBtn { display:flex; align-items:center; gap:8px; background:var(--card); border-radius:12px; padding:9px 12px; }
+  @media (max-width:520px) { #perfName { display:none; } }
+  #perfDlg .perf { display:flex; gap:12px; align-items:flex-start; width:100%; text-align:left; padding:12px; margin-top:8px; border-radius:12px; }
+  #perfDlg .perf .ic { width:26px; height:26px; color:var(--acc); margin-top:2px; } #perfDlg .perf b { display:block; font-size:16px; } #perfDlg .perf span { color:var(--mut); font-size:13px; line-height:1.35; }
+  #perfDlg .perf.on { border-color:var(--acc); } #perfDlg::backdrop { background:rgba(0,0,0,.75); }
   #teamBtn { display:flex; align-items:center; gap:8px; background:var(--card); border-radius:12px; padding:9px 14px; }
   .athrow { display:flex; gap:8px; flex:1 1 360px; }
   .selw { position:relative; flex:1; min-width:0; } .selw select { width:100%; appearance:none; -webkit-appearance:none; padding-left:38px; padding-right:34px; }
@@ -203,6 +208,7 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-equipo" viewBox="0 0 18 18"><path d="M9 6a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0ZM2.25 15v-1.5a4.5 4.5 0 0 1 9 0V15M12 3.75a2.25 2.25 0 0 1 0 4.5M13.5 10.5a3.75 3.75 0 0 1 2.25 3V15"/></symbol>
+  <symbol id="i-salud" viewBox="0 0 20 20"><path d="M10 17s-6.5-3.9-6.5-8.6A3.4 3.4 0 0 1 10 6.1a3.4 3.4 0 0 1 6.5 2.3C16.5 13.1 10 17 10 17Z"/><path d="M10 8.5v4M8 10.5h4"/></symbol>
   <symbol id="i-atleta" viewBox="0 0 18 18"><path d="M11.25 6a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0ZM3.75 15.75v-1.5a5.25 5.25 0 0 1 10.5 0v1.5"/></symbol>
   <symbol id="i-chev" viewBox="0 0 16 16"><path d="M4.67 6.67 8 10l3.33-3.33"/></symbol>
   <symbol id="i-editar" viewBox="0 0 18 18"><path d="M10.5 3.75l3.75 3.75M12 2.25 15.75 6l-9 9-4.5.75.75-4.5 9-9Z"/></symbol>
@@ -226,6 +232,7 @@
 <header>
   <div class="top">
     <div class="brand"><h1>Salto<span>Lab</span></h1><small>Rendimiento en movimiento</small></div>
+    <button id="perfBtn" title="Cambiar de perfil" aria-label="Cambiar de perfil"><svg class="ic"><use href="#i-atleta"/></svg><span id="perfName">Perfil</span></button>
     <button id="teamBtn" title="Compartir datos entre teléfonos"><svg class="ic"><use href="#i-equipo"/></svg><span id="syncState">Equipo</span></button>
   </div>
   <div class="athrow">
@@ -263,6 +270,11 @@
   <div style="overflow-x:auto"><table><thead><tr><th>Métrica</th><th>Mejor</th><th>Último</th><th>Fecha</th></tr></thead><tbody id="athProg"></tbody></table></div>
   <div class="row" style="margin-top:20px"><button id="athExit" style="flex:1">Salir del modo atleta</button></div>
 </section>
+<dialog id="perfDlg" style="background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;max-width:460px;width:calc(100% - 32px)">
+  <h2 style="margin-top:4px">¿Cómo vas a usar SaltoLab?</h2>
+  <p class="mut" style="margin:0">Elige tu perfil y la app te muestra primero lo que más vas a usar. Todo lo demás sigue disponible y puedes cambiar de perfil cuando quieras con el botón de arriba.</p>
+  <div id="perfList"></div>
+</dialog>
 <dialog id="teamDlg" style="background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;max-width:420px;width:calc(100% - 32px)">
   <h2>Equipo compartido</h2>
   <div id="teamOff">
@@ -5133,14 +5145,14 @@ function toolOpen(x, push = true) {
 }
 function renderToolHub() {
   const q = nrm($('#toolQ').value.trim());
-  $('#toolCats').innerHTML = [...TOOL_CATS.map(([c]) => c), 'Otras'].map(cat => {
+  $('#toolCats').innerHTML = [...catOrder(), 'Otras'].map(cat => {
     const xs = TOOLS.map((x, i) => [x, i]).filter(([x]) => x.cat === cat && (!q || x.q.includes(q)));
     const sci = cat === 'Datos y referencias' && (!q || nrm('ciencia estudios referencias').includes(q));
     return xs.length || sci ? `<h3>${cat}</h3><div class="tgrid">${xs.map(([x, i]) => `<button data-tool="${i}">${esc(x.t)}</button>`).join('')}${sci ? '<button data-tool="sci">Ciencia: estudios y referencias</button>' : ''}</div>` : '';
   }).join('') || '<p class="mut">No hay herramientas con ese nombre.</p>';
   $$('[data-tool]').forEach(b => b.onclick = () => b.dataset.tool === 'sci' ? (setMode('sci'), scrollTo({ top: 0 })) : toolOpen(TOOLS[+b.dataset.tool]));
 }
-$('#toolQ').addEventListener('input', renderToolHub); renderToolHub();
+$('#toolQ').addEventListener('input', renderToolHub);   // se dibuja al aplicar el perfil
 $('#toolBackB').onclick = () => history.state?.tool ? history.back() : toolOpen(null);
 addEventListener('popstate', () => { if (toolSel) { toolSel = null; toolView(); } });
 $('#sciBack').onclick = () => { setMode('tools'); scrollTo({ top: 0 }); };
@@ -5158,7 +5170,34 @@ $('#sciList').insertAdjacentHTML('beforebegin', '<input type="search" id="sciQ" 
 $('#sciQ').addEventListener('input', () => { const q = nrm($('#sciQ').value.trim());
   $$('#sciList details').forEach(d => { const hit = !q || nrm(d.textContent).includes(q); d.classList.toggle('hide', !hit); d.open = !!q && hit; }); });
 
-$('nav button.on').click();
+// ---------- perfiles: cada uno abre su sección y ordena las herramientas según lo que busca ----------
+const PERF = {
+  coach: { n: 'Entrenador', d: 'Mide y sigue a varios atletas, compara al equipo y planifica la temporada.', ic: 'i-equipo',
+    tabs: ['measure', 'prog', 'cmp', 'tools', 'nutri'], cats: [] },
+  atleta: { n: 'Atleta', d: 'Mide tus saltos y sprints, sigue tu progreso, tu recuperación y tu alimentación.', ic: 'i-atleta',
+    tabs: ['measure', 'prog', 'tools', 'nutri'], cats: ['Durante la sesión', 'Fuerza y potencia', 'Velocidad y resistencia', 'Atleta y salud'] },
+  salud: { n: 'Fisioterapia y readaptación', d: 'Lesiones, vuelta al deporte, aterrizaje, equilibrio, movilidad y simetría entre piernas.', ic: 'i-salud',
+    tabs: ['tools', 'measure', 'prog', 'cmp'], cats: ['Movimiento y vuelta al deporte', 'Atleta y salud'] },
+  nutri: { n: 'Nutrición', d: 'Plan de comidas, energía diaria, composición corporal e hidratación.', ic: 'i-nutri',
+    tabs: ['nutri', 'tools', 'prog', 'cmp'], cats: ['Atleta y salud'] } };
+let perf = PERF[localStorage.getItem('saltolab_perfil')] ? localStorage.getItem('saltolab_perfil') : null;
+const catOrder = () => { const c = PERF[perf]?.cats || []; return [...c, ...TOOL_CATS.map(([x]) => x).filter(x => !c.includes(x))]; };
+function applyPerf(k) {
+  perf = k; localStorage.setItem('saltolab_perfil', k);
+  const P = PERF[k], bar = $('#tabbar');
+  $$('#tabbar button').forEach(b => b.classList.toggle('hide', !P.tabs.includes(b.dataset.mode)));
+  P.tabs.forEach(t => bar.append(bar.querySelector(`[data-mode="${t}"]`)));
+  $('#perfName').textContent = P.n.split(' ')[0]; $('#perfBtn use').setAttribute('href', '#' + P.ic);
+  toolSel = null; renderToolHub();
+  bar.querySelector(`[data-mode="${P.tabs[0]}"]`).click();
+}
+$('#perfList').innerHTML = Object.entries(PERF).map(([k, P]) => `<button class="perf" data-perf="${k}"><svg class="ic"><use href="#${P.ic}"/></svg><div><b>${P.n}</b><span>${P.d}</span></div></button>`).join('');
+$$('[data-perf]').forEach(b => b.onclick = () => { $('#perfDlg').close(); applyPerf(b.dataset.perf); });
+$('#perfDlg').addEventListener('cancel', e => { if (!perf) e.preventDefault(); });   // la primera vez hay que elegir
+$('#perfBtn').onclick = () => { $$('[data-perf]').forEach(b => b.classList.toggle('on', b.dataset.perf === perf)); $('#perfDlg').showModal(); };
+
+if (perf) applyPerf(perf);
+else { renderToolHub(); $('nav button.on').click(); if (!document.body.classList.contains('ath')) $('#perfDlg').showModal(); }
 sync();
 </script>
 </body>
