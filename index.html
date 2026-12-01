@@ -337,6 +337,14 @@
       <label data-show="sprint" id="distsL">Distancias (m)
         <input id="dists" value="5,10,15,20,30" style="width:150px">
       </label>
+      <details data-show="sprint" id="parL" style="flex-basis:100%"><summary>Corrección de paralaje (conos fuera del carril)</summary>
+        <p class="mut" style="margin:6px 0">Si los conos no están en la línea por donde corre el atleta, la cámara lo ve cruzarlos antes o después. Déjalo en 0 si los conos están en su carril.</p>
+        <div class="row" style="margin-top:0">
+          <label>Conos por delante del carril (m)<input type="number" id="parE" value="0" step="0.1" inputmode="decimal" style="width:90px"></label>
+          <label>Cámara a los conos (m)<input type="number" id="parD" value="10" step="0.5" inputmode="decimal" style="width:90px"></label>
+          <label>Cámara frente a la marca (m)<input type="number" id="parC" step="0.5" inputmode="decimal" placeholder="mitad" style="width:90px"></label>
+        </div>
+      </details>
     </div>
    </div>
    <div class="card">
@@ -390,7 +398,7 @@
     </div>
     <p data-show="jump" id="liveJump" style="font-size:20px;font-weight:700;color:var(--acc);margin:10px 0 0"></p>
     <p class="mut" data-show="jump">Usa ◀ −1 / +1 ▶ (o ←/→) para avanzar frame a frame. Despegue = último frame con los pies en el suelo; aterrizaje = primer frame que toca el suelo.</p>
-    <p class="mut" data-show="sprint" id="sHelp">Graba de lado. Marca «Salida» en el primer movimiento y cada distancia cuando la cadera cruza el cono. Necesitas al menos 2 distancias.</p>
+    <p class="mut" data-show="sprint" id="sHelp">Graba de lado. Marca «Salida» en el primer movimiento y cada distancia cuando la cadera cruza el cono (o usa «Detectar cruces»). Usa 4–5 distancias.</p>
    </div>
   </section>
 
@@ -1211,6 +1219,11 @@ function linreg(xs, ys) {
 
 // Sprint: x(t) = Vmax·(t + τ·(e^(−t/τ) − 1)). Para cada τ, Vmax sale por mínimos cuadrados cerrados.
 // ponytail: barrido de τ en pasos de 1 ms (2800 iteraciones), suficiente; usar Levenberg-Marquardt si hace falta más precisión.
+// Paralaje: con la cámara a D m de los conos y los conos e m por delante del carril, el atleta parece alinearse
+// con el cono de la marca d cuando en realidad está en C + (d − C)·(D + e)/D (C = marca frente a la cámara).
+const parallaxD = (d, e, D, C) => e && D > 0 ? C + (d - C) * (D + e) / D : d;
+const sprintX = (t, { vmax, tau }) => vmax * (t + tau * (Math.exp(-t / tau) - 1));   // posición del modelo
+const sprintT = (d, m) => { let a = 0, b = 30; for (let i = 0; i < 60; i++) { const c = (a + b) / 2; sprintX(c, m) < d ? a = c : b = c; } return (a + b) / 2; };
 function fitSprint(ts, ds) {
   let best = null;
   for (let tau = 0.2; tau <= 3; tau += 0.001) {
@@ -1487,8 +1500,10 @@ function detStart(mode) {
   if (det.busy) return;
   if (ang.on) $('#angBtn').click();
   if (pose.on) $('#poseBtn').click();
-  v.pause(); det.wait = true; det.mode = mode; det.pts = []; det.need = sTest() === 'flying' ? 2 : 1; angC.classList.remove('hide');
-  $('#angOut').textContent = mode === 'line' ? (det.need === 2 ? 'Ve a un frame en que el atleta todavía no llegó al cono 1 y toca la línea del cono 1, donde la cruza el atleta.'
+  const sd = sprintDists();
+  v.pause(); det.wait = true; det.mode = mode; det.pts = []; det.need = sTest() === 'flying' ? 2 : sTest() === 'sprint' ? sd.length : 1; angC.classList.remove('hide');
+  $('#angOut').textContent = mode === 'line' && sTest() === 'sprint' ? `Toca la línea del cono de ${sd[0]} m, donde la cruza el atleta (a la altura de la cadera).`
+    : mode === 'line' ? (det.need === 2 ? 'Ve a un frame en que el atleta todavía no llegó al cono 1 y toca la línea del cono 1, donde la cruza el atleta.'
     : 'Ve a un frame en que el atleta todavía no llegó a la línea y toca la línea de cronometraje.') : mode === 'bar' ? 'Ve al inicio de la serie y toca el extremo de la barra (el centro del disco).'
     : 'Si el atleta no está quieto en este frame, avanza hasta uno en que esté de pie antes del salto y toca sus pies.';
   if (mode === 'jump') { $('#liveJump').textContent = '👆 Toca los pies del atleta en el video para medir el salto'; v.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
@@ -1498,10 +1513,10 @@ async function detTap(e) {
   const r = v.getBoundingClientRect(), k = Math.min(r.width / v.videoWidth, r.height / v.videoHeight);   // el video puede tener bandas negras
   const px = (e.clientX - r.left - (r.width - v.videoWidth * k) / 2) / (v.videoWidth * k), py = (e.clientY - r.top - (r.height - v.videoHeight * k) / 2) / (v.videoHeight * k);
   if (!(px >= 0 && px <= 1 && py >= 0 && py <= 1)) return $('#angOut').textContent = 'Toca dentro del video.';
-  if (det.mode === 'line' && det.pts.push(px) < det.need) return $('#angOut').textContent = 'Ahora toca la línea del cono 2 (10 m).';
+  if (det.mode === 'line' && det.pts.push(px) < det.need) return $('#angOut').textContent = sTest() === 'sprint' ? `Ahora toca la línea del cono de ${sprintDists()[det.pts.length]} m.` : 'Ahora toca la línea del cono 2 (10 m).';
   det.wait = false; angC.classList.add('hide');
   det.busy = true; $('#detBtn').disabled = true;
-  try { det.mode === 'bar' ? barShow(await trackBar(px, py)) : det.mode === 'line' ? lineShow(await detectLines(det.pts)) : detShow(await detectJump(px, py)); }
+  try { det.mode === 'bar' ? barShow(await trackBar(px, py)) : det.mode === 'line' ? (sTest() === 'sprint' ? sprintLineShow : lineShow)(await detectLines(det.pts)) : detShow(await detectJump(px, py)); }
   catch (err) { $('#angOut').textContent = 'No se pudo analizar el video: ' + err.message; }
   det.busy = false; $('#detBtn').disabled = false;
 }
@@ -1600,7 +1615,7 @@ function bindMark(b, store) {
   b.onclick = () => {
     if (!v.src) return alert('Primero carga un video');
     store[b.dataset.mark] = frame(); b.classList.add('set');
-    b.textContent = b.textContent.replace(/ · f\d+$/, '') + ' · f' + store[b.dataset.mark];
+    b.textContent = b.textContent.replace(/ · f[\d.]+$/, '') + ' · f' + store[b.dataset.mark];
     refresh();
   };
 }
@@ -1650,19 +1665,22 @@ function testCells(x) {
 // muestra u oculta los campos que dependen del test o del tipo de salto (también al cambiar de pestaña)
 function syncTestUI() {
   const t = sTest(), sp = mode === 'sprint', jt = $('#type').value;
-  $('#distsL').classList.toggle('hide', !sp || !!TESTS[t]);
+  $('#distsL').classList.toggle('hide', !sp || !!TESTS[t]); $('#parL').classList.toggle('hide', !sp || !!TESTS[t]);
   $$('.tx-vbt').forEach(el => el.classList.toggle('hide', !sp || (t !== 'vbt' && t !== 'vbtset')));
   $$('.tx-stride').forEach(el => el.classList.toggle('hide', !sp || t !== 'stride'));
   $('#load').closest('label').classList.toggle('hide', mode !== 'jump' || jt === 'BOSCO' || jt === 'HOP');
   $('#detBtn').classList.toggle('hide', jt !== 'CMJ' && jt !== 'SJ');
 }
+{ const P = JSON.parse(localStorage.getItem('saltolab_par') || '{}');   // la geometría de la pista se recuerda en este teléfono
+  ['parE', 'parD', 'parC'].forEach(k => { if (P[k] != null) $('#' + k).value = P[k];
+    $('#' + k).addEventListener('input', () => { P[k] = $('#' + k).value; localStorage.setItem('saltolab_par', JSON.stringify(P)); if (mode === 'sprint') calcSprint(); }); }); }
 ['#vbtKg', '#vbtRom', '#strD', '#vbtEx'].forEach(id => $(id).addEventListener('input', () => { if (mode === 'sprint') calcSprint(); }));
 $('#sTest').onchange = () => {
   const t = TESTS[sTest()];
   $('#sfvBox').classList.toggle('hide', !!t); syncTestUI();
   $('#sHistBox').classList.toggle('hide', !!t); $('#tHistBox').classList.toggle('hide', !t);
   $('#saveSprint').textContent = t ? 'Guardar test' : 'Guardar sprint';
-  $('#sHelp').textContent = t ? t.help : 'Graba de lado. Marca «Salida» en el primer movimiento y cada distancia cuando la cadera cruza el cono. Necesitas al menos 2 distancias.';
+  $('#sHelp').textContent = t ? t.help : 'Graba de lado. Marca «Salida» en el primer movimiento y cada distancia cuando la cadera cruza el cono (o usa «Detectar cruces»). Usa 4–5 distancias.';
   buildSprintMarks();
 };
 const sMulti = [];
@@ -1670,6 +1688,7 @@ function buildSprintMarksKeep() {   // rehace los botones conservando las marcas
   const keep = [...sMulti]; buildSprintMarks(); sMulti.push(...keep);
   $('#strMark').textContent = `${sMulti.length % 2 ? 'Fin' : 'Inicio'} rep ${(sMulti.length >> 1) + 1}`; refresh();
 }
+const sprintDists = () => $('#dists').value.split(/[,; ]+/).map(Number).filter(d => d > 0).sort((a, b) => a - b);
 function buildSprintMarks() {
   sMarks = {}; sMulti.length = 0;
   const tt = TESTS[sTest()];
@@ -1692,9 +1711,10 @@ function buildSprintMarks() {
     $('#lineDet')?.addEventListener('click', () => detStart('line'));
     return refresh();
   }
-  const ds = $('#dists').value.split(/[,; ]+/).map(Number).filter(d => d > 0).sort((a, b) => a - b);
+  const ds = sprintDists();
   $('#sprintMarks').innerHTML = ['<button class="mark" data-mark="0">Salida</button>',
-    ...ds.map(d => `<button class="mark" data-mark="${d}">${d} m</button>`)].join('');
+    ...ds.map(d => `<button class="mark" data-mark="${d}">${d} m</button>`), '<button id="lineDet">🔍 Detectar cruces</button>'].join('');
+  $('#lineDet').addEventListener('click', () => sMarks[0] == null ? alert('Marca primero «Salida» en el primer movimiento y quédate en ese frame.') : detStart('line'));
   $$('#sprintMarks [data-mark]').forEach(b => bindMark(b, sMarks));
   refresh();
 }
@@ -1728,7 +1748,8 @@ const GUIDES = {
   BOSCO: () => [JUMP_SETUP, JUMP_FRAME,
     'Posición inicial: de pie, manos en la cintura. Decide la duración: 15, 30 o 60 segundos.',
     'Pulsa ● Grabar. Tras la cuenta: salta seguido, lo más alto posible y con poco tiempo en el suelo, doblando las rodillas a ~90°. Al terminar el tiempo pulsa ■ Detener.'],
-  sprint: () => [`Pon un cono en la salida y uno en cada distancia: ${$('#dists').value.replace(/,\s*/g, ', ')} m.`,
+  sprint: () => [`Pon un cono en la salida y uno en cada distancia: ${$('#dists').value.replace(/,\s*/g, ', ')} m. Mejor 4–5 distancias: así el ajuste detecta una marca mal puesta.`,
+    'Pon los conos justo en la línea por donde corre el atleta (o una cinta en el suelo que cruce su carril). Si quedan más cerca de la cámara, escribe cuánto en «Corrección de paralaje».',
     'Pon el teléfono fijo de lado, perpendicular a la pista y a la altura de la cadera, lo bastante lejos para ver la salida y todos los conos (unos 10–15 m).',
     'Encuadra: la pista cruza la pantalla de lado a lado, con los pies sobre la línea verde. No muevas el teléfono al grabar.',
     'Pulsa ● Grabar. Tras la cuenta: salida de pie y corre al máximo hasta pasar el último cono. Luego pulsa ■ Detener.'],
@@ -1953,14 +1974,27 @@ function calcSprint() {
   currentSprint = null;
   const tt = TESTS[sTest()]; if (tt) return calcTest(tt);
   const ds = Object.keys(sMarks).map(Number).filter(d => d > 0 && sMarks[0] != null && sMarks[d] > sMarks[0]).sort((a, b) => a - b);
-  const ts = ds.map(d => (sMarks[d] - sMarks[0]) / fps());
+  const tm = ds.map(d => (sMarks[d] - sMarks[0]) / fps());   // tiempos medidos al alinearse con cada cono
+  const e = +$('#parE').value || 0, D = +$('#parD').value || 0, C = $('#parC').value === '' ? (ds.at(-1) ?? 0) / 2 : +$('#parC').value;
+  const corr = e !== 0 && D > 0, dx = ds.map(d => parallaxD(d, e, D, C));   // dónde estaba de verdad el atleta
+  const fit = ds.length >= 2 ? fitSprint(tm, dx) : null;
+  const ts = corr && fit ? ds.map(d => sprintT(d, fit)) : tm;   // con paralaje: tiempo del modelo en cada marca real
+  const res = fit ? tm.map((t, i) => sprintX(t, fit) - dx[i]) : [];   // residuo del ajuste (m)
+  const worst = res.length >= 3 ? res.reduce((w, x, i) => Math.abs(x) > Math.abs(res[w]) ? i : w, 0) : -1;
+  // ponytail: 0,2 m ≈ 25 ms a 8 m/s, más que un error normal de marcado; umbral fijo, no estadístico
+  const bad = worst >= 0 && Math.abs(res[worst]) > 0.2;
   $('#splits').innerHTML = ds.map((d, i) => {
     const dt = ts[i] - (ts[i - 1] ?? 0), dd = d - (ds[i - 1] ?? 0);
-    return `<tr><td>${d} m</td><td><b>${ts[i].toFixed(2)} s</b></td><td>${dt.toFixed(2)} s</td><td>${(dd / dt).toFixed(2)} m/s</td></tr>`;
-  }).join('') || '<tr><td colspan="4" class="mut">Marca la salida y las distancias</td></tr>';
+    return `<tr${bad && i === worst ? ' style="color:var(--bad, #c0392b)"' : ''}><td>${d} m${bad && i === worst ? ' ⚠' : ''}</td><td><b>${ts[i].toFixed(2)} s</b></td><td>${dt.toFixed(2)} s</td><td>${(dd / dt).toFixed(2)} m/s</td></tr>`;
+  }).join('') + (ds.length ? `<tr><td colspan="4" class="mut">Margen por la resolución del video (${fps()} fps): ± ${(1 / fps()).toFixed(3)} s por parcial.`
+    + (corr ? ` Tiempos corregidos por paralaje (conos ${e} m por delante del carril).` : '')
+    + (ds.length === 2 ? ' Con solo 2 distancias el ajuste pasa justo por los puntos y no detecta errores de marcado: usa 4–5 distancias.'
+      : res.length >= 3 ? ` Ajuste del modelo: error medio ± ${Math.sqrt(res.reduce((s, x) => s + x * x, 0) / res.length).toFixed(2)} m.`
+        + (bad ? ` El parcial de ${ds[worst]} m se desvía ${Math.abs(res[worst]).toFixed(2)} m: revisa esa marca.` : '') : '')
+    + '</td></tr>' : '<tr><td colspan="4" class="mut">Marca la salida y las distancias</td></tr>');
   let r = null;
-  if (ds.length >= 2) {
-    const fit = fitSprint(ts, ds), a = athlete();
+  if (fit) {
+    const a = athlete();
     r = { ...fit, ...sprintProfile(fit, a.kg, (a.cm ?? 175) / 100) };
     r.d = ds.at(-1);
     r.opt = optimalSprint(r.Pmax, r.km, r.d);
@@ -2511,6 +2545,8 @@ function checkCalc() {
   console.assert(JSON.stringify(parseTimes('4,9 5.0;5,25')) === '[4.9,5,5.25]', 'parseTimes');
   // Bosco: 15 saltos de 0,5 s de vuelo y 0,5 s de contacto a 100 fps → 30,7 cm y P = 9,81²·7,5·14,5/(4·15·7) ≈ 24,9 W/kg
   const bp = Array.from({ length: 15 }, (_, i) => [i * 100, i * 100 + 51]), bo = boscoStats(bp, 100);
+  near(parallaxD(30, 1, 10, 15), 31.5, 1e-9); near(parallaxD(0, 1, 10, 15), -1.5, 1e-9); near(parallaxD(20, 0, 10, 15), 20, 1e-9);
+  { const m = { vmax: 9, tau: 1.2 }; near(sprintX(sprintT(20, m), m), 20, 1e-6); }
   near(flightT(10, 61, 100), 0.5, 1e-9); near(contactT(61, 80, 100), 0.2, 1e-9); near(heightErr(0.5, 100), 1.23, 0.01);
   const nav = beepPlan('nav'), yo = beepPlan('yoyo');
   console.assert(nav[0].n === 7 && nav.filter(e => e.stage === 2).length === 8, 'navette etapas', nav[0].n);
@@ -4322,18 +4358,26 @@ async function detectLines(xs) {
     const thr = base + 0.5 * (max - base), out = []; let st = -1;
     vals.concat(0).forEach((x, i) => {
       if (x > thr && st < 0) st = i;
-      if (x <= thr && st >= 0) { let w = 0, m = 0; for (let j = st; j < i; j++) { w += vals[j] - thr; m += fs[j] * (vals[j] - thr); } out.push({ len: i - st, f: Math.round(m / w) }); st = -1; }
+      if (x <= thr && st >= 0) { let w = 0, m = 0; for (let j = st; j < i; j++) { w += vals[j] - thr; m += fs[j] * (vals[j] - thr); } out.push({ len: i - st, f: Math.round(m / w * 100) / 100 }); st = -1; }
     });
     return out.sort((a, b) => b.len - a.len);
   };
-  if (strips.length === 2) { const [a, b] = D.map(d => passes(d)[0]?.f); return a != null && b > a ? [a, b] : null; }
+  if (strips.length >= 2) { const r = D.map(d => passes(d)[0]?.f); return r.every((f, i) => f != null && (i === 0 || f > r[i - 1])) ? r : null; }
   const pp = passes(D[0]).slice(0, 2).map(x => x.f).sort((a, b) => a - b);
   return pp.length === 2 ? pp : null;
+}
+const markLabels = () => $$('#sprintMarks [data-mark]').forEach(b => { if (sMarks[b.dataset.mark] == null) return;
+  b.classList.add('set'); b.textContent = b.textContent.replace(/ · f[\d.]+$/, '') + ' · f' + Math.round(sMarks[b.dataset.mark]); });
+function sprintLineShow(r) {
+  if (!r) return $('#angOut').textContent = 'No se detectaron todos los cruces (deben ir en orden). Usa la cámara fija, empieza en el frame de la salida y toca justo sobre cada línea, o marca a mano.';
+  sprintDists().forEach((d, i) => sMarks[d] = r[i]); markLabels();
+  v.currentTime = r[0] / fps(); refresh();
+  $('#angOut').textContent = `Detectados ${r.length} cruces (el cuerpo centrado en cada línea, con fracción de frame). Revísalos frame a frame antes de guardar.`;
 }
 function lineShow(r) {
   if (!r) return $('#angOut').textContent = 'No se detectaron los cruces. Usa la cámara fija, empieza en un frame sin el atleta en la línea y toca justo sobre la línea, o marca a mano.';
   sMarks['0'] = r[0]; sMarks.end = r[1];
-  $$('#sprintMarks [data-mark]').forEach(b => { b.classList.add('set'); b.textContent = b.textContent.replace(/ · f\d+$/, '') + ' · f' + sMarks[b.dataset.mark]; });
+  markLabels();
   v.currentTime = r[0] / fps(); refresh();
   $('#angOut').textContent = `Detectado: f${r[0]} y f${r[1]} (${fx((r[1] - r[0]) / fps(), 2, 's')}). Es el momento en que el cuerpo está centrado en la línea: revísalo frame a frame.`;
 }
