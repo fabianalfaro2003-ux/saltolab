@@ -22,8 +22,11 @@
   header .top { display:flex; align-items:center; gap:12px; width:100%; }
   header .brand { margin-right:auto; } header h1 { font-size:27px; line-height:1.1; margin:0; font-weight:700; letter-spacing:-.02em; } header h1 span { color:var(--acc); }
   header .brand small { display:block; font-size:9px; letter-spacing:.14em; text-transform:uppercase; color:var(--mut); margin-top:3px; }
-  #perfBtn { display:flex; align-items:center; gap:8px; background:var(--card); border-radius:12px; padding:9px 12px; }
-  @media (max-width:520px) { #perfName { display:none; } }
+  #perfBtn { display:inline-flex; align-items:center; gap:5px; margin-top:5px; padding:3px 10px 3px 7px; min-height:0; border-radius:999px; background:var(--raise); border:1px solid var(--line);
+    color:var(--acc); font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+  #perfBtn .ic { width:14px; height:14px; } #perfBtn .chev { width:12px; height:12px; color:var(--mut); }
+  #teamBtn.warn::after { content:''; width:8px; height:8px; border-radius:50%; background:#ffb547; }
+  #grpBox .row button { padding:8px 12px; flex:none; } #grpBox #grpNew { flex:1; }
   #perfDlg .perf { display:flex; gap:12px; align-items:flex-start; width:100%; text-align:left; padding:12px; margin-top:8px; border-radius:12px; }
   #perfDlg .perf .ic { width:26px; height:26px; color:var(--acc); margin-top:2px; } #perfDlg .perf b { display:block; font-size:16px; } #perfDlg .perf span { color:var(--mut); font-size:13px; line-height:1.35; }
   #perfDlg .perf.on { border-color:var(--acc); } #perfDlg::backdrop { background:rgba(0,0,0,.75); }
@@ -230,9 +233,8 @@
 </svg>
 <header>
   <div class="top">
-    <div class="brand"><h1>Salto<span>Lab</span></h1><small>Rendimiento en movimiento</small></div>
-    <button id="perfBtn" title="Cambiar de perfil" aria-label="Cambiar de perfil"><svg class="ic"><use href="#i-atleta"/></svg><span id="perfName">Perfil</span></button>
-    <button id="teamBtn" title="Compartir datos entre teléfonos"><svg class="ic"><use href="#i-equipo"/></svg><span id="syncState">Equipo</span></button>
+    <div class="brand"><h1>Salto<span>Lab</span></h1><button id="perfBtn" title="Cambiar de perfil"><svg class="ic"><use href="#i-atleta"/></svg><span id="perfName">Elige perfil</span><svg class="ic chev"><use href="#i-chev"/></svg></button></div>
+    <button id="teamBtn" title="Equipos e invitaciones"><svg class="ic"><use href="#i-equipo"/></svg><span id="teamLbl">Equipos</span></button>
   </div>
   <div class="athrow">
     <div class="selw"><svg class="ic"><use href="#i-atleta"/></svg><select id="athlete" aria-label="Atleta"></select><svg class="ic chev"><use href="#i-chev"/></svg></div>
@@ -285,12 +287,19 @@
   <div id="perfList"></div>
 </dialog>
 <dialog id="teamDlg" style="background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;max-width:420px;width:calc(100% - 32px)">
-  <h2>Equipo compartido</h2>
-  <div class="row hide" id="grpGo" style="margin-top:0"><button id="grpGoB" class="mark set" style="flex:1">Mis equipos: crear equipos e invitar atletas</button></div>
+  <h2 id="teamTitle">Mis equipos</h2>
+  <div id="grpBox" class="hide">
+    <p class="mut" style="margin-top:0">Agrupa a tus atletas por equipo o categoría e invita a cada atleta con un código QR, un enlace o un código: al unirse desde su app, lo que mida te llega solo.</p>
+    <div id="grpList"></div>
+    <div class="row"><button id="grpNew" class="mark set" style="flex:1">+ Crear equipo</button></div>
+    <details style="margin-top:10px"><summary>Cambiar atletas de equipo</summary><div id="grpAssign"></div></details>
+    <h3 style="margin:18px 0 0;font-size:15px">Sincronizar con otros teléfonos</h3>
+  </div>
+  <p class="mut" id="syncLine" style="margin:6px 0 0">Estado: <b id="syncState">Sin sincronizar</b></p>
   <div id="teamOff">
-    <p class="mut">Comparte atletas y resultados entre los teléfonos de tu equipo. Se sincroniza solo cuando hay internet.</p>
-    <div class="row"><button id="teamCreate" class="mark set" style="flex:1">Crear equipo nuevo</button></div>
-    <p class="mut" style="margin-top:14px">¿Ya tienes un código?</p>
+    <p class="mut">Usa tus datos en varios teléfonos (por ejemplo, el tuyo y el de un ayudante). Se sincroniza solo cuando hay internet.</p>
+    <div class="row"><button id="teamCreate" style="flex:1">Activar sincronización</button></div>
+    <p class="mut" style="margin-top:14px">¿Ya la activaste en otro teléfono? Escribe su código:</p>
     <div class="row" style="margin-top:4px">
       <input id="teamCode" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" style="flex:1;min-width:0;text-transform:uppercase">
       <button id="teamJoin">Unirme</button>
@@ -356,6 +365,7 @@
     <div id="remTxt"></div><button id="remOff">Ocultar hoy</button></div></section>
   <div class="hero hide" data-show="fv prog cmp tools sci nutri" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="prog">Tu progreso</span><span data-show="cmp">Compara al equipo</span><span data-show="tools">Herramientas</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado.</span><span data-show="tools">Para el día a día del entrenamiento, ordenadas por tema.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span></p></div>
   <div id="jumpBar" class="hide" data-show="prog cmp nutri"></div>
+  <div id="grpFilter" class="hide" data-show="cmp" style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:10px">Equipo a comparar<select id="grpSel" style="flex:1"></select></label></div>
   <!-- ========== VIDEO (salto + sprint) ========== -->
   <section class="flow" data-show="jump sprint">
    <div class="hero"><p class="ht"><span data-show="jump">Analiza tu salto</span><span data-show="sprint">Analiza tu sprint</span></p><p>Del movimiento a los datos.</p></div>
@@ -556,13 +566,6 @@
   </aside>
 
   <!-- ========== COMPARAR ========== -->
-  <section class="card hide" data-show="cmp" style="grid-column:1/-1" id="grpCard">
-    <h2>Mis equipos</h2>
-    <p class="mut" style="margin-top:0">Agrupa a tus atletas por equipo o categoría e invita a cada atleta con un enlace o un código QR: al unirse desde su app, lo que mida llega a tu equipo.</p>
-    <div class="row" style="margin-top:4px"><label style="flex:1">Ver en Comparar<select id="grpSel"></select></label><button id="grpNew" style="align-self:flex-end">+ Equipo</button></div>
-    <div id="grpList"></div>
-    <details style="margin-top:10px"><summary>Asignar atletas a cada equipo</summary><div id="grpAssign"></div></details>
-  </section>
   <section class="card hide" data-show="cmp" style="grid-column:1/-1">
     <h2>Ranking por métrica</h2>
     <div class="row" style="margin-top:0">
@@ -3581,7 +3584,7 @@ $('#saveBody').onclick = () => {
   $('#bodyMsg').textContent = 'Medición guardada ✓' + (okFat ? '' : ' (sin % grasa: faltan cintura y cuello' + (sex === 'F' ? ' y cadera' : '') + ')');
 };
 
-function refresh() { syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp') { renderGroups(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
+function refresh() { syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -3704,9 +3707,9 @@ function merge(rows) {
 
 let syncing = false, syncAgain = false, syncTimer;
 function scheduleSync() { clearTimeout(syncTimer); if (db.team || coach()) syncTimer = setTimeout(sync, 1500); }
-function syncState(txt) { $('#syncState').textContent = txt; $('#teamInfo').textContent = db.syncedAt ? 'Última sincronización: ' + new Date(db.syncedAt).toLocaleString() : ''; }
+function syncState(txt) { $('#syncState').textContent = txt; $('#teamBtn').classList.toggle('warn', /Error|Sin conexión/.test(txt)); $('#teamInfo').textContent = db.syncedAt ? 'Última sincronización: ' + new Date(db.syncedAt).toLocaleString() : ''; }
 async function sync() {
-  if (!db.team) { if (coach()) return coachSync(); return syncState('Equipo'); }
+  if (!db.team) { if (coach()) return coachSync(); return syncState('Sin sincronizar'); }
   if (!navigator.onLine) return syncState('Sin conexión');
   if (syncing) { syncAgain = true; return; }
   syncing = true; syncState('Sincronizando…');
@@ -3765,7 +3768,7 @@ async function enterTeam(code, create) {
   Object.assign(db, { team: code, ro, pushedAt: 0, pulledAt: null }); persistLocal();
   showTeam(); await sync(); renderAthletes(); refresh();
 }
-$('#teamBtn').onclick = () => { $('#teamErr').textContent = ''; showTeam(); showCoach(); $('#teamDlg').showModal(); };
+$('#teamBtn').onclick = () => { $('#teamErr').textContent = ''; showTeam(); showCoach(); renderGroups(); $('#teamDlg').showModal(); };
 $('#teamClose').onclick = () => $('#teamDlg').close();
 $('#teamCreate').onclick = () => enterTeam(newCode(), true);
 $('#teamJoin').onclick = () => {
@@ -3777,7 +3780,7 @@ $('#teamCopy').onclick = () => navigator.clipboard?.writeText(db.team).then(() =
 $('#teamSync').onclick = sync;
 $('#teamLeave').onclick = () => {
   if (!confirm('Este teléfono dejará de sincronizar. Los datos que ya tiene se quedan aquí. ¿Continuar?')) return;
-  Object.assign(db, { team: null, ro: false, pushedAt: null, pulledAt: null, syncedAt: null }); persistLocal(); showTeam(); syncState('Equipo');
+  Object.assign(db, { team: null, ro: false, pushedAt: null, pulledAt: null, syncedAt: null }); persistLocal(); showTeam(); syncState('Sin sincronizar');
 };
 // ======================= herramientas del entrenador =======================
 const SORT_DESC = (x, y) => x.date < y.date ? 1 : -1;
@@ -5213,10 +5216,10 @@ const shortCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [
 function renderGroups() {
   const g = localStorage.getItem(GRP_KEY), gs = db.groups;
   $('#grpSel').innerHTML = `<option value="">Todos los atletas (${db.athletes.length})</option>` + gs.map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${db.athletes.filter(a => a.grp === x.id).length})</option>`).join('');
-  $('#grpSel').value = gs.some(x => x.id === g) ? g : '';
-  $('#grpList').innerHTML = gs.length ? gs.map(x => `<div class="row" style="align-items:center"><b style="flex:1">${esc(x.name)}</b>
-    <button data-ginv="${esc(x.id)}" class="mark set">Invitar</button><button data-gren="${esc(x.id)}">Renombrar</button><button data-gdel="${esc(x.id)}" aria-label="Borrar ${esc(x.name)}">✕</button></div>`).join('')
-    : '<p class="mut">Todavía no tienes equipos. Crea uno con «+ Equipo».</p>';
+  $('#grpSel').value = gs.some(x => x.id === g) ? g : ''; $('#grpFilter').style.display = gs.length ? '' : 'none';
+  $('#grpList').innerHTML = gs.length ? gs.map(x => `<div class="row" style="align-items:center"><span style="flex:1;min-width:0"><b>${esc(x.name)}</b><br><span class="mut" style="font-size:13px">${db.athletes.filter(a => a.grp === x.id).length} atletas</span></span>
+    <button data-ginv="${esc(x.id)}" class="mark set">Invitar</button><button data-gren="${esc(x.id)}" aria-label="Renombrar ${esc(x.name)}"><svg class="ic"><use href="#i-editar"/></svg></button><button data-gdel="${esc(x.id)}" aria-label="Borrar ${esc(x.name)}">✕</button></div>`).join('')
+    : '<p class="mut">Todavía no tienes equipos.</p>';
   $('#grpAssign').innerHTML = db.athletes.map(a => `<div class="row" style="align-items:center;margin-top:6px"><span style="flex:1">${esc(a.name)}</span>
     <select data-gath="${esc(a.id)}" style="max-width:55%"><option value="">Sin equipo</option>${gs.map(x => `<option value="${esc(x.id)}"${a.grp === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>`).join('');
   $$('[data-ginv]').forEach(b => b.onclick = () => invOpen(gs.find(x => x.id === b.dataset.ginv)));
@@ -5233,7 +5236,7 @@ function renderGroups() {
 }
 $('#grpSel').onchange = () => { localStorage.setItem(GRP_KEY, $('#grpSel').value); refresh(); };
 $('#grpNew').onclick = () => { const n = prompt('Nombre del equipo (por ejemplo «Sub-17» o «Velocidad»)')?.trim(); if (!n) return;
-  const x = { id: uid(), name: n.slice(0, 40), u: Date.now() }; db.groups.push(x); persist(); localStorage.setItem(GRP_KEY, x.id); renderAthletes(); refresh(); };
+  const x = { id: uid(), name: n.slice(0, 40), u: Date.now() }; db.groups.push(x); persist(); renderAthletes(); refresh(); };
 
 // invitación: un código por equipo; el teléfono del entrenador lo recuerda para volver a mostrarlo
 const INV_KEY = 'saltolab_inv', invAll = () => JSON.parse(localStorage.getItem(INV_KEY) || '{}');
@@ -5257,7 +5260,6 @@ async function invOpen(g) {
   if (!db.team) {
     if (!confirm('Para invitar atletas, tus datos se sincronizan en internet con un código privado de equipo. ¿Activarlo ahora?')) return;
     await enterTeam(newCode(), true); if (!db.team) return alert($('#teamErr').textContent || 'No se pudo activar la sincronización.');
-    $('#teamDlg').close();
   }
   invG = g; $('#invMsg').textContent = ''; $('#invDlg').showModal();
   invAll()[g.id] ? invShow() : invMake();
@@ -5281,7 +5283,8 @@ function setCoach(c) { c ? localStorage.setItem('saltolab_coach', JSON.stringify
 function showCoach() {
   const c = coach(), ath = perf === 'atleta' && !db.team;
   $('#teamAth').classList.toggle('hide', !ath); if (ath) $('#teamOff').classList.add('hide');
-  $('#grpGo').classList.toggle('hide', perf !== 'coach');
+  $('#grpBox').classList.toggle('hide', perf !== 'coach'); $('#teamTitle').textContent = perf === 'atleta' ? 'Mi equipo' : 'Mis equipos';
+  $('#syncLine').classList.toggle('hide', ath);
   $('#cOff').classList.toggle('hide', !!c); $('#cOn').classList.toggle('hide', !c);
   if (c) { $('#cName').textContent = c.name; $('#cAth').textContent = db.athletes.find(a => a.id === c.aid)?.name ?? 'tu atleta'; }
 }
@@ -5318,11 +5321,10 @@ async function coachSync() {
     else syncState('Sin conexión');
   } finally { cSyncing = false; }
 }
-$('#grpGoB').onclick = () => { $('#teamDlg').close(); $('#tabbar [data-mode="cmp"]').click(); $('#grpCard').scrollIntoView({ block: 'start' }); };
 $('#cJoin').onclick = () => coachJoin($('#cCode').value);
 $('#cCode').addEventListener('keydown', e => { if (e.key === 'Enter') coachJoin($('#cCode').value); });
 $('#cSync').onclick = async () => { $('#teamErr').textContent = 'Enviando…'; await coachSync(); $('#teamErr').textContent = 'Enviado ✓'; };
-$('#cLeave').onclick = () => { if (confirm('¿Salir del equipo? Tus datos siguen en este teléfono; tu entrenador conserva lo que ya le enviaste.')) { setCoach(null); showCoach(); syncState('Equipo'); } };
+$('#cLeave').onclick = () => { if (confirm('¿Salir del equipo? Tus datos siguen en este teléfono; tu entrenador conserva lo que ya le enviaste.')) { setCoach(null); showCoach(); syncState('Sin sincronizar'); } };
 $('#cScan').onclick = () => { $('#teamDlg').close(); scanStart(['qr_code'], raw => { $('#teamDlg').showModal(); showCoach();
   const m = String(raw).match(/unirse=([A-Za-z0-9-]{10,12})/) || String(raw).match(/^([A-Za-z0-9]{5}-?[A-Za-z0-9]{5})$/);
   m ? coachJoin(m[1]) : $('#teamErr').textContent = 'Ese QR no es una invitación de SaltoLab.'; }, 'Apunta al código QR de la invitación'); };
@@ -5340,7 +5342,7 @@ function applyPerf(k) {
   const P = PERF[k], bar = $('#tabbar');
   $$('#tabbar button').forEach(b => b.classList.toggle('hide', !P.tabs.includes(b.dataset.mode)));
   P.tabs.forEach(t => bar.append(bar.querySelector(`[data-mode="${t}"]`)));
-  $('#perfName').textContent = P.n.split(' ')[0]; $('#perfBtn use').setAttribute('href', '#' + P.ic);
+  $('#perfName').textContent = P.n; $('#perfBtn use').setAttribute('href', '#' + P.ic); $('#teamLbl').textContent = k === 'atleta' ? 'Mi equipo' : 'Equipos';
   toolSel = null; renderToolHub();
   bar.querySelector(`[data-mode="${P.tabs[0]}"]`).click();
 }
