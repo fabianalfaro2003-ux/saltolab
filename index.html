@@ -1021,6 +1021,11 @@
       <div style="overflow-x:auto"><table><thead><tr><th>Prueba</th><th>Mejor</th><th>Nivel</th><th>Para cada nivel</th></tr></thead><tbody id="refBody"></tbody></table></div>
       <label>VO₂máx (ml/kg/min)<input type="number" id="refVo2" step="0.1" inputmode="decimal" style="width:90px" placeholder="Cooper / Navette"></label>
       <p class="mut" style="margin:8px 0 0">Valores orientativos para personas que entrenan, de 18 a 35 años (el VO₂máx se ajusta por edad). En menores de 16 años lo esperable es más bajo. Si no escribes el VO₂máx se usa el de Cooper o Course Navette.</p>
+      <div id="refKids" class="hide">
+        <h3 style="margin:16px 0 0;font-size:15px">Percentil para su edad y sexo (6 a 18 años)</h3>
+        <div style="overflow-x:auto"><table style="margin-top:8px"><thead><tr><th>Prueba</th><th>Resultado</th><th>Percentil</th><th>Mediana (P50)</th><th>Tabla</th></tr></thead><tbody id="refKidsTb"></tbody></table></div>
+        <p class="mut" style="margin:8px 0 0">Percentil 50 = la mitad de los chicos de su edad y sexo está por debajo. Son escolares de la población general, no deportistas: un atleta entrenado suele estar por encima. Prensión: media de las dos manos. VO₂: el de la calculadora de Course Navette (fórmula de Léger).</p>
+      </div>
     </section>
     <section class="card">
       <h2>Salto horizontal y triple salto</h2>
@@ -3972,6 +3977,7 @@ function renderRefs() {
   const val = { cmj: best(J.filter(j => j.type === 'CMJ').map(j => j.h), true), rsi: best(J.filter(j => j.type === 'DJ' && j.rsi).map(j => j.rsi), true),
     s10: best(split(10), false), s30: best(split(30), false), t505: best(db.tests.filter(x => x.athlete === a.id && x.test === '505').map(x => x.t), false),
     vo2, fat: lastOf(db.bodies, b => b.athlete === a.id && b.fat != null)?.fat };
+  renderRefKids();
   $('#refWho').textContent = `${a.name} · ${sex === 'F' ? 'mujer' : 'hombre'} · ${age} años` + (a.sex && a.age ? '' : ' (indica sexo y edad en «Datos del atleta»)');
   $('#refBody').innerHTML = Object.entries(REF).map(([k, r]) => {
     const th = k === 'vo2' ? vo2Ref(sex, age) : r[sex], x = val[k], lv = isFinite(x) ? CALC.refLevel(x, th, r.up) : -1, op = r.up ? '≥' : '≤';
@@ -3980,6 +3986,43 @@ function renderRefs() {
   }).join('');
 }
 $('#refVo2').oninput = renderRefs;
+// Tablas publicadas, copiadas de los artículos (edad en años cumplidos): [percentiles, {M: {edad: valores}, F: {...}}]
+const NORM = {
+  broad: { n: 'Salto horizontal', u: 'cm', d: 0, src: 'Thomas 2020 (7 países de Europa)', P: [10, 20, 30, 40, 50, 60, 70, 80, 90],
+    M: { 6: [101, 113, 116, 119, 124, 125, 128, 131, 138], 7: [103.6, 116, 119.9, 122.2, 125, 127, 132.2, 135.8, 153.2], 8: [100, 109.6, 119.8, 130, 133, 137.4, 145, 150, 159.2],
+      9: [104.6, 116.2, 120, 127, 133, 138.6, 147.2, 159.8, 179.4], 10: [111.1, 124.2, 129.3, 135, 142, 148, 152.7, 160, 172.9], 11: [117.4, 137.2, 143, 148, 152.5, 155.6, 164, 168, 177.7],
+      12: [137.4, 150, 158, 161, 163.5, 169.6, 178, 182.6, 192.8], 13: [135, 149, 153.5, 160, 167.5, 175, 179.5, 183, 188], 14: [130.3, 141, 153.3, 160.4, 166, 178, 183, 192.4, 205],
+      15: [132.2, 145, 153, 164.8, 170, 176.4, 181.8, 192, 197.8], 16: [135, 149.2, 164.4, 172.2, 180, 190, 200, 210.4, 223.2], 17: [150, 165, 175, 184.8, 195, 200, 210, 216.2, 228],
+      18: [146.2, 154.8, 160, 172.6, 178, 190.2, 196, 200.2, 219.8] },
+    F: { 6: [95.1, 104.6, 108.9, 113, 115.5, 117.8, 122, 127.4, 133.4], 7: [94.4, 105.6, 112.6, 120, 122, 123.4, 128, 134, 148.6], 8: [88, 101.2, 108, 114.6, 122, 129.8, 135.4, 147.4, 161.8],
+      9: [100, 112.6, 117.7, 120, 122.5, 129.4, 135, 143.6, 154.5], 10: [109, 116, 123, 130, 138, 149, 154, 162, 175], 11: [106.2, 122.4, 139.6, 143.8, 152, 155, 160, 165, 174.8],
+      12: [122.2, 131.4, 139.1, 146.8, 150.5, 155, 160, 163.2, 174.9], 13: [121.4, 129, 130.6, 135, 142, 149.2, 154.4, 160, 178], 14: [111.4, 116.4, 125.2, 130, 137.5, 145, 150.9, 160.6, 167.3],
+      15: [112, 121, 127, 134, 139, 145, 150, 160, 176], 16: [101.6, 115, 120, 127.2, 131, 140, 148.4, 156, 164.8], 17: [95, 108, 112, 120, 126, 134, 140, 152, 169],
+      18: [100, 110, 114.4, 120, 123, 130.6, 137, 151, 157] } },
+  grip: { n: 'Prensión manual', u: 'kg', d: 1, src: 'Martínez-Torres 2022 (Colombia)', P: [5, 10, 25, 50, 75, 90, 95],
+    M: { 6: [6.5, 6.7, 7.4, 8.7, 10.5, 13.9, 15.0], 7: [8.2, 8.8, 9.9, 9.9, 10.8, 12.7, 14.3], 8: [8.0, 8.0, 9.9, 11.3, 13.6, 16.2, 20.5], 9: [9.3, 10.4, 11.3, 14.0, 14.7, 15.1, 15.5],
+      10: [10.9, 11.7, 13.5, 14.3, 15.5, 18.0, 19.4], 11: [11.8, 12.8, 14.6, 16.1, 18.9, 22.2, 23.2], 12: [10.4, 14.5, 15.0, 18.5, 21.0, 25.3, 31.0], 13: [14.4, 15.8, 19.6, 23.2, 27.5, 31.7, 33.7],
+      14: [18.8, 19.7, 21.9, 26.5, 31.3, 34.7, 36.7], 15: [20.3, 23.3, 26.6, 30.7, 36.3, 39.0, 42.8], 16: [24.5, 27.3, 30.5, 34.2, 38.3, 41.9, 43.9], 17: [24.2, 27.1, 30.1, 35.7, 39.4, 44.7, 47.8] },
+    F: { 6: [5.7, 5.9, 6.7, 7.8, 10.7, 12.4, 14.6], 7: [7.1, 7.6, 8.3, 8.3, 9.7, 11.0, 11.1], 8: [6.4, 6.8, 7.4, 9.9, 12.8, 15.4, 16.1], 9: [8.6, 8.8, 9.4, 11.5, 12.9, 15.5, 17.1],
+      10: [10.1, 10.7, 12.9, 14.4, 16.9, 19.0, 20.9], 11: [10.8, 10.8, 12.1, 13.6, 16.2, 20.1, 21.9], 12: [12.3, 13.9, 14.3, 18.5, 20.7, 23.8, 27.7], 13: [11.8, 13.8, 16.9, 19.9, 22.0, 24.4, 25.6],
+      14: [11.0, 13.5, 16.1, 20.1, 23.6, 26.6, 33.6], 15: [15.0, 15.9, 18.3, 21.1, 23.9, 26.8, 28.8], 16: [14.1, 15.9, 18.2, 22.3, 26.1, 29.4, 30.2], 17: [14.4, 14.6, 19.4, 23.2, 25.0, 25.8, 27.4] } },
+  vo2: { n: 'VO₂pico (Course Navette)', u: 'ml/kg/min', d: 1, src: 'Ramírez-Vélez 2019 (Latinoamérica)', P: [3, 10, 25, 50, 75, 90, 97],
+    M: { 13: [35.15, 39.12, 43.10, 47.08, 51.07, 55.06, 59.06], 14: [33.99, 37.93, 41.89, 45.88, 49.88, 53.91, 57.94], 15: [32.84, 36.74, 40.68, 44.66, 48.66, 52.70, 56.76] },
+    F: { 13: [33.34, 35.20, 37.40, 40.06, 43.37, 47.65, 53.47], 14: [31.87, 33.58, 35.61, 38.06, 41.09, 44.99, 50.26], 15: [30.37, 31.95, 33.81, 36.05, 38.82, 42.36, 47.11] } } };
+// Banda de percentil: el más alto cuyo valor no supera al resultado
+function pctBand(x, P, v) {
+  let i = -1; v.forEach((y, k) => { if (x >= y) i = k; });
+  return i < 0 ? `< P${P[0]}` : i === P.length - 1 ? `> P${P.at(-1)}` : `P${P[i]}–P${P[i + 1]}`;
+}
+function renderRefKids() {
+  const a = athlete(), age = Math.floor(a.age), sex = a.sex === 'F' ? 'F' : a.sex === 'M' ? 'M' : null, T = db.tests.filter(x => x.athlete === a.id);
+  const show = sex && age >= 6 && age <= 18; $('#refKids').classList.toggle('hide', !show); if (!show) return;
+  const g = lastOf(T, x => x.test === 'grip'), vo2 = nv('#refVo2') || parseFloat($('#oNavVo2').textContent.replace(',', '.'));
+  const val = { broad: Math.max(...T.filter(x => x.test === 'broad').map(x => x.dist)), grip: g ? (g.left + g.right) / 2 : NaN, vo2 };
+  $('#refKidsTb').innerHTML = Object.entries(NORM).map(([k, N]) => { const v = N[sex][age], x = val[k];
+    return `<tr><td>${N.n}</td><td>${fx(x, N.d, N.u)}</td><td><b>${v ? (isFinite(x) && x > 0 ? pctBand(x, N.P, v) : '—') : 'sin tabla a esta edad'}</b></td>
+      <td>${v ? fx(v[N.P.indexOf(50)], 1, N.u) : '—'}</td><td class="mut">${N.src}</td></tr>`; }).join('');
+}
 
 // --- panel del equipo ---
 function renderTeam() {
@@ -4291,6 +4334,10 @@ const SCI = [
     'American College of Sports Medicine (2021). ACSM\u2019s guidelines for exercise testing and prescription (11.ª ed.). Philadelphia: Wolters Kluwer.',
     'Haugen T, Buchheit M (2016). Sprint running performance monitoring: methodological and practical considerations. Sports Medicine, 46(5), 641–656.',
     'Flanagan EP, Comyns TM (2008). The use of contact time and the reactive strength index to optimize fast stretch-shortening cycle training. Strength and Conditioning Journal, 30(5), 32–38.']],
+  ['Percentiles por edad y sexo (6 a 18 años)', 'Tablas publicadas, copiadas tal cual: salto horizontal (P10–P90, 6–18 años, escolares de 7 países europeos), prensión manual absoluta con la media de las dos manos (P5–P95, 6–17 años, escolares colombianos) y VO₂pico de Course Navette con la fórmula de Léger (P3–P97, 13–15 años, adolescentes latinoamericanos). Se muestra entre qué percentiles cae el resultado; no se interpola.', [
+    'Thomas E, Petrigna L, Tabacchi G, Teixeira E, Pajaujiene S, Sturm DJ, et al. (2020). Percentile values of the standing broad jump in children and adolescents aged 6–18 years old. European Journal of Translational Myology, 30(2), 9050. doi:10.4081/ejtm.2019.9050',
+    'Martínez-Torres J, Gallo-Villegas JA, Aguirre-Acevedo DC (2022). Normative values for handgrip strength in Colombian children and adolescents from 6 to 17 years of age: estimation using quantile regression. Jornal de Pediatria, 98(6), 590 y ss. doi:10.1016/j.jped.2022.02.004',
+    'Ramírez-Vélez R, García-Hermoso A, Alonso-Martínez AM, Agostinis-Sobrinho C, Correa-Bautista JE, Triana-Reina HR, Izquierdo M (2019). Cardiorespiratory fitness normative values in Latin-American adolescents: role of fatness parameters. International Journal of Environmental Research and Public Health, 16(20), 3889. doi:10.3390/ijerph16203889']],
   ['Calendario, notas, informe y copia de seguridad', 'Herramientas de organización: no usan fórmulas que necesiten respaldo.', []],
   ['Cronómetro de grupo, asistencia, importación, carga frente a rendimiento y solo lectura', 'Herramientas de organización y visualización: no usan fórmulas que necesiten respaldo.', []],
   ['Tiempo de reacción', 'Test práctico de pantalla táctil; sirve para comparar al mismo atleta con el mismo teléfono, no con valores de laboratorio.', []],
