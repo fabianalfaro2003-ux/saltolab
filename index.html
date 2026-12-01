@@ -1618,7 +1618,7 @@ const TESTS = {
   vbtset: { name: 'Pérdida de velocidad', multi: true,
     help: 'Graba de lado la serie completa. En cada repetición marca el inicio y el final de la subida de la barra. Escribe la carga y el recorrido. Pérdida = (mejor rep − última) ÷ mejor rep.' },
   gct: { name: 'Tiempo de contacto', multi: true,
-    help: 'Graba de lado en cámara lenta (120 fps o más). En cada paso marca el frame en que el pie toca el suelo (apoyo) y el frame en que despega. Contacto = despegue − apoyo; vuelo = siguiente apoyo − despegue.' },
+    help: 'Graba de lado en cámara lenta (120 fps o más). En cada paso marca el apoyo (primer frame con el pie en el suelo) y el despegue (último frame con el pie en el suelo). El instante real cae entre dos frames: el contacto suma 1 frame y el vuelo resta 1.' },
   stride: { name: 'Zancada', multi: true,
     help: 'Graba de lado la zona de máxima velocidad. Marca cada apoyo (cuando el pie toca el suelo) y escribe la distancia entre el primer y el último apoyo (usa conos o líneas medidas).' },
   illinois: { name: 'Illinois', a: 'Salida', b: 'Llegada', d: 60,
@@ -1915,7 +1915,7 @@ function calcTest(tt) {
   }
   if (sTest() === 'gct') {
     const f = fps(), ct = [], ft = [];
-    for (let i = 0; i + 1 < sMulti.length; i += 2) { ct.push((sMulti[i + 1] - sMulti[i]) / f); if (sMulti[i + 2] != null) ft.push((sMulti[i + 2] - sMulti[i + 1]) / f); }
+    for (let i = 0; i + 1 < sMulti.length; i += 2) { ct.push(contactT(sMulti[i], sMulti[i + 1], f)); if (sMulti[i + 2] != null) ft.push(flightT(sMulti[i + 1], sMulti[i + 2], f)); }
     const mean = a => a.reduce((s, x) => s + x, 0) / a.length, ok = ct.length >= 1;
     if (ok) currentTest = { test: 'gct', n: ct.length, ct: mean(ct), ft: ft.length ? mean(ft) : undefined };
     $('#splits').innerHTML = ok ? ct.map((c, i) => `<tr><td>Paso ${i + 1}</td><td>contacto <b>${fx(c * 1000, 0, 'ms')}</b></td><td colspan="2">${ft[i] != null ? 'vuelo ' + fx(ft[i] * 1000, 0, 'ms') : ''}</td></tr>`).join('')
@@ -2487,6 +2487,11 @@ const FRAME_FIX = 1796099429761;   // saltos guardados antes de corregir el sesg
       if (r.ct > 0) { r.ct += d * 1000; r.rsi = r.h / 100 / (r.ct / 1000); }
     }
     r.u = Date.now(); n++;
+  });
+  // tiempo de contacto en carrera (sprint): mismo sesgo; ct y ft se guardan en segundos
+  db.tests.forEach(r => {
+    if (r.test !== 'gct' || !(r.u < 1796099741700) || !(r.fps > 0) || !(r.ct > 0)) return;
+    r.ct += 1 / r.fps; if (r.ft > 1 / r.fps) r.ft -= 1 / r.fps; r.u = Date.now(); n++;
   });
   if (n) persistLocal(); }
 function checkCalc() {
@@ -4576,7 +4581,7 @@ const GUIDE = {
     app: 'Elige «VBT: pérdida de velocidad». En cada repetición marca el inicio y el final de la subida. La app calcula cuánto cae la velocidad en la serie (20–30 % suele ser un buen límite para la fuerza).' },
   gct: { mat: 'Cámara de lado a la altura del suelo, a 120–240 fps.',
     pasos: ['Graba la zona de carrera rápida, de lado, con los pies bien visibles.', 'Unos 4–6 pasos en el cuadro bastan.'],
-    app: 'Elige «Tiempo de contacto en carrera». En cada paso marca el frame en que el pie toca el suelo y el frame en que despega.' },
+    app: 'Elige «Tiempo de contacto en carrera». En cada paso marca el primer y el último frame con el pie en el suelo.' },
   fv: { mat: 'Barra o máquina Smith y discos, cinta métrica, cajón o banco para controlar la profundidad.',
     pasos: ['Mide el largo de la pierna estirada: de la cresta ilíaca (hueso de la cadera) a la punta del pie, con el tobillo en punta.', 'En la posición de inicio del salto (rodillas a 90°), mide la altura de la cresta ilíaca al suelo.', 'hpo = largo de pierna − esa altura.', 'Haz SJ (o CMJ) con 4–5 cargas, de 0 kg hasta una con la que salte unos 10 cm (por ejemplo 0, 20, 40, 60 kg).', 'Con cada carga, 2–3 saltos con 2 min de descanso; con barra, que no se separe de los hombros.'],
     app: 'Graba cada salto en la pestaña Salto, escribiendo la «Carga extra» de cada uno. Luego vuelve aquí, elige el tipo de salto y escribe el hpo: la app usa el mejor salto de cada carga.' },
@@ -4853,7 +4858,7 @@ const ANIM = {
       const v = t < 1.5 ? 0 : Math.min(1, (t - 1.5) / 1.2); g.fillStyle = C_LINE; g.fillRect(430, 120, 160, 14); g.fillStyle = C_ACC; g.fillRect(430, 120, 160 * v, 14); txt(g, Math.round(42 * v) + ' kg', 510, 100, { size: 22, col: C_TX, w: 700 }); } },
   stride: { kind: 'stick', run: 1, f: runFrames(18).map((k, i) => i === 0 ? { ...k, cap: 'Graba de lado la zona de máxima velocidad' } : i === 6 ? { ...k, cap: 'Marca cada apoyo: el frame en que el pie toca el suelo' } : k)
     .concat([{ ...runFrames(18)[17], d: 0.6, cap: 'Escribe la distancia entre el primer y el último apoyo' }]), hold: 1.4 },
-  gct: { kind: 'stick', run: 1, f: runFrames(18).map((k, i) => i === 0 ? { ...k, cap: 'Graba de lado en cámara lenta (120 fps o más)' } : i === 6 ? { ...k, cap: 'En cada paso: frame en que toca el suelo y frame en que despega' } : k)
+  gct: { kind: 'stick', run: 1, f: runFrames(18).map((k, i) => i === 0 ? { ...k, cap: 'Graba de lado en cámara lenta (120 fps o más)' } : i === 6 ? { ...k, cap: 'En cada paso: primer y último frame con el pie en el suelo' } : k)
     .concat([{ ...runFrames(18)[17], d: 0.6, cap: 'Contacto = despegue − apoyo' }]), hold: 1.4 },
   sprint: { kind: 'field', cam: [15, -14], camTo: [0, 1, 2, 3, 4],
     cones: [[0, 0, '0 m', 0.6, ''], [5, 0, '5 m', 1.65, '1,05 s'], [10, 0, '10 m', 2.4, '1,80 s'], [20, 0, '20 m', 3.7, '3,10 s'], [30, 0, '30 m', 4.9, '4,30 s'], [5, 4], [10, 4], [20, 4], [30, 4]],
