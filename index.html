@@ -333,10 +333,18 @@
       <label class="tx-vbt hide">Ejercicio<select id="vbtEx"><option>Sentadilla</option><option>Press banca</option><option>Peso muerto</option><option>Hip thrust</option><option>Otro</option></select></label>
       <label class="tx-vbt hide">Carga total (kg)<input type="number" id="vbtKg" step="0.5" inputmode="decimal" style="width:90px"></label>
       <label class="tx-vbt hide">Recorrido de la barra (cm)<input type="number" id="vbtRom" value="50" step="1" inputmode="numeric" style="width:90px"></label>
+      <label class="tx-vbt hide">Diámetro del disco (cm)<input type="number" id="vbtPlate" value="45" step="0.5" inputmode="decimal" style="width:90px"></label>
       <label class="tx-stride hide">Distancia del 1.er al último apoyo (m)<input type="number" id="strD" step="0.1" inputmode="decimal" style="width:110px"></label>
       <label data-show="sprint" id="distsL">Distancias (m)
         <input id="dists" value="5,10,15,20,30" style="width:150px">
       </label>
+      <details data-show="sprint" id="airL" style="flex-basis:100%"><summary>Altitud y temperatura (resistencia del aire)</summary>
+        <p class="mut" style="margin:6px 0">El aire es menos denso en altura (Bogotá ≈ 2600 m, Medellín ≈ 1500 m) y con calor: cambia la fuerza que se gasta contra el aire y con ella F0, V0 y la potencia.</p>
+        <div class="row" style="margin-top:0">
+          <label>Altitud (m)<input type="number" id="airAlt" value="0" step="10" inputmode="numeric" style="width:90px"></label>
+          <label>Temperatura (°C)<input type="number" id="airT" value="20" step="1" inputmode="decimal" style="width:90px"></label>
+        </div>
+      </details>
       <details data-show="sprint" id="parL" style="flex-basis:100%"><summary>Corrección de paralaje (conos fuera del carril)</summary>
         <p class="mut" style="margin:6px 0">Si los conos no están en la línea por donde corre el atleta, la cámara lo ve cruzarlos antes o después. Déjalo en 0 si los conos están en su carril.</p>
         <div class="row" style="margin-top:0">
@@ -1237,9 +1245,12 @@ function fitSprint(ts, ds) {
 }
 
 // Perfil F-V horizontal (Samozino et al., 2016), con resistencia del aire.
-function sprintProfile({ vmax, tau }, kg, heightM) {
+// Densidad del aire: presión de la atmósfera estándar (ISO 2533) a esa altitud y gas ideal (R = 287,05 J/kg/K).
+// 0 m y 20 °C → 1,204 kg/m³; Bogotá (2600 m, 14 °C) ≈ 0,89 kg/m³.
+const airRho = (alt = 0, tC = 20) => 101325 * (1 - 2.25577e-5 * alt) ** 5.25588 / (287.05 * (tC + 273.15));
+function sprintProfile({ vmax, tau }, kg, heightM, rho = 1.204) {
   const Af = 0.2025 * heightM ** 0.725 * kg ** 0.425 * 0.266;   // área frontal (m²)
-  const k = 0.5 * 1.204 * Af * 0.9;                                // ρ aire 20 °C, Cd 0.9
+  const k = 0.5 * rho * Af * 0.9;                                  // Cd 0.9
   const vs = [], fs = [];
   for (let t = 0; t <= 6 * tau; t += 0.01) {
     const v = vmax * (1 - Math.exp(-t / tau)), a = (vmax / tau) * Math.exp(-t / tau);
@@ -1389,7 +1400,10 @@ $$('nav button').forEach(b => b.onclick = () => {
 // ---------- video ----------
 const v = $('#v'), seek = $('#seek');
 const fps = () => +$('#fps').value;
-const frame = () => Math.round(v.currentTime * fps());
+// El navegador muestra el frame f mientras f/fps ≤ t < (f+1)/fps: se busca el centro del frame (sin errores de redondeo
+// que muestren el anterior) y el número de frame es el que se ve en pantalla.
+const frame = () => Math.floor(v.currentTime * fps() + 1e-6);
+const frameT = f => (Math.floor(f) + 0.5) / fps();
 // En celulares (sobre todo iPhone) el video no carga su duración hasta reproducirse:
 // forzamos la carga con play→pause y no limitamos el avance mientras la duración sea desconocida.
 function useVideo(blob) {
@@ -1437,8 +1451,8 @@ v.onloadedmetadata = v.ontimeupdate = v.onseeked = showFrame;
 seek.oninput = () => { v.currentTime = +seek.value; };
 const v2 = $('#v2'), v2on = () => !$('#v2box').classList.contains('hide') && v2.src;
 const step = n => {
-  v.pause(); v.currentTime = Math.max(0, Math.min(duration(), v.currentTime + n / fps())); showFrame();
-  if (v2on()) { v2.pause(); v2.currentTime = Math.max(0, v2.currentTime + n / fps()); }   // los dos videos avanzan juntos
+  v.pause(); v.currentTime = Math.max(0, Math.min(duration(), frameT(frame() + n))); showFrame();
+  if (v2on()) { v2.pause(); v2.currentTime = Math.max(0, frameT(Math.floor(v2.currentTime * fps() + 1e-6) + n)); }   // los dos videos avanzan juntos
 };
 $$('[data-step]').forEach(b => b.onclick = () => step(+b.dataset.step));
 $('#play').onclick = () => { const go = v.paused; go ? v.play() : v.pause(); if (v2on()) go ? v2.play() : v2.pause(); };
@@ -1450,7 +1464,7 @@ $('#file2').onchange = e => {
   v2.src = URL.createObjectURL(f); v2.load(); v2.play().then(() => { v2.pause(); v2.currentTime = 0; }).catch(() => {});
   $('#v2box').classList.remove('hide'); $('#vPair').classList.add('two'); $('#v2ctl').classList.remove('hide'); angClear();
 };
-$$('[data-step2]').forEach(b => b.onclick = () => { v2.pause(); v2.currentTime = Math.max(0, v2.currentTime + +b.dataset.step2 / fps()); });
+$$('[data-step2]').forEach(b => b.onclick = () => { v2.pause(); v2.currentTime = Math.max(0, frameT(Math.floor(v2.currentTime * fps() + 1e-6) + +b.dataset.step2)); });
 $('#cmpClose').onclick = () => { v2.pause(); $('#v2box').classList.add('hide'); $('#vPair').classList.remove('two'); $('#v2ctl').classList.add('hide'); $('#file2').value = ''; angClear(); };
 
 // --- medidor de ángulos: 2 puntos = inclinación, 3 puntos = ángulo en el punto del medio ---
@@ -1505,7 +1519,7 @@ function detStart(mode) {
   v.pause(); det.wait = true; det.mode = mode; det.pts = []; det.need = sTest() === 'flying' ? 2 : sTest() === 'sprint' ? sd.length : 1; angC.classList.remove('hide');
   $('#angOut').textContent = mode === 'line' && sTest() === 'sprint' ? `Toca la línea del cono de ${sd[0]} m, donde la cruza el atleta (a la altura de la cadera).`
     : mode === 'line' ? (det.need === 2 ? 'Ve a un frame en que el atleta todavía no llegó al cono 1 y toca la línea del cono 1, donde la cruza el atleta.'
-    : 'Ve a un frame en que el atleta todavía no llegó a la línea y toca la línea de cronometraje.') : mode === 'bar' ? 'Ve al inicio de la serie y toca el extremo de la barra (el centro del disco).'
+    : 'Ve a un frame en que el atleta todavía no llegó a la línea y toca la línea de cronometraje.') : mode === 'bar' ? 'Ve al inicio de la serie y toca el centro del disco más grande (el extremo de la barra).'
     : 'Si el atleta no está quieto en este frame, avanza hasta uno en que esté de pie antes del salto y toca sus pies.';
   if (mode === 'jump') { $('#liveJump').textContent = '👆 Toca los pies del atleta en el video para medir el salto'; v.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 }
@@ -1514,10 +1528,11 @@ async function detTap(e) {
   const r = v.getBoundingClientRect(), k = Math.min(r.width / v.videoWidth, r.height / v.videoHeight);   // el video puede tener bandas negras
   const px = (e.clientX - r.left - (r.width - v.videoWidth * k) / 2) / (v.videoWidth * k), py = (e.clientY - r.top - (r.height - v.videoHeight * k) / 2) / (v.videoHeight * k);
   if (!(px >= 0 && px <= 1 && py >= 0 && py <= 1)) return $('#angOut').textContent = 'Toca dentro del video.';
+  if (det.mode === 'bar' && det.pts.push([px, py]) < 2) return $('#angOut').textContent = 'Ahora toca el borde de arriba del mismo disco: con su diámetro la app mide el recorrido real de cada repetición.';
   if (det.mode === 'line' && det.pts.push(px) < det.need) return $('#angOut').textContent = sTest() === 'sprint' ? `Ahora toca la línea del cono de ${sprintDists()[det.pts.length]} m.` : 'Ahora toca la línea del cono 2 (10 m).';
   det.wait = false; angC.classList.add('hide');
   det.busy = true; $('#detBtn').disabled = true;
-  try { det.mode === 'bar' ? barShow(await trackBar(px, py)) : det.mode === 'line' ? (sTest() === 'sprint' ? sprintLineShow : lineShow)(await detectLines(det.pts)) : detShow(await detectJump(px, py)); }
+  try { det.mode === 'bar' ? barShow(await trackBar(...det.pts[0], det.pts[1])) : det.mode === 'line' ? (sTest() === 'sprint' ? sprintLineShow : lineShow)(await detectLines(det.pts)) : detShow(await detectJump(px, py)); }
   catch (err) { $('#angOut').textContent = 'No se pudo analizar el video: ' + err.message; }
   det.busy = false; $('#detBtn').disabled = false;
 }
@@ -1528,7 +1543,7 @@ async function detectJump(px, py) {
   const y0 = Math.max(0, Math.round((py - 0.05) * H)), y1 = Math.min(H, Math.round((py + 0.02) * H) + 1);
   const fp = fps(), f0 = frame(), fEnd = Math.min(f0 + 10 * fp, Math.floor(duration() * fp) - 1), cs = Math.max(1, Math.round(fp / 60));
   const grab = async f => {
-    await new Promise(res => { const t = setTimeout(res, 1500); v.addEventListener('seeked', () => { clearTimeout(t); res(); }, { once: true }); v.currentTime = f / fp; });
+    await new Promise(res => { const t = setTimeout(res, 1500); v.addEventListener('seeked', () => { clearTimeout(t); res(); }, { once: true }); v.currentTime = (f + 0.5) / fp; });
     g.drawImage(v, 0, 0, W, H); const d = g.getImageData(x0, y0, x1 - x0, y1 - y0).data, out = new Float32Array(d.length / 4);
     for (let i = 0; i < out.length; i++) out[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
     return out;
@@ -1556,14 +1571,14 @@ function detShow(r) {
   if (!r) return $('#angOut').textContent = 'No se detectó el salto. Revisa que la cámara esté fija y que tocaste los pies, o marca a mano.';
   Object.assign(marks, r);
   $$('[data-mark=takeoff], [data-mark=landing]').forEach(b => { b.classList.add('set'); b.textContent = b.textContent.replace(/ · f\d+$/, '') + ' · f' + marks[b.dataset.mark]; });
-  v.currentTime = r.takeoff / fps(); refresh();
+  v.currentTime = frameT(r.takeoff); refresh();
   $('#angOut').textContent = `Detectado: despegue f${r.takeoff}, aterrizaje f${r.landing}. Revísalos frame a frame antes de guardar.`;
 }
 
 // Barra: sigue un recuadro alrededor del disco (búsqueda por diferencia mínima) y separa cada subida por sus puntos de giro.
 // ponytail: plantilla fija del primer frame; si el disco se tapa o la cámara se mueve, se pierde. Hasta 20 s de video.
-const seekTo = f => new Promise(res => { const t = setTimeout(res, 1500); v.addEventListener('seeked', () => { clearTimeout(t); res(); }, { once: true }); v.currentTime = f / fps(); });
-async function trackBar(px, py) {
+const seekTo = f => new Promise(res => { const t = setTimeout(res, 1500); v.addEventListener('seeked', () => { clearTimeout(t); res(); }, { once: true }); v.currentTime = frameT(f); });
+async function trackBar(px, py, edge) {
   const W = 240, H = Math.max(2, Math.round(W * v.videoHeight / v.videoWidth)), c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d', { willReadFrequently: true }), fp = fps(), f0 = frame(), cs = Math.max(1, Math.round(fp / 30));
   const fEnd = Math.min(f0 + 20 * fp, Math.floor(duration() * fp) - 1);
@@ -1577,9 +1592,9 @@ async function trackBar(px, py) {
       let s = 0, k = 0; for (let y = -r; y <= r && s < best; y++) { const row = (yy + y) * W + xx; for (let x = -r; x <= r; x++) s += Math.abs(img[row + x] - tpl[k++]); }
       if (s < best) { best = s; b = [xx, yy]; } }
     return b; };
-  const sx = Math.round(W * 0.04), sy = Math.round(H * 0.12), Y = { [f0]: cy }, fs = [f0];
+  const sx = Math.round(W * 0.04), sy = Math.round(H * 0.12), Y = { [f0]: cy }, XS = { [f0]: cx }, fs = [f0];
   for (let f = f0 + cs, n = 0; f <= fEnd; f += cs, n++) {
-    [cx, cy] = match(await gray(f), cx, cy, sx, sy); Y[f] = cy; fs.push(f);
+    [cx, cy] = match(await gray(f), cx, cy, sx, sy); Y[f] = cy; XS[f] = cx; fs.push(f);
     if (n % 10 === 0) $('#angOut').textContent = `Siguiendo la barra… ${Math.round((f - f0) / (fEnd - f0) * 100)} %`;
   }
   const hs = fs.map(f => -Y[f]), R = Math.max(...hs) - Math.min(...hs);
@@ -1601,12 +1616,38 @@ async function trackBar(px, py) {
     return bf; };
   const out = [];
   for (const [b, t] of reps) { out.push(await refine(b, false), await refine(t, true)); $('#angOut').textContent = `Afinando repeticiones… ${out.length / 2} de ${reps.length}`; }
-  return out.length ? out : null;
+  if (!out.length) return null;
+  // Recorrido de cada subida: el disco se vuelve a buscar a más resolución en el frame de abajo y el de arriba,
+  // con precisión de fracción de píxel (parábola sobre el coste), y se pasa a cm con el radio del disco tocado.
+  const W2 = Math.min(v.videoWidth, 960), H2 = Math.round(W2 * v.videoHeight / v.videoWidth), k2 = W2 / W, c2 = document.createElement('canvas'); c2.width = W2; c2.height = H2;
+  const g2 = c2.getContext('2d', { willReadFrequently: true }), r2 = Math.round(r * k2);
+  const gray2 = async f => { await seekTo(f); g2.drawImage(v, 0, 0, W2, H2); const d = g2.getImageData(0, 0, W2, H2).data, o = new Float32Array(W2 * H2);
+    for (let i = 0; i < o.length; i++) o[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]; return o; };
+  const im0 = await gray2(f0), x0 = Math.round(px * (W2 - 1)), y0 = Math.round(py * (H2 - 1)), tpl2 = [];
+  for (let y = -r2; y <= r2; y++) for (let x = -r2; x <= r2; x++) tpl2.push(im0[cl(y0 + y, 0, H2 - 1) * W2 + cl(x0 + x, 0, W2 - 1)]);
+  const cost = (img, xx, yy) => { let s = 0, k = 0; for (let y = -r2; y <= r2; y++) { const row = cl(yy + y, 0, H2 - 1) * W2; for (let x = -r2; x <= r2; x++) s += Math.abs(img[row + cl(xx + x, 0, W2 - 1)] - tpl2[k++]); } return s; };
+  const yAt = async (f, near) => {   // near = posición aproximada (rejilla baja) → y fina en píxeles de W2
+    const img = await gray2(f), sp = Math.ceil(3 * k2); let b = [Infinity, 0, 0];
+    for (let yy = Math.round(near[1] * k2) - sp; yy <= Math.round(near[1] * k2) + sp; yy++) for (let xx = Math.round(near[0] * k2) - sp; xx <= Math.round(near[0] * k2) + sp; xx++) {
+      const c = cost(img, xx, yy); if (c < b[0]) b = [c, xx, yy]; }
+    const [, bx, by] = b, a = cost(img, bx, by - 1), m = b[0], z = cost(img, bx, by + 1), den = a - 2 * m + z;
+    return by + (den > 0 ? 0.5 * (a - z) / den : 0);
+  };
+  const near = f => { let best = fs[0]; for (const x of fs) if (Math.abs(x - f) < Math.abs(best - f)) best = x; return [XS[best], Y[best]]; };
+  const rPx = edge ? Math.hypot((edge[0] - px) * W2, (edge[1] - py) * H2) : 0, plate = +$('#vbtPlate').value || 45;
+  const roms = [];
+  if (rPx > 3) for (let i = 0; i + 1 < out.length; i += 2) {
+    const yb = await yAt(out[i], near(out[i])), yt = await yAt(out[i + 1], near(out[i + 1]));
+    roms.push((yb - yt) * (plate / 2) / rPx); $('#angOut').textContent = `Midiendo recorridos… ${roms.length} de ${out.length / 2}`;
+  }
+  return { fr: out, roms };
 }
-function barShow(fr) {
-  if (!fr) return $('#angOut').textContent = 'No se detectaron repeticiones. Toca el centro del disco, con la cámara fija y el disco siempre visible, o marca a mano.';
-  sMulti.length = 0; sMulti.push(...fr); buildSprintMarksKeep(); v.currentTime = fr[0] / fps();
-  $('#angOut').textContent = `Detectadas ${fr.length / 2} repeticiones. Revisa cada marca antes de guardar.`;
+const sRom = [];   // recorrido medido en el video de cada repetición (cm); se descarta si se cambian las marcas a mano
+function barShow(res) {
+  if (!res) return $('#angOut').textContent = 'No se detectaron repeticiones. Toca el centro del disco, con la cámara fija y el disco siempre visible, o marca a mano.';
+  const { fr, roms } = res;
+  sMulti.length = 0; sMulti.push(...fr); buildSprintMarksKeep(); sRom.length = 0; sRom.push(...roms); v.currentTime = frameT(fr[0]); refresh();
+  $('#angOut').textContent = `Detectadas ${fr.length / 2} repeticiones` + (roms.length ? ` con su recorrido medido (${roms.map(x => x.toFixed(0)).join(', ')} cm).` : '.') + ' Revisa cada marca antes de guardar.';
 }
 
 // ---------- marcas (salto y sprint comparten mecánica) ----------
@@ -1666,7 +1707,7 @@ function testCells(x) {
 // muestra u oculta los campos que dependen del test o del tipo de salto (también al cambiar de pestaña)
 function syncTestUI() {
   const t = sTest(), sp = mode === 'sprint', jt = $('#type').value;
-  $('#distsL').classList.toggle('hide', !sp || !!TESTS[t]); $('#parL').classList.toggle('hide', !sp || !!TESTS[t] && t !== 'flying' && t !== '505');
+  $('#distsL').classList.toggle('hide', !sp || !!TESTS[t]); $('#parL').classList.toggle('hide', !sp || !!TESTS[t] && t !== 'flying' && t !== '505'); $('#airL').classList.toggle('hide', !sp || !!TESTS[t]);
   $('#parCL').classList.toggle('hide', !!TESTS[t]); $('#parXL').classList.toggle('hide', t !== '505');
   $$('.tx-vbt').forEach(el => el.classList.toggle('hide', !sp || (t !== 'vbt' && t !== 'vbtset')));
   $$('.tx-stride').forEach(el => el.classList.toggle('hide', !sp || t !== 'stride'));
@@ -1674,9 +1715,9 @@ function syncTestUI() {
   $('#detBtn').classList.toggle('hide', jt !== 'CMJ' && jt !== 'SJ');
 }
 { const P = JSON.parse(localStorage.getItem('saltolab_par') || '{}');   // la geometría de la pista se recuerda en este teléfono
-  ['parE', 'parD', 'parC', 'parX'].forEach(k => { if (P[k] != null) $('#' + k).value = P[k];
+  ['parE', 'parD', 'parC', 'parX', 'airAlt', 'airT'].forEach(k => { if (P[k] != null) $('#' + k).value = P[k];
     $('#' + k).addEventListener('input', () => { P[k] = $('#' + k).value; localStorage.setItem('saltolab_par', JSON.stringify(P)); if (mode === 'sprint') calcSprint(); }); }); }
-['#vbtKg', '#vbtRom', '#strD', '#vbtEx'].forEach(id => $(id).addEventListener('input', () => { if (mode === 'sprint') calcSprint(); }));
+['#vbtKg', '#vbtRom', '#vbtPlate', '#strD', '#vbtEx'].forEach(id => $(id).addEventListener('input', () => { if (mode === 'sprint') calcSprint(); }));
 $('#sTest').onchange = () => {
   const t = TESTS[sTest()];
   $('#sfvBox').classList.toggle('hide', !!t); syncTestUI();
@@ -1687,12 +1728,12 @@ $('#sTest').onchange = () => {
 };
 const sMulti = [];
 function buildSprintMarksKeep() {   // rehace los botones conservando las marcas detectadas
-  const keep = [...sMulti]; buildSprintMarks(); sMulti.push(...keep);
+  const keep = [...sMulti], kr = [...sRom]; buildSprintMarks(); sMulti.push(...keep); sRom.push(...kr);
   $('#strMark').textContent = `${sMulti.length % 2 ? 'Fin' : 'Inicio'} rep ${(sMulti.length >> 1) + 1}`; refresh();
 }
 const sprintDists = () => $('#dists').value.split(/[,; ]+/).map(Number).filter(d => d > 0).sort((a, b) => a - b);
 function buildSprintMarks() {
-  sMarks = {}; sMulti.length = 0;
+  sMarks = {}; sMulti.length = 0; sRom.length = 0;
   const tt = TESTS[sTest()];
   if (tt?.multi) {
     const lbl = () => sTest() === 'vbtset' ? `${sMulti.length % 2 ? 'Fin' : 'Inicio'} rep ${(sMulti.length >> 1) + 1}`
@@ -1702,9 +1743,9 @@ function buildSprintMarks() {
     $('#strMark').onclick = () => {
       if (!v.src) return alert('Primero carga un video');
       const f = frame(); if (sMulti.length && f <= sMulti.at(-1)) return alert('Avanza el video: cada marca debe ir después de la anterior.');
-      sMulti.push(f); $('#strMark').textContent = lbl(); refresh();
+      sMulti.push(f); sRom.length = 0; $('#strMark').textContent = lbl(); refresh();
     };
-    $('#strUndo').onclick = () => { sMulti.pop(); $('#strMark').textContent = lbl(); refresh(); };
+    $('#strUndo').onclick = () => { sMulti.pop(); sRom.length = 0; $('#strMark').textContent = lbl(); refresh(); };
     return refresh();
   }
   if (tt) {
@@ -1949,11 +1990,14 @@ function calcTest(tt) {
     return;
   }
   if (sTest() === 'vbtset') {
-    const kg = nv('#vbtKg'), rom = nv('#vbtRom'), ex = $('#vbtEx').value, f = fps(), vs = [];
-    for (let i = 0; i + 1 < sMulti.length; i += 2) vs.push(rom / 100 / ((sMulti[i + 1] - sMulti[i]) / f));
+    const kg = nv('#vbtKg'), typed = nv('#vbtRom'), ex = $('#vbtEx').value, f = fps(), vs = [], rs = [];
+    const meas = sRom.length * 2 === sMulti.length - sMulti.length % 2 && sRom.every(x => x > 0);   // recorridos medidos en el video
+    for (let i = 0; i + 1 < sMulti.length; i += 2) { const rc = meas ? sRom[i / 2] : typed; rs.push(rc); vs.push(rc / 100 / ((sMulti[i + 1] - sMulti[i]) / f)); }
+    const rom = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : typed;
     const best = Math.max(...vs), loss = (best - vs.at(-1)) / best * 100, ok = vs.length >= 2 && kg > 0 && rom > 0;
     if (ok) currentTest = { test: 'vbtset', ex, kg, rom, n: vs.length, v: best, loss, t: (sMulti.at(-1) - sMulti[0]) / f };
-    $('#splits').innerHTML = ok ? vs.map((v, i) => `<tr><td>Rep ${i + 1}</td><td><b>${fx(v, 2, 'm/s')}</b></td><td colspan="2">${v === best ? 'la más rápida' : '−' + fx((best - v) / best * 100, 0, '%')}</td></tr>`).join('')
+    $('#splits').innerHTML = ok ? vs.map((v, i) => `<tr><td>Rep ${i + 1}</td><td><b>${fx(v, 2, 'm/s')}</b></td><td>${v === best ? 'la más rápida' : '−' + fx((best - v) / best * 100, 0, '%')}</td><td class="mut">${meas ? fx(rs[i], 1, 'cm') : ''}</td></tr>`).join('')
+      + `<tr><td colspan="4" class="mut">${meas ? `Recorrido medido en el video en cada repetición (disco de ${$('#vbtPlate').value} cm).` : `Recorrido fijo de ${typed} cm: usa «Detectar repeticiones» para medirlo en cada una.`}</td></tr>`
       + `<tr><td>Pérdida de velocidad</td><td><b>${fx(loss, 1, '%')}</b></td><td colspan="2" class="mut">${loss <= 25 ? 'Cerca del 20 %: mejora la fuerza igual que con 40 %, con menos fatiga y más mejora del salto (Pareja-Blanco 2017).'
         : loss >= 35 ? 'Cerca del 40 %: más hipertrofia, pero menos mejora del salto y más fatiga (Pareja-Blanco 2017).' : 'Entre 25 y 35 %: zona intermedia.'}</td></tr>`
       : `<tr><td colspan="4" class="mut">Marca inicio y final de la subida en cada repetición (al menos 2 reps; llevas ${vs.length}) y escribe la carga y el recorrido.</td></tr>`;
@@ -2010,7 +2054,7 @@ function calcSprint() {
   let r = null;
   if (fit) {
     const a = athlete();
-    r = { ...fit, ...sprintProfile(fit, a.kg, (a.cm ?? 175) / 100) };
+    r = { ...fit, ...sprintProfile(fit, a.kg, (a.cm ?? 175) / 100, airRho(+$('#airAlt').value || 0, $('#airT').value === '' ? 20 : +$('#airT').value)) };
     r.d = ds.at(-1);
     r.opt = optimalSprint(r.Pmax, r.km, r.d);
     r.tModel = sprintTime(r.F0, r.V0, r.km, r.d);
@@ -2560,6 +2604,7 @@ function checkCalc() {
   console.assert(JSON.stringify(parseTimes('4,9 5.0;5,25')) === '[4.9,5,5.25]', 'parseTimes');
   // Bosco: 15 saltos de 0,5 s de vuelo y 0,5 s de contacto a 100 fps → 30,7 cm y P = 9,81²·7,5·14,5/(4·15·7) ≈ 24,9 W/kg
   const bp = Array.from({ length: 15 }, (_, i) => [i * 100, i * 100 + 51]), bo = boscoStats(bp, 100);
+  near(airRho(0, 20), 1.204, 0.001); near(airRho(2600, 14), 0.895, 0.005);
   near(parallaxD(30, 1, 10, 15), 31.5, 1e-9); near(parallaxD(0, 1, 10, 15), -1.5, 1e-9); near(parallaxD(20, 0, 10, 15), 20, 1e-9);
   { const m = { vmax: 9, tau: 1.2 }; near(sprintX(sprintT(20, m), m), 20, 1e-6); }
   near(flightT(10, 61, 100), 0.5, 1e-9); near(contactT(61, 80, 100), 0.2, 1e-9); near(heightErr(0.5, 100), 1.23, 0.01);
@@ -4386,14 +4431,14 @@ const markLabels = () => $$('#sprintMarks [data-mark]').forEach(b => { if (sMark
 function sprintLineShow(r) {
   if (!r) return $('#angOut').textContent = 'No se detectaron todos los cruces (deben ir en orden). Usa la cámara fija, empieza en el frame de la salida y toca justo sobre cada línea, o marca a mano.';
   sprintDists().forEach((d, i) => sMarks[d] = r[i]); markLabels();
-  v.currentTime = r[0] / fps(); refresh();
+  v.currentTime = frameT(r[0]); refresh();
   $('#angOut').textContent = `Detectados ${r.length} cruces (el cuerpo centrado en cada línea, con fracción de frame). Revísalos frame a frame antes de guardar.`;
 }
 function lineShow(r) {
   if (!r) return $('#angOut').textContent = 'No se detectaron los cruces. Usa la cámara fija, empieza en un frame sin el atleta en la línea y toca justo sobre la línea, o marca a mano.';
   sMarks['0'] = r[0]; sMarks.end = r[1];
   markLabels();
-  v.currentTime = r[0] / fps(); refresh();
+  v.currentTime = frameT(r[0]); refresh();
   $('#angOut').textContent = `Detectado: f${r[0]} y f${r[1]} (${fx((r[1] - r[0]) / fps(), 2, 's')}). Es el momento en que el cuerpo está centrado en la línea: revísalo frame a frame.`;
 }
 
