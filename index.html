@@ -367,6 +367,12 @@
   <div class="hero hide" data-show="fv prog cmp tools sci nutri" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="prog">Tu progreso</span><span data-show="cmp">Compara al equipo</span><span data-show="tools">Herramientas</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado.</span><span data-show="tools">Para el día a día del entrenamiento, ordenadas por tema.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span></p></div>
   <div id="jumpBar" class="hide" data-show="prog cmp nutri"></div>
   <div id="grpFilter" class="hide" data-show="cmp" style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:10px">Equipo a comparar<select id="grpSel" style="flex:1"></select></label></div>
+  <section class="card hide" id="coachCard" style="grid-column:1/-1">
+    <h2>De tu entrenador</h2>
+    <div id="ccToday"></div>
+    <div id="ccNext"></div>
+    <div id="ccMsgs"></div>
+  </section>
   <!-- ========== VIDEO (salto + sprint) ========== -->
   <section class="flow" data-show="jump sprint">
    <div class="hero"><p class="ht"><span data-show="jump">Analiza tu salto</span><span data-show="sprint">Analiza tu sprint</span></p><p>Del movimiento a los datos.</p></div>
@@ -660,6 +666,7 @@
   </section>
   <section class="card hide" data-show="prog" style="grid-column:1/-1">
     <h2>Notas del entrenador</h2>
+    <p class="mut" style="margin-top:0">Si el atleta se unió desde su app, recibe estas notas. Para comentar un salto, sprint o test concreto, toca 💬 en su historial.</p>
     <div class="row" style="margin-top:0"><textarea id="noteTxt" maxlength="300" rows="2" style="flex:1;min-width:0" placeholder="Ej.: molestia leve en el isquio derecho; buena técnica de salida"></textarea><button id="noteSave">Guardar nota</button></div>
     <table style="margin-top:8px"><tbody id="noteList"></tbody></table>
   </section>
@@ -1054,7 +1061,9 @@
     <section class="card">
       <h2>Planificador semanal</h2>
       <div class="row" style="margin-top:0;align-items:center"><button id="plPrev">◀</button><b id="plWeek"></b><button id="plNext">▶</button></div>
-      <div style="overflow-x:auto"><table class="qs"><thead><tr><th>Día</th><th>Tipo</th><th>Min</th><th>RPE</th><th>Plan</th><th>Real</th></tr></thead><tbody id="plBody"></tbody></table></div>
+      <div style="overflow-x:auto"><table class="qs"><thead><tr><th>Día</th><th>Tipo</th><th>Min</th><th>RPE</th><th>Rutina</th><th>Plan</th><th>Real</th></tr></thead><tbody id="plBody"></tbody></table></div>
+      <div class="row"><button id="plCopy" style="flex:1">Copiar esta semana a su equipo</button></div>
+      <p class="mut" style="margin:4px 0 0">Si el atleta se unió desde su app, ve el plan de cada día, la rutina con sus cargas y responde con su RPE.</p>
       <p class="mut" id="plTot"></p>
       <p id="plPhase" style="font-weight:600;margin:4px 0 0"></p>
     </section>
@@ -1476,7 +1485,7 @@ function setMode(m) {
     x.classList.toggle('on', t === m || t === 'measure' && MEASURE.includes(m) || t === 'tools' && m === 'sci'); });
   $$('[data-show]').forEach(el => el.classList.toggle('hide', !el.dataset.show.split(' ').includes(mode)));
   refresh();
-  toolView(); buildJumpBar();
+  toolView(); buildJumpBar(); renderCoachCard();
 }
 $$('nav button').forEach(b => b.onclick = () => {
   const was = mode; setMode(b.dataset.mode);
@@ -2233,9 +2242,17 @@ function plot(pts, F0, V0, xl, yl, opt) {
 }
 
 // ---------- historiales ----------
+const noteOf = id => db.notes.filter(n => n.ref === id);
+const cmBtn = id => localStorage.getItem('saltolab_perfil') === 'coach' && id ? `<button data-cm="${esc(id)}" title="Comentar al atleta" aria-label="Comentar al atleta" style="padding:2px 8px${noteOf(id).length ? ';border-color:var(--acc);color:var(--acc)' : ''}">💬</button> ` : '';
+function refDesc(id) {
+  const j = db.jumps.find(x => x.id === id); if (j) return `salto ${j.type} del ${new Date(j.date).toLocaleDateString()} (${j.h.toFixed(1)} cm)`;
+  const s = db.sprints.find(x => x.id === id); if (s) return `sprint del ${new Date(s.date).toLocaleDateString()} (${s.splits.at(-1)[0]} m en ${s.splits.at(-1)[1].toFixed(2)} s)`;
+  const t = db.tests.find(x => x.id === id); if (t) return `${testName(t)} del ${new Date(t.date).toLocaleDateString()}`;
+  return 'una medición';
+}
 function renderHist() {
   const a = athlete();
-  const del = (list, i) => `<button data-del="${list}:${i}" style="padding:2px 8px">✕</button>`;
+  const del = (list, i) => (['jumps', 'sprints', 'tests'].includes(list) ? cmBtn(db[list][i]?.id) : '') + `<button data-del="${list}:${i}" style="padding:2px 8px">✕</button>`;
   const jumps = db.jumps.map((j, i) => ({ ...j, i })).filter(j => j.athlete === a.id).sort((x, y) => x.date < y.date ? 1 : -1);
   $('#hist').innerHTML = jumps.map(j => `<tr><td>${new Date(j.date).toLocaleDateString()}</td><td>${({ BOSCO: 'Bosco', HOP: 'Saltitos' })[j.type] ?? j.type}</td><td>${j.load ?? 0} kg</td>
     <td><b>${j.h.toFixed(1)}</b></td><td>${j.rsi != null ? j.rsi.toFixed(2) : ''}</td><td>${del('jumps', j.i)}</td></tr>`).join('')
@@ -2263,6 +2280,11 @@ function renderHist() {
   $('#tHist').innerHTML = tl.map(x => `<tr><td>${new Date(x.date).toLocaleDateString()}</td><td>${testName(x)}</td>${testCells(x)}<td>${del('tests', x.i)}</td></tr>`).join('')
     || '<tr><td colspan="5" class="mut">Sin tests guardados</td></tr>';
   renderExtraHist(a, del);
+  $$('[data-cm]').forEach(b => b.onclick = () => {
+    const id = b.dataset.cm, prev = noteOf(id).map(n => `· ${n.text}`).join('\n');
+    const t = prompt(`Comentario para ${athlete().name} sobre el ${refDesc(id)}:${prev ? '\n\nYa le escribiste:\n' + prev : ''}`)?.trim(); if (!t) return;
+    db.notes.push({ id: uid(), u: Date.now(), athlete: athlete().id, date: new Date().toISOString(), text: t.slice(0, 300), ref: id }); persist(); refresh();
+  });
   $$('[data-del]').forEach(b => b.onclick = () => {
     const [list, i] = b.dataset.del.split(':');
     if (confirm('¿Borrar este registro?')) {
@@ -3660,12 +3682,12 @@ function clean(kind, d, id, u) {
     o.meals = Object.fromEntries(MEALS.map(k => [k, Array.isArray(m[k]) ? m[k].slice(0, 8).filter(r => Array.isArray(r) && FOOD_BY.has(r[0]) && num(r[1]) > 0).map(r => [r[0], num(r[1])]) : []]));
     return o;
   }
-  if (kind === 'note') { o.text = String(d.text ?? '').slice(0, 300); return o.text ? o : null; }
+  if (kind === 'note') { o.text = String(d.text ?? '').slice(0, 300); if (okId(d.ref)) o.ref = d.ref; return o.text ? o : null; }
   if (kind === 'injury') {
     o.zone = INJ_ZONES.includes(d.zone) ? d.zone : 'Otra'; o.side = ['—', 'Izquierda', 'Derecha', 'Ambos'].includes(d.side) ? d.side : '—';
     o.note = String(d.note ?? '').slice(0, 120); return o.days >= 0 && o.sev >= 1 && o.sev <= 3 ? o : null;
   }
-  if (kind === 'plan') { o.type = [...SESS_TYPES, 'Descanso'].includes(d.type) ? d.type : null; return o.type && o.min >= 0 && o.rpe >= 0 ? o : null; }
+  if (kind === 'plan') { o.type = [...SESS_TYPES, 'Descanso'].includes(d.type) ? d.type : null; if (okId(d.rt)) o.rt = d.rt; return o.type && o.min >= 0 && o.rpe >= 0 ? o : null; }
   if (kind === 'rm') { o.ex = String(d.ex ?? '').slice(0, 30); return o.ex && o.kg > 0 ? o : null; }
   if (kind === 'routine') {
     o.name = String(d.name ?? '').slice(0, 40);
@@ -3823,7 +3845,7 @@ function renderExtraHist(a, del) {
   $('#hrvHist').innerHTML = withI(db.tests).filter(x => x.test === 'hrv').slice(0, 14).map(row).join('') || '<tr><td colspan="5" class="mut">Sin registros</td></tr>';
   $('#lsHist').innerHTML = withI(db.tests).filter(x => x.test === 'less' || x.test === 'tuck').slice(0, 10).map(row).join('') || '<tr><td colspan="5" class="mut">Sin valoraciones</td></tr>';
   $('#rtsHist').innerHTML = withI(db.tests).filter(x => x.test === 'hop' || x.test === 'triple').slice(0, 12).map(row).join('') || '<tr><td colspan="5" class="mut">Sin tests guardados</td></tr>';
-  $('#noteList').innerHTML = withI(db.notes).slice(0, 20).map(x => `<tr><td style="white-space:nowrap">${new Date(x.date).toLocaleDateString()}</td><td>${esc(x.text)}</td><td>${del('notes', x.i)}</td></tr>`).join('')
+  $('#noteList').innerHTML = withI(db.notes).slice(0, 20).map(x => `<tr><td style="white-space:nowrap">${new Date(x.date).toLocaleDateString()}</td><td>${x.ref ? `<span class="mut">Sobre el ${refDesc(x.ref)}:</span> ` : ''}${esc(x.text)}</td><td>${del('notes', x.i)}</td></tr>`).join('')
     || '<tr><td class="mut">Sin notas para este atleta</td></tr>';
   const td = dayKey(Date.now());
   $('#evList').innerHTML = db.events.map((x, i) => ({ ...x, i })).filter(x => dayKey(x.end) >= td).sort((p, q) => p.date < q.date ? -1 : 1)
@@ -3969,9 +3991,10 @@ $('#qsSave').onclick = () => {
 // --- planificador semanal (un registro por día y atleta) ---
 let plOff = 0;
 const planId = (day, aid) => 'p' + day + aid;
+const weekDays = () => { const m = new Date(); m.setHours(12, 0, 0, 0); m.setDate(m.getDate() - (m.getDay() + 6) % 7 + plOff * 7);
+  return Array.from({ length: 7 }, (_, i) => { const d = new Date(m); d.setDate(m.getDate() + i); return dayKey(d); }); };
 function renderPlan() {
-  const a = athlete(), m = new Date(); m.setHours(12, 0, 0, 0); m.setDate(m.getDate() - (m.getDay() + 6) % 7 + plOff * 7);
-  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(m); d.setDate(m.getDate() + i); return dayKey(d); }), DN = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+  const a = athlete(), days = weekDays(), RT = db.routines.slice().sort((x, y) => x.name.localeCompare(y.name)), DN = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
   $('#plWeek').textContent = `Semana del ${new Date(days[0] + 'T12:00').toLocaleDateString()}`;
   let tp = 0, tr = 0;
   $('#plBody').innerHTML = days.map((day, i) => {
@@ -3982,6 +4005,7 @@ function renderPlan() {
       <td><select data-pl="${day}" data-f="type"><option value="">—</option>${[...SESS_TYPES, 'Descanso'].map(t => `<option${p?.type === t ? ' selected' : ''}>${t}</option>`).join('')}</select></td>
       <td><input type="number" min="0" step="5" inputmode="numeric" data-pl="${day}" data-f="min" value="${p?.min || ''}" style="width:64px"></td>
       <td><input type="number" min="0" max="10" step="1" inputmode="numeric" data-pl="${day}" data-f="rpe" value="${p?.rpe || ''}" style="width:52px"></td>
+      <td><select data-pl="${day}" data-f="rt" style="max-width:130px"><option value="">—</option>${RT.map(r => `<option value="${esc(r.id)}"${p?.rt === r.id ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></td>
       <td>${plan ? Math.round(plan) : '—'}</td><td>${real ? Math.round(real) : '—'}</td></tr>`;
   }).join('');
   $('#plTot').textContent = `Carga planificada ${Math.round(tp)} UA · real ${Math.round(tr)} UA` + (tp ? ` (${Math.round(tr / tp * 100)} % de lo planificado)` : '') + '. La carga real sale de las sesiones guardadas en «Carga sRPE».';
@@ -3994,12 +4018,24 @@ function savePlan(day) {
   if (!type) { if (i >= 0) { db.plans.splice(i, 1); db.deleted.push({ id, kind: 'plan', u }); } }
   else {
     const p = { id, u, athlete: a.id, date: new Date(day + 'T12:00').toISOString(), type, min: rest ? 0 : Math.max(0, +get('min') || 0), rpe: rest ? 0 : Math.min(10, Math.max(0, +get('rpe') || 0)) };
+    if (!rest && get('rt')) p.rt = get('rt');
     if (i >= 0) db.plans[i] = p; else db.plans.push(p);
     if (tomb >= 0) db.deleted.splice(tomb, 1);
   }
   persist(); renderPlan(); renderRemind();
 }
 $('#plPrev').onclick = () => { plOff--; renderPlan(); };
+$('#plCopy').onclick = () => {
+  const a = athlete(), to = db.athletes.filter(x => x.id !== a.id && (a.grp ? x.grp === a.grp : true));
+  const g = db.groups.find(x => x.id === a.grp), src = weekDays().map(d => [d, db.plans.find(x => x.id === planId(d, a.id))]).filter(([, p]) => p);
+  if (!src.length) return alert('Primero planifica algún día de esta semana para ' + a.name + '.');
+  if (!to.length) return alert(g ? `${a.name} es el único atleta de «${g.name}».` : 'No hay más atletas.');
+  if (!confirm(`¿Copiar los ${src.length} días planificados de ${a.name} a ${to.length} atletas${g ? ` de «${g.name}»` : ''}? Se reemplaza lo que tengan esos días.`)) return;
+  const u = Date.now();
+  to.forEach(t => src.forEach(([d, p]) => { const id = planId(d, t.id), q = { ...p, id, u, athlete: t.id }, i = db.plans.findIndex(x => x.id === id);
+    if (i >= 0) db.plans[i] = q; else db.plans.push(q); db.deleted = db.deleted.filter(x => x.id !== id); }));
+  persist(); renderPlan(); alert('Semana copiada ✓');
+};
 $('#plNext').onclick = () => { plOff++; renderPlan(); };
 
 // --- rutinas (del equipo) y 1RM de cada atleta ---
@@ -5278,7 +5314,7 @@ $('#invShare').onclick = async () => {
 $('#invClose').onclick = () => $('#invDlg').close();
 
 // ---------- atleta unido al equipo de su entrenador ----------
-const C_KINDS = ['jump', 'sprint', 'test', 'body', 'wellness', 'session'];
+const C_KINDS = ['jump', 'sprint', 'test', 'body', 'wellness', 'session'], C_FROM = ['plan', 'routine', 'rm', 'note'];   // C_FROM: solo los escribe el entrenador
 function coach() { return JSON.parse(localStorage.getItem('saltolab_coach') || 'null'); }   // declaradas como función: scheduleSync las usa desde el arranque
 function setCoach(c) { c ? localStorage.setItem('saltolab_coach', JSON.stringify(c)) : localStorage.removeItem('saltolab_coach'); }
 function showCoach() {
@@ -5314,13 +5350,45 @@ async function coachSync() {
     for (let i = 0; i < rows.length; i += 400) await rpc('sl_athlete_push_rows', { token: c.tok, rows: rows.slice(i, i + 400) });
     setCoach({ ...c, pushedAt: t });
     // lo que el entrenador le midió: entra con el mismo id de atleta (gana la edición más reciente)
-    const got = await rpc('sl_athlete_pull', { token: c.tok });
-    if (merge(got.filter(r => C_KINDS.includes(r.kind)).map(r => ({ ...r, data: { ...r.data, athlete: c.aid } })))) { persistLocal(); refresh(); }
+    const got = await rpc('sl_athlete_pull', { token: c.tok }), ids = got.filter(r => C_FROM.includes(r.kind)).map(r => r.id);
+    let ch = merge(got.filter(r => [...C_KINDS, ...C_FROM].includes(r.kind)).map(r => ({ ...r, data: r.kind === 'routine' ? r.data : { ...r.data, athlete: c.aid } })));
+    // lo que el entrenador borró o cambió de atleta desaparece también aquí
+    (c.from ?? []).filter(id => !ids.includes(id)).forEach(id => C_FROM.forEach(k => { const L = LISTS[k](), i = L.findIndex(x => x.id === id); if (i >= 0) { L.splice(i, 1); ch = true; } }));
+    setCoach({ ...coach(), from: ids });
+    if (ch) { persistLocal(); refresh(); }
+    renderCoachCard();
     syncState('Sincronizado');
   } catch (e) {
     if (/no válido/.test(e.message)) { setCoach(null); showCoach(); alert('Tu entrenador te quitó del equipo o renovó tu acceso. Pídele una nueva invitación.'); }
     else syncState('Sin conexión');
   } finally { cSyncing = false; }
+}
+function renderCoachCard() {
+  const c = coach(), on = localStorage.getItem('saltolab_perfil') === 'atleta' && !!c && MEASURE.includes(mode);
+  $('#coachCard').classList.toggle('hide', !on); if (!on) return;
+  const td = dayKey(Date.now()), DN = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+  const plans = db.plans.filter(p => p.athlete === c.aid && dayKey(p.date) >= td).sort((x, y) => x.date < y.date ? -1 : 1);
+  const today = plans.find(p => dayKey(p.date) === td), done = db.sessions.some(x => x.athlete === c.aid && dayKey(x.date) === td);
+  const rtHTML = p => { const r = db.routines.find(x => x.id === p.rt); if (!r) return '';
+    return `<p style="margin:8px 0 4px"><b>${esc(r.name)}</b></p><table><tbody>${r.rows.map(([ex, sets, reps, pct]) => { const rm = rmOf(c.aid, ex);
+      return `<tr><td>${esc(ex)}</td><td>${sets} × ${esc(reps)}</td><td>${pct ? (rm ? `<b>${fx(CALC.round25(rm.kg * pct / 100), 1, 'kg')}</b>` : fx(pct, 0, '% 1RM')) : ''}</td></tr>`; }).join('')}</tbody></table>`; };
+  $('#ccToday').innerHTML = !today ? '<p class="mut" style="margin:0">Hoy no tienes nada planificado.</p>'
+    : today.type === 'Descanso' ? '<p style="margin:0"><b>Hoy: descanso.</b></p>'
+    : `<p style="margin:0"><b>Hoy: ${esc(today.type)}</b>${today.min ? ` · ${today.min} min` : ''}${today.rpe ? ` · esfuerzo objetivo ${today.rpe}/10` : ''}</p>${rtHTML(today)}`
+      + (done ? '<p style="margin:8px 0 0;color:var(--acc);font-weight:600">Sesión de hoy enviada ✓</p>'
+        : `<div class="row" style="align-items:flex-end"><label>Minutos<input type="number" id="ccMin" min="1" inputmode="numeric" value="${today.min || ''}" style="width:80px"></label>
+           <label>¿Qué tan duro fue? (RPE)<select id="ccRpe">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<option${n === (today.rpe || 5) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+           <button id="ccDone" class="mark set">Hecho</button></div>`);
+  const next = plans.filter(p => dayKey(p.date) > td).slice(0, 6);
+  $('#ccNext').innerHTML = next.length ? `<p class="mut" style="margin:10px 0 2px">Próximos días</p><p style="margin:0">${next.map(p => `${DN[new Date(p.date).getDay()]} ${+dayKey(p.date).slice(8)}: ${esc(p.type)}${p.rt ? ' · ' + esc(db.routines.find(r => r.id === p.rt)?.name ?? '') : ''}`).join(' · ')}</p>` : '';
+  const notes = db.notes.filter(n => n.athlete === c.aid).sort((x, y) => x.date < y.date ? 1 : -1).slice(0, 5), seen = c.seen ?? 0;
+  $('#ccMsgs').innerHTML = notes.length ? `<p class="mut" style="margin:10px 0 2px">Mensajes</p>` + notes.map(n => `<p style="margin:4px 0">${n.u > seen ? '<b style="color:var(--acc)">● </b>' : ''}<span class="mut">${new Date(n.date).toLocaleDateString()}${n.ref ? ' · sobre tu ' + refDesc(n.ref) : ''}:</span> ${esc(n.text)}</p>`).join('') : '';
+  if (notes.length && notes[0].u > seen) setTimeout(() => setCoach({ ...coach(), seen: Math.max(...notes.map(n => n.u)) }), 4000);   // se marcan leídos tras verlos
+  $('#ccDone')?.addEventListener('click', () => {
+    const min = Math.round(nv('#ccMin')), rpe = +$('#ccRpe').value; if (!(min > 0)) return alert('Escribe cuántos minutos entrenaste.');
+    db.sessions.push({ id: uid(), u: Date.now(), athlete: c.aid, date: new Date(td + 'T12:00').toISOString(), min, rpe, load: min * rpe, type: today.type });
+    persist(); refresh(); renderCoachCard();
+  });
 }
 $('#cJoin').onclick = () => coachJoin($('#cCode').value);
 $('#cCode').addEventListener('keydown', e => { if (e.key === 'Enter') coachJoin($('#cCode').value); });
