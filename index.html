@@ -2,6 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<script>var LANG = localStorage.getItem('saltolab_lang') || (/^pt/i.test(navigator.language) ? 'pt' : /^es/i.test(navigator.language) ? 'es' : 'en'), LOC = { es: 'es', en: 'en', pt: 'pt-BR' }[LANG] || 'es';
+if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ímpetu</title>
 <link rel="manifest" href="manifest.json">
@@ -283,6 +285,7 @@
   <div class="row"><button id="invClose" style="flex:1">Cerrar</button></div>
 </dialog>
 <dialog id="perfDlg" style="background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;max-width:460px;width:calc(100% - 32px)">
+  <label style="float:right;font-size:13px">Idioma <select id="langSel" style="width:auto;margin-left:4px"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option></select></label>
   <h2 style="margin-top:4px">¿Cómo vas a usar Ímpetu?</h2>
   <p class="mut" style="margin:0">Elige tu perfil y la app te muestra primero lo que más vas a usar. Todo lo demás sigue disponible y puedes cambiar de perfil cuando quieras con el botón de arriba.</p>
   <div id="perfList"></div>
@@ -1199,7 +1202,7 @@
       <h2 style="margin-top:16px">Batería ALPHA (prioridad alta)</h2>
       <table><thead><tr><th>Prueba</th><th>Último resultado</th><th>Fecha</th></tr></thead><tbody id="alphaTb"></tbody></table>
       <table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="gpHist"></tbody></table>
-      <p class="mut" style="margin:8px 0 0">Dinamómetro con el brazo estirado, sin tocar el cuerpo; 2 intentos por mano y se anota el mejor de cada mano. La batería ALPHA para niños y adolescentes (Ruiz 2011) incluye prensión, salto horizontal, Course Navette, IMC y cintura: guarda cada prueba en su tarjeta. Ímpetu todavía no muestra percentiles por edad.</p>
+      <p class="mut" style="margin:8px 0 0">Dinamómetro con el brazo estirado, sin tocar el cuerpo; 2 intentos por mano y se anota el mejor de cada mano. La batería ALPHA para niños y adolescentes (Ruiz 2011) incluye prensión, salto horizontal, Course Navette, IMC y cintura: guarda cada prueba en su tarjeta. Los percentiles por edad y sexo están en Valores de referencia.</p>
     </section>
     <section class="card">
       <h2>Variabilidad de la frecuencia cardíaca (VFC)</h2>
@@ -1316,6 +1319,59 @@
 const G = 9.81;
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
+
+// ---------- idiomas: la app está escrita en español y un diccionario (i18n/en.json, i18n/pt.json) traduce lo que se ve ----------
+// Claves = textos en español; {} marca un valor que cambia (número, nombre…). No se tocan los datos guardados, solo lo que se muestra.
+let I18N = null;
+function T(s) {
+  if (!I18N || s == null) return s;
+  s = String(s); const k = s.replace(/\s+/g, ' ').trim();
+  if (!k || !/[a-zá-úñ]/i.test(k)) return s;
+  let r = I18N.cache.get(k);
+  if (r === undefined) {
+    r = I18N.exact[k] ?? null;
+    if (r == null) for (const [re, tr] of I18N.pats) { const m = re.exec(k); if (m) { let i = 0; r = tr.replace(/\{\}/g, () => T(m[++i])); break; } }
+    if (r == null) {   // «3. texto», «⚪ texto», «texto 5» o «texto (algo)»: se traduce cada parte
+      let m = /^((?:[\d.,]+[.)]?|[^\p{L}\p{N}¿¡«(]+)\s*)(\S.*)$/u.exec(k);
+      if (m) { const b = T(m[2]); if (b !== m[2]) r = m[1] + b; }
+      else if ((m = /^(.+?)(\s+[\d.,]+)$/.exec(k))) { const a = T(m[1]); if (a !== m[1]) r = a + m[2]; }
+      else if ((m = /^(.+?)\s*(\([^()]*\))$/.exec(k))) { const a = T(m[1]), b = T(m[2]); if (a !== m[1] || b !== m[2]) r = a + ' ' + b; } }
+    I18N.cache.set(k, r);
+  }
+  return r == null ? s : s.match(/^\s*/)[0] + r + s.match(/\s*$/)[0];
+}
+const tLines = s => String(s).split('\n').map(T).join('\n');
+function trNode(n) {
+  if (n.nodeType === 3) { if (n._t === n.nodeValue) return; const t = T(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = n._t = t; return; }   // _t: no volver a traducir lo ya traducido
+  if (n.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(n.tagName)) return;
+  if (n.tagName === 'OPTION' && !n.hasAttribute('value')) n.setAttribute('value', n.textContent);   // el valor sigue en español para la lógica
+  for (const a of ['placeholder', 'title', 'aria-label']) { const v = n.getAttribute(a); if (v) { const t = T(v); if (t !== v) n.setAttribute(a, t); } }
+  if (n.tagName !== 'TEXTAREA') n.childNodes.forEach(trNode);
+}
+document.documentElement.lang = LANG;
+$('#langSel').value = LANG;
+$('#langSel').onchange = e => { localStorage.setItem('saltolab_lang', e.target.value); location.reload(); };
+if (LANG !== 'es') {
+  for (const f of ['alert', 'confirm', 'prompt']) { const o = window[f].bind(window); window[f] = (m, ...a) => o(tLines(m ?? ''), ...a); }
+  const ft = CanvasRenderingContext2D.prototype.fillText;
+  CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { return ft.call(this, T(t), ...a); };
+  if (navigator.share) { const sh = navigator.share.bind(navigator); navigator.share = d => sh({ ...d, ...(d.title && { title: tLines(d.title) }), ...(d.text && { text: tLines(d.text) }) }); }
+  if (navigator.clipboard?.writeText) { const w = navigator.clipboard.writeText.bind(navigator.clipboard); navigator.clipboard.writeText = t => w(tLines(t)); }
+  const show = () => document.documentElement.style.visibility = '';
+  setTimeout(show, 4000);   // sin diccionario (sin internet la primera vez) se ve en español
+  fetch(`i18n/${LANG}.json`).then(r => r.json()).then(d => {
+    const esc = x => x.replace(/[.*+?^$()|[\]\\]/g, '\\$&'), exact = {}, pats = [];
+    for (const [k, v] of Object.entries(d)) {
+      if (!k.includes('{}')) exact[k] = v;
+      else pats.push([new RegExp('^' + k.split('{}').map(esc).join('(.*?)') + '$'), v, k.replace(/\{\}/g, '').length]);
+    }
+    pats.sort((a, b) => b[2] - a[2]);   // primero las plantillas más específicas
+    I18N = { exact, pats: pats.map(x => [x[0], x[1]]), cache: new Map() };
+    trNode(document.body); document.title = T(document.title);
+    new MutationObserver(ms => ms.forEach(m => m.type === 'childList' ? m.addedNodes.forEach(trNode) : trNode(m.target)))
+      .observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title', 'aria-label'] });
+  }).catch(() => {}).finally(show);
+}
 
 // ---------- cálculos ----------
 // altura por tiempo de vuelo: h = g·t²/8 (Bosco, 1983)
@@ -2413,7 +2469,7 @@ function weekData() {
       plan: db.plans.filter(x => x.athlete === a.id && x.type !== 'Descanso' && inW(x.date)).length,
       load: sum(W), prev: sum(P), well: wl.length ? mean(wl) : NaN, c: cmj(W), cp: cmj(P) };
   });
-  const f = k => new Date(k + 'T12:00').toLocaleDateString('es', { day: 'numeric', month: 'short' });
+  const f = k => new Date(k + 'T12:00').toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
   return { rows, lbl: `${f(W[0])} – ${f(W[6])}` };
 }
 function wkTxt(r) { return { ses: r.plan ? `${r.done}/${r.plan}` : String(r.done),
@@ -2802,7 +2858,7 @@ function checkCalc() {
   return 'ok';
 }
 const nv = id => { const x = parseFloat($(id).value); return x > 0 ? x : NaN; };
-const fx = (x, d = 0, unit = '') => isFinite(x) ? x.toFixed(d).replace('.', ',') + (unit && ' ' + unit) : '—';
+const fx = (x, d = 0, unit = '') => isFinite(x) ? (LANG === 'en' ? x.toFixed(d) : x.toFixed(d).replace('.', ',')) + (unit && ' ' + unit) : '—';
 // TMB (Mifflin-St Jeor) × actividad × objetivo; proteína 1,8 g/kg (2,2 al perder grasa), grasas 25 %, resto carbohidratos
 function macroTarget(sex, kg, cm, age, act, goal) {
   const bmr = CALC.bmr(sex, kg, cm, age), tdee = bmr * act, kcal = tdee * goal;
@@ -2963,7 +3019,7 @@ function renderNutri() {
   $$('[data-nd]').forEach(b => b.onclick = () => { const [r] = db.foods.splice(+b.dataset.nd, 1); db.deleted.push({ id: r.id, kind: 'food', u: Date.now() }); persist(); renderNutri(); });
   const days = [...Array(7)].map((_, i) => { const d = new Date(day + 'T12:00'); d.setDate(d.getDate() - 6 + i); return dayKey(d); });
   $('#nWeek').innerHTML = days.map(d => { const k = nSum(nFoods(a.id, d)).kcal, h = Math.min(100, k / (T.kcal * 1.3) * 100) || 0;
-    return `<div title="${fx(k, 0)} kcal"><small>${k ? fx(k / 1000, 1) + 'k' : ''}</small><i class="${!k ? 'none' : k > T.kcal * 1.1 ? 'over' : ''}" style="height:${h}%"></i>${new Date(d + 'T12:00').toLocaleDateString('es', { weekday: 'narrow' })}</div>`; }).join('');
+    return `<div title="${fx(k, 0)} kcal"><small>${k ? fx(k / 1000, 1) + 'k' : ''}</small><i class="${!k ? 'none' : k > T.kcal * 1.1 ? 'over' : ''}" style="height:${h}%"></i>${new Date(d + 'T12:00').toLocaleDateString(LOC, { weekday: 'narrow' })}</div>`; }).join('');
 }
 function nSearch() {
   const q = normTxt($('#nQ').value), g = nv('#nG') || 100;
@@ -3181,14 +3237,14 @@ const planTot = items => nSum(items.map(([n, g]) => { const f = FOOD_BY.get(n); 
 function renderPlanN() {
   const day = nDay(), mon = addDays(day, -((new Date(day + 'T12:00').getDay() + 6) % 7));
   $('#npWeek').innerHTML = [...Array(7)].map((_, i) => { const d = addDays(mon, i), dt = new Date(d + 'T12:00');
-    return `<button data-npd="${d}" class="${d === day ? 'on' : ''}${mpGet(d) ? ' has' : ''}">${dt.toLocaleDateString('es', { weekday: 'short' }).replace('.', '')}<br><b>${dt.getDate()}</b></button>`; }).join('');
+    return `<button data-npd="${d}" class="${d === day ? 'on' : ''}${mpGet(d) ? ' has' : ''}">${dt.toLocaleDateString(LOC, { weekday: 'short' }).replace('.', '')}<br><b>${dt.getDate()}</b></button>`; }).join('');
   $$('[data-npd]').forEach(b => b.onclick = () => { $('#nDay').value = b.dataset.npd; renderNutri(); });
   renderShop(mon);
   const R = mpGet(day), nPlan = R?.meals, rec = R?.rec ?? {};
   $('#npAll').textContent = 'Añadir todo al diario';
   ['#npAll', '#npDel'].forEach(id => $(id).classList.toggle('hide', !R));
   $('#npGen').textContent = R ? 'Rehacer el plan de este día' : 'Generar plan de este día';
-  if (!R) return $('#npOut').innerHTML = `<p class="mut">No hay plan guardado para el ${new Date(day + 'T12:00').toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' })}.</p>`;
+  if (!R) return $('#npOut').innerHTML = `<p class="mut">No hay plan guardado para el ${new Date(day + 'T12:00').toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' })}.</p>`;
   const T = nTarget(athlete()), all = planTot(MEALS.flatMap(m => nPlan[m]));
   $('#npOut').innerHTML = `<div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div>Calorías<b>${fx(all.kcal, 0)}<small> / ${fx(T.kcal, 0)}</small></b></div><div>Proteína<b>${fx(all.p, 0)}<small> / ${fx(T.prot, 0)} g</small></b></div>
       <div>Carbohidratos<b>${fx(all.c, 0)}<small> / ${fx(T.cho, 0)} g</small></b></div><div>Grasas<b>${fx(all.f, 0)}<small> / ${fx(T.fatG, 0)} g</small></b></div></div>
@@ -3252,7 +3308,7 @@ function renderShop(mon) {
   $('#npUncheck').onclick = () => { const all = JSON.parse(localStorage.getItem('saltolab_shop') || '{}'); delete all[shopKey(mon)]; localStorage.setItem('saltolab_shop', JSON.stringify(all)); renderShop(mon); };
   $('#npShare').onclick = async () => {
     const d0 = new Date(mon + 'T12:00'), d6 = new Date(addDays(mon, 6) + 'T12:00'), opt = { day: 'numeric', month: 'short' };
-    const txt = `Lista de la compra · ${athlete().name} · ${d0.toLocaleDateString('es', opt)} – ${d6.toLocaleDateString('es', opt)}\n`
+    const txt = `Lista de la compra · ${athlete().name} · ${d0.toLocaleDateString(LOC, opt)} – ${d6.toLocaleDateString(LOC, opt)}\n`
       + SHOP_CATS.map(([c]) => { const R = rows.filter(r => r.cat === c && !done.has(r.n)); return R.length ? `\n${c}\n` + R.map(r => `- ${r.name}: ${r.q}${r.extra ? ` (${r.extra})` : ''}`).join('\n') : ''; }).join('');
     try { if (navigator.share) await navigator.share({ title: 'Lista de la compra', text: txt }); else { await navigator.clipboard.writeText(txt); alert('Lista copiada: pégala en WhatsApp o en tus notas.'); } }
     catch (e) { if (e.name !== 'AbortError') alert('No se pudo compartir la lista.'); }
@@ -5617,7 +5673,7 @@ function pushTexts() {
       const W = db.wellness.filter(w => w.athlete === a.id);   // solo a quien ya usa el cuestionario
       if (REM.well && W.length && !W.some(w => dayKey(w.date) === k)) msg.push('Responde el cuestionario de bienestar.');
     }
-    if (msg.length) out[k] = msg.join(' ');
+    if (msg.length) out[k] = msg.map(T).join(' ');
   }
   return out;
 }
