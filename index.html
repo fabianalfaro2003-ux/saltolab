@@ -286,6 +286,7 @@
 </dialog>
 <dialog id="teamDlg" style="background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;max-width:420px;width:calc(100% - 32px)">
   <h2>Equipo compartido</h2>
+  <div class="row hide" id="grpGo" style="margin-top:0"><button id="grpGoB" class="mark set" style="flex:1">Mis equipos: crear equipos e invitar atletas</button></div>
   <div id="teamOff">
     <p class="mut">Comparte atletas y resultados entre los teléfonos de tu equipo. Se sincroniza solo cuando hay internet.</p>
     <div class="row"><button id="teamCreate" class="mark set" style="flex:1">Crear equipo nuevo</button></div>
@@ -5280,6 +5281,7 @@ function setCoach(c) { c ? localStorage.setItem('saltolab_coach', JSON.stringify
 function showCoach() {
   const c = coach(), ath = perf === 'atleta' && !db.team;
   $('#teamAth').classList.toggle('hide', !ath); if (ath) $('#teamOff').classList.add('hide');
+  $('#grpGo').classList.toggle('hide', perf !== 'coach');
   $('#cOff').classList.toggle('hide', !!c); $('#cOn').classList.toggle('hide', !c);
   if (c) { $('#cName').textContent = c.name; $('#cAth').textContent = db.athletes.find(a => a.id === c.aid)?.name ?? 'tu atleta'; }
 }
@@ -5316,6 +5318,7 @@ async function coachSync() {
     else syncState('Sin conexión');
   } finally { cSyncing = false; }
 }
+$('#grpGoB').onclick = () => { $('#teamDlg').close(); $('#tabbar [data-mode="cmp"]').click(); $('#grpCard').scrollIntoView({ block: 'start' }); };
 $('#cJoin').onclick = () => coachJoin($('#cCode').value);
 $('#cCode').addEventListener('keydown', e => { if (e.key === 'Enter') coachJoin($('#cCode').value); });
 $('#cSync').onclick = async () => { $('#teamErr').textContent = 'Enviando…'; await coachSync(); $('#teamErr').textContent = 'Enviado ✓'; };
