@@ -342,7 +342,8 @@
         <div class="row" style="margin-top:0">
           <label>Conos por delante del carril (m)<input type="number" id="parE" value="0" step="0.1" inputmode="decimal" style="width:90px"></label>
           <label>Cámara a los conos (m)<input type="number" id="parD" value="10" step="0.5" inputmode="decimal" style="width:90px"></label>
-          <label>Cámara frente a la marca (m)<input type="number" id="parC" step="0.5" inputmode="decimal" placeholder="mitad" style="width:90px"></label>
+          <label id="parCL">Cámara frente a la marca (m)<input type="number" id="parC" step="0.5" inputmode="decimal" placeholder="mitad" style="width:90px"></label>
+          <label id="parXL">Cámara desplazada de la línea (m)<input type="number" id="parX" value="0" step="0.5" inputmode="decimal" style="width:90px"></label>
         </div>
       </details>
     </div>
@@ -1665,14 +1666,15 @@ function testCells(x) {
 // muestra u oculta los campos que dependen del test o del tipo de salto (también al cambiar de pestaña)
 function syncTestUI() {
   const t = sTest(), sp = mode === 'sprint', jt = $('#type').value;
-  $('#distsL').classList.toggle('hide', !sp || !!TESTS[t]); $('#parL').classList.toggle('hide', !sp || !!TESTS[t]);
+  $('#distsL').classList.toggle('hide', !sp || !!TESTS[t]); $('#parL').classList.toggle('hide', !sp || !!TESTS[t] && t !== 'flying' && t !== '505');
+  $('#parCL').classList.toggle('hide', !!TESTS[t]); $('#parXL').classList.toggle('hide', t !== '505');
   $$('.tx-vbt').forEach(el => el.classList.toggle('hide', !sp || (t !== 'vbt' && t !== 'vbtset')));
   $$('.tx-stride').forEach(el => el.classList.toggle('hide', !sp || t !== 'stride'));
   $('#load').closest('label').classList.toggle('hide', mode !== 'jump' || jt === 'BOSCO' || jt === 'HOP');
   $('#detBtn').classList.toggle('hide', jt !== 'CMJ' && jt !== 'SJ');
 }
 { const P = JSON.parse(localStorage.getItem('saltolab_par') || '{}');   // la geometría de la pista se recuerda en este teléfono
-  ['parE', 'parD', 'parC'].forEach(k => { if (P[k] != null) $('#' + k).value = P[k];
+  ['parE', 'parD', 'parC', 'parX'].forEach(k => { if (P[k] != null) $('#' + k).value = P[k];
     $('#' + k).addEventListener('input', () => { P[k] = $('#' + k).value; localStorage.setItem('saltolab_par', JSON.stringify(P)); if (mode === 'sprint') calcSprint(); }); }); }
 ['#vbtKg', '#vbtRom', '#strD', '#vbtEx'].forEach(id => $(id).addEventListener('input', () => { if (mode === 'sprint') calcSprint(); }));
 $('#sTest').onchange = () => {
@@ -1756,6 +1758,8 @@ const GUIDES = {
 };
 const testGuide = k => () => [TESTS[k].help.split('. ')[0] + '.',
   'Pon el teléfono fijo de lado, perpendicular al recorrido, donde se vean ' + (k === 'flying' || k === '505' ? 'las líneas que vas a marcar.' : 'la salida y la llegada.'),
+  ...(k === '505' ? ['Pon el teléfono justo frente a la línea de cronometraje: así no hay paralaje aunque los conos queden fuera del carril.']
+    : k === 'flying' ? ['Pon los conos justo en la línea por donde corre el atleta. Si quedan más cerca de la cámara, escribe cuánto en «Corrección de paralaje».'] : []),
   'Encuadra: los pies sobre la línea verde. No muevas el teléfono al grabar.',
   'Pulsa ● Grabar. Tras la cuenta: ¡a máxima velocidad! Al terminar pulsa ■ Detener.'];
 Object.keys(TESTS).forEach(k => GUIDES[k] = testGuide(k));
@@ -1965,10 +1969,21 @@ function calcTest(tt) {
       : `<tr><td colspan="4" class="mut">Marca «Inicio subida» y «Final subida» y escribe la carga y el recorrido.</td></tr>`;
     return;
   }
-  const ok = sMarks[0] != null && sMarks.end > sMarks[0], t = ok ? (sMarks.end - sMarks[0]) / fps() : NaN;
-  if (ok) currentTest = { test: sTest(), t };
-  $('#splits').innerHTML = ok ? `<tr><td>${tt.name}</td><td><b>${t.toFixed(2)} s</b></td><td>${sTest() === 'flying' ? (36 / t).toFixed(1) + ' km/h' : ''}</td>
-    <td>${(tt.d / t).toFixed(2)} m/s</td></tr>` : `<tr><td colspan="4" class="mut">Marca «${tt.a}» y «${tt.b}»</td></tr>`;
+  const ok = sMarks[0] != null && sMarks.end > sMarks[0], tm = ok ? (sMarks.end - sMarks[0]) / fps() : NaN;
+  const e = +$('#parE').value || 0, D = +$('#parD').value || 0, par = e !== 0 && D > 0, k = sTest();
+  // Sprint lanzado: el paralaje escala igual las dos marcas, así que el atleta recorre 10·(D + e)/D m;
+  // a velocidad máxima (constante) el tiempo de 10 m reales es tm·D/(D + e).
+  const t = k === 'flying' && par ? tm * D / (D + e) : tm;
+  // 5-0-5: los dos cruces se ven en el mismo punto, desplazado X·e/D de la línea → el tramo mide 10 ± 2·X·e/D m.
+  // No se corrige con una fórmula (la velocidad cambia en el giro): la solución exacta es poner la cámara frente a la línea.
+  const sh = k === '505' && par ? Math.abs(+$('#parX').value || 0) * e / D : 0;
+  if (ok) currentTest = { test: k, t };
+  const note = !ok ? '' : `<tr><td colspan="4" class="mut">Margen por la resolución del video (${fps()} fps): ± ${(1 / fps()).toFixed(3)} s.`
+    + (k === 'flying' && par ? ` Corregido por paralaje: el atleta recorrió ${(10 * (D + e) / D).toFixed(2)} m entre las marcas (medido: ${tm.toFixed(3)} s).` : '')
+    + (sh >= 0.05 ? ` ⚠ Paralaje: cada cruce se ve desplazado ${sh.toFixed(2)} m, así que el tiempo corresponde a unos 10 ± ${(2 * sh).toFixed(1)} m. Pon la cámara justo frente a la línea de cronometraje: así el desfase es 0.` : '')
+    + '</td></tr>';
+  $('#splits').innerHTML = ok ? `<tr><td>${tt.name}</td><td><b>${t.toFixed(2)} s</b></td><td>${k === 'flying' ? (36 / t).toFixed(1) + ' km/h' : ''}</td>
+    <td>${(tt.d / t).toFixed(2)} m/s</td></tr>` + note : `<tr><td colspan="4" class="mut">Marca «${tt.a}» y «${tt.b}»</td></tr>`;
 }
 function calcSprint() {
   currentSprint = null;
@@ -4600,11 +4615,11 @@ const GUIDE = {
     app: 'Elige «Sprint con parciales» y escribe las distancias separadas por comas. Marca «Salida» en el primer movimiento y cada distancia cuando la cadera cruza el cono.',
     ojo: 'Si la cámara está muy cerca o en diagonal, los conos lejanos se ven desplazados y los tiempos salen mal.' },
   flying: { mat: 'Conos para 20–30 m de impulso y una zona de 10 m.',
-    pasos: ['Marca la zona de 10 m con dos conos (y sus parejas al otro lado de la pista).', 'Cámara de lado, centrada en la zona, que se vean los dos conos.', 'El atleta acelera 20–30 m antes de la zona y la cruza a máxima velocidad.', '2–3 intentos con 3 min de descanso.'],
+    pasos: ['Marca la zona de 10 m con dos conos en el carril por donde corre el atleta.', 'Cámara de lado, centrada en la zona, que se vean los dos conos. Si los conos quedan por delante del carril, usa «Corrección de paralaje».', 'El atleta acelera 20–30 m antes de la zona y la cruza a máxima velocidad.', '2–3 intentos con 3 min de descanso.'],
     app: 'Elige «Sprint lanzado». Usa «Detectar cruces» o marca cuando la cadera cruza cada cono. La app da el tiempo y la velocidad máxima.' },
   '505': { mat: 'Tres líneas o conos: salida, línea de cronometraje 10 m después y línea de giro 5 m más allá.',
     pasos: ['Sale desde 10 m antes de la línea de cronometraje.', 'Corre, cruza esa línea, llega a la línea de giro, la pisa con un pie, gira 180° y vuelve.', 'El tiempo es solo el de los 10 m: 5 m de ida y 5 m de vuelta desde la línea de cronometraje.', 'Haz 2 intentos girando con cada pierna.'],
-    app: 'Elige «5-0-5». Graba de lado la línea de cronometraje y marca cuando la cadera la cruza al ir y al volver (o usa «Detectar cruces»).',
+    app: 'Elige «5-0-5». Graba de lado con el teléfono justo frente a la línea de cronometraje (así no hay paralaje) y marca cuando la cadera la cruza al ir y al volver (o usa «Detectar cruces»).',
     ojo: 'Si no pisa la línea de giro, el intento no vale.' },
   T: { mat: '4 conos: A (salida), B a 10 m al frente, C y D a 5 m a izquierda y derecha de B.',
     pasos: ['Sale desde A y corre al frente hasta B; toca la base del cono.', 'Se desplaza de lado (sin cruzar los pies) 5 m a la izquierda hasta C y lo toca.', 'Lateral 10 m a la derecha hasta D y lo toca.', 'Lateral 5 m a la izquierda, de vuelta a B, y lo toca.', 'Vuelve a A corriendo de espaldas.', '2 intentos con 3 min de descanso.'],
