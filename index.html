@@ -35,6 +35,9 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   #accGoogle { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; background:#fff; color:#1f1f1f; font-weight:600; }
   #teamBtn { display:flex; align-items:center; gap:8px; background:var(--card); border-radius:12px; padding:9px 14px; }
   .athrow { display:flex; gap:8px; flex:1 1 360px; }
+  .av { flex:0 0 auto; width:44px; height:44px; padding:0; border-radius:50%; overflow:hidden; display:grid; place-items:center; background:var(--raise); border:1px solid var(--line);
+    color:var(--acc); font-weight:700; font-size:15px; } .av img { width:100%; height:100%; object-fit:cover; display:block; }
+  #perfBtn .av { width:20px; height:20px; font-size:9px; border:0; } #meFoto { width:72px; height:72px; font-size:24px; }
   .selw { position:relative; flex:1; min-width:0; } .selw select { width:100%; appearance:none; -webkit-appearance:none; padding-left:38px; padding-right:34px; }
   .selw .ic { position:absolute; left:12px; top:50%; transform:translateY(-50%); pointer-events:none; color:var(--mut); } .selw .chev { left:auto; right:12px; width:16px; height:16px; }
   #addAthlete { color:var(--acc); font-weight:600; white-space:nowrap; } #editAthlete { display:grid; place-items:center; padding:8px 12px; color:var(--mut); }
@@ -241,6 +244,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     <button id="teamBtn" title="Equipos e invitaciones"><svg class="ic"><use href="#i-equipo"/></svg><span id="teamLbl">Equipos</span></button>
   </div>
   <div class="athrow">
+    <button id="athPic" class="av" title="Foto del atleta" aria-label="Foto del atleta"></button>
     <div class="selw"><svg class="ic"><use href="#i-atleta"/></svg><select id="athlete" aria-label="Atleta"></select><svg class="ic chev"><use href="#i-chev"/></svg></div>
     <button id="addAthlete">+ Atleta</button>
     <button id="editAthlete" aria-label="Editar atleta" title="Editar atleta"><svg class="ic"><use href="#i-editar"/></svg></button>
@@ -303,8 +307,12 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   <p class="mut" style="margin:0">Elige tu perfil y la app te muestra primero lo que más vas a usar. Todo lo demás sigue disponible y puedes cambiar de perfil cuando quieras con el botón de arriba.</p>
   <div id="perfList"></div>
   <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
-    <h3 style="margin:0;font-size:15px">Tu cuenta</h3>
-    <div id="accOn" class="hide"><p style="margin:4px 0 0">Conectado como <b id="accWho"></b>. Tus datos se guardan solos en la nube.</p><div class="row"><button id="accOut">Salir de la cuenta</button></div></div>
+    <h3 style="margin:0;font-size:15px">Mi perfil</h3>
+    <div id="accOn" class="hide">
+      <div class="row" style="align-items:center;gap:12px"><button id="meFoto" class="av" title="Cambiar foto" aria-label="Cambiar foto"></button>
+        <div style="flex:1;min-width:0"><input id="meName" maxlength="60" placeholder="Tu nombre" aria-label="Tu nombre"><p class="mut" style="margin:4px 0 0;font-size:13px;overflow-wrap:anywhere"><span id="accWho"></span> · <span id="meRole"></span></p></div></div>
+      <p class="mut" style="margin:6px 0 0;font-size:13px">Toca la foto para cambiarla. Tus datos se guardan solos en la nube.</p>
+      <div class="row"><button id="meFotoOff" class="hide">Quitar foto</button><button id="accOut">Salir de la cuenta</button></div></div>
   </div>
   <div class="row" id="perfCloseRow"><button id="perfClose" style="flex:1">Cerrar</button></div>
 </dialog>
@@ -1542,6 +1550,7 @@ function renderAthletes() {
     : [...gs.map(g => [g.name, db.athletes.filter(a => a.grp === g.id)]), ['Sin equipo', db.athletes.filter(a => !gs.some(g => g.id === a.grp))]]
       .filter(([, as]) => as.length).map(([n, as]) => `<optgroup label="${esc(n)}">${as.map(opt).join('')}</optgroup>`).join('');
   if (db.athletes.some(a => a.id === keep)) $('#athlete').value = keep;
+  showAthPic();
 }
 function askAthlete(a = {}) {
   const name = prompt('Nombre del atleta', a.name ?? ''); if (!name) return null;
@@ -1560,6 +1569,31 @@ $('#editAthlete').onclick = () => {
   Object.assign(athlete(), a, { u: Date.now() }); const id = a.id; persist(); renderAthletes(); $('#athlete').value = id; refresh();
 };
 $('#athlete').onchange = refresh;
+
+// ---------- fotos: la del atleta (junto al selector) y la del perfil de quien usa la app ----------
+const initials = n => String(n ?? '').trim().split(/\s+/).slice(0, 2).map(w => w[0] ?? '').join('').toUpperCase() || '?';
+const avHtml = (foto, name) => foto ? `<img src="${esc(foto)}" alt="">` : esc(initials(name));
+function pickPhoto() {
+  return new Promise(ok => {
+    const f = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
+    f.onchange = async () => {
+      try {
+        const img = await createImageBitmap(f.files[0]), c = document.createElement('canvas'), z = Math.min(img.width, img.height);
+        c.width = c.height = 160;
+        c.getContext('2d').drawImage(img, (img.width - z) / 2, (img.height - z) / 2, z, z, 0, 0, 160, 160);
+        ok(c.toDataURL('image/jpeg', 0.8));
+      } catch { alert('No se pudo leer esa imagen. Prueba con otra (JPG o PNG).'); ok(null); }
+    };
+    f.click();
+  });
+}
+function showAthPic() { const a = athlete(); $('#athPic').innerHTML = a ? avHtml(a.foto, a.name) : ''; }
+$('#athPic').onclick = async () => {
+  const a = athlete(); if (!a) return;
+  if (a.foto && !confirm(`¿Cambiar la foto de ${a.name}?`)) { if (confirm(`¿Quitar la foto de ${a.name}?`)) { delete a.foto; a.u = Date.now(); persist(); showAthPic(); } return; }
+  const x = await pickPhoto(); if (!x) return;
+  a.foto = x; a.u = Date.now(); persist(); showAthPic();
+};
 
 // ---------- pestañas ----------
 let mode = 'jump';
@@ -3730,7 +3764,7 @@ $('#saveBody').onclick = () => {
   $('#bodyMsg').textContent = 'Medición guardada ✓' + (okFat ? '' : ' (sin % grasa: faltan cintura y cuello' + (sex === 'F' ? ' y cadera' : '') + ')');
 };
 
-function refresh() { syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
+function refresh() { showAthPic(); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -3758,6 +3792,7 @@ async function rpc(fn, args, tok) {
 // Todo lo que llega de otro teléfono se valida: solo campos conocidos y del tipo correcto.
 const num = x => Number.isFinite(+x) ? +x : undefined;
 const okId = x => typeof x === 'string' && /^[\w-]{1,64}$/.test(x) ? x : null;
+const okFoto = x => typeof x === 'string' && x.length <= 30000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x);
 const okDate = x => isNaN(Date.parse(x)) ? null : new Date(x).toISOString();
 const NUMS = { test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', 'len', 'dist', 'left', 'right', 'loss', 'ct', 'ft'], event: [], note: [], att: [], food: ['g', 'kcal', 'p', 'f', 'c'], group: [], water: ['ml'], mplan: [], injury: ['sev', 'days'], plan: ['min', 'rpe'], routine: [], rm: ['kg'],
   athlete: ['kg', 'cm', 'hpo', 'age', 'act', 'obj'], body: ['kg', 'cm', 'bmi', 'waist', 'neck', 'hip', 'fat', 'ffm'], session: ['min', 'rpe', 'load'], wellness: ['sleep', 'fatigue', 'soreness', 'stress', 'mood', 'score'], jump: ['load', 'fps', 'h', 'ft', 'pw', 'ct', 'rsi', 'n', 'dur', 'fatigue', 'pwkg', 'stiff'], goal: ['target', 'start'],
@@ -3772,6 +3807,7 @@ function clean(kind, d, id, u) {
     if (Array.isArray(d.excl)) o.excl = d.excl.filter(k => Object.hasOwn(EXCL, k));
     if (d.dislike) o.dislike = String(d.dislike).slice(0, 120);
     if (okId(d.grp)) o.grp = d.grp;
+    if (okFoto(d.foto)) o.foto = d.foto;
     return o;
   }
   if (kind === 'group') { o.name = String(d.name ?? '').slice(0, 40); return o.name ? o : null; }
@@ -5601,7 +5637,8 @@ async function authPost(path, body) {
 }
 function setAuth(j) {
   const pl = JSON.parse(atob(j.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-  localStorage.setItem('saltolab_auth', JSON.stringify({ email: pl.email, at: j.access_token, rt: j.refresh_token, exp: Date.now() + (+j.expires_in || 3600) * 1000 }));
+  const md = pl.user_metadata || {};
+  localStorage.setItem('saltolab_auth', JSON.stringify({ email: pl.email, name: md.full_name || md.name, pic: md.avatar_url || md.picture, at: j.access_token, rt: j.refresh_token, exp: Date.now() + (+j.expires_in || 3600) * 1000 }));
 }
 async function authTok() {
   const a = auth(); if (!a) return null;
@@ -5612,7 +5649,7 @@ async function authTok() {
   return auth().at;
 }
 const accKeys = () => { const c = coach();
-  return { team: db.team || null, ro: !!db.ro, coach: c && { tok: c.tok, name: c.name, aid: c.aid }, perfil: localStorage.getItem('saltolab_perfil'), inv: JSON.parse(localStorage.getItem('saltolab_inv') || '{}') }; };
+  return { team: db.team || null, ro: !!db.ro, coach: c && { tok: c.tok, name: c.name, aid: c.aid }, perfil: localStorage.getItem('saltolab_perfil'), me: me(), inv: JSON.parse(localStorage.getItem('saltolab_inv') || '{}') }; };
 async function accSave() {
   if (!auth()) return; const k = accKeys(), t = JSON.stringify(k);
   if (t === localStorage.getItem('saltolab_acck')) return;
@@ -5626,6 +5663,7 @@ async function accEnter(j) {
     if (db.team && k.team && db.team !== k.team && !confirm('Este teléfono ya sincroniza otros datos. ¿Cambiarlos por los de tu cuenta? Lo que solo esté en este teléfono no se borra.')) return showAcc();
     if (k.perfil) localStorage.setItem('saltolab_perfil', k.perfil);
     if (k.inv) localStorage.setItem('saltolab_inv', JSON.stringify(k.inv));
+    if (k.me) localStorage.setItem('saltolab_me', JSON.stringify(k.me));
     if (k.coach) setCoach({ ...k.coach, pushedAt: 0, from: [], seen: 0 });
     if (k.team && k.team !== db.team) { dropUntouchedDefault(); Object.assign(db, { team: k.team, ro: !!k.ro, pushedAt: 0, pulledAt: null }); persistLocal(); }
     localStorage.setItem('saltolab_acck', JSON.stringify(k));
@@ -5638,7 +5676,7 @@ function showAcc() {
   const a = auth(), g = $('#loginDlg'); $('#accOff').classList.toggle('hide', !!a); $('#accOn').classList.toggle('hide', !a);
   if (!a && !g.open && !document.body.classList.contains('ath')) { $('#perfDlg').close(); g.showModal(); }
   if (a && g.open) { g.close(); if (!perf) $('#perfDlg').showModal(); }
-  if (a) $('#accWho').textContent = a.email; $('#perfCloseRow').classList.toggle('hide', !localStorage.getItem('saltolab_perfil'));
+  if (a) { $('#accWho').textContent = a.email; showMe(); } $('#perfCloseRow').classList.toggle('hide', !localStorage.getItem('saltolab_perfil'));
 }
 $('#accSend').onclick = async () => {
   const email = $('#accMail').value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return $('#accMsg').textContent = 'Escribe un correo válido.';
@@ -5662,6 +5700,27 @@ $('#accOk').onclick = async () => {
 $('#accOut').onclick = () => { if (!confirm('¿Salir de la cuenta? Los datos siguen en este teléfono y en la nube.')) return;
   localStorage.removeItem('saltolab_auth'); localStorage.removeItem('saltolab_acck'); $('#accMsg').textContent = ''; showAcc(); };
 $('#perfClose').onclick = () => $('#perfDlg').close();
+function me() { try { return JSON.parse(localStorage.getItem('saltolab_me')) || {}; } catch { return {}; } }
+function showMe() {
+  const m = me(), a = auth() || {}, name = m.name || a.name || '', foto = m.foto || a.pic;
+  $('#meFoto').innerHTML = foto ? `<img src="${esc(foto)}" alt="" referrerpolicy="no-referrer">` : esc(initials(name || a.email));
+  if (document.activeElement !== $('#meName')) $('#meName').value = name;
+  $('#meRole').textContent = PERF[perf]?.n ?? ''; $('#meFotoOff').classList.toggle('hide', !m.foto);
+  const ic = $('#perfBtn .ic:not(.chev)'), av = $('#perfBtn .av');
+  if (foto && a.email) { (av || ic.insertAdjacentElement('afterend', Object.assign(document.createElement('span'), { className: 'av' }))).innerHTML = `<img src="${esc(foto)}" alt="" referrerpolicy="no-referrer">`; ic.classList.add('hide'); }
+  else { av?.remove(); ic.classList.remove('hide'); }
+}
+// el perfil del atleta es también su ficha: la foto le llega a su entrenador
+async function saveMe(m) {
+  localStorage.setItem('saltolab_me', JSON.stringify(m)); showMe(); accSave().catch(() => {});
+  if (perf !== 'atleta') return;
+  const c = coach(), at = c ? db.athletes.find(x => x.id === c.aid) : athlete();
+  if (at) { if (m.foto) at.foto = m.foto; else delete at.foto; if (m.name) at.name = m.name; at.u = Date.now(); persist(); renderAthletes(); }
+  if (c) try { await rpc('sl_athlete_photo', { token: c.tok, foto: m.foto ?? null }); } catch {}
+}
+$('#meFoto').onclick = async () => { const x = await pickPhoto(); if (x) saveMe({ ...me(), foto: x }); };
+$('#meFotoOff').onclick = () => { const m = me(); delete m.foto; saveMe(m); };
+$('#meName').onchange = () => { const n = $('#meName').value.trim().slice(0, 60); if (n) saveMe({ ...me(), name: n }); };
 $('#perfBtn').addEventListener('click', showAcc);
 // vuelta desde el enlace del correo o desde Google: #access_token=…
 { const h = new URLSearchParams(location.hash.slice(1));
