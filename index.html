@@ -1082,6 +1082,11 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
       <div style="overflow-x:auto"><table><thead><tr><th>Prueba</th><th>Mejor</th><th>Nivel</th><th>Para cada nivel</th></tr></thead><tbody id="refBody"></tbody></table></div>
       <label>VO₂máx (ml/kg/min)<input type="number" id="refVo2" step="0.1" inputmode="decimal" style="width:90px" placeholder="Cooper / Navette"></label>
       <p class="mut" style="margin:8px 0 0">Valores orientativos para personas que entrenan, de 18 a 35 años (el VO₂máx se ajusta por edad). En menores de 16 años lo esperable es más bajo. Si no escribes el VO₂máx se usa el de Cooper o Course Navette.</p>
+      <div id="refSport" class="hide">
+        <h3 style="margin:16px 0 0;font-size:15px" id="refSpT"></h3>
+        <div style="overflow-x:auto"><table style="margin-top:8px"><thead><tr><th>Prueba</th><th>Mejor</th><th>Referencia del deporte</th><th>Dónde está</th></tr></thead><tbody id="refSpTb"></tbody></table></div>
+        <p class="mut" id="refSpNote" style="margin:8px 0 0"></p>
+      </div>
       <div id="refKids" class="hide">
         <h3 style="margin:16px 0 0;font-size:15px">Percentil para su edad y sexo (6 a 18 años)</h3>
         <div style="overflow-x:auto"><table style="margin-top:8px"><thead><tr><th>Prueba</th><th>Resultado</th><th>Percentil</th><th>Mediana (P50)</th><th>Tabla</th></tr></thead><tbody id="refKidsTb"></tbody></table></div>
@@ -4184,7 +4189,7 @@ function renderRefs() {
   const val = { cmj: best(J.filter(j => j.type === 'CMJ').map(j => j.h), true), rsi: best(J.filter(j => j.type === 'DJ' && j.rsi).map(j => j.rsi), true),
     s10: best(split(10), false), s30: best(split(30), false), t505: best(db.tests.filter(x => x.athlete === a.id && x.test === '505').map(x => x.t), false),
     vo2, fat: lastOf(db.bodies, b => b.athlete === a.id && b.fat != null)?.fat };
-  renderRefKids();
+  renderRefKids(); renderRefSport(a, sex, split, val.fat);
   $('#refWho').textContent = `${a.name} · ${sex === 'F' ? 'mujer' : 'hombre'} · ${age} años` + (a.sex && a.age ? '' : ' (indica sexo y edad en «Datos del atleta»)');
   $('#refBody').innerHTML = Object.entries(REF).map(([k, r]) => {
     const th = k === 'vo2' ? vo2Ref(sex, age) : r[sex], x = val[k], lv = isFinite(x) ? CALC.refLevel(x, th, r.up) : -1, op = r.up ? '≥' : '≤';
@@ -4193,6 +4198,46 @@ function renderRefs() {
   }).join('');
 }
 $('#refVo2').oninput = renderRefs;
+// --- por deporte: tablas publicadas, copiadas tal cual ---
+// Sprint: Haugen 2019, tabla 1 (selección nacional de Noruega). [n, [media, DE] a 10, 20, 30 y 40 m] en s
+const SPR_SPORT = {
+  futbol: { F: [93, [2.17, .06], [3.55, .11], [4.84, .16], [6.12, .22]], M: [57, [2.01, .05], [3.24, .08], [4.39, .12], [5.51, .16]] },
+  baloncesto: { M: [10, [2.06, .07], [3.36, .12], [4.55, .17], [5.74, .22]] },
+  voleibol: { M: [23, [2.04, .05], [3.34, .09], [4.56, .13], [5.78, .16]] },
+  balonmano: { F: [32, [2.15, .07], [3.50, .13], [4.77, .18], [6.03, .24]], M: [18, [2.03, .04], [3.27, .07], [4.43, .10], [5.58, .14]] },
+  raqueta: { F: [7, [2.25, .07], [3.70, .12], [5.08, .18], [6.48, .24]], M: [11, [2.07, .05], [3.37, .07], [4.57, .10], [5.78, .13]] },
+  velocidad: { F: [5, [2.00, .02], [3.24, .04], [4.39, .05], [5.51, .09]], M: [8, [1.90, .03], [3.05, .05], [4.09, .08], [5.13, .11]] },
+  saltos: { F: [8, [2.10, .06], [3.40, .10], [4.60, .15], [5.79, .19]], M: [9, [1.97, .05], [3.16, .06], [4.23, .09], [5.28, .11]] },
+  lanzamiento: { F: [10, [2.16, .06], [3.53, .09], [4.81, .14], [6.08, .20]], M: [14, [2.03, .07], [3.30, .11], [4.45, .15], [5.58, .20]] },
+  pesas: { M: [13, [2.12, .07], [3.45, .10], [4.71, .17], [5.96, .22]] },
+  combate: { F: [17, [2.30, .07], [3.78, .12], [5.20, .19], [6.62, .26]], M: [32, [2.08, .07], [3.38, .11], [4.59, .16], [5.80, .23]] } };
+// % de grasa por DXA: Santos 2014, anexo S2, tabla 5 (estimación de P5, P25, P50, P75 y P95; deportistas portugueses en temporada)
+const ATH_F = [12.49, 15.95, 18.36, 20.76, 24.23], ATH_M = [6.46, 9.20, 11.11, 13.02, 15.77];
+const FAT_SPORT = {
+  futbol: { M: [7.51, 10.34, 12.31, 14.28, 17.11] },
+  baloncesto: { F: [17.96, 22.40, 25.49, 28.58, 33.03], M: [8.53, 12.22, 14.78, 17.34, 21.02] },
+  voleibol: { F: [18.17, 22.47, 25.46, 28.44, 32.74], M: [8.99, 12.29, 14.59, 16.88, 20.18] },
+  balonmano: { M: [8.01, 12.92, 16.34, 19.75, 24.66] },
+  rugby: { M: [7.75, 14.10, 18.51, 22.92, 29.26] },
+  raqueta: { M: [9.16, 13.92, 17.22, 20.53, 25.29] },
+  velocidad: { F: ATH_F, M: ATH_M }, saltos: { F: ATH_F, M: ATH_M }, lanzamiento: { F: ATH_F, M: ATH_M }, fondo: { F: ATH_F, M: ATH_M },
+  triatlon: { F: [11.46, 16.67, 20.28, 23.90, 29.10], M: [8.15, 10.45, 12.05, 13.64, 15.94] },
+  natacion: { F: [18.73, 21.42, 23.29, 25.15, 27.84], M: [6.92, 10.31, 12.66, 15.02, 18.41] },
+  gimnasia: { F: [15.35, 19.70, 22.72, 25.75, 30.10] },
+  combate: { F: [14.10, 19.36, 23.01, 26.66, 31.92], M: [7.22, 10.23, 12.33, 14.42, 17.43] } };
+function renderRefSport(a, sex, split, fat) {
+  const k = sportOf(a), S = SPR_SPORT[k]?.[sex], F = FAT_SPORT[k]?.[sex], box = $('#refSport');
+  box.classList.toggle('hide', !k); if (!k) return;
+  $('#refSpT').textContent = `Comparado con su deporte: ${SPORTS[k].n}`;
+  const best = d => { const v = split(d); return v.length ? Math.min(...v) : NaN; };
+  const rows = S ? [10, 20, 30, 40].map((d, i) => { const [m, sd] = S[i + 1], x = best(d), z = (x - m) / sd;
+    return `<tr><td>Sprint ${d} m</td><td>${fx(x, 2, 's')}</td><td>${fx(m, 2)} ± ${fx(sd, 2)} s</td><td>${!isFinite(x) ? '—' : x <= m ? '<b>Igual o mejor que la media</b>' : z <= 1 ? 'A menos de 1 DE de la media' : z <= 2 ? 'Entre 1 y 2 DE más lento' : 'Más de 2 DE más lento'}</td></tr>`; }) : [];
+  if (F) rows.push(`<tr><td>% grasa</td><td>${fx(fat, 1, '%')}</td><td>P25–P75: ${fx(F[1], 1)}–${fx(F[3], 1)} % (P50 ${fx(F[2], 1)} %)</td><td>${isFinite(fat) ? `<b>${pctBand(fat, [5, 25, 50, 75, 95], F)}</b>` : '—'}</td></tr>`);
+  $('#refSpTb').innerHTML = rows.join('') || `<tr><td colspan="4" class="mut">Todavía no hay valores publicados de ${SPORTS[k].n} para ${sex === 'F' ? 'mujeres' : 'hombres'} en Ímpetu.</td></tr>`;
+  $('#refSpNote').textContent = (S ? `Sprint: media ± DE de la selección nacional de Noruega (${S[0]} atletas; Haugen 2019). Salida de pie y el tiempo empieza al despegar el pie delantero de una plataforma: con otra forma de salida los tiempos cambian. ` : '')
+    + (F ? 'Grasa: percentiles de deportistas portugueses en temporada medidos con DXA (Santos 2014); la fórmula de la Marina de Ímpetu puede dar unos puntos de diferencia. ' : '')
+    + 'Es una referencia de deportistas de nivel nacional, no una nota.';
+}
 // Tablas publicadas, copiadas de los artículos (edad en años cumplidos): [percentiles, {M: {edad: valores}, F: {...}}]
 const NORM = {
   broad: { n: 'Salto horizontal', u: 'cm', d: 0, src: 'Thomas 2020 (7 países de Europa)', P: [10, 20, 30, 40, 50, 60, 70, 80, 90],
@@ -4548,6 +4593,9 @@ const SCI = [
   ['Carbohidratos según el deporte', 'Guía diaria según la carga de entrenamiento: ligera o de técnica 3–5 g/kg; moderada (≈1 h al día) 5–7 g/kg; alta (1–3 h al día de intensidad moderada a alta) 6–10 g/kg; muy alta (más de 4–5 h al día) 8–12 g/kg. Ímpetu asocia cada deporte con su carga típica; ajústalo a la carga real de cada día. Las pruebas y herramientas sugeridas por deporte son una selección de Ímpetu entre las que ya tiene la app.', [
     'Burke LM, Hawley JA, Wong SHS, Jeukendrup AE (2011). Carbohydrates for training and competition. Journal of Sports Sciences, 29(sup1), S17–S27.',
     'Thomas DT, Erdman KA, Burke LM (2016). American College of Sports Medicine joint position statement. Nutrition and athletic performance. Medicine & Science in Sports & Exercise, 48(3), 543–568.']],
+  ['Valores de referencia por deporte', 'Sprint: tiempos a 10, 20, 30 y 40 m (media ± DE) de 666 atletas de las selecciones nacionales de Noruega, medidos en el Centro Olímpico de Oslo entre 1995 y 2018 (tabla 1). % de grasa: percentiles por DXA de deportistas portugueses en temporada (anexo S2, tabla 5; solo deportes con 8 o más personas). Se copian tal cual de los artículos.', [
+    'Haugen TA, Breitschädel F, Seiler S (2019). Sprint mechanical variables in elite athletes: Are force-velocity profiles sport specific or individual? PLoS One, 14(7), e0215551. doi:10.1371/journal.pone.0215551',
+    'Santos DA, Dawson JA, Matias CN, Rocha PM, Minderico CS, Allison DB, Sardinha LB, Silva AM (2014). Reference values for body composition and anthropometric measurements in athletes. PLoS One, 9(5), e97846. doi:10.1371/journal.pone.0097846']],
   ['Calendario, notas, informe y copia de seguridad', 'Herramientas de organización: no usan fórmulas que necesiten respaldo.', []],
   ['Cronómetro de grupo, asistencia, importación, carga frente a rendimiento y solo lectura', 'Herramientas de organización y visualización: no usan fórmulas que necesiten respaldo.', []],
   ['Tiempo de reacción', 'Test práctico de pantalla táctil; sirve para comparar al mismo atleta con el mismo teléfono, no con valores de laboratorio.', []],
