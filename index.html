@@ -395,7 +395,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   <section class="card hide" id="remind"><div class="row" style="margin-top:0;justify-content:space-between;align-items:center;flex-wrap:nowrap">
     <div id="remTxt"></div><button id="remOff">Ocultar hoy</button></div></section>
   <div class="hero hide" data-show="fv prog cmp tools sci nutri" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="prog">Tu progreso</span><span data-show="cmp">Compara al equipo</span><span data-show="tools">Herramientas</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado.</span><span data-show="tools">Para el día a día del entrenamiento, ordenadas por tema.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span></p></div>
-  <div id="progWho" class="hide" data-show="prog nutri" style="grid-column:1/-1;display:flex;align-items:center;gap:12px"></div>
+  <div id="progWho" class="hide" data-show="fv prog nutri tools" style="grid-column:1/-1;display:flex;align-items:center;gap:12px"></div>
   <div id="jumpBar" class="hide" data-show="prog cmp nutri"></div>
   <div id="grpFilter" class="hide" data-show="cmp" style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:10px">Equipo a comparar<select id="grpSel" style="flex:1"></select></label></div>
   <section class="card hide" id="coachCard" style="grid-column:1/-1">
@@ -2563,7 +2563,7 @@ function renderCompare() {
   $$('#cChart [data-i]').forEach(g => {
     g.onpointerenter = g.onpointerdown = () => {
       const r = rows[+g.dataset.i], box = g.getBoundingClientRect(), wrap = $('#cChart').getBoundingClientRect();
-      tip.innerHTML = `<b>${esc(r.a.name)}</b><br>Mejor ${fmt(r.best)} <span class="mut">(${r.bestDay})</span><br>Último ${fmt(r.last)} <span class="mut">(${r.lastDay})</span>`;
+      tip.innerHTML = `<b>${who(r.a)}</b><br>Mejor ${fmt(r.best)} <span class="mut">(${r.bestDay})</span><br>Último ${fmt(r.last)} <span class="mut">(${r.lastDay})</span>`;
       tip.style.display = 'block';
       tip.style.left = Math.min(Math.max(box.left - wrap.left + 8, 0), wrap.width - tip.offsetWidth) + 'px';
       tip.style.top = Math.max(box.top - wrap.top - tip.offsetHeight - 4, 0) + 'px';
@@ -2708,7 +2708,7 @@ function buildReport() {
     + (notes.length ? `<section><h2>Notas del entrenador</h2><ul>${notes.map(x => `<li>${new Date(x.date).toLocaleDateString()}: ${esc(x.text)}</li>`).join('')}</ul></section>` : '');
   $('#report').innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #15925f;padding-bottom:8px">
-      <div><div style="color:#15925f;font-weight:700">Ímpetu · Informe del atleta</div><h1>${esc(a.name)}</h1></div>
+      <div style="display:flex;align-items:center;gap:14px">${a.foto ? `<img src="${esc(a.foto)}" alt="" style="width:72px;height:72px;border-radius:50%;object-fit:cover">` : ''}<div><div style="color:#15925f;font-weight:700">Ímpetu · Informe del atleta</div><h1>${esc(a.name)}</h1></div></div>
       <div style="text-align:right;color:#555">${today}</div></div>
     <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
       <div>Peso<b>${fx(a.kg, 1, 'kg')}</b></div><div>Estatura<b>${fx(a.cm, 0, 'cm')}</b></div>
@@ -3770,7 +3770,7 @@ $('#saveBody').onclick = () => {
   $('#bodyMsg').textContent = 'Medición guardada ✓' + (okFat ? '' : ' (sin % grasa: faltan cintura y cuello' + (sex === 'F' ? ' y cadera' : '') + ')');
 };
 
-function refresh() { showAthPic(); if (mode === 'prog' || mode === 'nutri') renderWho(); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
+function refresh() { showAthPic(); if (['fv', 'prog', 'nutri', 'tools'].includes(mode)) renderWho(); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -4302,7 +4302,7 @@ function renderRemind() {
     });
     if (db.injuries.some(x => x.athlete === a.id && injActive(x))) msg.push('🩹 Lesión activa: adapta el entrenamiento.');
   }
-  $('#remTxt').innerHTML = msg.length ? `<b>${esc(a.name)}</b><br>${msg.join('<br>')}` : '';
+  $('#remTxt').innerHTML = msg.length ? `<b>${who(a)}</b><br>${msg.join('<br>')}` : '';
   $('#remind').classList.toggle('hide', !msg.length);
 }
 $('#remOff').onclick = () => { REM.off = dayKey(Date.now()); saveRem(); renderRemind(); };
@@ -5466,7 +5466,7 @@ function renderGroups() {
   $('#grpList').innerHTML = gs.length ? gs.map(x => `<div class="row" style="align-items:center"><span style="flex:1;min-width:0"><b>${esc(x.name)}</b><br><span class="mut" style="font-size:13px">${db.athletes.filter(a => a.grp === x.id).length} atletas</span></span>
     <button data-ginv="${esc(x.id)}" class="mark set">Invitar</button><button data-gren="${esc(x.id)}" aria-label="Renombrar ${esc(x.name)}"><svg class="ic"><use href="#i-editar"/></svg></button><button data-gdel="${esc(x.id)}" aria-label="Borrar ${esc(x.name)}">✕</button></div>`).join('')
     : '<p class="mut">Todavía no tienes equipos.</p>';
-  $('#grpAssign').innerHTML = db.athletes.map(a => `<div class="row" style="align-items:center;margin-top:6px"><span style="flex:1">${esc(a.name)}</span>
+  $('#grpAssign').innerHTML = db.athletes.map(a => `<div class="row" style="align-items:center;margin-top:6px"><span style="flex:1">${who(a)}</span>
     <select data-gath="${esc(a.id)}" style="max-width:55%"><option value="">Sin equipo</option>${gs.map(x => `<option value="${esc(x.id)}"${a.grp === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>`).join('');
   $$('[data-ginv]').forEach(b => b.onclick = () => invOpen(gs.find(x => x.id === b.dataset.ginv)));
   $$('[data-gren]').forEach(b => b.onclick = () => { const x = gs.find(y => y.id === b.dataset.gren), n = prompt('Nombre del equipo', x.name)?.trim();
