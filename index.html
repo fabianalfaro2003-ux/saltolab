@@ -43,8 +43,10 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   #meMenu { position:fixed; inset:auto; margin:0; width:min(290px, calc(100vw - 24px)); padding:8px; background:var(--card); color:var(--tx); border:1px solid var(--line); border-radius:14px; box-shadow:0 12px 32px rgba(0,0,0,.45); }
   #meMenu .mhead { display:flex; align-items:center; gap:10px; padding:6px 6px 10px; border-bottom:1px solid var(--line); margin-bottom:6px; }
   #meMenu .mhead .av { width:44px; height:44px; } #meMenu .mhead b { display:block; } #meMenu .mhead span { color:var(--mut); font-size:13px; overflow-wrap:anywhere; }
-  #meMenu button { display:block; width:100%; text-align:left; background:none; border:0; border-radius:10px; padding:10px; color:var(--tx); }
-  #meMenu button:hover, #meMenu button:focus-visible { background:var(--raise); } #meFoto { width:72px; height:72px; font-size:24px; }
+  #meMenu label { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; margin:0; }
+  #meMenu hr { border:0; border-top:1px solid var(--line); margin:6px 0; }
+  #meMenu button, #meMenu a { display:block; text-decoration:none; box-sizing:border-box; width:100%; text-align:left; background:none; border:0; border-radius:10px; padding:10px; color:var(--tx); }
+  #meMenu a { color:var(--tx); padding:10px; border-radius:10px; } #meMenu a:hover, #meMenu a:focus-visible, #meMenu button:hover, #meMenu button:focus-visible { background:var(--raise); } #meFoto { width:72px; height:72px; font-size:24px; }
   .selw { position:relative; flex:1; min-width:0; } .selw select { width:100%; appearance:none; -webkit-appearance:none; padding-left:38px; padding-right:34px; }
   .selw .ic { position:absolute; left:12px; top:50%; transform:translateY(-50%); pointer-events:none; color:var(--mut); } .selw .chev { left:auto; right:12px; width:16px; height:16px; }
   #addAthlete { color:var(--acc); font-weight:600; white-space:nowrap; } #editAthlete { display:grid; place-items:center; padding:8px 12px; color:var(--mut); }
@@ -254,6 +256,13 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
       <div class="mhead"><span class="av" id="meMAv"></span><div style="min-width:0"><b id="meMName"></b><span id="meMMail"></span></div></div>
       <button role="menuitem" id="meMEdit">Mi perfil</button>
       <button role="menuitem" id="meMRole"></button>
+      <hr>
+      <button role="menuitem" id="meMPush">Avisos diarios</button>
+      <label>Idioma <select class="langSel" style="width:auto"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option></select></label>
+      <button role="menuitem" id="meMBk">Copia de seguridad</button>
+      <button role="menuitem" id="meMInst" class="hide">Instalar la app</button>
+      <a role="menuitem" href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>
+      <hr>
       <button role="menuitem" id="meMOut">Salir de la cuenta</button>
     </div>
   </div>
@@ -5749,6 +5758,19 @@ const meClose = () => $('#meMenu').hidePopover();
 $('#meMEdit').onclick = () => { meClose(); $('#perfBtn').click(); };
 $('#meMRole').onclick = e => { meClose(); applyPerf(e.target.dataset.to); showMe(); };
 $('#meMOut').onclick = () => { meClose(); $('#accOut').click(); };
+const meTool = (name, el) => { meClose(); setMode('tools'); toolOpen(TOOLS.find(x => x.t.startsWith(name))); if (el) $(el).scrollIntoView({ block: 'center' }); };
+$('#meMPush').onclick = () => meTool('Recordatorios', '#pushHour');
+$('#meMBk').onclick = () => meTool('Copia de seguridad');
+// instalar: Chrome/Android dan el aviso del sistema; en iPhone se explica el paso; instalada ya no se muestra
+let instEv = null;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent), installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const showInst = () => $('#meMInst').classList.toggle('hide', installed() || !(instEv || isIOS));
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; showInst(); });
+addEventListener('appinstalled', () => { instEv = null; showInst(); });
+showInst();
+$('#meMInst').onclick = async () => { meClose();
+  if (instEv) { instEv.prompt(); await instEv.userChoice; instEv = null; showInst(); }
+  else alert('En Safari, toca el botón Compartir y luego «Agregar a pantalla de inicio».'); };
 $('#meFoto').onclick = async () => { const x = await pickPhoto(); if (x) saveMe({ ...me(), foto: x }); };
 $('#meFotoOff').onclick = () => { const m = me(); delete m.foto; saveMe(m); };
 $('#meName').onchange = () => { const n = $('#meName').value.trim().slice(0, 60); if (n) saveMe({ ...me(), name: n }); };
