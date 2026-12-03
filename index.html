@@ -37,6 +37,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   .athrow { display:flex; gap:8px; flex:1 1 360px; }
   .av { flex:0 0 auto; width:44px; height:44px; padding:0; border-radius:50%; overflow:hidden; display:grid; place-items:center; background:var(--raise); border:1px solid var(--line);
     color:var(--acc); font-weight:700; font-size:15px; } .av img { width:100%; height:100%; object-fit:cover; display:block; }
+  .who { display:inline-flex; align-items:center; gap:8px; } .av.sm { width:28px; height:28px; font-size:11px; } .gcb .av.sm, .chk .av.sm { vertical-align:middle; }
   #perfBtn .av { width:20px; height:20px; font-size:9px; border:0; } #meFoto { width:72px; height:72px; font-size:24px; }
   .selw { position:relative; flex:1; min-width:0; } .selw select { width:100%; appearance:none; -webkit-appearance:none; padding-left:38px; padding-right:34px; }
   .selw .ic { position:absolute; left:12px; top:50%; transform:translateY(-50%); pointer-events:none; color:var(--mut); } .selw .chev { left:auto; right:12px; width:16px; height:16px; }
@@ -394,6 +395,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   <section class="card hide" id="remind"><div class="row" style="margin-top:0;justify-content:space-between;align-items:center;flex-wrap:nowrap">
     <div id="remTxt"></div><button id="remOff">Ocultar hoy</button></div></section>
   <div class="hero hide" data-show="fv prog cmp tools sci nutri" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="prog">Tu progreso</span><span data-show="cmp">Compara al equipo</span><span data-show="tools">Herramientas</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado.</span><span data-show="tools">Para el día a día del entrenamiento, ordenadas por tema.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span></p></div>
+  <div id="progWho" class="hide" data-show="prog" style="grid-column:1/-1;display:flex;align-items:center;gap:12px"></div>
   <div id="jumpBar" class="hide" data-show="prog cmp nutri"></div>
   <div id="grpFilter" class="hide" data-show="cmp" style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:10px">Equipo a comparar<select id="grpSel" style="flex:1"></select></label></div>
   <section class="card hide" id="coachCard" style="grid-column:1/-1">
@@ -1572,6 +1574,7 @@ $('#athlete').onchange = refresh;
 
 // ---------- fotos: la del atleta (junto al selector) y la del perfil de quien usa la app ----------
 const initials = n => String(n ?? '').trim().split(/\s+/).slice(0, 2).map(w => w[0] ?? '').join('').toUpperCase() || '?';
+const who = a => `<span class="who"><span class="av sm">${avHtml(a.foto, a.name)}</span>${esc(a.name)}</span>`;
 const avHtml = (foto, name) => foto ? `<img src="${esc(foto)}" alt="">` : esc(initials(name));
 function pickPhoto() {
   return new Promise(ok => {
@@ -2519,7 +2522,7 @@ function renderWeek() {
   const { rows, lbl } = weekData();
   $('#wkLbl').textContent = lbl; $('#wkNext').disabled = !(renderWeek.off < 0);
   $('#wkTb').innerHTML = rows.length ? rows.map(r => { const t = wkTxt(r);
-    return `<tr><td>${esc(r.a.name)}</td><td>${t.ses}</td><td>${t.load}</td><td>${t.well}</td><td>${t.cmj}</td></tr>`; }).join('')
+    return `<tr><td>${who(r.a)}</td><td>${t.ses}</td><td>${t.load}</td><td>${t.well}</td><td>${t.cmj}</td></tr>`; }).join('')
     : '<tr><td colspan="5" class="mut">No hay atletas en este equipo.</td></tr>';
 }
 $('#wkPrev').onclick = () => { renderWeek.off = (renderWeek.off || 0) - 1; renderWeek(); };
@@ -2552,7 +2555,7 @@ function renderCompare() {
   $('#cTitle').textContent = `${m.label}${m.unit ? ' (' + m.unit + ')' : ''} · ${which === 'best' ? 'mejor marca' : 'último día'} · ${m.up ? 'más es mejor' : 'menos es mejor'}`;
   $('#cMsg').textContent = rows.length < 2 ? 'Solo un atleta tiene registros de esta métrica.' : '';
   const gap = r => r === rows[0] ? '—' : `${(Math.abs(val(r) - top) / top * 100).toFixed(1)} % ${m.up ? 'menos' : 'más'}`;
-  $('#cTable').innerHTML = rows.map((r, i) => `<tr${r.a.id === athlete().id ? ' style="font-weight:600"' : ''}><td>${i + 1}</td><td>${esc(r.a.name)}</td>
+  $('#cTable').innerHTML = rows.map((r, i) => `<tr${r.a.id === athlete().id ? ' style="font-weight:600"' : ''}><td>${i + 1}</td><td>${who(r.a)}</td>
     <td>${fmt(r.best)}</td><td>${fmt(r.last)}</td><td>${gap(r)}</td></tr>`).join('');
   $('#cChart').innerHTML = barChart(rows, val, fmt);
   // tooltip por barra
@@ -2641,6 +2644,7 @@ $('#gDel').onclick = () => {
 };
 
 function renderProgress() {
+  { const a = athlete(); $('#progWho').innerHTML = a ? `<span class="av" style="width:56px;height:56px;font-size:20px">${avHtml(a.foto, a.name)}</span><div><b style="font-size:18px">${esc(a.name)}</b><div class="mut">${fx(a.kg, 1, 'kg')} · ${fx(a.cm, 0, 'cm')}</div></div>` : ''; }
   const ms = metrics(), sel = $('#metric'), prev = sel.value;
   sel.innerHTML = ms.map(m => `<option>${m.label}</option>`).join('');
   if (ms.some(m => m.label === prev)) sel.value = prev;
@@ -4153,7 +4157,7 @@ function renderTeam() {
     if (r > 1.5) al.push(['lv0', 'Carga muy alta']); else if (r > 1.3) al.push(['lv1', 'Carga en aumento']);
     if (db.injuries.some(x => x.athlete === a.id && injActive(x))) al.push(['lv0', 'Lesionado']);
     if (!lastTest) al.push(['lv1', 'Sin tests']); else if (Date.now() - lastTest > 4 * WEEK) al.push(['lv1', `Sin tests hace ${Math.floor((Date.now() - lastTest) / WEEK)} sem.`]);
-    return `<tr><td>${esc(a.name)}</td><td>${RD[readiness(a.id).lv][0]}</td><td>${cmj ? fx(cmj.h, 1, 'cm') : '—'}</td>
+    return `<tr><td>${who(a)}</td><td>${RD[readiness(a.id).lv][0]}</td><td>${cmj ? fx(cmj.h, 1, 'cm') : '—'}</td>
       <td>${sp ? `${fx(sp.splits.at(-1)[1], 2, 's')} <span class="mut">${sp.splits.at(-1)[0]} m</span>` : '—'}</td>
       <td>${wt ? wt.score + '/25' : '<span class="mut">sin dato</span>'}</td><td>${fx(r, 2)}</td>
       <td>${al.map(([c, t]) => `<span class="badge ${c}">${t}</span>`).join(' ') || '<span class="badge lv2">OK</span>'}</td></tr>`;
@@ -4171,7 +4175,7 @@ function renderQS() {
   if (key === qsKey) return;   // no borrar lo que se está escribiendo
   qsKey = key; $('#qsTypeL').classList.toggle('hide', !ses);
   $('#qsHead').innerHTML = `<tr><th>Atleta</th>${ses ? '<th>Minutos</th><th>RPE (1–10)</th>' : `<th>${QS[k][0]} (${QS[k][1]})</th>`}</tr>`;
-  $('#qsBody').innerHTML = crew().map(a => `<tr><td>${esc(a.name)}</td>${(ses ? ['min', 'rpe'] : ['v']).map(f =>
+  $('#qsBody').innerHTML = crew().map(a => `<tr><td>${who(a)}</td>${(ses ? ['min', 'rpe'] : ['v']).map(f =>
     `<td><input type="number" step="any" min="0" inputmode="decimal" data-qs="${a.id}" data-f="${f}"></td>`).join('')}</tr>`).join('');
 }
 $('#qsTest').onchange = () => { $('#qsMsg').textContent = ''; renderQS(); };
@@ -4831,7 +4835,7 @@ const GC = { t0: 0, laps: {}, hist: [], timer: 0 };
 const gcT = () => (performance.now() - GC.t0) / 1000;
 function renderGC() {
   $('#gcBtns').innerHTML = crew().map(a => { const L = GC.laps[a.id] ?? [];
-    return `<button class="gcb" data-gc="${esc(a.id)}">${esc(a.name)}<small>${L.length ? `${fx(L.at(-1), 2, 's')} · ${L.length} ${L.length > 1 ? 'vueltas' : 'vuelta'}` : '—'}</small></button>`; }).join('');
+    return `<button class="gcb" data-gc="${esc(a.id)}">${who(a)}<small>${L.length ? `${fx(L.at(-1), 2, 's')} · ${L.length} ${L.length > 1 ? 'vueltas' : 'vuelta'}` : '—'}</small></button>`; }).join('');
   $$('[data-gc]').forEach(b => b.onclick = () => {
     if (!GC.t0) return $('#gcMsg').textContent = 'Primero pulsa ▶ Salida.';
     (GC.laps[b.dataset.gc] ??= []).push(gcT()); GC.hist.push(b.dataset.gc); renderGC();
@@ -4859,12 +4863,12 @@ function renderAtt() {
   const day = $('#atDate').value, rec = atRec(day), key = day + crew().map(a => a.id).join() + (rec?.u ?? '');
   if (key !== atKey) {
     atKey = key;
-    $('#atList').innerHTML = crew().map(a => `<label class="chk"><input type="checkbox" data-at="${esc(a.id)}"${!rec || rec.ids.includes(a.id) ? ' checked' : ''}> ${esc(a.name)}</label>`).join('');
+    $('#atList').innerHTML = crew().map(a => `<label class="chk"><input type="checkbox" data-at="${esc(a.id)}"${!rec || rec.ids.includes(a.id) ? ' checked' : ''}> ${who(a)}</label>`).join('');
     $('#atMsg').textContent = rec ? 'Este día ya está guardado: puedes corregirlo.' : '';
   }
   const R = db.atts.filter(x => dayKey(x.date).startsWith($('#atMonth').value)).sort((p, q) => p.date < q.date ? -1 : 1);
   $('#atTb').innerHTML = R.length ? crew().map(a => { const tot = R.filter(x => x.all.includes(a.id)).length, n = R.filter(x => x.ids.includes(a.id)).length;
-    return `<tr><td>${esc(a.name)}</td><td>${n} de ${tot}</td><td><b>${tot ? fx(n / tot * 100, 0, '%') : '—'}</b></td></tr>`; }).join('')
+    return `<tr><td>${who(a)}</td><td>${n} de ${tot}</td><td><b>${tot ? fx(n / tot * 100, 0, '%') : '—'}</b></td></tr>`; }).join('')
     : '<tr><td colspan="3" class="mut">Sin asistencia registrada este mes</td></tr>';
   $('#atDays').textContent = R.length ? `Días registrados (${R.length}): ` + R.map(x => new Date(x.date).toLocaleDateString()).join(', ') : '';
 }
