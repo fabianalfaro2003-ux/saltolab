@@ -264,6 +264,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
       <a role="menuitem" href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>
       <hr>
       <button role="menuitem" id="meMOut">Salir de la cuenta</button>
+      <button role="menuitem" id="meMDel" style="color:#ff8a80">Borrar mi cuenta</button>
     </div>
   </div>
   <div class="athrow">
@@ -5758,6 +5759,19 @@ const meClose = () => $('#meMenu').hidePopover();
 $('#meMEdit').onclick = () => { meClose(); $('#perfBtn').click(); };
 $('#meMRole').onclick = e => { meClose(); applyPerf(e.target.dataset.to); showMe(); };
 $('#meMOut').onclick = () => { meClose(); $('#accOut').click(); };
+$('#meMDel').onclick = async () => { meClose();
+  const c = coach();
+  const t = 'Se borrarán tu cuenta y tus datos en la nube y en este teléfono: atletas, registros, perfil y avisos. No se puede deshacer.'
+    + (c ? ' Lo que tu entrenador tenga guardado de ti sigue en su app.' : '') + '\n\nEscribe BORRAR para confirmar.';
+  if ((prompt(t) ?? '').trim().toUpperCase() !== 'BORRAR') return;
+  try {
+    await rpc('sl_account_delete', {}, await authTok());
+    const pc = pushCfg(); if (pc) try { await rpc('sl_push_del', { endpoint: pc.ep }); } catch {}
+    try { await (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription())?.unsubscribe(); } catch {}
+    Object.keys(localStorage).filter(k => k.startsWith('saltolab_') && k !== 'saltolab_lang').forEach(k => localStorage.removeItem(k));
+    alert('Tu cuenta y tus datos se borraron.'); location.reload();
+  } catch (e) { alert('No se pudo borrar la cuenta: ' + e.message + '. Revisa la conexión e inténtalo de nuevo.'); }
+};
 const meTool = (name, el) => { meClose(); setMode('tools'); toolOpen(TOOLS.find(x => x.t.startsWith(name))); if (el) $(el).scrollIntoView({ block: 'center' }); };
 $('#meMPush').onclick = () => meTool('Recordatorios', '#pushHour');
 $('#meMBk').onclick = () => meTool('Copia de seguridad');
