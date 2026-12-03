@@ -38,7 +38,13 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   .av { flex:0 0 auto; width:44px; height:44px; padding:0; border-radius:50%; overflow:hidden; display:grid; place-items:center; background:var(--raise); border:1px solid var(--line);
     color:var(--acc); font-weight:700; font-size:15px; } .av img { width:100%; height:100%; object-fit:cover; display:block; }
   .who { display:inline-flex; align-items:center; gap:8px; } .av.sm { width:28px; height:28px; font-size:11px; } .gcb .av.sm, .chk .av.sm { vertical-align:middle; }
-  #perfBtn .av { width:20px; height:20px; font-size:9px; border:0; } #meFoto { width:72px; height:72px; font-size:24px; }
+  #perfBtn .av { width:20px; height:20px; font-size:9px; border:0; }
+  #meBtn { width:42px; height:42px; } #meBtn:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+  #meMenu { position:fixed; inset:auto; margin:0; width:min(290px, calc(100vw - 24px)); padding:8px; background:var(--card); color:var(--tx); border:1px solid var(--line); border-radius:14px; box-shadow:0 12px 32px rgba(0,0,0,.45); }
+  #meMenu .mhead { display:flex; align-items:center; gap:10px; padding:6px 6px 10px; border-bottom:1px solid var(--line); margin-bottom:6px; }
+  #meMenu .mhead .av { width:44px; height:44px; } #meMenu .mhead b { display:block; } #meMenu .mhead span { color:var(--mut); font-size:13px; overflow-wrap:anywhere; }
+  #meMenu button { display:block; width:100%; text-align:left; background:none; border:0; border-radius:10px; padding:10px; color:var(--tx); }
+  #meMenu button:hover, #meMenu button:focus-visible { background:var(--raise); } #meFoto { width:72px; height:72px; font-size:24px; }
   .selw { position:relative; flex:1; min-width:0; } .selw select { width:100%; appearance:none; -webkit-appearance:none; padding-left:38px; padding-right:34px; }
   .selw .ic { position:absolute; left:12px; top:50%; transform:translateY(-50%); pointer-events:none; color:var(--mut); } .selw .chev { left:auto; right:12px; width:16px; height:16px; }
   #addAthlete { color:var(--acc); font-weight:600; white-space:nowrap; } #editAthlete { display:grid; place-items:center; padding:8px 12px; color:var(--mut); }
@@ -241,8 +247,15 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
 <header>
   <div class="top">
     <div class="brand"><h1><svg class="logo" role="img" aria-label="Ímpetu" xmlns="http://www.w3.org/2000/svg" viewBox="-20 14 880 246"><g fill="#73e2a7" transform="translate(-25.7 -0.5) scale(.95)"><rect x="27" y="123" width="26" height="88" rx="13"/><rect x="71" y="65" width="26" height="88" rx="13"/><rect x="115" y="46" width="26" height="88" rx="13"/><rect x="159" y="65" width="26" height="88" rx="13"/><rect x="203" y="123" width="26" height="88" rx="13"/></g><g transform="translate(244 0)"><g fill="none" stroke="#f3f7f5" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M20 111V189"/><path d="M15 75L35 47" stroke-width="19"/><path d="M68 111V189M68 140a25 25 0 0 1 50 0V189M118 140a25 25 0 0 1 50 0V189"/><path d="M216 111V238"/><circle cx="255" cy="150" r="39"/><path d="M338 150H416A39 39 0 1 0 406 176"/><path d="M464 74V172a18 18 0 0 0 18 18H494M446 111H492"/><path d="M536 111V164a25 25 0 0 0 50 0M586 111V189"/></g></g></svg>
-</h1><button id="perfBtn" title="Cambiar de perfil"><svg class="ic"><use href="#i-atleta"/></svg><span id="perfName">Elige perfil</span><svg class="ic chev"><use href="#i-chev"/></svg></button></div>
+</h1><button id="perfBtn" class="hide" title="Cambiar de perfil"><svg class="ic"><use href="#i-atleta"/></svg><span id="perfName">Elige perfil</span><svg class="ic chev"><use href="#i-chev"/></svg></button></div>
     <button id="teamBtn" title="Equipos e invitaciones"><svg class="ic"><use href="#i-equipo"/></svg><span id="teamLbl">Equipos</span></button>
+    <button id="meBtn" class="av" popovertarget="meMenu" aria-label="Mi perfil" title="Mi perfil"></button>
+    <div id="meMenu" popover role="menu" aria-label="Mi perfil">
+      <div class="mhead"><span class="av" id="meMAv"></span><div style="min-width:0"><b id="meMName"></b><span id="meMMail"></span></div></div>
+      <button role="menuitem" id="meMEdit">Mi perfil</button>
+      <button role="menuitem" id="meMRole"></button>
+      <button role="menuitem" id="meMOut">Salir de la cuenta</button>
+    </div>
   </div>
   <div class="athrow">
     <button id="athPic" class="av" title="Foto del atleta" aria-label="Foto del atleta"></button>
@@ -5712,6 +5725,8 @@ function showMe() {
   $('#meFoto').innerHTML = foto ? `<img src="${esc(foto)}" alt="" referrerpolicy="no-referrer">` : esc(initials(name || a.email));
   if (document.activeElement !== $('#meName')) $('#meName').value = name;
   $('#meRole').textContent = PERF[perf]?.n ?? ''; $('#meFotoOff').classList.toggle('hide', !m.foto);
+  $('#meBtn').innerHTML = $('#meMAv').innerHTML = $('#meFoto').innerHTML;
+  $('#meMName').textContent = name || a.email || ''; $('#meMMail').textContent = [a.email, PERF[perf]?.n].filter(Boolean).join(' · ');
   const ic = $('#perfBtn .ic:not(.chev)'), av = $('#perfBtn .av');
   if (foto && a.email) { (av || ic.insertAdjacentElement('afterend', Object.assign(document.createElement('span'), { className: 'av' }))).innerHTML = `<img src="${esc(foto)}" alt="" referrerpolicy="no-referrer">`; ic.classList.add('hide'); }
   else { av?.remove(); ic.classList.remove('hide'); }
@@ -5724,6 +5739,16 @@ async function saveMe(m) {
   if (at) { if (m.foto) at.foto = m.foto; else delete at.foto; if (m.name) at.name = m.name; at.u = Date.now(); persist(); renderAthletes(); }
   if (c) try { await rpc('sl_athlete_photo', { token: c.tok, foto: m.foto ?? null }); } catch {}
 }
+// menú del botón de perfil (popover nativo: se cierra solo al tocar fuera o con Esc)
+$('#meMenu').addEventListener('beforetoggle', e => {
+  if (e.newState !== 'open') return;
+  const r = $('#meBtn').getBoundingClientRect(); Object.assign($('#meMenu').style, { top: r.bottom + 8 + 'px', right: Math.max(12, innerWidth - r.right) + 'px' });
+  const o = perf === 'coach' ? 'atleta' : 'coach'; $('#meMRole').textContent = `Usar como ${PERF[o].n.toLowerCase()}`; $('#meMRole').dataset.to = o;
+});
+const meClose = () => $('#meMenu').hidePopover();
+$('#meMEdit').onclick = () => { meClose(); $('#perfBtn').click(); };
+$('#meMRole').onclick = e => { meClose(); applyPerf(e.target.dataset.to); showMe(); };
+$('#meMOut').onclick = () => { meClose(); $('#accOut').click(); };
 $('#meFoto').onclick = async () => { const x = await pickPhoto(); if (x) saveMe({ ...me(), foto: x }); };
 $('#meFotoOff').onclick = () => { const m = me(); delete m.foto; saveMe(m); };
 $('#meName').onchange = () => { const n = $('#meName').value.trim().slice(0, 60); if (n) saveMe({ ...me(), name: n }); };
