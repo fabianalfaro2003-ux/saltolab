@@ -255,6 +255,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     <div id="meMenu" popover role="menu" aria-label="Mi perfil">
       <div class="mhead"><span class="av" id="meMAv"></span><div style="min-width:0"><b id="meMName"></b><span id="meMMail"></span></div></div>
       <button role="menuitem" id="meMEdit">Mi perfil</button>
+      <button role="menuitem" id="meMSport"></button>
       <button role="menuitem" id="meMRole"></button>
       <hr>
       <button role="menuitem" id="meMPush">Avisos diarios</button>
@@ -324,6 +325,12 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     <div class="row hide" id="accCodeRow"><input id="accCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Código del correo" style="flex:1 1 140px;min-width:0"><button id="accOk" class="mark set" style="flex:0 0 auto">Entrar</button></div>
   </div>
   <p class="mut" id="accMsg" style="margin:6px 0 0"></p>
+</dialog>
+<dialog id="sportDlg" style="background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;max-width:420px;width:calc(100% - 32px)">
+  <h2 id="sportTtl" style="margin-top:4px">Deporte</h2>
+  <p class="mut" style="margin:0">La app se adapta al deporte: pruebas y distancias por defecto, herramientas recomendadas y carbohidratos del día. Puedes cambiarlo cuando quieras.</p>
+  <div class="row"><select id="sportSel" style="flex:1" aria-label="Deporte"></select></div>
+  <div class="row"><button id="sportNo" style="flex:1">Cancelar</button><button id="sportOk" class="mark set" style="flex:1">Guardar</button></div>
 </dialog>
 <dialog id="perfDlg" style="background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;max-width:460px;width:calc(100% - 32px)">
   <label style="float:right;font-size:13px">Idioma <select class="langSel" style="width:auto;margin-left:4px"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option></select></label>
@@ -1363,6 +1370,59 @@ const $$ = s => document.querySelectorAll(s);
 // ---------- idiomas: la app está escrita en español y un diccionario (i18n/en.json, i18n/pt.json) traduce lo que se ve ----------
 // Claves = textos en español; {} marca un valor que cambia (número, nombre…). No se tocan los datos guardados, solo lo que se muestra.
 let I18N = null;
+// ---------- deporte: cada atleta (o su equipo) tiene uno y la app se adapta ----------
+const SPORTS = {
+  futbol: { n: "Fútbol", t: 'eq', jump: 'CMJ', sprint: 'sprint', dists: '5,10,20,30', tests: "CMJ, sprint de 30 m con parciales, 5-0-5 y 30-15 IFT", tools: ["30-15 IFT", "Test RAST", "Carga por RPE", "Bienestar diario", "Valoración del aterrizaje", "Registro de lesiones"] },
+  futsal: { n: "Fútbol sala", t: 'eq', jump: 'CMJ', sprint: 'sprint', dists: '5,10,15,20', tests: "CMJ, sprint de 20 m con parciales, 5-0-5 y 30-15 IFT", tools: ["30-15 IFT", "Test RAST", "Carga por RPE", "Bienestar diario", "Registro de lesiones"] },
+  baloncesto: { n: "Baloncesto", t: 'eq', jump: 'CMJ', sprint: 'T', dists: '5,10,15,20', tests: "CMJ, Drop Jump (RSI), sprint de 20 m, Test T y 30-15 IFT", tools: ["Índices de salto", "30-15 IFT", "Valoración del aterrizaje", "Carga por RPE", "Bienestar diario"] },
+  voleibol: { n: "Voleibol", t: 'eq', jump: 'CMJ', sprint: 'T', dists: '5,10,15,20', tests: "CMJ, Drop Jump (RSI), saltos a una pierna y Test T", tools: ["Índices de salto", "Valoración del aterrizaje", "Vuelta al deporte", "Carga por RPE", "Bienestar diario"] },
+  balonmano: { n: "Balonmano", t: 'eq', jump: 'CMJ', sprint: 'sprint', dists: '5,10,20,30', tests: "CMJ, sprint de 30 m con parciales, 5-0-5 y 30-15 IFT", tools: ["30-15 IFT", "Test RAST", "Prensión manual", "Carga por RPE", "Bienestar diario"] },
+  rugby: { n: "Rugby", t: 'eq', jump: 'CMJ', sprint: 'sprint', dists: '5,10,20,30,40', tests: "CMJ, sprint de 40 m con parciales, fuerza máxima y 30-15 IFT", tools: ["Fuerza máxima", "Fuerza relativa", "Composición corporal", "30-15 IFT", "Carga por RPE"] },
+  raqueta: { n: "Tenis y deportes de raqueta", t: 'eq', jump: 'CMJ', sprint: '505', dists: '5,10,15,20', tests: "5-0-5, Test T, CMJ y tiempo de reacción", tools: ["Tiempo de reacción", "Tasa de sudoración", "Movilidad", "Carga por RPE", "Bienestar diario"] },
+  velocidad: { n: "Atletismo: velocidad y vallas", t: 'pot', jump: 'DJ', sprint: 'sprint', dists: '10,20,30,40,60', tests: "Sprint de 60 m con parciales, sprint lanzado, Drop Jump (RSI) y zancada", tools: ["Índices de salto", "Fuerza relativa", "Fuerza máxima", "Tiempo de reacción", "Intervalos según velocidad"] },
+  saltos: { n: "Atletismo: saltos", t: 'pot', jump: 'DJ', sprint: 'flying', dists: '5,10,20,30', tests: "Drop Jump (RSI), CMJ, salto horizontal y sprint lanzado", tools: ["Índices de salto", "Salto horizontal", "Fuerza relativa", "Fuerza máxima", "Valoración del aterrizaje"] },
+  lanzamiento: { n: "Atletismo: lanzamientos", t: 'pot', jump: 'CMJ', sprint: 'vbt', dists: '5,10,20,30', tests: "CMJ, salto horizontal, fuerza máxima y velocidad de barra", tools: ["Fuerza máxima", "Fuerza relativa", "Calculadora de discos", "Prensión manual", "Salto horizontal"] },
+  fondo: { n: "Atletismo: medio fondo y fondo", t: 'res', jump: 'HOP', sprint: 'gct', dists: '5,10,20,30', tests: "Saltitos de tobillo, tiempo de contacto en carrera, Test de Cooper y VFC", tools: ["Zonas de frecuencia", "Ritmo, velocidad", "Test de Cooper", "Variabilidad de la frecuencia", "Tasa de sudoración", "Intervalos según velocidad"] },
+  triatlon: { n: "Triatlón", t: 'res', jump: 'HOP', sprint: 'gct', dists: '5,10,20,30', tests: "Saltitos de tobillo, tiempo de contacto en carrera, Test de Cooper y VFC", tools: ["Zonas de frecuencia", "Ritmo, velocidad", "Variabilidad de la frecuencia", "Tasa de sudoración", "Carga por RPE"] },
+  ciclismo: { n: "Ciclismo", t: 'res', jump: 'CMJ', sprint: 'vbt', dists: '5,10,20,30', tests: "CMJ, velocidad de barra, zonas de frecuencia cardiaca y VFC", tools: ["Zonas de frecuencia", "Variabilidad de la frecuencia", "Tasa de sudoración", "Fuerza máxima", "Carga por RPE"] },
+  natacion: { n: "Natación", t: 'res', jump: 'CMJ', sprint: 'vbt', dists: '5,10,20,30', tests: "CMJ, prensión manual, zonas de frecuencia cardiaca y movilidad", tools: ["Zonas de frecuencia", "Variabilidad de la frecuencia", "Prensión manual", "Movilidad", "Carga por RPE"] },
+  pesas: { n: "Halterofilia y powerlifting", t: 'pot', jump: 'CMJ', sprint: 'vbt', dists: '5,10,20,30', tests: "Velocidad de barra, pérdida de velocidad en la serie, fuerza máxima y CMJ", tools: ["Fuerza máxima", "Fuerza relativa", "Calculadora de discos", "Composición corporal", "Movilidad"] },
+  combate: { n: "Deportes de combate", t: 'eq', jump: 'CMJ', sprint: 'T', dists: '5,10,20,30', tests: "CMJ, prensión manual, Test RAST y tiempo de reacción", tools: ["Composición corporal", "Prensión manual", "Test RAST", "Tiempo de reacción", "Tasa de sudoración"] },
+  gimnasia: { n: "Gimnasia", t: 'pot', jump: 'DJ', sprint: 'sprint', dists: '5,10,20', tests: "Drop Jump (RSI), CMJ, fuerza relativa y movilidad", tools: ["Fuerza relativa", "Movilidad", "Índices de salto", "Maduración", "Valoración del aterrizaje"] },
+  beisbol: { n: "Béisbol y softbol", t: 'pot', jump: 'CMJ', sprint: 'sprint', dists: '5,10,20,27', tests: "Sprint de 27 m con parciales, CMJ, prensión manual y tiempo de reacción", tools: ["Prensión manual", "Fuerza máxima", "Tiempo de reacción", "Movilidad", "Carga por RPE"] },
+  general: { n: "Entrenamiento general", t: 'pot', jump: 'CMJ', sprint: 'sprint', dists: '5,10,20,30', tests: "CMJ, sprint de 30 m, fuerza máxima y Test de Cooper", tools: ["Composición corporal", "Fuerza máxima", "Test de Cooper", "Movilidad", "Bienestar diario"] }
+};
+// carbohidratos g/kg/día [día normal, día de mucha carga] según la carga típica del deporte (Burke 2011)
+const CHO = { pot: [3, 5, 5, 7, 'de fuerza, potencia o técnica'], eq: [5, 7, 6, 10, 'intermitente'], res: [6, 10, 8, 12, 'de resistencia'] };
+const okSport = x => typeof x === 'string' && Object.hasOwn(SPORTS, x) ? x : null;
+const grpSport = a => db.groups.find(g => g.id === a?.grp)?.sport;
+const sportOf = a => okSport(a?.sport) || okSport(grpSport(a));
+let hubSport;
+function applySport() {   // al cambiar de atleta o de deporte: pruebas y distancias por defecto de ese deporte
+  const a = athlete(), k = sportOf(a), s = SPORTS[k], tag = (a?.id ?? '') + ':' + (k ?? '');
+  if (s && localStorage.getItem('saltolab_sportap') !== tag) {
+    localStorage.setItem('saltolab_sportap', tag);
+    [['#type', s.jump], ['#sTest', s.sprint], ['#dists', s.dists]].forEach(([id, v]) => { const e = $(id); if (e && e.value !== v) { e.value = v; e.dispatchEvent(new Event('change')); } });
+  }
+  if (mode === 'tools' && hubSport !== k) renderToolHub();
+}
+function pickSport(title, cur, inh) {
+  const d = $('#sportDlg'); $('#sportTtl').textContent = title;
+  $('#sportSel').innerHTML = `<option value="">${inh ? `El de su equipo: ${esc(SPORTS[inh].n)}` : 'Sin deporte'}</option>`
+    + Object.entries(SPORTS).map(([k, x]) => `<option value="${k}">${esc(x.n)}</option>`).join('');
+  $('#sportSel').value = cur || '';
+  return new Promise(ok => {
+    $('#sportOk').onclick = () => { ok($('#sportSel').value); d.close(); };
+    $('#sportNo').onclick = () => d.close(); d.onclose = () => ok(null);
+    d.showModal();
+  });
+}
+async function editSport(a) {
+  if (!a) return; const mine = perf === 'atleta';
+  const v = await pickSport(mine ? '¿Qué deporte practicas?' : `¿Qué deporte practica ${a.name}?`, okSport(a.sport) || '', okSport(grpSport(a))); if (v === null) return;
+  if (v) a.sport = v; else delete a.sport; a.u = Date.now(); persist(); renderAthletes(); refresh();
+  const c = mine && coach(); if (c && a.id === c.aid) try { await rpc('sl_athlete_sport', { token: c.tok, sport: v || null }); } catch {}   // le llega a su entrenador
+}
 function T(s) {
   if (!I18N || s == null) return s;
   s = String(s); const k = s.replace(/\s+/g, ' ').trim();
@@ -2667,7 +2727,8 @@ $('#gDel').onclick = () => {
 };
 
 function renderWho() {
-  { const a = athlete(); $('#progWho').innerHTML = a ? `<span class="av" style="width:56px;height:56px;font-size:20px">${avHtml(a.foto, a.name)}</span><div><b style="font-size:18px">${esc(a.name)}</b><div class="mut">${fx(a.kg, 1, 'kg')} · ${fx(a.cm, 0, 'cm')}</div></div>` : ''; }
+  { const a = athlete(); $('#progWho').innerHTML = a ? `<span class="av" style="width:56px;height:56px;font-size:20px">${avHtml(a.foto, a.name)}</span><div><b style="font-size:18px">${esc(a.name)}</b><div class="mut">${fx(a.kg, 1, 'kg')} · ${fx(a.cm, 0, 'cm')}</div><button id="whoSp" style="margin-top:6px;padding:4px 10px;font-size:13px">${sportOf(a) ? `Deporte: ${esc(SPORTS[sportOf(a)].n)}` : 'Elegir deporte'}</button></div>` : '';
+    if (a) $('#whoSp').onclick = () => editSport(a); }
 }
 function renderProgress() {
   const ms = metrics(), sel = $('#metric'), prev = sel.value;
@@ -3077,6 +3138,7 @@ function renderNutri() {
   const left = T.kcal - S.kcal;
   $('#nSum').innerHTML = (isFinite(T.kcal) ? `<div class="stats" style="grid-template-columns:1fr 1fr 1fr"><div>Objetivo<b>${fx(T.kcal, 0)}</b></div><div>Consumido<b>${fx(S.kcal, 0)}</b></div><div>${left >= 0 ? 'Te quedan' : 'Te pasaste'}<b>${fx(Math.abs(left), 0)}</b></div></div>` : '')
     + bar('Calorías', S.kcal, T.kcal, 'kcal') + bar('Proteína', S.p, T.prot, 'g') + bar('Carbohidratos', S.c, T.cho, 'g') + bar('Grasas', S.f, T.fatG, 'g')
+    + (() => { const k = sportOf(a), c = CHO[SPORTS[k]?.t]; return c && a.kg ? `<p class="mut" style="margin:8px 0 0">${SPORTS[k].n} (deporte ${c[4]}): carbohidratos de ${c[0]}–${c[1]} g/kg en un día de entreno normal y de ${c[2]}–${c[3]} g/kg en días de mucha carga (Burke 2011). Tu objetivo de hoy: ${fx(T.cho / a.kg, 1)} g/kg.</p>` : ''; })()
     + (a.age && a.sex ? '' : '<p class="mut" style="margin:8px 0 0">Indica edad y sexo del atleta en Calculadoras → Datos del atleta para afinar el objetivo.</p>');
   const ml = nWaterRec(a.id, day)?.ml ?? 0, needMl = a.kg * 35;
   $('#nWater').innerHTML = bar('Agua', ml, needMl, 'ml') + '<p class="mut" style="margin:2px 0 0">Base 35 ml por kg; suma 500–750 ml por hora de entrenamiento.</p>';
@@ -3793,7 +3855,7 @@ $('#saveBody').onclick = () => {
   $('#bodyMsg').textContent = 'Medición guardada ✓' + (okFat ? '' : ' (sin % grasa: faltan cintura y cuello' + (sex === 'F' ? ' y cadera' : '') + ')');
 };
 
-function refresh() { showAthPic(); if (['fv', 'prog', 'nutri', 'tools'].includes(mode)) renderWho(); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
+function refresh() { showAthPic(); applySport(); if (['fv', 'prog', 'nutri', 'tools'].includes(mode)) renderWho(); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -3837,9 +3899,10 @@ function clean(kind, d, id, u) {
     if (d.dislike) o.dislike = String(d.dislike).slice(0, 120);
     if (okId(d.grp)) o.grp = d.grp;
     if (okFoto(d.foto)) o.foto = d.foto;
+    if (okSport(d.sport)) o.sport = d.sport;
     return o;
   }
-  if (kind === 'group') { o.name = String(d.name ?? '').slice(0, 40); return o.name ? o : null; }
+  if (kind === 'group') { o.name = String(d.name ?? '').slice(0, 40); if (okSport(d.sport)) o.sport = d.sport; return o.name ? o : null; }
   o.athlete = okId(d.athlete); o.date = okDate(d.date);
   if (!o.athlete || !o.date) return null;
   if (kind === 'body') return o.kg !== undefined ? o : null;
@@ -4482,6 +4545,9 @@ const SCI = [
     'Thomas E, Petrigna L, Tabacchi G, Teixeira E, Pajaujiene S, Sturm DJ, et al. (2020). Percentile values of the standing broad jump in children and adolescents aged 6–18 years old. European Journal of Translational Myology, 30(2), 9050. doi:10.4081/ejtm.2019.9050',
     'Martínez-Torres J, Gallo-Villegas JA, Aguirre-Acevedo DC (2022). Normative values for handgrip strength in Colombian children and adolescents from 6 to 17 years of age: estimation using quantile regression. Jornal de Pediatria, 98(6), 590 y ss. doi:10.1016/j.jped.2022.02.004',
     'Ramírez-Vélez R, García-Hermoso A, Alonso-Martínez AM, Agostinis-Sobrinho C, Correa-Bautista JE, Triana-Reina HR, Izquierdo M (2019). Cardiorespiratory fitness normative values in Latin-American adolescents: role of fatness parameters. International Journal of Environmental Research and Public Health, 16(20), 3889. doi:10.3390/ijerph16203889']],
+  ['Carbohidratos según el deporte', 'Guía diaria según la carga de entrenamiento: ligera o de técnica 3–5 g/kg; moderada (≈1 h al día) 5–7 g/kg; alta (1–3 h al día de intensidad moderada a alta) 6–10 g/kg; muy alta (más de 4–5 h al día) 8–12 g/kg. Ímpetu asocia cada deporte con su carga típica; ajústalo a la carga real de cada día. Las pruebas y herramientas sugeridas por deporte son una selección de Ímpetu entre las que ya tiene la app.', [
+    'Burke LM, Hawley JA, Wong SHS, Jeukendrup AE (2011). Carbohydrates for training and competition. Journal of Sports Sciences, 29(sup1), S17–S27.',
+    'Thomas DT, Erdman KA, Burke LM (2016). American College of Sports Medicine joint position statement. Nutrition and athletic performance. Medicine & Science in Sports & Exercise, 48(3), 543–568.']],
   ['Calendario, notas, informe y copia de seguridad', 'Herramientas de organización: no usan fórmulas que necesiten respaldo.', []],
   ['Cronómetro de grupo, asistencia, importación, carga frente a rendimiento y solo lectura', 'Herramientas de organización y visualización: no usan fórmulas que necesiten respaldo.', []],
   ['Tiempo de reacción', 'Test práctico de pantalla táctil; sirve para comparar al mismo atleta con el mismo teléfono, no con valores de laboratorio.', []],
@@ -5452,12 +5518,13 @@ function toolOpen(x, push = true) {
   toolView(); scrollTo({ top: 0 });
 }
 function renderToolHub() {
-  const q = nrm($('#toolQ').value.trim());
-  $('#toolCats').innerHTML = [...catOrder(), 'Otras'].map(cat => {
+  const q = nrm($('#toolQ').value.trim()), sk = hubSport = sportOf(athlete()), sp = SPORTS[sk];
+  const rec = sp && !q ? sp.tools.map(n => TOOLS.findIndex(x => x.t.startsWith(n))).filter(i => i >= 0) : [];
+  $('#toolCats').innerHTML = (rec.length ? `<h3>Recomendado para ${esc(sp.n)}</h3><p class="mut" style="margin:0 0 6px">Pruebas sugeridas: ${esc(sp.tests)}.</p><div class="tgrid">${rec.map(i => `<button data-tool="${i}">${esc(TOOLS[i].t)}</button>`).join('')}</div>` : '') + ([...catOrder(), 'Otras'].map(cat => {
     const xs = TOOLS.map((x, i) => [x, i]).filter(([x]) => x.cat === cat && (!q || x.q.includes(q)));
     const sci = cat === 'Datos y referencias' && (!q || nrm('ciencia estudios referencias').includes(q));
     return xs.length || sci ? `<h3>${cat}</h3><div class="tgrid">${xs.map(([x, i]) => `<button data-tool="${i}">${esc(x.t)}</button>`).join('')}${sci ? '<button data-tool="sci">Ciencia: estudios y referencias</button>' : ''}</div>` : '';
-  }).join('') || '<p class="mut">No hay herramientas con ese nombre.</p>';
+  }).join('') || '<p class="mut">No hay herramientas con ese nombre.</p>');
   $$('[data-tool]').forEach(b => b.onclick = () => b.dataset.tool === 'sci' ? (setMode('sci'), scrollTo({ top: 0 })) : toolOpen(TOOLS[+b.dataset.tool]));
 }
 $('#toolQ').addEventListener('input', renderToolHub);   // se dibuja al aplicar el perfil
@@ -5486,14 +5553,16 @@ function renderGroups() {
   const g = localStorage.getItem(GRP_KEY), gs = db.groups;
   $('#grpSel').innerHTML = `<option value="">Todos los atletas (${db.athletes.length})</option>` + gs.map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${db.athletes.filter(a => a.grp === x.id).length})</option>`).join('');
   $('#grpSel').value = gs.some(x => x.id === g) ? g : ''; $('#grpFilter').style.display = gs.length ? '' : 'none';
-  $('#grpList').innerHTML = gs.length ? gs.map(x => `<div class="row" style="align-items:center"><span style="flex:1;min-width:0"><b>${esc(x.name)}</b><br><span class="mut" style="font-size:13px">${db.athletes.filter(a => a.grp === x.id).length} atletas</span></span>
-    <button data-ginv="${esc(x.id)}" class="mark set">Invitar</button><button data-gren="${esc(x.id)}" aria-label="Renombrar ${esc(x.name)}"><svg class="ic"><use href="#i-editar"/></svg></button><button data-gdel="${esc(x.id)}" aria-label="Borrar ${esc(x.name)}">✕</button></div>`).join('')
+  $('#grpList').innerHTML = gs.length ? gs.map(x => `<div class="row" style="align-items:center"><span style="flex:1;min-width:0"><b>${esc(x.name)}</b><br><span class="mut" style="font-size:13px">${db.athletes.filter(a => a.grp === x.id).length} atletas</span>${x.sport ? `<span class="mut" style="font-size:13px"> · ${esc(SPORTS[x.sport]?.n ?? '')}</span>` : ''}</span>
+    <button data-ginv="${esc(x.id)}" class="mark set">Invitar</button><button data-gsp="${esc(x.id)}">Deporte</button><button data-gren="${esc(x.id)}" aria-label="Renombrar ${esc(x.name)}"><svg class="ic"><use href="#i-editar"/></svg></button><button data-gdel="${esc(x.id)}" aria-label="Borrar ${esc(x.name)}">✕</button></div>`).join('')
     : '<p class="mut">Todavía no tienes equipos.</p>';
   $('#grpAssign').innerHTML = db.athletes.map(a => `<div class="row" style="align-items:center;margin-top:6px"><span style="flex:1">${who(a)}</span>
     <select data-gath="${esc(a.id)}" style="max-width:55%"><option value="">Sin equipo</option>${gs.map(x => `<option value="${esc(x.id)}"${a.grp === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>`).join('');
   $$('[data-ginv]').forEach(b => b.onclick = () => invOpen(gs.find(x => x.id === b.dataset.ginv)));
   $$('[data-gren]').forEach(b => b.onclick = () => { const x = gs.find(y => y.id === b.dataset.gren), n = prompt('Nombre del equipo', x.name)?.trim();
     if (n) { x.name = n.slice(0, 40); x.u = Date.now(); persist(); renderAthletes(); refresh(); } });
+  $$('[data-gsp]').forEach(b => b.onclick = async () => { const x = gs.find(y => y.id === b.dataset.gsp), v = await pickSport(`¿Qué deporte practica «${x.name}»?`, x.sport || '');
+    if (v === null) return; if (v) x.sport = v; else delete x.sport; x.u = Date.now(); persist(); renderAthletes(); refresh(); $('#teamDlg').open || $('#teamDlg').showModal(); });
   $$('[data-gdel]').forEach(b => b.onclick = () => { const x = gs.find(y => y.id === b.dataset.gdel);
     if (!confirm(`¿Borrar el equipo «${x.name}»? Sus atletas y sus datos no se borran: quedan «sin equipo».`)) return;
     const u = Date.now(); db.athletes.filter(a => a.grp === x.id).forEach(a => { delete a.grp; a.u = u; });
@@ -5504,8 +5573,9 @@ function renderGroups() {
     if (sl.value) a.grp = sl.value; else delete a.grp; a.u = Date.now(); persist(); renderAthletes(); refresh(); });
 }
 $('#grpSel').onchange = () => { localStorage.setItem(GRP_KEY, $('#grpSel').value); refresh(); };
-$('#grpNew').onclick = () => { const n = prompt('Nombre del equipo (por ejemplo «Sub-17» o «Velocidad»)')?.trim(); if (!n) return;
-  const x = { id: uid(), name: n.slice(0, 40), u: Date.now() }; db.groups.push(x); persist(); renderAthletes(); refresh(); };
+$('#grpNew').onclick = async () => { const n = prompt('Nombre del equipo (por ejemplo «Sub-17» o «Velocidad»)')?.trim(); if (!n) return;
+  const sp = await pickSport(`¿Qué deporte practica «${n.slice(0, 40)}»?`, '');
+  const x = { id: uid(), name: n.slice(0, 40), u: Date.now(), ...(sp ? { sport: sp } : {}) }; db.groups.push(x); persist(); renderAthletes(); refresh(); };
 
 // invitación: un código por equipo; el teléfono del entrenador lo recuerda para volver a mostrarlo
 const INV_KEY = 'saltolab_inv', invAll = () => JSON.parse(localStorage.getItem(INV_KEY) || '{}');
@@ -5753,9 +5823,12 @@ async function saveMe(m) {
 $('#meMenu').addEventListener('beforetoggle', e => {
   if (e.newState !== 'open') return;
   const r = $('#meBtn').getBoundingClientRect(); Object.assign($('#meMenu').style, { top: r.bottom + 8 + 'px', right: Math.max(12, innerWidth - r.right) + 'px' });
+  const sp = SPORTS[sportOf(sportTarget())]?.n; $('#meMSport').textContent = perf === 'atleta' ? (sp ? `Mi deporte: ${sp}` : 'Mi deporte') : (sp ? `Deporte del atleta: ${sp}` : 'Deporte del atleta');
   const o = perf === 'coach' ? 'atleta' : 'coach'; $('#meMRole').textContent = `Usar como ${PERF[o].n.toLowerCase()}`; $('#meMRole').dataset.to = o;
 });
 const meClose = () => $('#meMenu').hidePopover();
+function sportTarget() { const c = perf === 'atleta' && coach(); return (c && db.athletes.find(x => x.id === c.aid)) || athlete(); }
+$('#meMSport').onclick = () => { meClose(); editSport(sportTarget()); };
 $('#meMEdit').onclick = () => { meClose(); $('#perfBtn').click(); };
 $('#meMRole').onclick = e => { meClose(); applyPerf(e.target.dataset.to); showMe(); };
 $('#meMOut').onclick = () => { meClose(); $('#accOut').click(); };
