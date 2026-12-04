@@ -128,6 +128,9 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   .hTag small { display:block; font-size:11px; color:var(--mut); line-height:1.2; }
   .hTag b { display:block; font-size:22px; line-height:1.15; font-variant-numeric:tabular-nums; } .hTag b i { font-style:normal; font-size:12px; font-weight:500; color:var(--mut); margin-left:3px; }
   .hTag.empty b { color:var(--mut); font-size:18px; } .hTag em { display:block; font-style:normal; font-size:11px; color:var(--acc); }
+  #hSoma { display:flex; align-items:center; gap:12px; width:100%; max-width:440px; margin:8px auto 0; padding:10px 12px; min-height:0; text-align:left; background:rgba(5,11,12,.82); border:1px solid rgba(115,226,167,.35); border-radius:10px; color:var(--tx); }
+  #hSoma:hover, #hSoma:focus-visible { border-color:var(--acc); } #hSoma span { flex:1; } #hSoma small { display:block; font-size:11px; color:var(--mut); }
+  #hSoma b { display:block; font-size:17px; line-height:1.2; } #hSoma i { font-style:normal; font-size:13px; color:var(--mut); font-variant-numeric:tabular-nums; white-space:nowrap; } #hSoma em { font-style:normal; font-size:13px; color:var(--acc); }
   #hNote { text-align:center; font-size:13px; margin:4px 0 0; }
   #tabbar { display:flex; gap:8px; max-width:1200px; margin:10px auto 0; padding:0 16px; }
   #tabbar button { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 2px; font-size:12px; font-weight:600; color:var(--mut); background:var(--card); border:1px solid var(--line); border-radius:12px; min-height:0; }
@@ -776,6 +779,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   <section class="card hide" data-show="home" id="homeCard" style="grid-column:1/-1">
     <h2 id="hName"></h2><p class="mut" id="hSub"></p>
     <div class="hFig"><img id="hImg" src="cuerpo.webp" alt="" width="600" height="960" decoding="async"><canvas id="h3d" aria-label="Figura 3D: desliza para girarla"></canvas><svg id="hLines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div id="hTags"></div></div>
+    <button id="hSoma"></button>
     <p class="mut" id="hNote">Toca un dato para medirlo o actualizarlo. Desliza la figura para girarla.</p>
   </section>
   <section class="card hide" data-show="tools" id="toolHub" style="grid-column:1/-1">
@@ -4056,6 +4060,12 @@ function renderHome() {
       + `<small>${esc(n)}</small><b>${ok ? `${fx(v, dd)}<i>${u}</i>` : '—'}</b>${ok ? '' : '<em>Medir</em>'}</button>`; }).join('');
   $$('[data-hgo]').forEach(x => x.onclick = () => { const g = x.dataset.hgo;
     if (g === 'body') { setMode('tools'); toolOpen(TOOLS.find(t => t.t.startsWith('Composición corporal'))); } else { setMode(g); scrollTo({ top: 0 }); } });
+  // último somatotipo guardado (herramienta Somatotipo)
+  const so = db.bodies.filter(x => mine(x) && x.soma).reduce((x, y) => !x || y.date > x.date ? y : x, null);
+  $('#hSoma').innerHTML = so ? `<span><small>Somatotipo</small><b>${esc(somaClass(so.soma))}</b></span><i>${so.soma.map(x => fx(x, 1)).join(' – ')}</i>`
+    : '<span><small>Somatotipo</small><b>¿Ectomorfo, mesomorfo o endomorfo?</b></span><em>Medir</em>';
+  $('#hSoma').setAttribute('aria-label', so ? `Somatotipo: ${somaClass(so.soma)}` : 'Somatotipo: sin medir');
+  $('#hSoma').onclick = () => { setMode('tools'); toolOpen(TOOLS.find(t => t.t.startsWith('Somatotipo'))); };
   h3Show(a.sex);
 }
 function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (['fv', 'prog', 'nutri', 'tools'].includes(mode)) renderWho(); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
