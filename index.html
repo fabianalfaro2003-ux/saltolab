@@ -374,7 +374,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
       <div class="row" style="margin-top:4px"><input id="cCode" placeholder="XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" style="flex:1;min-width:0;text-transform:uppercase"><button id="cJoin">Unirme</button></div>
     </div>
     <div id="cOn" class="hide">
-      <p>Estás en el equipo <b id="cName"></b>.</p>
+      <p style="display:flex;align-items:center;gap:10px"><span id="cLogo" class="av" style="width:40px;height:40px;font-size:14px"></span><span>Estás en el equipo <b id="cName"></b>.</span></p>
       <p class="mut" style="margin-top:0">Lo que midas en esta app como <b id="cAth"></b> se envía a tu entrenador cuando hay internet. Tu entrenador no ve los demás atletas que tengas en este teléfono.</p>
       <div class="row"><button id="cSync" style="flex:1">Enviar ahora</button><button id="cLeave" style="flex:1">Salir del equipo</button></div>
     </div>
@@ -429,7 +429,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   <div id="jumpBar" class="hide" data-show="prog cmp nutri"></div>
   <div id="grpFilter" class="hide" data-show="cmp" style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:10px">Equipo a comparar<span id="grpLogo" class="av hide" style="width:32px;height:32px;font-size:12px"></span><select id="grpSel" style="flex:1"></select></label></div>
   <section class="card hide" id="coachCard" style="grid-column:1/-1">
-    <h2>De tu entrenador</h2>
+    <h2 style="display:flex;align-items:center;gap:10px"><span id="ccLogo" class="av" style="width:32px;height:32px;font-size:12px"></span>De tu entrenador</h2>
     <div id="ccToday"></div>
     <div id="ccNext"></div>
     <div id="ccMsgs"></div>
@@ -5761,7 +5761,7 @@ function showCoach() {
   $('#grpBox').classList.toggle('hide', perf !== 'coach'); $('#teamTitle').textContent = perf === 'atleta' ? 'Mi equipo' : 'Mis equipos';
   $('#syncLine').classList.toggle('hide', ath);
   $('#cOff').classList.toggle('hide', !!c); $('#cOn').classList.toggle('hide', !c);
-  if (c) { $('#cName').textContent = c.name; $('#cAth').textContent = db.athletes.find(a => a.id === c.aid)?.name ?? 'tu atleta'; }
+  if (c) { $('#cName').textContent = c.name; $('#cLogo').innerHTML = avHtml(c.gfoto, c.name); $('#cAth').textContent = db.athletes.find(a => a.id === c.aid)?.name ?? 'tu atleta'; }
 }
 async function coachJoin(raw) {
   const code = String(raw).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{5})(?=.)/, '$1-');
@@ -5792,7 +5792,8 @@ async function coachSync() {
     let ch = merge(got.filter(r => [...C_KINDS, ...C_FROM].includes(r.kind)).map(r => ({ ...r, data: r.kind === 'routine' ? r.data : { ...r.data, athlete: c.aid } })));
     // lo que el entrenador borró o cambió de atleta desaparece también aquí
     (c.from ?? []).filter(id => !ids.includes(id)).forEach(id => C_FROM.forEach(k => { const L = LISTS[k](), i = L.findIndex(x => x.id === id); if (i >= 0) { L.splice(i, 1); db.deleted.push({ id, kind: k, u: Date.now() }); ch = true; } }));
-    setCoach({ ...coach(), from: ids });
+    const g = got.find(r => r.kind === 'group')?.data;
+    setCoach({ ...coach(), from: ids, ...(g ? { name: String(g.name || coach().name).slice(0, 40), gfoto: okFoto(g.foto) ? g.foto : undefined } : {}) }); showCoach();
     if (ch) { persistLocal(); refresh(); }
     renderCoachCard();
     syncState('Sincronizado'); accSave().catch(() => {}); pushSave().catch(() => {});
@@ -5804,6 +5805,7 @@ async function coachSync() {
 function renderCoachCard() {
   const c = coach(), on = localStorage.getItem('saltolab_perfil') === 'atleta' && !!c && MEASURE.includes(mode);
   $('#coachCard').classList.toggle('hide', !on); if (!on) return;
+  $('#ccLogo').innerHTML = avHtml(c.gfoto, c.name); $('#ccLogo').title = c.name;
   const td = dayKey(Date.now()), DN = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
   const plans = db.plans.filter(p => p.athlete === c.aid && dayKey(p.date) >= td).sort((x, y) => x.date < y.date ? -1 : 1);
   const today = plans.find(p => dayKey(p.date) === td), done = db.sessions.some(x => x.athlete === c.aid && dayKey(x.date) === td);
