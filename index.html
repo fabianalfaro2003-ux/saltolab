@@ -1631,16 +1631,20 @@ const persist = () => {   // en modo solo lectura no se guarda nada: se recarga 
   if (db.ro) { alert('Modo solo lectura: este cambio no se guarda.'); return location.reload(); }
   persistLocal(); scheduleSync(); };
 const athlete = () => db.athletes.find(a => a.id === $('#athlete').value) ?? db.athletes[0];
+const selfId = () => localStorage.getItem('saltolab_self'), selfAth = () => db.athletes.find(a => a.id === selfId());
 
 function renderAthletes() {
   const keep = $('#athlete').value;
   if (!db.athletes.length) db.athletes.push({ id: uid(), name: 'Atleta 1', kg: 75, cm: 175, u: Date.now() });
   db.athletes.sort((x, y) => x.name.localeCompare(y.name));
-  const opt = a => `<option value="${esc(a.id)}">${esc(a.name)} (${a.kg} kg)</option>`, gs = db.groups ?? [];
-  $('#athlete').innerHTML = !gs.length ? db.athletes.map(opt).join('')
-    : [...gs.map(g => [g.name, db.athletes.filter(a => a.grp === g.id)]), ['Sin equipo', db.athletes.filter(a => !gs.some(g => g.id === a.grp))]]
+  const opt = a => `<option value="${esc(a.id)}">${esc(a.name)} (${a.kg} kg)</option>`, gs = db.groups ?? [], me = selfAth();
+  const solo = me && localStorage.getItem('saltolab_perfil') === 'atleta', all = db.athletes.filter(a => a !== me);
+  $('#addAthlete').classList.toggle('hide', !!solo);
+  $('#athlete').innerHTML = solo ? opt(me) : !gs.length && !me ? all.map(opt).join('')
+    : [...gs.map(g => [g.name, all.filter(a => a.grp === g.id)]), [gs.length ? 'Sin equipo' : 'Atletas', all.filter(a => !gs.some(g => g.id === a.grp))], ['Tú', me ? [me] : []]]
       .filter(([, as]) => as.length).map(([n, as]) => `<optgroup label="${esc(n)}">${as.map(opt).join('')}</optgroup>`).join('');
   if (db.athletes.some(a => a.id === keep)) $('#athlete').value = keep;
+  if ($('#athlete').selectedIndex < 0) $('#athlete').selectedIndex = 0;
   showAthPic();
 }
 function askAthlete(a = {}) {
@@ -5675,7 +5679,7 @@ $('#sciQ').addEventListener('input', () => { const q = nrm($('#sciQ').value.trim
 
 // ---------- equipos del entrenador ----------
 const GRP_KEY = 'saltolab_grp';
-function crew() { const g = localStorage.getItem('saltolab_grp'); return g && db.groups.some(x => x.id === g) ? db.athletes.filter(a => a.grp === g) : db.athletes; }
+function crew() { const g = localStorage.getItem('saltolab_grp'), s = selfId(); return (g && db.groups.some(x => x.id === g) ? db.athletes.filter(a => a.grp === g) : db.athletes).filter(a => a.id !== s); }
 const shortCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(10))].map(x => A[x % 32]).join('').replace(/(.{5})(?=.)/, '$1-'); };
 function renderGroups() {
   const g = localStorage.getItem(GRP_KEY), gs = db.groups;
@@ -5756,8 +5760,8 @@ const C_KINDS = ['jump', 'sprint', 'test', 'body', 'wellness', 'session'], C_FRO
 function coach() { return JSON.parse(localStorage.getItem('saltolab_coach') || 'null'); }   // declaradas como función: scheduleSync las usa desde el arranque
 function setCoach(c) { c ? localStorage.setItem('saltolab_coach', JSON.stringify(c)) : localStorage.removeItem('saltolab_coach'); }
 function showCoach() {
-  const c = coach(), ath = perf === 'atleta' && !db.team;
-  $('#teamAth').classList.toggle('hide', !ath); if (ath) $('#teamOff').classList.add('hide');
+  const c = coach(), ath = perf === 'atleta';
+  $('#teamAth').classList.toggle('hide', !ath); if (ath) { $('#teamOff').classList.add('hide'); $('#teamOn').classList.add('hide'); }
   $('#grpBox').classList.toggle('hide', perf !== 'coach'); $('#teamTitle').textContent = perf === 'atleta' ? 'Mi equipo' : 'Mis equipos';
   $('#syncLine').classList.toggle('hide', ath);
   $('#cOff').classList.toggle('hide', !!c); $('#cOn').classList.toggle('hide', !c);
@@ -5853,10 +5857,23 @@ function applyPerf(k) {
   P.tabs.forEach(t => bar.append(bar.querySelector(`[data-mode="${t}"]`)));
   $('#perfName').textContent = P.n; $('#perfBtn use').setAttribute('href', '#' + P.ic); $('#teamLbl').textContent = k === 'atleta' ? 'Mi equipo' : 'Equipos';
   toolSel = null; renderToolHub();
-  bar.querySelector(`[data-mode="${P.tabs[0]}"]`).click();
+  renderAthletes(); const me = selfAth();
+  if (k === 'atleta' && me) $('#athlete').value = me.id;
+  else if (k === 'coach' && me && athlete() === me) { const o = db.athletes.find(a => a !== me); if (o) $('#athlete').value = o.id; }
+  showAthPic(); bar.querySelector(`[data-mode="${P.tabs[0]}"]`).click();
+}
+// un entrenador que también entrena: su ficha de atleta se crea aparte la primera vez que cambia a atleta
+function pickPerf(k) {
+  if (k === 'atleta' && !selfAth() && (db.groups?.length || db.athletes.length > 1)) {
+    if (!confirm('Vas a usar Ímpetu como atleta. Se creará tu ficha personal, aparte de tus atletas: no se mezcla con sus datos ni sale en las comparaciones del equipo. Puedes volver a entrenador cuando quieras desde tu foto.')) return;
+    const m = me(), a = askAthlete({ name: m.name || auth()?.name || '' }); if (!a) return;
+    const x = { ...a, id: uid(), u: Date.now(), ...(m.foto ? { foto: m.foto } : {}) };
+    db.athletes.push(x); localStorage.setItem('saltolab_self', x.id); persist(); accSave().catch(() => {});
+  }
+  applyPerf(k); showMe();
 }
 $('#perfList').innerHTML = Object.entries(PERF).map(([k, P]) => `<button class="perf" data-perf="${k}"><svg class="ic"><use href="#${P.ic}"/></svg><div><b>${P.n}</b><span>${P.d}</span></div></button>`).join('');
-$$('[data-perf]').forEach(b => b.onclick = () => { $('#perfDlg').close(); applyPerf(b.dataset.perf); });
+$$('[data-perf]').forEach(b => b.onclick = () => { $('#perfDlg').close(); pickPerf(b.dataset.perf); });
 $('#perfDlg').addEventListener('cancel', e => { if (!perf) e.preventDefault(); });   // la primera vez hay que elegir
 $('#perfBtn').onclick = () => { $$('[data-perf]').forEach(b => b.classList.toggle('on', b.dataset.perf === perf)); $('#perfDlg').showModal(); };
 
@@ -5886,7 +5903,7 @@ async function authTok() {
   return auth().at;
 }
 const accKeys = () => { const c = coach();
-  return { team: db.team || null, ro: !!db.ro, coach: c && { tok: c.tok, name: c.name, aid: c.aid }, perfil: localStorage.getItem('saltolab_perfil'), me: me(), inv: JSON.parse(localStorage.getItem('saltolab_inv') || '{}') }; };
+  return { team: db.team || null, ro: !!db.ro, coach: c && { tok: c.tok, name: c.name, aid: c.aid }, perfil: localStorage.getItem('saltolab_perfil'), self: selfId(), me: me(), inv: JSON.parse(localStorage.getItem('saltolab_inv') || '{}') }; };
 async function accSave() {
   if (!auth()) return; const k = accKeys(), t = JSON.stringify(k);
   if (t === localStorage.getItem('saltolab_acck')) return;
@@ -5899,6 +5916,7 @@ async function accEnter(j) {
   if (k && (k.team || k.coach)) {   // cuenta con datos: se traen a este teléfono
     if (db.team && k.team && db.team !== k.team && !confirm('Este teléfono ya sincroniza otros datos. ¿Cambiarlos por los de tu cuenta? Lo que solo esté en este teléfono no se borra.')) return showAcc();
     if (k.perfil) localStorage.setItem('saltolab_perfil', k.perfil);
+    if (k.self) localStorage.setItem('saltolab_self', k.self);
     if (k.inv) localStorage.setItem('saltolab_inv', JSON.stringify(k.inv));
     if (k.me) localStorage.setItem('saltolab_me', JSON.stringify(k.me));
     if (k.coach) setCoach({ ...k.coach, pushedAt: 0, from: [], seen: 0 });
@@ -5968,7 +5986,7 @@ const meClose = () => $('#meMenu').hidePopover();
 function sportTarget() { const c = perf === 'atleta' && coach(); return (c && db.athletes.find(x => x.id === c.aid)) || athlete(); }
 $('#meMSport').onclick = () => { meClose(); editSport(sportTarget()); };
 $('#meMEdit').onclick = () => { meClose(); $('#perfBtn').click(); };
-$('#meMRole').onclick = e => { meClose(); applyPerf(e.target.dataset.to); showMe(); };
+$('#meMRole').onclick = e => { meClose(); pickPerf(e.target.dataset.to); };
 $('#meMOut').onclick = () => { meClose(); $('#accOut').click(); };
 $('#meMDel').onclick = async () => { meClose();
   const c = coach();
