@@ -892,6 +892,30 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
       <div class="row"><button class="csv">Exportar CSV</button><span class="mut">La evolución se ve en la pestaña <b>Progreso</b>.</span></div>
     </section>
     <section class="card">
+      <h2>Somatotipo: ectomorfo, mesomorfo o endomorfo</h2>
+      <p class="mut" style="margin:0 0 8px">Método antropométrico de Heath-Carter. Usa el peso y la estatura de arriba, más 4 pliegues (con plicómetro), 2 diámetros óseos (con calibre) y 2 perímetros (con cinta). Mide en el lado derecho.</p>
+      <div class="row" style="margin-top:0">
+        <label>Pliegue tríceps (mm)<input type="number" id="sTri" step="0.5" inputmode="decimal"></label>
+        <label>Pliegue subescapular (mm)<input type="number" id="sSub" step="0.5" inputmode="decimal"></label>
+        <label>Pliegue supraespinal (mm)<input type="number" id="sSup" step="0.5" inputmode="decimal"></label>
+        <label>Pliegue de la pantorrilla (mm)<input type="number" id="sCalf" step="0.5" inputmode="decimal" placeholder="cara interna"></label>
+        <label>Diámetro del húmero (cm)<input type="number" id="sHum" step="0.1" inputmode="decimal" placeholder="codo, biepicondilar"></label>
+        <label>Diámetro del fémur (cm)<input type="number" id="sFem" step="0.1" inputmode="decimal" placeholder="rodilla, biepicondilar"></label>
+        <label>Brazo flexionado y contraído (cm)<input type="number" id="sArm" step="0.5" inputmode="decimal"></label>
+        <label>Perímetro de la pantorrilla (cm)<input type="number" id="sCalfG" step="0.5" inputmode="decimal" placeholder="la parte más ancha"></label>
+      </div>
+      <div class="stats">
+        <div>Endomorfia<b id="oEndo">—</b></div>
+        <div>Mesomorfia<b id="oMeso">—</b></div>
+        <div>Ectomorfia<b id="oEcto">—</b></div>
+      </div>
+      <p id="oSomaC" style="margin:10px 0 0;font-weight:600"></p>
+      <svg id="oSomaG" viewBox="-110 -110 220 230" style="width:100%;max-width:300px;display:block;margin:8px auto 0" aria-hidden="true"></svg>
+      <p class="mut" style="margin:8px 0 0"><b>Endomorfia:</b> grasa relativa. <b>Mesomorfia:</b> músculo y hueso en relación con la estatura. <b>Ectomorfia:</b> delgadez o linealidad. Cada uno va de ½ a más de 7 (2½ o menos es bajo, 3 a 5 moderado, 5½ a 7 alto). El somatotipo describe el cuerpo de hoy, no un tipo fijo de por vida: cambia con el entrenamiento y la alimentación, y no decide por sí solo qué dieta te sirve.</p>
+      <div class="row"><button id="saveSoma" class="mark set" style="flex:1">Guardar somatotipo</button></div>
+      <p class="mut" id="somaMsg" style="margin:6px 0 0"></p>
+    </section>
+    <section class="card">
       <h2>Energía y nutrición diaria</h2>
       <div class="row" style="margin-top:0">
         <label class="wide">Actividad
@@ -3046,6 +3070,42 @@ function fillTools() {   // pasa los datos del atleta a los campos (sin pisar lo
     .forEach(([id, val]) => { if (document.activeElement !== $(id)) $(id).value = val; });
   calcTools();
 }
+// somatotipo antropométrico de Heath-Carter (Carter y Heath 1990; Carter 2002, manual de instrucciones)
+const SOMA_IN = ['sTri', 'sSub', 'sSup', 'sCalf', 'sHum', 'sFem', 'sArm', 'sCalfG'];
+function somatotype(kg, cm, [tri, sub, sup, calf, hum, fem, arm, calfG]) {
+  const X = (tri + sub + sup) * 170.18 / cm, hwr = cm / Math.cbrt(kg);
+  const endo = -0.7182 + 0.1451 * X - 0.00068 * X ** 2 + 0.0000014 * X ** 3;
+  const meso = 0.858 * hum + 0.601 * fem + 0.188 * (arm - tri / 10) + 0.161 * (calfG - calf / 10) - 0.131 * cm + 4.5;
+  const ecto = hwr >= 40.75 ? 0.732 * hwr - 28.58 : hwr > 38.25 ? 0.463 * hwr - 17.63 : 0.1;
+  return [endo, meso, ecto].map(v => Math.max(0.1, v));
+}
+// las 13 categorías: dominante si supera al siguiente por más de ½; iguales si difieren ½ o menos; central si ninguno se aleja más de 1
+function somaClass(S) {
+  const N = [['Endomorfo', 'endomórfico'], ['Mesomorfo', 'mesomórfico'], ['Ectomorfo', 'ectomórfico']];
+  const o = [0, 1, 2].sort((x, y) => S[y] - S[x]), [a, b, c] = o.map(i => S[i]);
+  if (a - c <= 1) return 'Central (los tres componentes parecidos)';
+  if (a - b <= 0.5) { const [x, y] = [o[0], o[1]].sort((i, j) => [1, 0, 2].indexOf(i) - [1, 0, 2].indexOf(j)); return `${N[x][0]}-${N[y][0].toLowerCase()}`; }
+  return b - c <= 0.5 ? `${N[o[0]][0]} balanceado` : `${N[o[0]][0]} ${N[o[1]][1]}`;
+}
+function calcSoma(kg, cm) {
+  const v = SOMA_IN.map(i => nv('#' + i)), ok = isFinite(kg) && isFinite(cm) && v.every(x => isFinite(x) && x > 0);
+  const S = ok ? somatotype(kg, cm, v) : null;
+  ['#oEndo', '#oMeso', '#oEcto'].forEach((k, i) => $(k).textContent = S ? fx(S[i], 1) : '—');
+  $('#oSomaC').textContent = S ? `${somaClass(S)} (${S.map(x => fx(x, 1)).join(' – ')})` : 'Completa las 8 medidas, el peso y la estatura.';
+  // somatocarta: X = ecto − endo, Y = 2·meso − (endo + ecto); cada unidad = 8 px
+  const ax = (x, y, t, a) => `<text x="${x}" y="${y}" text-anchor="${a}" fill="var(--mut)" font-size="10">${t}</text>`;
+  $('#oSomaG').innerHTML = `<path d="M-96 64 Q0 -150 96 64 Q0 110 -96 64Z" fill="none" stroke="var(--line)"/><line x1="0" y1="-100" x2="0" y2="40" stroke="var(--line)"/>`
+    + ax(0, -104, 'Mesomorfo', 'middle') + ax(-100, 82, 'Endomorfo', 'start') + ax(100, 82, 'Ectomorfo', 'end')
+    + (S ? `<circle cx="${Math.max(-100, Math.min(100, (S[2] - S[0]) * 8))}" cy="${Math.max(-100, Math.min(100, -(2 * S[1] - S[0] - S[2]) * 8))}" r="6" fill="var(--acc)"/>` : '');
+  return S;
+}
+$('#saveSoma').onclick = () => {
+  const kg = nv('#tKg'), cm = nv('#tCm'), S = calcSoma(kg, cm);
+  if (!S) return $('#somaMsg').textContent = 'Faltan medidas: escribe las 8, el peso y la estatura.';
+  const m = Object.fromEntries(SOMA_IN.map(i => [i, nv('#' + i)]));
+  db.bodies.push({ id: uid(), u: Date.now(), athlete: athlete().id, date: new Date().toISOString(), kg, cm, bmi: CALC.bmi(kg, cm), soma: S.map(x => +x.toFixed(1)), sm: m });
+  persist(); renderHist(); $('#somaMsg').textContent = 'Somatotipo guardado ✓ ' + somaClass(S);
+};
 function calcTools() {
   const kg = nv('#tKg'), cm = nv('#tCm'), age = nv('#tAge'), sex = $('#tSex').value;
   $('#tHipL').classList.toggle('hide', sex !== 'F');
@@ -3058,6 +3118,7 @@ function calcTools() {
   $('#oFfm').textContent = okFat ? fx(kg * (1 - fat / 100), 1, 'kg') : '—';
   const whtr = waist / cm;
   $('#oWhtr').innerHTML = isFinite(whtr) ? fx(whtr, 2) + `<small> ${whtr < 0.5 ? 'saludable' : 'riesgo aumentado'}</small>` : '—';
+  calcSoma(kg, cm);
   // energía
   const { bmr, tdee, kcal, prot, fatG, cho } = macroTarget(sex, kg, cm, age, +$('#tAct').value, +$('#tGoal').value);
   $('#oBmr').textContent = fx(bmr, 0, 'kcal'); $('#oTdee').textContent = fx(tdee, 0, 'kcal'); $('#oKcal').textContent = fx(kcal, 0, 'kcal');
@@ -4760,6 +4821,9 @@ const SCI = [
     'Plisky PJ, Rauh MJ, Kaminski TW, Underwood FB (2006). Star Excursion Balance Test as a predictor of lower extremity injury in high school basketball players. Journal of Orthopaedic & Sports Physical Therapy, 36(12), 911–919.']],
   ['Movilidad', 'Rodilla a la pared (cm o grados de la tibia) y elevación de pierna recta. Se compara izquierda con derecha; no se usan puntos de corte.', [
     'Bennell KL, Talbot RC, Wajswelner H, Techovanich W, Kelly DH, Hall AJ (1998). Intra-rater and inter-rater reliability of a weight-bearing lunge measure of ankle dorsiflexion. Australian Journal of Physiotherapy, 44(3), 175–180.']],
+  ['Somatotipo', 'Endomorfia, mesomorfia y ectomorfia por el método antropométrico de Heath-Carter, con sus 13 categorías y la somatocarta.', [
+    'Carter JEL, Heath BH (1990). Somatotyping: development and applications. Cambridge: Cambridge University Press.',
+    'Carter JEL (2002). The Heath-Carter anthropometric somatotype: instruction manual. San Diego State University.']],
   ['Composición corporal y nutrición', '% de grasa por perímetros (Marina de EE. UU.), IMC, TMB de Mifflin-St Jeor y proteína por kg.', [
     'Hodgdon JA, Beckett MB (1984). Prediction of percent body fat for U.S. Navy men from body circumferences and height. Report No. 84-11. San Diego: Naval Health Research Center.',
     'Hodgdon JA, Beckett MB (1984). Prediction of percent body fat for U.S. Navy women from body circumferences and height. Report No. 84-29. San Diego: Naval Health Research Center.',
@@ -5763,7 +5827,7 @@ $$('nav button').forEach(b => b.addEventListener('click', showGuideV));
 
 // ---------- índice de herramientas: una a la vez, por categorías y con buscador ----------
 const TOOL_CATS = [
-  ['Atleta y salud', ['Composición corporal', 'Bienestar diario', 'Energía y nutrición diaria', 'Maduración', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Registro de lesiones']],
+  ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Energía y nutrición diaria', 'Maduración', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Registro de lesiones']],
   ['Fuerza y potencia', ['Fuerza máxima', 'Fuerza relativa', 'Índices de salto', 'Salto horizontal', 'Prensión manual', 'Calculadora de discos']],
   ['Velocidad y resistencia', ['Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Tiempo de reacción']],
   ['Movimiento y vuelta al deporte', ['Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad']],
