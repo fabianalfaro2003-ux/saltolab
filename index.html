@@ -111,6 +111,21 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   .nplan ol { margin:4px 0 0; padding-left:20px; font-size:14px; } .nplan li { margin:3px 0; }
   #npShop h3 { font-size:14px; color:var(--mut); font-weight:600; margin:14px 0 4px; } #npShop label { display:flex; gap:10px; align-items:baseline; padding:7px 0; border-bottom:1px solid var(--line); font-size:14px; color:var(--tx); }
   #npShop label input { flex:none; width:18px; height:18px; margin:0; align-self:center; } #npShop label span { flex:1; } #npShop label small { color:var(--mut); display:block; font-size:12px; } #npShop label.ok span { text-decoration:line-through; color:var(--mut); }
+  #homeCard { background:radial-gradient(90% 70% at 50% 48%, #0b2224 0%, #050b0c 62%, #030708 100%); border-color:#1b2a2a; overflow:hidden; padding-bottom:10px; }
+  #homeCard h2 { margin:0; font-size:24px; } #hSub { margin:2px 0 0; }
+  .hFig { position:relative; max-width:440px; margin:6px auto 0; aspect-ratio:600/960; }
+  .hFig img { position:absolute; inset:0; width:100%; height:100%; filter:hue-rotate(-28deg) saturate(1.1);
+    -webkit-mask-image:radial-gradient(70% 62% at 50% 50%, #000 62%, transparent 100%); mask-image:radial-gradient(70% 62% at 50% 50%, #000 62%, transparent 100%); }
+  #hLines { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
+  #hLines line { stroke:var(--acc); stroke-width:1; vector-effect:non-scaling-stroke; opacity:.7; }
+  .hDot { position:absolute; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%; background:var(--acc); box-shadow:0 0 0 3px rgba(115,226,167,.22), 0 0 12px var(--acc); pointer-events:none; }
+  .hTag { position:absolute; width:31%; transform:translateY(-50%); text-align:left; padding:7px 10px; min-height:0; background:rgba(5,11,12,.82); border:1px solid rgba(115,226,167,.35); border-radius:10px; color:var(--tx); backdrop-filter:blur(4px); }
+  .hTag:hover, .hTag:focus-visible { border-color:var(--acc); }
+  .hTag.L { left:0; } .hTag.R { right:0; }
+  .hTag small { display:block; font-size:11px; color:var(--mut); line-height:1.2; }
+  .hTag b { display:block; font-size:22px; line-height:1.15; font-variant-numeric:tabular-nums; } .hTag b i { font-style:normal; font-size:12px; font-weight:500; color:var(--mut); margin-left:3px; }
+  .hTag.empty b { color:var(--mut); font-size:18px; } .hTag em { display:block; font-style:normal; font-size:11px; color:var(--acc); }
+  #hNote { text-align:center; font-size:13px; margin:4px 0 0; }
   #tabbar { display:flex; gap:8px; max-width:1200px; margin:10px auto 0; padding:0 16px; }
   #tabbar button { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 2px; font-size:12px; font-weight:600; color:var(--mut); background:var(--card); border:1px solid var(--line); border-radius:12px; min-height:0; }
   #tabbar button .ic { width:22px; height:22px; } #tabbar button.on { color:var(--acc); border-color:var(--acc); }
@@ -242,6 +257,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   <symbol id="i-play" viewBox="0 0 18 18"><path d="M6 3.75 14.25 9 6 14.25V3.75Z"/></symbol>
   <symbol id="i-p1" viewBox="0 0 18 18"><path d="M6.75 3.75 13.5 9l-6.75 5.25V3.75Z"/></symbol>
   <symbol id="i-p10" viewBox="0 0 18 18"><path d="M14.25 3.75v10.5M3.75 3.75 11.25 9l-7.5 5.25V3.75Z"/></symbol>
+  <symbol id="i-inicio" viewBox="0 0 20 20"><circle cx="10" cy="4.2" r="2"/><path d="M10 6.7v6.1M6 8.3l4 1.2 4-1.2M10 12.8l-2.4 4.7M10 12.8l2.4 4.7"/></symbol>
   <symbol id="i-medir" viewBox="0 0 20 20"><circle cx="10" cy="11.25" r="6.25"/><path d="M10 11.25V7.92M8.33 2.5h3.34M14.58 6.67l1.25-1.25"/></symbol>
   <symbol id="i-prog" viewBox="0 0 20 20"><path d="M2.5 15l5-5 3.33 3.33L17.5 6.67M12.5 6.67h5v5"/></symbol>
   <symbol id="i-comparar" viewBox="0 0 20 20"><path d="M3.33 16.67V8.33M10 16.67V3.33M16.67 16.67v-5.84"/></symbol>
@@ -284,6 +300,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   </nav>
 </header>
 <nav id="tabbar" aria-label="Secciones">
+  <button data-mode="home"><svg class="ic"><use href="#i-inicio"/></svg>Inicio</button>
   <button data-mode="measure" class="on"><svg class="ic"><use href="#i-medir"/></svg>Medir</button>
   <button data-mode="prog"><svg class="ic"><use href="#i-prog"/></svg>Progreso</button>
   <button data-mode="cmp"><svg class="ic"><use href="#i-comparar"/></svg>Comparar</button>
@@ -753,6 +770,11 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     <p class="mut" style="margin:6px 0 0">Últimas 12 semanas, de lunes a domingo. Arriba: carga semanal (minutos × RPE). Abajo: mejor marca de cada semana. Una caída tras semanas de carga alta puede ser fatiga; una subida tras una descarga, que el atleta asimiló el trabajo. Sirve para interpretar, no prueba causa y efecto.</p>
   </section>
   <!-- ========== CALCULADORAS ========== -->
+  <section class="card hide" data-show="home" id="homeCard" style="grid-column:1/-1">
+    <h2 id="hName"></h2><p class="mut" id="hSub"></p>
+    <div class="hFig"><img src="cuerpo.webp" alt="" width="600" height="960" decoding="async"><svg id="hLines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div id="hTags"></div></div>
+    <p class="mut" id="hNote">Toca un dato para medirlo o actualizarlo.</p>
+  </section>
   <section class="card hide" data-show="tools" id="toolHub" style="grid-column:1/-1">
     <h2>Elige una herramienta</h2>
     <input type="search" id="toolQ" placeholder="Buscar: 1RM, Cooper, lesiones, VO₂…" aria-label="Buscar herramienta" style="width:100%">
@@ -3875,7 +3897,31 @@ $('#saveBody').onclick = () => {
   $('#bodyMsg').textContent = 'Medición guardada ✓' + (okFat ? '' : ' (sin % grasa: faltan cintura y cuello' + (sex === 'F' ? ' y cadera' : '') + ')');
 };
 
-function refresh() { showAthPic(); applySport(); if (['fv', 'prog', 'nutri', 'tools'].includes(mode)) renderWho(); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
+const HOME = [   // y: altura de la etiqueta; ax, ay: punto del cuerpo (en % de la imagen)
+  { k: 'cm', n: 'Estatura', s: 'L', y: 7, ax: 50, ay: 2.2, go: 'body' },
+  { k: 'kg', n: 'Peso', s: 'R', y: 21, ax: 57, ay: 23, go: 'body' },
+  { k: 'fat', n: 'Grasa corporal', s: 'L', y: 37, ax: 45, ay: 39, go: 'body' },
+  { k: 'cmj', n: 'Salto CMJ', s: 'R', y: 58, ax: 60, ay: 64, go: 'jump' },
+  { k: 'spr', n: 'Sprint', s: 'L', y: 80, ax: 37, ay: 86, go: 'sprint' }];
+function renderHome() {
+  const a = athlete(); if (!a) return;
+  const mine = r => r.athlete === a.id, last = L => L.filter(mine).reduce((x, y) => !x || y.date > x.date ? y : x, null);
+  const b = last(db.bodies), fatB = db.bodies.filter(x => mine(x) && isFinite(x.fat)).reduce((x, y) => !x || y.date > x.date ? y : x, null);
+  const cmj = Math.max(...db.jumps.filter(j => mine(j) && j.type === 'CMJ' && !j.load).map(j => j.h));
+  const sp = last(db.sprints), d = sp?.splits?.at(-1)?.[0];
+  const st = d ? Math.min(...db.sprints.filter(mine).map(x => x.splits?.find(y => y[0] === d)?.[1]).filter(isFinite)) : NaN;
+  const dec = v => Number.isInteger(v) ? 0 : 1;
+  const V = { cm: [b?.cm ?? a.cm, 0, 'cm'], kg: [b?.kg ?? a.kg, dec(b?.kg ?? a.kg), 'kg'], fat: [fatB?.fat, 1, '%'], cmj: [cmj, 1, 'cm'], spr: [st, 2, 's'] };
+  const sp0 = SPORTS[sportOf(a)]?.n;
+  $('#hName').textContent = a.name; $('#hSub').textContent = [sp0, a.age ? `${a.age} años` : ''].filter(Boolean).join(' · ') || 'Tu cuerpo y tus marcas, de un vistazo.';
+  $('#hLines').innerHTML = HOME.map(h => `<line x1="${h.s === 'L' ? 31 : 69}" y1="${h.y}" x2="${h.ax}" y2="${h.ay}"/>`).join('');
+  $('#hTags').innerHTML = HOME.map(h => { const [v, dd, u] = V[h.k], ok = isFinite(v), n = h.k === 'spr' && d ? `Sprint ${d} m` : h.n;
+    return `<span class="hDot" style="left:${h.ax}%;top:${h.ay}%"></span><button class="hTag ${h.s}${ok ? '' : ' empty'}" data-hgo="${h.go}" style="top:${h.y}%" aria-label="${esc(n)}: ${ok ? fx(v, dd, u) : 'sin medir'}">`
+      + `<small>${esc(n)}</small><b>${ok ? `${fx(v, dd)}<i>${u}</i>` : '—'}</b>${ok ? '' : '<em>Medir</em>'}</button>`; }).join('');
+  $$('[data-hgo]').forEach(x => x.onclick = () => { const g = x.dataset.hgo;
+    if (g === 'body') { setMode('tools'); toolOpen(TOOLS.find(t => t.t.startsWith('Composición corporal'))); } else { setMode(g); scrollTo({ top: 0 }); } });
+}
+function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (['fv', 'prog', 'nutri', 'tools'].includes(mode)) renderWho(); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -5822,7 +5868,7 @@ async function coachSync() {
   } finally { cSyncing = false; }
 }
 function renderCoachCard() {
-  const c = coach(), on = localStorage.getItem('saltolab_perfil') === 'atleta' && !!c && MEASURE.includes(mode);
+  const c = coach(), on = localStorage.getItem('saltolab_perfil') === 'atleta' && !!c && (MEASURE.includes(mode) || mode === 'home');
   $('#coachCard').classList.toggle('hide', !on); if (!on) return;
   $('#ccLogo').innerHTML = avHtml(c.gfoto, c.name); $('#ccLogo').title = c.name;
   const td = dayKey(Date.now()), DN = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
@@ -5860,9 +5906,9 @@ $('#cScan').onclick = () => { $('#teamDlg').close(); scanStart(['qr_code'], raw 
 // ---------- perfiles: cada uno abre su sección y ordena las herramientas según lo que busca ----------
 const PERF = {
   coach: { n: 'Entrenador', d: 'Mide y sigue a varios atletas, compara al equipo y planifica la temporada.', ic: 'i-equipo',
-    tabs: ['measure', 'prog', 'cmp', 'tools', 'nutri'], cats: [] },
+    tabs: ['home', 'measure', 'prog', 'cmp', 'tools', 'nutri'], cats: [] },
   atleta: { n: 'Atleta', d: 'Mide tus saltos y sprints, sigue tu progreso, tu recuperación y tu alimentación.', ic: 'i-atleta',
-    tabs: ['measure', 'prog', 'tools', 'nutri'], cats: ['Durante la sesión', 'Fuerza y potencia', 'Velocidad y resistencia', 'Atleta y salud'] } };
+    tabs: ['home', 'measure', 'prog', 'tools', 'nutri'], cats: ['Durante la sesión', 'Fuerza y potencia', 'Velocidad y resistencia', 'Atleta y salud'] } };
 let perf = PERF[localStorage.getItem('saltolab_perfil')] ? localStorage.getItem('saltolab_perfil') : null;
 const catOrder = () => { const gs = obGet()?.goals || [], c = gs.length ? [...new Set(gs.flatMap(g => OB_CATS[g] || PERF.atleta.cats))] : PERF[perf]?.cats || []; return [...c, ...TOOL_CATS.map(([x]) => x).filter(x => !c.includes(x))]; };
 function applyPerf(k) {
@@ -5900,7 +5946,7 @@ const OB_TOOLS = {
 const OB_CATS = { gym: ['Fuerza y potencia', 'Planificación y carga', 'Atleta y salud', 'Durante la sesión'],
   fit: ['Velocidad y resistencia', 'Durante la sesión', 'Atleta y salud', 'Fuerza y potencia'],
   health: ['Atleta y salud', 'Movimiento y vuelta al deporte', 'Planificación y carga'] };
-const OB_TABS = { gym: ['tools', 'prog', 'nutri', 'measure'], fit: ['tools', 'prog', 'nutri', 'measure'], health: ['tools', 'nutri', 'prog', 'measure'] };
+const OB_TABS = { gym: ['home', 'tools', 'prog', 'nutri', 'measure'], fit: ['home', 'tools', 'prog', 'nutri', 'measure'], health: ['home', 'tools', 'nutri', 'prog', 'measure'] };
 function obGet() {
   let o; try { o = JSON.parse(localStorage.getItem('saltolab_obj')); } catch {} if (!o) return null;
   return o.goals ? o : { ...o, goals: o.goal ? [o.goal] : [], focus: o.goal && o.focus ? { [o.goal]: o.focus } : {} };
