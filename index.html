@@ -28,7 +28,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     color:var(--acc); font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
   #perfBtn .ic { width:14px; height:14px; } #perfBtn .chev { width:12px; height:12px; color:var(--mut); }
   #teamBtn.warn::after { content:''; width:8px; height:8px; border-radius:50%; background:#ffb547; }
-  #grpBox .row button { padding:8px 12px; flex:none; } #grpBox #grpNew { flex:1; }
+  #grpBox .row button { padding:8px 12px; flex:none; } #grpBox #grpNew { flex:1; } #grpBox .row button.av { padding:0; }
   #perfDlg .perf { display:flex; gap:12px; align-items:flex-start; width:100%; text-align:left; padding:12px; margin-top:8px; border-radius:12px; }
   #perfDlg .perf .ic { width:26px; height:26px; color:var(--acc); margin-top:2px; } #perfDlg .perf b { display:block; font-size:16px; } #perfDlg .perf span { color:var(--mut); font-size:13px; line-height:1.35; }
   #perfDlg .perf.on { border-color:var(--acc); } #perfDlg::backdrop { background:rgba(0,0,0,.75); } #loginDlg::backdrop { background:var(--bg); }
@@ -427,7 +427,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   <div class="hero hide" data-show="fv prog cmp tools sci nutri" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="prog">Tu progreso</span><span data-show="cmp">Compara al equipo</span><span data-show="tools">Herramientas</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado.</span><span data-show="tools">Para el día a día del entrenamiento, ordenadas por tema.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span></p></div>
   <div id="progWho" class="hide" data-show="fv prog nutri tools" style="grid-column:1/-1;display:flex;align-items:center;gap:12px"></div>
   <div id="jumpBar" class="hide" data-show="prog cmp nutri"></div>
-  <div id="grpFilter" class="hide" data-show="cmp" style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:10px">Equipo a comparar<select id="grpSel" style="flex:1"></select></label></div>
+  <div id="grpFilter" class="hide" data-show="cmp" style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:10px">Equipo a comparar<span id="grpLogo" class="av hide" style="width:32px;height:32px;font-size:12px"></span><select id="grpSel" style="flex:1"></select></label></div>
   <section class="card hide" id="coachCard" style="grid-column:1/-1">
     <h2>De tu entrenador</h2>
     <div id="ccToday"></div>
@@ -1665,14 +1665,16 @@ $('#athlete').onchange = refresh;
 const initials = n => String(n ?? '').trim().split(/\s+/).slice(0, 2).map(w => w[0] ?? '').join('').toUpperCase() || '?';
 const who = a => `<span class="who"><span class="av sm">${avHtml(a.foto, a.name)}</span>${esc(a.name)}</span>`;
 const avHtml = (foto, name) => foto ? `<img src="${esc(foto)}" alt="">` : esc(initials(name));
-function pickPhoto() {
+function pickPhoto(logo = false) {
   return new Promise(ok => {
     const f = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
     f.onchange = async () => {
       try {
         const img = await createImageBitmap(f.files[0]), c = document.createElement('canvas'), z = Math.min(img.width, img.height);
-        c.width = c.height = 160;
-        c.getContext('2d').drawImage(img, (img.width - z) / 2, (img.height - z) / 2, z, z, 0, 0, 160, 160);
+        c.width = c.height = 160; const x = c.getContext('2d');
+        if (logo) { const k = 144 / Math.max(img.width, img.height), w = img.width * k, h = img.height * k;
+          x.fillStyle = '#fff'; x.fillRect(0, 0, 160, 160); x.drawImage(img, (160 - w) / 2, (160 - h) / 2, w, h); }
+        else x.drawImage(img, (img.width - z) / 2, (img.height - z) / 2, z, z, 0, 0, 160, 160);
         ok(c.toDataURL('image/jpeg', 0.8));
       } catch { alert('No se pudo leer esa imagen. Prueba con otra (JPG o PNG).'); ok(null); }
     };
@@ -3908,7 +3910,7 @@ function clean(kind, d, id, u) {
     if (okSport(d.sport)) o.sport = d.sport;
     return o;
   }
-  if (kind === 'group') { o.name = String(d.name ?? '').slice(0, 40); if (okSport(d.sport)) o.sport = d.sport; return o.name ? o : null; }
+  if (kind === 'group') { o.name = String(d.name ?? '').slice(0, 40); if (okSport(d.sport)) o.sport = d.sport; if (okFoto(d.foto)) o.foto = d.foto; return o.name ? o : null; }
   o.athlete = okId(d.athlete); o.date = okDate(d.date);
   if (!o.athlete || !o.date) return null;
   if (kind === 'body') return o.kg !== undefined ? o : null;
@@ -5678,13 +5680,14 @@ const shortCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [
 function renderGroups() {
   const g = localStorage.getItem(GRP_KEY), gs = db.groups;
   $('#grpSel').innerHTML = `<option value="">Todos los atletas (${db.athletes.length})</option>` + gs.map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${db.athletes.filter(a => a.grp === x.id).length})</option>`).join('');
-  $('#grpSel').value = gs.some(x => x.id === g) ? g : ''; $('#grpFilter').style.display = gs.length ? '' : 'none';
-  $('#grpList').innerHTML = gs.length ? gs.map(x => `<div class="row" style="align-items:center"><span style="flex:1;min-width:0"><b>${esc(x.name)}</b><br><span class="mut" style="font-size:13px">${db.athletes.filter(a => a.grp === x.id).length} atletas</span>${x.sport ? `<span class="mut" style="font-size:13px"> · ${esc(SPORTS[x.sport]?.n ?? '')}</span>` : ''}</span>
+  $('#grpSel').value = gs.some(x => x.id === g) ? g : ''; $('#grpFilter').style.display = gs.length ? '' : 'none'; showGrpLogo();
+  $('#grpList').innerHTML = gs.length ? gs.map(x => `<div class="row" style="align-items:center"><button class="av" data-glogo="${esc(x.id)}" title="Logo del equipo" aria-label="Logo de ${esc(x.name)}">${avHtml(x.foto, x.name)}</button><span style="flex:1;min-width:0"><b>${esc(x.name)}</b><br><span class="mut" style="font-size:13px">${db.athletes.filter(a => a.grp === x.id).length} atletas</span>${x.sport ? `<span class="mut" style="font-size:13px"> · ${esc(SPORTS[x.sport]?.n ?? '')}</span>` : ''}</span>
     <button data-ginv="${esc(x.id)}" class="mark set">Invitar</button><button data-gsp="${esc(x.id)}">Deporte</button><button data-gren="${esc(x.id)}" aria-label="Renombrar ${esc(x.name)}"><svg class="ic"><use href="#i-editar"/></svg></button><button data-gdel="${esc(x.id)}" aria-label="Borrar ${esc(x.name)}">✕</button></div>`).join('')
     : '<p class="mut">Todavía no tienes equipos.</p>';
   $('#grpAssign').innerHTML = db.athletes.map(a => `<div class="row" style="align-items:center;margin-top:6px"><span style="flex:1">${who(a)}</span>
     <select data-gath="${esc(a.id)}" style="max-width:55%"><option value="">Sin equipo</option>${gs.map(x => `<option value="${esc(x.id)}"${a.grp === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>`).join('');
   $$('[data-ginv]').forEach(b => b.onclick = () => invOpen(gs.find(x => x.id === b.dataset.ginv)));
+  $$('[data-glogo]').forEach(b => b.onclick = () => grpLogo(gs.find(x => x.id === b.dataset.glogo)));
   $$('[data-gren]').forEach(b => b.onclick = () => { const x = gs.find(y => y.id === b.dataset.gren), n = prompt('Nombre del equipo', x.name)?.trim();
     if (n) { x.name = n.slice(0, 40); x.u = Date.now(); persist(); renderAthletes(); refresh(); } });
   $$('[data-gsp]').forEach(b => b.onclick = async () => { const x = gs.find(y => y.id === b.dataset.gsp), v = await pickSport(`¿Qué deporte practica «${x.name}»?`, x.sport || '');
@@ -5698,10 +5701,17 @@ function renderGroups() {
   $$('[data-gath]').forEach(sl => sl.onchange = () => { const a = db.athletes.find(y => y.id === sl.dataset.gath);
     if (sl.value) a.grp = sl.value; else delete a.grp; a.u = Date.now(); persist(); renderAthletes(); refresh(); });
 }
-$('#grpSel').onchange = () => { localStorage.setItem(GRP_KEY, $('#grpSel').value); refresh(); };
+async function grpLogo(x, ask = true) {
+  if (ask && x.foto && !confirm(`¿Cambiar el logo de «${x.name}»?`)) { if (confirm(`¿Quitar el logo de «${x.name}»?`)) { delete x.foto; x.u = Date.now(); persist(); renderAthletes(); refresh(); } return; }
+  const f = await pickPhoto(true); if (!f) return;
+  x.foto = f; x.u = Date.now(); persist(); renderAthletes(); refresh(); $('#teamDlg').open || $('#teamDlg').showModal();
+}
+function showGrpLogo() { const g = db.groups.find(x => x.id === $('#grpSel').value); $('#grpLogo').innerHTML = g ? avHtml(g.foto, g.name) : ''; $('#grpLogo').classList.toggle('hide', !g); }
+$('#grpSel').onchange = () => { localStorage.setItem(GRP_KEY, $('#grpSel').value); showGrpLogo(); refresh(); };
 $('#grpNew').onclick = async () => { const n = prompt('Nombre del equipo (por ejemplo «Sub-17» o «Velocidad»)')?.trim(); if (!n) return;
   const sp = await pickSport(`¿Qué deporte practica «${n.slice(0, 40)}»?`, '');
-  const x = { id: uid(), name: n.slice(0, 40), u: Date.now(), ...(sp ? { sport: sp } : {}) }; db.groups.push(x); persist(); renderAthletes(); refresh(); };
+  const x = { id: uid(), name: n.slice(0, 40), u: Date.now(), ...(sp ? { sport: sp } : {}) }; db.groups.push(x); persist(); renderAthletes(); refresh();
+  if (confirm(`¿Quieres ponerle un logo o una imagen a «${x.name}»? También puedes hacerlo después tocando su círculo.`)) grpLogo(x, false); };
 
 // invitación: un código por equipo; el teléfono del entrenador lo recuerda para volver a mostrarlo
 const INV_KEY = 'saltolab_inv', invAll = () => JSON.parse(localStorage.getItem(INV_KEY) || '{}');
