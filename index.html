@@ -114,7 +114,8 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   #homeCard { background:radial-gradient(90% 70% at 50% 48%, #0b2224 0%, #050b0c 62%, #030708 100%); border-color:#1b2a2a; overflow:hidden; padding-bottom:10px; }
   #homeCard h2 { margin:0; font-size:24px; } #hSub { margin:2px 0 0; }
   .hFig { position:relative; max-width:440px; margin:6px auto 0; aspect-ratio:600/960; }
-  .hFig img { position:absolute; inset:0; width:100%; height:100%; filter:hue-rotate(-28deg) saturate(1.1);
+  .hFig img.n { filter:hue-rotate(-28deg) saturate(1.1); }   /* la neutra no tiene piel: se lleva al verde de la marca */
+  .hFig img { position:absolute; inset:0; width:100%; height:100%;
     -webkit-mask-image:radial-gradient(70% 62% at 50% 50%, #000 62%, transparent 100%); mask-image:radial-gradient(70% 62% at 50% 50%, #000 62%, transparent 100%); }
   #hLines { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
   #hLines line { stroke:var(--acc); stroke-width:1; vector-effect:non-scaling-stroke; opacity:.7; }
@@ -772,7 +773,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   <!-- ========== CALCULADORAS ========== -->
   <section class="card hide" data-show="home" id="homeCard" style="grid-column:1/-1">
     <h2 id="hName"></h2><p class="mut" id="hSub"></p>
-    <div class="hFig"><img src="cuerpo.webp" alt="" width="600" height="960" decoding="async"><svg id="hLines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div id="hTags"></div></div>
+    <div class="hFig"><img id="hImg" src="cuerpo.webp" alt="" width="600" height="960" decoding="async"><svg id="hLines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div id="hTags"></div></div>
     <p class="mut" id="hNote">Toca un dato para medirlo o actualizarlo.</p>
   </section>
   <section class="card hide" data-show="tools" id="toolHub" style="grid-column:1/-1">
@@ -3897,12 +3898,17 @@ $('#saveBody').onclick = () => {
   $('#bodyMsg').textContent = 'Medición guardada ✓' + (okFat ? '' : ' (sin % grasa: faltan cintura y cuello' + (sex === 'F' ? ' y cadera' : '') + ')');
 };
 
-const HOME = [   // y: altura de la etiqueta; ax, ay: punto del cuerpo (en % de la imagen)
-  { k: 'cm', n: 'Estatura', s: 'L', y: 7, ax: 50, ay: 2.2, go: 'body' },
-  { k: 'kg', n: 'Peso', s: 'R', y: 21, ax: 57, ay: 23, go: 'body' },
-  { k: 'fat', n: 'Grasa corporal', s: 'L', y: 37, ax: 45, ay: 39, go: 'body' },
-  { k: 'cmj', n: 'Salto CMJ', s: 'R', y: 58, ax: 60, ay: 64, go: 'jump' },
-  { k: 'spr', n: 'Sprint', s: 'L', y: 80, ax: 37, ay: 86, go: 'sprint' }];
+const HOME = [   // y: altura de la etiqueta (en % de la imagen)
+  { k: 'cm', n: 'Estatura', s: 'L', y: 8, go: 'body' },
+  { k: 'kg', n: 'Peso', s: 'R', y: 21, go: 'body' },
+  { k: 'fat', n: 'Grasa corporal', s: 'L', y: 37, go: 'body' },
+  { k: 'cmj', n: 'Salto CMJ', s: 'R', y: 58, go: 'jump' },
+  { k: 'spr', n: 'Sprint', s: 'L', y: 80, go: 'sprint' }];
+// avatar según el sexo del atleta; sin sexo indicado, la figura neutra. Puntos del cuerpo: [x, y] en % de la imagen
+const AVATAR = {
+  M: ['cuerpo-m.webp', { cm: [50, 2.6], kg: [57.5, 24.5], fat: [45.8, 38.5], cmj: [61.7, 63.5], spr: [35.8, 85.4] }],
+  F: ['cuerpo-f.webp', { cm: [49, 5.7], kg: [57.5, 26], fat: [47.5, 40], cmj: [60, 62.5], spr: [36.7, 84.4] }],
+  N: ['cuerpo.webp', { cm: [50, 2.2], kg: [57, 23], fat: [45, 39], cmj: [60, 64], spr: [37, 86] }] };
 function renderHome() {
   const a = athlete(); if (!a) return;
   const mine = r => r.athlete === a.id, last = L => L.filter(mine).reduce((x, y) => !x || y.date > x.date ? y : x, null);
@@ -3914,9 +3920,10 @@ function renderHome() {
   const V = { cm: [b?.cm ?? a.cm, 0, 'cm'], kg: [b?.kg ?? a.kg, dec(b?.kg ?? a.kg), 'kg'], fat: [fatB?.fat, 1, '%'], cmj: [cmj, 1, 'cm'], spr: [st, 2, 's'] };
   const sp0 = SPORTS[sportOf(a)]?.n;
   $('#hName').textContent = a.name; $('#hSub').textContent = [sp0, a.age ? `${a.age} años` : ''].filter(Boolean).join(' · ') || 'Tu cuerpo y tus marcas, de un vistazo.';
-  $('#hLines').innerHTML = HOME.map(h => `<line x1="${h.s === 'L' ? 31 : 69}" y1="${h.y}" x2="${h.ax}" y2="${h.ay}"/>`).join('');
+  const [src, P] = AVATAR[a.sex] || AVATAR.N; if (!$('#hImg').src.endsWith(src)) $('#hImg').src = src; $('#hImg').classList.toggle('n', src === AVATAR.N[0]);
+  $('#hLines').innerHTML = HOME.map(h => `<line x1="${h.s === 'L' ? 31 : 69}" y1="${h.y}" x2="${P[h.k][0]}" y2="${P[h.k][1]}"/>`).join('');
   $('#hTags').innerHTML = HOME.map(h => { const [v, dd, u] = V[h.k], ok = isFinite(v), n = h.k === 'spr' && d ? `Sprint ${d} m` : h.n;
-    return `<span class="hDot" style="left:${h.ax}%;top:${h.ay}%"></span><button class="hTag ${h.s}${ok ? '' : ' empty'}" data-hgo="${h.go}" style="top:${h.y}%" aria-label="${esc(n)}: ${ok ? fx(v, dd, u) : 'sin medir'}">`
+    return `<span class="hDot" style="left:${P[h.k][0]}%;top:${P[h.k][1]}%"></span><button class="hTag ${h.s}${ok ? '' : ' empty'}" data-hgo="${h.go}" style="top:${h.y}%" aria-label="${esc(n)}: ${ok ? fx(v, dd, u) : 'sin medir'}">`
       + `<small>${esc(n)}</small><b>${ok ? `${fx(v, dd)}<i>${u}</i>` : '—'}</b>${ok ? '' : '<em>Medir</em>'}</button>`; }).join('');
   $$('[data-hgo]').forEach(x => x.onclick = () => { const g = x.dataset.hgo;
     if (g === 'body') { setMode('tools'); toolOpen(TOOLS.find(t => t.t.startsWith('Composición corporal'))); } else { setMode(g); scrollTo({ top: 0 }); } });
