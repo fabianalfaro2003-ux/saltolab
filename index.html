@@ -4189,7 +4189,7 @@ function renderRefs() {
   const val = { cmj: best(J.filter(j => j.type === 'CMJ').map(j => j.h), true), rsi: best(J.filter(j => j.type === 'DJ' && j.rsi).map(j => j.rsi), true),
     s10: best(split(10), false), s30: best(split(30), false), t505: best(db.tests.filter(x => x.athlete === a.id && x.test === '505').map(x => x.t), false),
     vo2, fat: lastOf(db.bodies, b => b.athlete === a.id && b.fat != null)?.fat };
-  renderRefKids(); renderRefSport(a, sex, split, val.fat);
+  renderRefKids(); renderRefSport(a, sex, split, val);
   $('#refWho').textContent = `${a.name} · ${sex === 'F' ? 'mujer' : 'hombre'} · ${age} años` + (a.sex && a.age ? '' : ' (indica sexo y edad en «Datos del atleta»)');
   $('#refBody').innerHTML = Object.entries(REF).map(([k, r]) => {
     const th = k === 'vo2' ? vo2Ref(sex, age) : r[sex], x = val[k], lv = isFinite(x) ? CALC.refLevel(x, th, r.up) : -1, op = r.up ? '≥' : '≤';
@@ -4225,16 +4225,41 @@ const FAT_SPORT = {
   natacion: { F: [18.73, 21.42, 23.29, 25.15, 27.84], M: [6.92, 10.31, 12.66, 15.02, 18.41] },
   gimnasia: { F: [15.35, 19.70, 22.72, 25.75, 30.10] },
   combate: { F: [14.10, 19.36, 23.01, 26.66, 31.92], M: [7.22, 10.23, 12.33, 14.42, 17.43] } };
-function renderRefSport(a, sex, split, fat) {
+// Fútbol sala (hombres de élite, ≥ 20 años): valores de estudios recopilados en Spyrou 2020 (tablas 2 y 3), copiados tal cual
+// Ciclismo de ruta: medianas [RIC] por nivel de VO₂máx según De Pauw (Sitko 2023, tabla 1); grasa por 4 pliegues (ISAK)
+const MSD_SPORT = {
+  futsal: { M: [
+    { k: 'vo2', n: 'VO₂máx', u: 'ml/kg/min', d: 1, up: true, m: 58, sd: 6.37, t: '58 ± 6,37', src: 'Baroni y Leal Junior 2010, 186 jugadores' },
+    { k: 'cmj', n: 'Salto CMJ', u: 'cm', d: 1, up: true, m: 38.50, sd: 4.88, t: '38,50 ± 4,88', src: 'Loturco y col. 2018, 63 jugadores' },
+    { k: 's10', n: 'Sprint 10 m', u: 's', d: 2, up: false, m: 1.78, sd: 0.06, t: '1,78 ± 0,06', src: 'Nakamura y col. 2016, 18 jugadores' },
+    { k: 's20', n: 'Sprint 20 m', u: 's', d: 2, up: false, m: 3.05, sd: 0.10, t: '3,05 ± 0,10', src: 'Nakamura y col. 2016, 18 jugadores' }] } };
+const LVL_SPORT = {
+  ciclismo: [
+    { k: 'vo2', n: 'VO₂máx', u: 'ml/kg/min', d: 1, up: true, lv: [['recreativo', 50.52, '48,25–52,75'], ['entrenado', 59.15, '57,11–61,52'], ['bien entrenado', 66.91, '65,25–65,98'], ['profesional', 71.88, '71,51–73,53']] },
+    { k: 'fat', n: '% grasa', u: '%', d: 1, up: false, lv: [['recreativo', 14.2, '11,6–16,4'], ['entrenado', 10.2, '9,4–16,1'], ['bien entrenado', 8.7, '6,5–11,8'], ['profesional', 8.1, '5,8–10']] }] };
+const pub = x => LANG === 'en' ? String(x) : String(x).replace('.', ',');   // número publicado, sin redondear
+function renderRefSport(a, sex, split, val) {
+  const fat = val.fat, k0 = sportOf(a), X = { ...val, s20: (v => v.length ? Math.min(...v) : NaN)(split(20)) };
+  const M = MSD_SPORT[k0]?.[sex] ?? [], L = LVL_SPORT[k0] ?? [];
+  const extra = M.map(r => { const x = X[r.k], z = (r.up ? r.m - x : x - r.m) / r.sd, ok = r.up ? x >= r.m : x <= r.m;
+    return `<tr><td>${r.n}</td><td>${fx(x, r.d, r.u)}</td><td>${LANG === 'en' ? r.t.replace(/,/g, '.') : r.t} ${r.u}<br><small class="mut">${r.src}</small></td><td>${!isFinite(x) ? '—' : ok ? '<b>Igual o mejor que la media</b>' : z <= 1 ? 'A menos de 1 DE de la media' : z <= 2 ? `Entre 1 y 2 DE ${r.up ? 'por debajo' : 'más lento'}` : `Más de 2 DE ${r.up ? 'por debajo' : 'más lento'}`}</td></tr>`; })
+    .concat(L.map(r => { const x = X[r.k];
+      const where = !isFinite(x) ? '—' : r.up ? ((i => i < 0 ? 'Por debajo de la mediana de recreativos' : `Igual o por encima de la mediana de ${r.lv[i][0]}`)(r.lv.findLastIndex(l => x >= l[1])))
+        : `Más parecido a: ${r.lv.reduce((b, l) => Math.abs(l[1] - x) < Math.abs(b[1] - x) ? l : b)[0]}`;
+      return `<tr><td>${r.n}</td><td>${fx(x, r.d, r.u)}</td><td class="mut">${r.lv.map(l => `${l[0]} ${pub(l[1])} (${l[2]})`).join(' · ')}</td><td>${where === '—' ? where : `<b>${where}</b>`}</td></tr>`; }));
+  renderRefSport0(a, sex, split, fat, extra, M.length ? 'Fútbol sala: media ± DE de jugadores hombres de élite de 20 años o más, de estudios recopilados en Spyrou 2020; cada fila indica su estudio. ' : L.length ? 'Ciclismo: medianas (y rango intercuartil) de 46 ciclistas de ruta con licencia en España, agrupados por nivel según su VO₂máx; la grasa se estimó con 4 pliegues (Sitko 2023). El artículo no separa por sexo. ' : '');
+}
+function renderRefSport0(a, sex, split, fat, extra = [], extraNote = '') {
   const k = sportOf(a), S = SPR_SPORT[k]?.[sex], F = FAT_SPORT[k]?.[sex], box = $('#refSport');
   box.classList.toggle('hide', !k); if (!k) return;
   $('#refSpT').textContent = `Comparado con su deporte: ${SPORTS[k].n}`;
   const best = d => { const v = split(d); return v.length ? Math.min(...v) : NaN; };
   const rows = S ? [10, 20, 30, 40].map((d, i) => { const [m, sd] = S[i + 1], x = best(d), z = (x - m) / sd;
     return `<tr><td>Sprint ${d} m</td><td>${fx(x, 2, 's')}</td><td>${fx(m, 2)} ± ${fx(sd, 2)} s</td><td>${!isFinite(x) ? '—' : x <= m ? '<b>Igual o mejor que la media</b>' : z <= 1 ? 'A menos de 1 DE de la media' : z <= 2 ? 'Entre 1 y 2 DE más lento' : 'Más de 2 DE más lento'}</td></tr>`; }) : [];
-  if (F) rows.push(`<tr><td>% grasa</td><td>${fx(fat, 1, '%')}</td><td>P25–P75: ${fx(F[1], 1)}–${fx(F[3], 1)} % (P50 ${fx(F[2], 1)} %)</td><td>${isFinite(fat) ? `<b>${pctBand(fat, [5, 25, 50, 75, 95], F)}</b>` : '—'}</td></tr>`);
+  rows.push(...extra);
+  if (F) rows.push(`<tr><td>% grasa</td><td>${fx(fat, 1, '%')}</td><td>P25–P75: ${fx(F[1], 2)}–${fx(F[3], 2)} % (P50 ${fx(F[2], 2)} %)</td><td>${isFinite(fat) ? `<b>${pctBand(fat, [5, 25, 50, 75, 95], F)}</b>` : '—'}</td></tr>`);
   $('#refSpTb').innerHTML = rows.join('') || `<tr><td colspan="4" class="mut">Todavía no hay valores publicados de ${SPORTS[k].n} para ${sex === 'F' ? 'mujeres' : 'hombres'} en Ímpetu.</td></tr>`;
-  $('#refSpNote').textContent = (S ? `Sprint: media ± DE de la selección nacional de Noruega (${S[0]} atletas; Haugen 2019). Salida de pie y el tiempo empieza al despegar el pie delantero de una plataforma: con otra forma de salida los tiempos cambian. ` : '')
+  $('#refSpNote').textContent = extraNote + (S ? `Sprint: media ± DE de la selección nacional de Noruega (${S[0]} atletas; Haugen 2019). Salida de pie y el tiempo empieza al despegar el pie delantero de una plataforma: con otra forma de salida los tiempos cambian. ` : '')
     + (F ? 'Grasa: percentiles de deportistas portugueses en temporada medidos con DXA (Santos 2014); la fórmula de la Marina de Ímpetu puede dar unos puntos de diferencia. ' : '')
     + 'Es una referencia de deportistas de nivel nacional, no una nota.';
 }
@@ -4595,7 +4620,9 @@ const SCI = [
     'Thomas DT, Erdman KA, Burke LM (2016). American College of Sports Medicine joint position statement. Nutrition and athletic performance. Medicine & Science in Sports & Exercise, 48(3), 543–568.']],
   ['Valores de referencia por deporte', 'Sprint: tiempos a 10, 20, 30 y 40 m (media ± DE) de 666 atletas de las selecciones nacionales de Noruega, medidos en el Centro Olímpico de Oslo entre 1995 y 2018 (tabla 1). % de grasa: percentiles por DXA de deportistas portugueses en temporada (anexo S2, tabla 5; solo deportes con 8 o más personas). Se copian tal cual de los artículos.', [
     'Haugen TA, Breitschädel F, Seiler S (2019). Sprint mechanical variables in elite athletes: Are force-velocity profiles sport specific or individual? PLoS One, 14(7), e0215551. doi:10.1371/journal.pone.0215551',
-    'Santos DA, Dawson JA, Matias CN, Rocha PM, Minderico CS, Allison DB, Sardinha LB, Silva AM (2014). Reference values for body composition and anthropometric measurements in athletes. PLoS One, 9(5), e97846. doi:10.1371/journal.pone.0097846']],
+    'Santos DA, Dawson JA, Matias CN, Rocha PM, Minderico CS, Allison DB, Sardinha LB, Silva AM (2014). Reference values for body composition and anthropometric measurements in athletes. PLoS One, 9(5), e97846. doi:10.1371/journal.pone.0097846',
+    'Spyrou K, Freitas TT, Marín-Cascales E, Alcaraz PE (2020). Physical and physiological match-play demands and player characteristics in futsal: a systematic review. Frontiers in Psychology, 11, 569897. doi:10.3389/fpsyg.2020.569897 (fútbol sala: VO₂máx de Baroni y Leal Junior 2010, CMJ de Loturco y col. 2018 y sprint de Nakamura y col. 2016, tal como aparecen en sus tablas 2 y 3)',
+    'Sitko S, Cirer-Sastre R, Garatachea N, López-Laval I (2023). Anthropometric characteristics of road cyclists of different performance levels. Applied Sciences, 13(1), 224. doi:10.3390/app13010224 (ciclismo: VO₂máx y % de grasa por nivel, tabla 1)']],
   ['Calendario, notas, informe y copia de seguridad', 'Herramientas de organización: no usan fórmulas que necesiten respaldo.', []],
   ['Cronómetro de grupo, asistencia, importación, carga frente a rendimiento y solo lectura', 'Herramientas de organización y visualización: no usan fórmulas que necesiten respaldo.', []],
   ['Tiempo de reacción', 'Test práctico de pantalla táctil; sirve para comparar al mismo atleta con el mismo teléfono, no con valores de laboratorio.', []],
