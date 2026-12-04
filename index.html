@@ -30,7 +30,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   #teamBtn.warn::after { content:''; width:8px; height:8px; border-radius:50%; background:#ffb547; }
   #grpBox .row button { padding:8px 12px; flex:none; } #grpBox #grpNew { flex:1; } #grpBox .row button.av { padding:0; }
   #obDlg .perf { display:flex; flex-direction:column; width:100%; text-align:left; padding:12px; margin-top:8px; border-radius:12px; }
-  #obDlg .perf b { display:block; font-size:16px; } #obDlg .perf span { color:var(--mut); font-size:13px; line-height:1.35; } #obDlg .perf.on { border-color:var(--acc); }
+  #obDlg .perf b { display:block; font-size:16px; } #obDlg .perf span { color:var(--mut); font-size:13px; line-height:1.35; } #obDlg .perf.on { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 14%, var(--card)); } #obDlg .perf.on b::after { content:" ✓"; color:var(--acc); }
   #obDlg::backdrop { background:rgba(0,0,0,.75); }
   #perfDlg .perf { display:flex; gap:12px; align-items:flex-start; width:100%; text-align:left; padding:12px; margin-top:8px; border-radius:12px; }
   #perfDlg .perf .ic { width:26px; height:26px; color:var(--acc); margin-top:2px; } #perfDlg .perf b { display:block; font-size:16px; } #perfDlg .perf span { color:var(--mut); font-size:13px; line-height:1.35; }
@@ -5659,7 +5659,7 @@ function toolOpen(x, push = true) {
 }
 function renderToolHub() {
   const q = nrm($('#toolQ').value.trim()), sk = hubSport = sportOf(athlete()), sp = SPORTS[sk];
-  const fo = !q && OB_TOOLS[obGet()?.focus] || [];
+  const fo = q ? [] : obTools();
   const rec = q ? [] : [...new Set([...fo, ...(sp ? sp.tools : [])])].map(n => TOOLS.findIndex(x => x.t.startsWith(n))).filter(i => i >= 0);
   $('#toolCats').innerHTML = (rec.length ? `<h3>${fo.length ? 'Recomendado para ti' : `Recomendado para ${esc(sp.n)}`}</h3>${sp ? `<p class="mut" style="margin:0 0 6px">Pruebas sugeridas: ${esc(sp.tests)}.</p>` : ''}<div class="tgrid">${rec.map(i => `<button data-tool="${i}">${esc(TOOLS[i].t)}</button>`).join('')}</div>` : '') + ([...catOrder(), 'Otras'].map(cat => {
     const xs = TOOLS.map((x, i) => [x, i]).filter(([x]) => x.cat === cat && (!q || x.q.includes(q)));
@@ -5858,10 +5858,10 @@ const PERF = {
   atleta: { n: 'Atleta', d: 'Mide tus saltos y sprints, sigue tu progreso, tu recuperación y tu alimentación.', ic: 'i-atleta',
     tabs: ['measure', 'prog', 'tools', 'nutri'], cats: ['Durante la sesión', 'Fuerza y potencia', 'Velocidad y resistencia', 'Atleta y salud'] } };
 let perf = PERF[localStorage.getItem('saltolab_perfil')] ? localStorage.getItem('saltolab_perfil') : null;
-const catOrder = () => { const c = OB_CATS[obGet()?.goal] || PERF[perf]?.cats || []; return [...c, ...TOOL_CATS.map(([x]) => x).filter(x => !c.includes(x))]; };
+const catOrder = () => { const gs = obGet()?.goals || [], c = gs.length ? [...new Set(gs.flatMap(g => OB_CATS[g] || PERF.atleta.cats))] : PERF[perf]?.cats || []; return [...c, ...TOOL_CATS.map(([x]) => x).filter(x => !c.includes(x))]; };
 function applyPerf(k) {
   perf = k; localStorage.setItem('saltolab_perfil', k);
-  const P = { ...PERF[k], ...(k === 'atleta' && OB_TABS[obGet()?.goal] ? { tabs: OB_TABS[obGet().goal] } : {}) }, bar = $('#tabbar');
+  const gs = obGet()?.goals || [], P = { ...PERF[k], ...(k === 'atleta' && !gs.includes('sport') && OB_TABS[gs[0]] ? { tabs: OB_TABS[gs[0]] } : {}) }, bar = $('#tabbar');
   $$('#tabbar button').forEach(b => b.classList.toggle('hide', !P.tabs.includes(b.dataset.mode)));
   P.tabs.forEach(t => bar.append(bar.querySelector(`[data-mode="${t}"]`)));
   $('#perfName').textContent = P.n; $('#perfBtn use').setAttribute('href', '#' + P.ic); $('#teamLbl').textContent = k === 'atleta' ? 'Mi equipo' : 'Equipos';
@@ -5895,12 +5895,18 @@ const OB_CATS = { gym: ['Fuerza y potencia', 'Planificación y carga', 'Atleta y
   fit: ['Velocidad y resistencia', 'Durante la sesión', 'Atleta y salud', 'Fuerza y potencia'],
   health: ['Atleta y salud', 'Movimiento y vuelta al deporte', 'Planificación y carga'] };
 const OB_TABS = { gym: ['tools', 'prog', 'nutri', 'measure'], fit: ['tools', 'prog', 'nutri', 'measure'], health: ['tools', 'nutri', 'prog', 'measure'] };
-function obGet() { try { return JSON.parse(localStorage.getItem('saltolab_obj')); } catch { return null; } }
+function obGet() {
+  let o; try { o = JSON.parse(localStorage.getItem('saltolab_obj')); } catch {} if (!o) return null;
+  return o.goals ? o : { ...o, goals: o.goal ? [o.goal] : [], focus: o.goal && o.focus ? { [o.goal]: o.focus } : {} };
+}
+const obFoci = () => Object.values(obGet()?.focus || {});
+// herramientas de cada objetivo intercaladas: primero la principal de cada uno
+const obTools = () => { const L = obFoci().map(f => OB_TOOLS[f] || []), out = []; for (let i = 0; i < 8; i++) L.forEach(l => l[i] && out.push(l[i])); return [...new Set(out)]; };
 let obA = {};
-const obSteps = a => ['goal', 'role', ...(a.goal === 'sport' ? ['sport'] : []), 'focus', ...(a.role === 'atleta' ? ['data', 'days'] : [])];
+const obSteps = a => ['goal', 'role', ...(a.goals.includes('sport') ? ['sport'] : []), ...a.goals.map(g => 'focus:' + g), ...(a.role === 'atleta' ? ['data', 'days'] : [])];
 function obQ(k, a) {
   const co = a.role === 'coach';
-  if (k === 'goal') return ['¿Para qué quieres usar Ímpetu?', 'Así te mostramos primero lo que más te sirve. Todas las herramientas siguen disponibles cuando las necesites.', [
+  if (k === 'goal') return ['¿Para qué quieres usar Ímpetu?', 'Puedes elegir una o varias. Así te mostramos primero lo que más te sirve; todas las herramientas siguen disponibles cuando las necesites.', [
     ['sport', 'Rendimiento deportivo', 'Saltar más alto, correr más rápido y rendir mejor en tu deporte.'],
     ['gym', 'Gimnasio y fuerza', 'Ganar músculo o fuerza con rutinas, cargas y tu 1RM.'],
     ['fit', 'Fitness y forma física', 'Mejorar tu condición, perder grasa o mantenerte en forma.'],
@@ -5909,12 +5915,14 @@ function obQ(k, a) {
     ['coach', 'Para entrenar a otros', 'Soy entrenador o preparador: sigo a varios atletas o clientes.']]];
   if (k === 'sport') return [co ? '¿Qué deporte entrenas?' : '¿Qué deporte practicas?', 'Ajusta las pruebas y los valores de referencia a ese deporte.', null];
   if (k === 'data') return ['Tus datos', 'Con esto se calculan tu nutrición, tus valores de referencia y tus percentiles por edad. Solo los ves tú (y tu entrenador si te unes a su equipo).', null];
-  if (k === 'focus') return [co ? '¿En qué trabajan más tus atletas?' : a.goal === 'sport' ? '¿Qué quieres mejorar primero?' : '¿Cuál es tu objetivo?', '', OB_FOCUS[a.goal].map(([v, n]) => [v, n, ''])];
+  if (k.startsWith('focus:')) { const g = k.slice(6), gn = OB_GOALS[g];
+    return [co ? '¿En qué trabajan más tus atletas?' : g === 'sport' ? '¿Qué quieres mejorar primero?' : '¿Cuál es tu objetivo?', a.goals.length > 1 ? gn : '', OB_FOCUS[g].map(([v, n]) => [v, n, ''])]; }
   return ['¿Cuántos días a la semana haces ejercicio?', 'Sirve para calcular tu gasto de energía en Nutrición.', [['0', 'Casi nunca: quiero empezar', ''], ['2', '1 o 2 días', ''], ['4', '3 a 5 días', ''], ['6', '6 o 7 días', '']]];
 }
+const OB_GOALS = { sport: 'Rendimiento deportivo', gym: 'Gimnasio y fuerza', fit: 'Fitness y forma física', health: 'Salud y bienestar' };
 function obShow(i) {
   const st = obSteps(obA), k = st[i]; if (!k) return obDone();
-  const [q, d, opts] = obQ(k, obA);
+  const [q, d, opts] = obQ(k, obA), g = k.startsWith('focus:') && k.slice(6), cur = k === 'goal' ? null : g ? obA.focus[g] : obA[k];
   $('#obBox').innerHTML = `<p class="mut" style="margin:4px 0 0;font-size:13px">Paso ${i + 1} de ${st.length}</p><h2 style="margin-top:4px">${q}</h2>${d ? `<p class="mut" style="margin:0">${d}</p>` : ''}`
     + (k === 'data' ? (d => `<div class="row" style="margin-top:12px;flex-wrap:wrap">
         <label style="flex:1 1 100%">Nombre<input id="obName" maxlength="60" value="${esc(d.name ?? '')}"></label>
@@ -5924,10 +5932,14 @@ function obShow(i) {
         <label style="flex:1">Estatura (cm)<input id="obCm" type="number" inputmode="decimal" step="any" min="100" max="230" value="${d.cm ?? ''}"></label></div>
         <p id="obErr" style="color:var(--warn,#ffb547);margin:6px 0 0"></p>
         <button id="obDataOk" style="width:100%;margin-top:10px;background:var(--acc);color:#0c1010;border-color:var(--acc)">Continuar</button>`)(obA.data ?? obData0())
-    : opts ? opts.map(([v, n, x]) => `<button class="perf${obA[k] === v ? ' on' : ''}" data-ob="${v}"><b>${n}</b>${x ? `<span>${x}</span>` : ''}</button>`).join('')
+    : opts ? opts.map(([v, n, x]) => `<button class="perf${(k === 'goal' ? obA.goals.includes(v) : cur === v) ? ' on' : ''}" data-ob="${v}"${k === 'goal' ? ` aria-pressed="${obA.goals.includes(v)}"` : ''}><b>${n}</b>${x ? `<span>${x}</span>` : ''}</button>`).join('')
+      + (k === 'goal' ? `<button id="obGoalOk" style="width:100%;margin-top:10px;background:var(--acc);color:#0c1010;border-color:var(--acc)"${obA.goals.length ? '' : ' disabled'}>Continuar</button>` : '')
       : `<select id="obSport" style="width:100%;margin-top:12px"><option value="">Otro deporte</option>${Object.entries(SPORTS).map(([v, x]) => `<option value="${v}">${esc(x.n)}</option>`).join('')}</select><button id="obSpOk" style="width:100%;margin-top:10px;background:var(--acc);color:#0c1010;border-color:var(--acc)">Continuar</button>`)
     + (i ? '<button id="obBack" style="margin-top:12px">Atrás</button>' : '');
-  $$('[data-ob]').forEach(b => b.onclick = () => { obA[k] = b.dataset.ob; obShow(i + 1); });
+  if (k === 'goal') {   // se marcan y desmarcan; el orden en que se eligen decide cuál va primero
+    $$('[data-ob]').forEach(b => b.onclick = () => { const v = b.dataset.ob; obA.goals = obA.goals.includes(v) ? obA.goals.filter(x => x !== v) : [...obA.goals, v]; obShow(i); });
+    $('#obGoalOk').onclick = () => obShow(i + 1);
+  } else $$('[data-ob]').forEach(b => b.onclick = () => { if (g) obA.focus[g] = b.dataset.ob; else obA[k] = b.dataset.ob; obShow(i + 1); });
   if (k === 'data') { $('#obSex').value = obA.data?.sex ?? obData0().sex ?? '';
     $('#obDataOk').onclick = () => {
       const n = $('#obName').value.trim().slice(0, 60), sex = $('#obSex').value, age = +$('#obAge').value, kg = +$('#obKg').value, cm = +$('#obCm').value;
@@ -5947,24 +5959,26 @@ function obData0() {
 }
 function startOb() {
   if (document.body.classList.contains('ath')) return;
-  obA = { ...(obGet() || {}) }; $('#perfDlg').close(); $('#obDlg').open || $('#obDlg').showModal(); obShow(0);
+  const o = obGet() || {}; obA = { ...o, goals: [...(o.goals || [])], focus: { ...(o.focus || {}) } }; $('#perfDlg').close(); $('#obDlg').open || $('#obDlg').showModal(); obShow(0);
 }
 $('#obDlg').addEventListener('cancel', e => { if (!perf) e.preventDefault(); });   // la primera vez hay que responder
 $('#obRedo').onclick = startOb;
 function obDone() {
-  const o = { goal: obA.goal, role: obA.role, focus: obA.focus, ...(obA.goal === 'sport' && obA.sport ? { sport: obA.sport } : {}), ...(obA.role === 'atleta' && obA.days ? { days: obA.days } : {}) };
+  const o = { goals: obA.goals, role: obA.role, focus: Object.fromEntries(obA.goals.map(g => [g, obA.focus[g]]).filter(([, f]) => f)),
+    ...(obA.goals.includes('sport') && obA.sport ? { sport: obA.sport } : {}), ...(obA.role === 'atleta' && obA.days ? { days: obA.days } : {}) };
   localStorage.setItem('saltolab_obj', JSON.stringify(o));
   pickPerf(o.role, obA.data);
   if (o.role === 'atleta' && perf === 'atleta') {   // lo que ya sabemos se guarda en su ficha: deporte, objetivo de energía y actividad
     const a = athlete(); if (o.sport) a.sport = o.sport;
     if (obA.data) { Object.assign(a, obA.data); if (!me().name) localStorage.setItem('saltolab_me', JSON.stringify({ ...me(), name: obA.data.name })); showMe(); }
-    a.obj = { musculo: 1.1, grasa: 0.85, peso: 0.85 }[o.focus] ?? 1;
+    const F = Object.values(o.focus), up = F.includes('musculo'), down = F.some(f => f === 'grasa' || f === 'peso');
+    a.obj = up && !down ? 1.1 : down && !up ? 0.85 : 1;   // ganar músculo y perder grasa a la vez: se mantiene el peso
     if (o.days) a.act = { 0: 1.2, 2: 1.375, 4: 1.55, 6: 1.725 }[o.days];
     a.u = Date.now(); persist(); renderAthletes(); refresh();
   }
   accSave().catch(() => {}); renderToolHub();
-  const fn = OB_FOCUS[o.goal].find(([v]) => v === o.focus)?.[1] ?? '', ts = (OB_TOOLS[o.focus] || []).filter(n => TOOLS.some(x => x.t.startsWith(n))).slice(0, 4);
-  $('#obBox').innerHTML = `<h2 style="margin-top:4px">¡Listo!</h2><p>Ímpetu quedó ajustada para «${esc(fn)}». En Herramientas verás primero: ${ts.map(esc).join(', ')}.</p>
+  const fn = o.goals.map(g => OB_FOCUS[g].find(([v]) => v === o.focus[g])?.[1]).filter(Boolean), ts = obTools().filter(n => TOOLS.some(x => x.t.startsWith(n))).slice(0, 5);
+  $('#obBox').innerHTML = `<h2 style="margin-top:4px">¡Listo!</h2><p>Ímpetu quedó ajustada para ${fn.map(x => `«${esc(x)}»`).join(', ')}. En Herramientas verás primero: ${ts.map(esc).join(', ')}.</p>
     <p class="mut">Todas las demás herramientas siguen disponibles. Puedes cambiar estas respuestas cuando quieras desde tu foto, en «Mi perfil» → «Cambiar mis objetivos».</p>
     <button id="obEnd" style="width:100%;background:var(--acc);color:#0c1010;border-color:var(--acc)">Empezar</button>`;
   $('#obEnd').onclick = () => $('#obDlg').close();
