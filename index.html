@@ -3882,10 +3882,16 @@ function refresh() { showAthPic(); applySport(); if (['fv', 'prog', 'nutri', 'to
 if ('serviceWorker' in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
   let reloaded = false;
+  const reload = () => { if (!reloaded) { reloaded = true; location.reload(); } };
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (hadController && !reloaded) { reloaded = true; location.reload(); }
+    if (!hadController) return;
+    // si está llenando algo, se recarga cuando salga de la app para no perderlo
+    if (document.querySelector('dialog[open]') || document.activeElement?.matches('input, textarea, select')) addEventListener('visibilitychange', () => document.hidden && reload());
+    else reload();
   });
   navigator.serviceWorker.register('sw.js');
+  // la app instalada puede quedar abierta días en segundo plano: al volver a ella se busca una versión nueva
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => {}); });
 }
 navigator.storage?.persist?.();
 
