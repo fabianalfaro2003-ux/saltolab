@@ -29,6 +29,9 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   #perfBtn .ic { width:14px; height:14px; } #perfBtn .chev { width:12px; height:12px; color:var(--mut); }
   #teamBtn.warn::after { content:''; width:8px; height:8px; border-radius:50%; background:#ffb547; }
   #grpBox .row button { padding:8px 12px; flex:none; } #grpBox #grpNew { flex:1; } #grpBox .row button.av { padding:0; }
+  #obDlg .perf { display:flex; flex-direction:column; width:100%; text-align:left; padding:12px; margin-top:8px; border-radius:12px; }
+  #obDlg .perf b { display:block; font-size:16px; } #obDlg .perf span { color:var(--mut); font-size:13px; line-height:1.35; } #obDlg .perf.on { border-color:var(--acc); }
+  #obDlg::backdrop { background:rgba(0,0,0,.75); }
   #perfDlg .perf { display:flex; gap:12px; align-items:flex-start; width:100%; text-align:left; padding:12px; margin-top:8px; border-radius:12px; }
   #perfDlg .perf .ic { width:26px; height:26px; color:var(--acc); margin-top:2px; } #perfDlg .perf b { display:block; font-size:16px; } #perfDlg .perf span { color:var(--mut); font-size:13px; line-height:1.35; }
   #perfDlg .perf.on { border-color:var(--acc); } #perfDlg::backdrop { background:rgba(0,0,0,.75); } #loginDlg::backdrop { background:var(--bg); }
@@ -332,11 +335,16 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   <div class="row"><select id="sportSel" style="flex:1" aria-label="Deporte"></select></div>
   <div class="row"><button id="sportNo" style="flex:1">Cancelar</button><button id="sportOk" class="mark set" style="flex:1">Guardar</button></div>
 </dialog>
+<dialog id="obDlg" style="background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;max-width:460px;width:calc(100% - 32px)">
+  <label style="float:right;font-size:13px">Idioma <select class="langSel" style="width:auto;margin-left:4px"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option></select></label>
+  <div id="obBox"></div>
+</dialog>
 <dialog id="perfDlg" style="background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;max-width:460px;width:calc(100% - 32px)">
   <label style="float:right;font-size:13px">Idioma <select class="langSel" style="width:auto;margin-left:4px"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option></select></label>
   <h2 style="margin-top:4px">¿Cómo vas a usar Ímpetu?</h2>
   <p class="mut" style="margin:0">Elige tu perfil y la app te muestra primero lo que más vas a usar. Todo lo demás sigue disponible y puedes cambiar de perfil cuando quieras con el botón de arriba.</p>
   <div id="perfList"></div>
+  <button id="obRedo" style="width:100%;margin-top:8px">Cambiar mis objetivos</button>
   <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
     <h3 style="margin:0;font-size:15px">Mi perfil</h3>
     <div id="accOn" class="hide">
@@ -5651,8 +5659,9 @@ function toolOpen(x, push = true) {
 }
 function renderToolHub() {
   const q = nrm($('#toolQ').value.trim()), sk = hubSport = sportOf(athlete()), sp = SPORTS[sk];
-  const rec = sp && !q ? sp.tools.map(n => TOOLS.findIndex(x => x.t.startsWith(n))).filter(i => i >= 0) : [];
-  $('#toolCats').innerHTML = (rec.length ? `<h3>Recomendado para ${esc(sp.n)}</h3><p class="mut" style="margin:0 0 6px">Pruebas sugeridas: ${esc(sp.tests)}.</p><div class="tgrid">${rec.map(i => `<button data-tool="${i}">${esc(TOOLS[i].t)}</button>`).join('')}</div>` : '') + ([...catOrder(), 'Otras'].map(cat => {
+  const fo = !q && OB_TOOLS[obGet()?.focus] || [];
+  const rec = q ? [] : [...new Set([...fo, ...(sp ? sp.tools : [])])].map(n => TOOLS.findIndex(x => x.t.startsWith(n))).filter(i => i >= 0);
+  $('#toolCats').innerHTML = (rec.length ? `<h3>${fo.length ? 'Recomendado para ti' : `Recomendado para ${esc(sp.n)}`}</h3>${sp ? `<p class="mut" style="margin:0 0 6px">Pruebas sugeridas: ${esc(sp.tests)}.</p>` : ''}<div class="tgrid">${rec.map(i => `<button data-tool="${i}">${esc(TOOLS[i].t)}</button>`).join('')}</div>` : '') + ([...catOrder(), 'Otras'].map(cat => {
     const xs = TOOLS.map((x, i) => [x, i]).filter(([x]) => x.cat === cat && (!q || x.q.includes(q)));
     const sci = cat === 'Datos y referencias' && (!q || nrm('ciencia estudios referencias').includes(q));
     return xs.length || sci ? `<h3>${cat}</h3><div class="tgrid">${xs.map(([x, i]) => `<button data-tool="${i}">${esc(x.t)}</button>`).join('')}${sci ? '<button data-tool="sci">Ciencia: estudios y referencias</button>' : ''}</div>` : '';
@@ -5713,7 +5722,7 @@ async function grpLogo(x, ask = true) {
 function showGrpLogo() { const g = db.groups.find(x => x.id === $('#grpSel').value); $('#grpLogo').innerHTML = g ? avHtml(g.foto, g.name) : ''; $('#grpLogo').classList.toggle('hide', !g); }
 $('#grpSel').onchange = () => { localStorage.setItem(GRP_KEY, $('#grpSel').value); showGrpLogo(); refresh(); };
 $('#grpNew').onclick = async () => { const n = prompt('Nombre del equipo (por ejemplo «Sub-17» o «Velocidad»)')?.trim(); if (!n) return;
-  const sp = await pickSport(`¿Qué deporte practica «${n.slice(0, 40)}»?`, '');
+  const sp = await pickSport(`¿Qué deporte practica «${n.slice(0, 40)}»?`, obGet()?.sport || '');
   const x = { id: uid(), name: n.slice(0, 40), u: Date.now(), ...(sp ? { sport: sp } : {}) }; db.groups.push(x); persist(); renderAthletes(); refresh();
   if (confirm(`¿Quieres ponerle un logo o una imagen a «${x.name}»? También puedes hacerlo después tocando su círculo.`)) grpLogo(x, false); };
 
@@ -5849,10 +5858,10 @@ const PERF = {
   atleta: { n: 'Atleta', d: 'Mide tus saltos y sprints, sigue tu progreso, tu recuperación y tu alimentación.', ic: 'i-atleta',
     tabs: ['measure', 'prog', 'tools', 'nutri'], cats: ['Durante la sesión', 'Fuerza y potencia', 'Velocidad y resistencia', 'Atleta y salud'] } };
 let perf = PERF[localStorage.getItem('saltolab_perfil')] ? localStorage.getItem('saltolab_perfil') : null;
-const catOrder = () => { const c = PERF[perf]?.cats || []; return [...c, ...TOOL_CATS.map(([x]) => x).filter(x => !c.includes(x))]; };
+const catOrder = () => { const c = OB_CATS[obGet()?.goal] || PERF[perf]?.cats || []; return [...c, ...TOOL_CATS.map(([x]) => x).filter(x => !c.includes(x))]; };
 function applyPerf(k) {
   perf = k; localStorage.setItem('saltolab_perfil', k);
-  const P = PERF[k], bar = $('#tabbar');
+  const P = { ...PERF[k], ...(k === 'atleta' && OB_TABS[obGet()?.goal] ? { tabs: OB_TABS[obGet().goal] } : {}) }, bar = $('#tabbar');
   $$('#tabbar button').forEach(b => b.classList.toggle('hide', !P.tabs.includes(b.dataset.mode)));
   P.tabs.forEach(t => bar.append(bar.querySelector(`[data-mode="${t}"]`)));
   $('#perfName').textContent = P.n; $('#perfBtn use').setAttribute('href', '#' + P.ic); $('#teamLbl').textContent = k === 'atleta' ? 'Mi equipo' : 'Equipos';
@@ -5861,6 +5870,80 @@ function applyPerf(k) {
   if (k === 'atleta' && me) $('#athlete').value = me.id;
   else if (k === 'coach' && me && athlete() === me) { const o = db.athletes.find(a => a !== me); if (o) $('#athlete').value = o.id; }
   showAthPic(); bar.querySelector(`[data-mode="${P.tabs[0]}"]`).click();
+}
+// ---------- primer uso: para qué se usa la app; según eso se ordenan pestañas y herramientas (todas siguen disponibles) ----------
+const OB_FOCUS = {
+  sport: [['salto', 'Salto y potencia'], ['vel', 'Velocidad'], ['fuerza', 'Fuerza'], ['resis', 'Resistencia'], ['lesion', 'Prevenir lesiones o volver de una']],
+  gym: [['musculo', 'Ganar músculo'], ['fuerza', 'Ganar fuerza'], ['grasa', 'Perder grasa'], ['mant', 'Mantenerme']],
+  fit: [['grasa', 'Perder grasa'], ['cond', 'Mejorar mi condición física'], ['mant', 'Mantenerme en forma']],
+  health: [['mover', 'Moverme más'], ['dormir', 'Dormir y recuperarme mejor'], ['peso', 'Controlar mi peso'], ['rehab', 'Recuperarme de una lesión']] };
+const OB_TOOLS = {
+  salto: ['Índices de salto', 'Salto horizontal', 'Fuerza relativa', 'Valoración del aterrizaje'],
+  vel: ['Test RAST', 'Ritmo, velocidad', 'Tiempo de reacción', '30-15 IFT'],
+  fuerza: ['Fuerza máxima', 'Fuerza relativa', 'Calculadora de discos', 'Plantillas de rutinas'],
+  resis: ['Zonas de frecuencia', 'Test de Cooper', '30-15 IFT', 'Intervalos según velocidad'],
+  lesion: ['Registro de lesiones', 'Vuelta al deporte', 'Y-Balance', 'Movilidad', 'Valoración del aterrizaje'],
+  musculo: ['Plantillas de rutinas', 'Fuerza máxima', 'Calculadora de discos', 'Carga por RPE', 'Composición corporal', 'Energía y nutrición diaria'],
+  grasa: ['Composición corporal', 'Energía y nutrición diaria', 'Temporizador de intervalos', 'Zonas de frecuencia', 'Plantillas de rutinas'],
+  cond: ['Test de Cooper', 'Zonas de frecuencia', 'Temporizador de intervalos', 'Intervalos según velocidad', 'Composición corporal'],
+  mant: ['Planificador semanal', 'Plantillas de rutinas', 'Bienestar diario', 'Composición corporal', 'Temporizador de intervalos'],
+  mover: ['Recordatorios', 'Planificador semanal', 'Zonas de frecuencia', 'Bienestar diario', 'Movilidad'],
+  dormir: ['Bienestar diario', 'Variabilidad de la frecuencia', 'Carga por RPE', 'Recordatorios'],
+  peso: ['Composición corporal', 'Energía y nutrición diaria', 'Zonas de frecuencia', 'Recordatorios'],
+  rehab: ['Registro de lesiones', 'Vuelta al deporte', 'Movilidad', 'Y-Balance', 'Bienestar diario'] };
+const OB_CATS = { gym: ['Fuerza y potencia', 'Planificación y carga', 'Atleta y salud', 'Durante la sesión'],
+  fit: ['Velocidad y resistencia', 'Durante la sesión', 'Atleta y salud', 'Fuerza y potencia'],
+  health: ['Atleta y salud', 'Movimiento y vuelta al deporte', 'Planificación y carga'] };
+const OB_TABS = { gym: ['tools', 'prog', 'nutri', 'measure'], fit: ['tools', 'prog', 'nutri', 'measure'], health: ['tools', 'nutri', 'prog', 'measure'] };
+function obGet() { try { return JSON.parse(localStorage.getItem('saltolab_obj')); } catch { return null; } }
+let obA = {};
+const obSteps = a => ['goal', 'role', ...(a.goal === 'sport' ? ['sport'] : []), 'focus', ...(a.role === 'atleta' ? ['days'] : [])];
+function obQ(k, a) {
+  const co = a.role === 'coach';
+  if (k === 'goal') return ['¿Para qué quieres usar Ímpetu?', 'Así te mostramos primero lo que más te sirve. Todas las herramientas siguen disponibles cuando las necesites.', [
+    ['sport', 'Rendimiento deportivo', 'Saltar más alto, correr más rápido y rendir mejor en tu deporte.'],
+    ['gym', 'Gimnasio y fuerza', 'Ganar músculo o fuerza con rutinas, cargas y tu 1RM.'],
+    ['fit', 'Fitness y forma física', 'Mejorar tu condición, perder grasa o mantenerte en forma.'],
+    ['health', 'Salud y bienestar', 'Moverte más, descansar mejor y cuidar tu cuerpo.']]];
+  if (k === 'role') return ['¿Para quién es?', '', [['atleta', 'Para mí', 'Llevo mi propio entrenamiento.'],
+    ['coach', 'Para entrenar a otros', 'Soy entrenador o preparador: sigo a varios atletas o clientes.']]];
+  if (k === 'sport') return [co ? '¿Qué deporte entrenas?' : '¿Qué deporte practicas?', 'Ajusta las pruebas y los valores de referencia a ese deporte.', null];
+  if (k === 'focus') return [co ? '¿En qué trabajan más tus atletas?' : a.goal === 'sport' ? '¿Qué quieres mejorar primero?' : '¿Cuál es tu objetivo?', '', OB_FOCUS[a.goal].map(([v, n]) => [v, n, ''])];
+  return ['¿Cuántos días a la semana haces ejercicio?', 'Sirve para calcular tu gasto de energía en Nutrición.', [['0', 'Casi nunca: quiero empezar', ''], ['2', '1 o 2 días', ''], ['4', '3 a 5 días', ''], ['6', '6 o 7 días', '']]];
+}
+function obShow(i) {
+  const st = obSteps(obA), k = st[i]; if (!k) return obDone();
+  const [q, d, opts] = obQ(k, obA);
+  $('#obBox').innerHTML = `<p class="mut" style="margin:4px 0 0;font-size:13px">Paso ${i + 1} de ${st.length}</p><h2 style="margin-top:4px">${q}</h2>${d ? `<p class="mut" style="margin:0">${d}</p>` : ''}`
+    + (opts ? opts.map(([v, n, x]) => `<button class="perf${obA[k] === v ? ' on' : ''}" data-ob="${v}"><b>${n}</b>${x ? `<span>${x}</span>` : ''}</button>`).join('')
+      : `<select id="obSport" style="width:100%;margin-top:12px"><option value="">Otro deporte</option>${Object.entries(SPORTS).map(([v, x]) => `<option value="${v}">${esc(x.n)}</option>`).join('')}</select><button id="obSpOk" style="width:100%;margin-top:10px;background:var(--acc);color:#0c1010;border-color:var(--acc)">Continuar</button>`)
+    + (i ? '<button id="obBack" style="margin-top:12px">Atrás</button>' : '');
+  $$('[data-ob]').forEach(b => b.onclick = () => { obA[k] = b.dataset.ob; obShow(i + 1); });
+  if (!opts) { $('#obSport').value = obA.sport || ''; $('#obSpOk').onclick = () => { obA.sport = $('#obSport').value; obShow(i + 1); }; }
+  if (i) $('#obBack').onclick = () => obShow(i - 1);
+}
+function startOb() {
+  if (document.body.classList.contains('ath')) return;
+  obA = { ...(obGet() || {}) }; $('#perfDlg').close(); $('#obDlg').open || $('#obDlg').showModal(); obShow(0);
+}
+$('#obDlg').addEventListener('cancel', e => { if (!perf) e.preventDefault(); });   // la primera vez hay que responder
+$('#obRedo').onclick = startOb;
+function obDone() {
+  const o = { goal: obA.goal, role: obA.role, focus: obA.focus, ...(obA.goal === 'sport' && obA.sport ? { sport: obA.sport } : {}), ...(obA.role === 'atleta' && obA.days ? { days: obA.days } : {}) };
+  localStorage.setItem('saltolab_obj', JSON.stringify(o));
+  pickPerf(o.role);
+  if (o.role === 'atleta' && perf === 'atleta') {   // lo que ya sabemos se guarda en su ficha: deporte, objetivo de energía y actividad
+    const a = athlete(); if (o.sport) a.sport = o.sport;
+    a.obj = { musculo: 1.1, grasa: 0.85, peso: 0.85 }[o.focus] ?? 1;
+    if (o.days) a.act = { 0: 1.2, 2: 1.375, 4: 1.55, 6: 1.725 }[o.days];
+    a.u = Date.now(); persist(); renderAthletes(); refresh();
+  }
+  accSave().catch(() => {}); renderToolHub();
+  const fn = OB_FOCUS[o.goal].find(([v]) => v === o.focus)?.[1] ?? '', ts = (OB_TOOLS[o.focus] || []).filter(n => TOOLS.some(x => x.t.startsWith(n))).slice(0, 4);
+  $('#obBox').innerHTML = `<h2 style="margin-top:4px">¡Listo!</h2><p>Ímpetu quedó ajustada para «${esc(fn)}». En Herramientas verás primero: ${ts.map(esc).join(', ')}.</p>
+    <p class="mut">Todas las demás herramientas siguen disponibles. Puedes cambiar estas respuestas cuando quieras desde tu foto, en «Mi perfil» → «Cambiar mis objetivos».</p>
+    <button id="obEnd" style="width:100%;background:var(--acc);color:#0c1010;border-color:var(--acc)">Empezar</button>`;
+  $('#obEnd').onclick = () => $('#obDlg').close();
 }
 // un entrenador que también entrena: su ficha de atleta se crea aparte la primera vez que cambia a atleta
 function pickPerf(k) {
@@ -5903,7 +5986,7 @@ async function authTok() {
   return auth().at;
 }
 const accKeys = () => { const c = coach();
-  return { team: db.team || null, ro: !!db.ro, coach: c && { tok: c.tok, name: c.name, aid: c.aid }, perfil: localStorage.getItem('saltolab_perfil'), self: selfId(), me: me(), inv: JSON.parse(localStorage.getItem('saltolab_inv') || '{}') }; };
+  return { team: db.team || null, ro: !!db.ro, coach: c && { tok: c.tok, name: c.name, aid: c.aid }, perfil: localStorage.getItem('saltolab_perfil'), obj: obGet(), self: selfId(), me: me(), inv: JSON.parse(localStorage.getItem('saltolab_inv') || '{}') }; };
 async function accSave() {
   if (!auth()) return; const k = accKeys(), t = JSON.stringify(k);
   if (t === localStorage.getItem('saltolab_acck')) return;
@@ -5917,6 +6000,7 @@ async function accEnter(j) {
     if (db.team && k.team && db.team !== k.team && !confirm('Este teléfono ya sincroniza otros datos. ¿Cambiarlos por los de tu cuenta? Lo que solo esté en este teléfono no se borra.')) return showAcc();
     if (k.perfil) localStorage.setItem('saltolab_perfil', k.perfil);
     if (k.self) localStorage.setItem('saltolab_self', k.self);
+    if (k.obj) localStorage.setItem('saltolab_obj', JSON.stringify(k.obj));
     if (k.inv) localStorage.setItem('saltolab_inv', JSON.stringify(k.inv));
     if (k.me) localStorage.setItem('saltolab_me', JSON.stringify(k.me));
     if (k.coach) setCoach({ ...k.coach, pushedAt: 0, from: [], seen: 0 });
@@ -5929,8 +6013,8 @@ async function accEnter(j) {
 }
 function showAcc() {
   const a = auth(), g = $('#loginDlg'); $('#accOff').classList.toggle('hide', !!a); $('#accOn').classList.toggle('hide', !a);
-  if (!a && !g.open && !document.body.classList.contains('ath')) { $('#perfDlg').close(); g.showModal(); }
-  if (a && g.open) { g.close(); if (!perf) $('#perfDlg').showModal(); }
+  if (!a && !g.open && !document.body.classList.contains('ath')) { $('#perfDlg').close(); $('#obDlg').close(); g.showModal(); }
+  if (a && g.open) { g.close(); if (!perf) startOb(); }
   if (a) { $('#accWho').textContent = a.email; showMe(); } $('#perfCloseRow').classList.toggle('hide', !localStorage.getItem('saltolab_perfil'));
 }
 $('#accSend').onclick = async () => {
@@ -6078,7 +6162,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pushS
 showPush(); pushSave().catch(() => {});
 
 if (perf) applyPerf(perf);
-else { renderToolHub(); $('nav button.on').click(); if (!document.body.classList.contains('ath') && auth()) $('#perfDlg').showModal(); }
+else { renderToolHub(); $('nav button.on').click(); if (auth()) startOb(); }
 sync();
 </script>
 </body>
