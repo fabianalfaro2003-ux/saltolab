@@ -482,8 +482,11 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
           <option value="DJ">Drop Jump (RSI)</option>
           <option value="BOSCO">Bosco (saltos repetidos)</option>
           <option value="HOP">Saltitos de tobillo (rigidez)</option>
+          <option value="ATQ">Voleibol: remate (salto de ataque)</option>
+          <option value="BLQ">Voleibol: bloqueo</option>
         </select>
       </label>
+      <label class="tx-vb hide">Alcance de pie (cm, opcional)<input type="number" id="vbStand" step="1" inputmode="numeric" placeholder="con el brazo arriba" style="width:120px"></label>
       <label data-show="jump">Carga extra (kg)
         <input type="number" id="load" value="0" min="0" step="0.5" style="width:90px">
       </label>
@@ -569,6 +572,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
       <button class="mark bosco hide" id="bMark">Despegue 1</button>
       <button class="bosco hide" id="bUndo">↶ Deshacer</button>
       <button id="detBtn">🔍 Detectar salto</button>
+      <button id="vbBtn" class="hide"><svg class="ic"><use href="#i-atleta"/></svg>Analizar con esqueleto</button>
       <button class="clear">Limpiar</button>
     </div>
     <div class="row" data-show="sprint">
@@ -576,6 +580,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
       <button class="clear">Limpiar</button>
     </div>
     <p data-show="jump" id="liveJump" style="font-size:20px;font-weight:700;color:var(--acc);margin:10px 0 0"></p>
+    <div id="vbOut" class="stats hide" style="margin-top:8px"></div>
     <p class="mut" data-show="jump">Usa ◀ −1 / +1 ▶ (o ←/→) para avanzar frame a frame. Despegue = último frame con los pies en el suelo; aterrizaje = primer frame que toca el suelo.</p>
     <p class="mut" data-show="sprint" id="sHelp">Graba de lado. Marca «Salida» en el primer movimiento y cada distancia cuando la cadera cruza el cono (o usa «Detectar cruces»). Usa 4–5 distancias.</p>
    </div>
@@ -1796,6 +1801,7 @@ function useVideo(blob) {
   v.addEventListener('loadeddata', () => setTimeout(async () => {
     await detectFps();
     if (mode === 'jump' && ['CMJ', 'SJ'].includes($('#type').value)) detStart('jump');
+    if (mode === 'jump' && isVB()) vbAnalyze();
   }, 400), { once: true });
 }
 // Mide los fps reales del archivo: reproduce a 1/8 de velocidad y toma el menor salto entre frames presentados.
@@ -1871,7 +1877,7 @@ $('#angBtn').onclick = () => {
 };
 angC.addEventListener('pointerdown', e => {
   if (det.wait) return detTap(e);
-  if (pose.on) return;
+  if (pose.on || VB.on && !ang.on) return;
   const r = angC.getBoundingClientRect(); if (ang.pts.length >= 3) ang.pts = [];
   ang.pts.push([(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]); angDraw();
 });
@@ -2096,6 +2102,8 @@ function syncTestUI() {
   $$('.tx-stride').forEach(el => el.classList.toggle('hide', !sp || t !== 'stride'));
   $('#load').closest('label').classList.toggle('hide', mode !== 'jump' || jt === 'BOSCO' || jt === 'HOP');
   $('#detBtn').classList.toggle('hide', jt !== 'CMJ' && jt !== 'SJ');
+  const vb = mode === 'jump' && (jt === 'ATQ' || jt === 'BLQ');
+  $('#vbBtn').classList.toggle('hide', !vb); $$('.tx-vb').forEach(el => el.classList.toggle('hide', !vb)); $('#load').closest('label').classList.toggle('hide', mode !== 'jump' || jt === 'BOSCO' || jt === 'HOP' || vb);
 }
 { const P = JSON.parse(localStorage.getItem('saltolab_par') || '{}');   // la geometría de la pista se recuerda en este teléfono
   ['parE', 'parD', 'parC', 'parX', 'airAlt', 'airT'].forEach(k => { if (P[k] != null) $('#' + k).value = P[k];
@@ -2146,8 +2154,11 @@ function buildSprintMarks() {
   refresh();
 }
 $('#dists').onchange = buildSprintMarks;
+// voleibol (remate y bloqueo): esqueleto de cada frame, guardado para dibujarlo encima del video
+const VB = { on: false, res: null, F: new Map() };
+const isVB = () => ['ATQ', 'BLQ'].includes($('#type').value);
 function clearMarks() {
-  bMarks.length = 0; bLabel();
+  bMarks.length = 0; bLabel(); VB.on = false; VB.res = null; VB.F = new Map(); $('#vbOut')?.classList.add('hide');
   for (const k in marks) delete marks[k];   // vaciar en el mismo objeto: los botones guardan una referencia a él
   $$('[data-show~=jump] [data-mark]').forEach(b => { b.classList.remove('set'); b.textContent = b.textContent.replace(/ · f\d+$/, ''); });
   buildSprintMarks();
@@ -2172,6 +2183,14 @@ const GUIDES = {
   HOP: () => [JUMP_SETUP, JUMP_FRAME,
     'Posición inicial: de pie, manos en la cintura. Serán unos 10–15 saltitos seguidos.',
     'Pulsa ● Grabar. Tras la cuenta: saltitos rápidos casi sin doblar las rodillas, rebotando con los tobillos y tocando el suelo lo menos posible. Luego pulsa ■ Detener.'],
+  ATQ: () => ['Pon el teléfono fijo de lado, a la altura de la cadera y a 6–8 m, perpendicular a la carrera: el atleta debe cruzar la pantalla de lado a lado, sin acercarse ni alejarse de la cámara.',
+    'Encuadra la carrera completa (3–4 pasos), el salto y las manos por encima de la cabeza: que no se corte el brazo arriba. Mejor a 120 o 240 fps.',
+    'Revisa que la estatura del atleta esté bien en su perfil: la app la usa para pasar de píxeles a centímetros.',
+    'Pulsa ● Grabar. Tras la cuenta: carrera de ataque, salto y golpe (con o sin balón). Luego pulsa ■ Detener. La app busca el esqueleto, el despegue, el aterrizaje y el punto más alto de la mano.'],
+  BLQ: () => ['Pon el teléfono fijo de lado, a la altura de la cadera y a 5–7 m del atleta. No lo muevas al grabar.',
+    'Encuadra todo el cuerpo con espacio arriba para los brazos extendidos. Mejor a 120 o 240 fps.',
+    'Revisa que la estatura del atleta esté bien en su perfil: la app la usa para pasar de píxeles a centímetros.',
+    'Pulsa ● Grabar. Tras la cuenta: salto de bloqueo con los dos brazos arriba (desde quieto o con desplazamiento lateral). Luego pulsa ■ Detener.'],
   BOSCO: () => [JUMP_SETUP, JUMP_FRAME,
     'Posición inicial: de pie, manos en la cintura. Decide la duración: 15, 30 o 60 segundos.',
     'Pulsa ● Grabar. Tras la cuenta: salta seguido, lo más alto posible y con poco tiempo en el suelo, doblando las rodillas a ~90°. Al terminar el tiempo pulsa ■ Detener.'],
@@ -2316,6 +2335,12 @@ function calcJump() {
       Object.assign(out, { ct: (tc * 1000).toFixed(0) + ' ms', rsi: current.rsi.toFixed(2) });
     }
   }
+  if (isVB() && current) {   // Sayers es para CMJ: en remate y bloqueo no se calcula la potencia
+    delete current.pw; out.pw = '—';
+    const r = VB.res, st = nv('#vbStand');
+    if (r) Object.assign(current, { reach: r.reach, hipRise: r.hipRise, vapp: r.vapp, knee: r.knee }, st > 100 ? { reachJ: r.reach - st } : {});
+  }
+  vbShow();
   for (const k in out) $('#' + (k === 'h' ? 'height' : k)).textContent = out[k];
   const { takeoff: to, landing: ld } = marks;
   $('#jumpHint').textContent =
@@ -2325,7 +2350,7 @@ function calcJump() {
     : ld <= to + 1 ? `El aterrizaje (f${ld}) debe estar después del despegue (f${to}). Avanza el video entre una marca y otra.`
     : current.h > 120 ? 'Altura imposible: el video está ralentizado (cámara lenta exportada a velocidad normal) o los fps no son los del video. Sube el video original de cámara lenta.'
     : `Margen por la resolución del video (${fps()} fps): ± ${heightErr(current.ft / 1000, fps()).toFixed(1)} cm. Promedia 3 saltos para reducir el error.`;
-  $('#liveJump').textContent = current ? `Altura: ${out.h} · vuelo ${out.ft}` : '';
+  $('#liveJump').textContent = current ? `Altura: ${out.h} · vuelo ${out.ft}${current.reach ? ` · alcance ${fx(current.reach / 100, 2, 'm')}` : ''}` : '';
 }
 $('#save').onclick = () => {
   if (!current) return alert('Marca despegue y aterrizaje primero');
@@ -2334,6 +2359,93 @@ $('#save').onclick = () => {
     load: ['BOSCO', 'HOP'].includes($('#type').value) ? 0 : +$('#load').value || 0, fps: fps(), ...current });
   persist(); refresh();
 };
+
+// ---------- voleibol: remate y bloqueo con esqueleto (MediaPipe BlazePose) ----------
+// Escala: tronco (hombro–cadera) + pierna (cadera–tobillo) ≈ 0,779 de la estatura; mano ≈ 0,108 (Drillis y Contini 1966).
+// Suelo: donde están los pies la mayor parte del video. En el aire: los dos pies 4 % de la estatura por encima del suelo.
+// ponytail: 2D con una cámara; si el atleta se acerca o se aleja de la cámara cambia la escala. Hasta 8 s de video.
+async function vbAnalyze() {
+  if (!v.src) return alert('Primero carga un video');
+  const a = athlete(), Hcm = db.bodies.filter(b => b.athlete === a.id && b.cm).sort((x, y) => x.date < y.date ? 1 : -1)[0]?.cm ?? a.cm;
+  if (!(Hcm > 100)) return alert('Falta la estatura del atleta: la app la usa para pasar de píxeles a centímetros. Escríbela en su perfil.');
+  if (det.busy) return;
+  if (pose.on) $('#poseBtn').click(); if (ang.on) $('#angBtn').click();
+  det.busy = true; $('#vbBtn').disabled = true; VB.on = false; v.pause();
+  const out = t => $('#angOut').textContent = t;
+  try {
+    const lm = await poseLoad(), fp = fps(), vw = v.videoWidth, vh = v.videoHeight, F = new Map();
+    const f0 = frame(), last = isFinite(duration()) ? Math.floor(duration() * fp) - 1 : f0 + 8 * fp, fEnd = Math.min(f0 + 8 * fp, last);
+    const get = async f => { if (!F.has(f)) { await seekTo(f); const L = lm.detect(v).landmarks?.[0]; F.set(f, L ? L.map(q => [q.x * vw, q.y * vh]) : null); } return F.get(f); };
+    const cs = Math.max(1, Math.round(fp / 30)), fs = [];
+    for (let f = f0; f <= fEnd; f += cs) fs.push(f);
+    for (let i = 0; i < fs.length; i++) { await get(fs[i]); if (i % 5 === 0) out(`Buscando el esqueleto en cada frame… ${Math.round(i / fs.length * 100)} %`); }
+    const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]), mid = (P, i, j) => [(P[i][0] + P[j][0]) / 2, (P[i][1] + P[j][1]) / 2];
+    const foot = P => Math.max(...[27, 28, 29, 30, 31, 32].map(i => P[i][1])), hipY = P => mid(P, 23, 24)[1];
+    const pct = (A, q) => { const x = [...A].sort((m, n) => m - n); return x[Math.min(x.length - 1, Math.floor(q * x.length))]; };
+    const ok = fs.filter(f => F.get(f));
+    if (ok.length < 10) return out('No se encontró al atleta en el video. Graba de lado, con todo el cuerpo dentro del cuadro.');
+    const Spx = pct(ok.map(f => { const P = F.get(f); return (d(mid(P, 11, 12), mid(P, 23, 24)) + Math.max(d(P[23], P[25]) + d(P[25], P[27]), d(P[24], P[26]) + d(P[26], P[28]))) / 0.779; }), 0.8);
+    const floor = pct(ok.map(f => foot(F.get(f))), 0.85), air = P => foot(P) < floor - 0.04 * Spx;
+    let best = null, st = -1;   // el tramo en el aire más largo es el salto (los pasos de la carrera vuelan mucho menos)
+    ok.concat(null).forEach((f, i) => { const A = f != null && air(F.get(f));
+      if (A && st < 0) st = i; if (!A && st >= 0) { if (!best || i - st > best[1] - best[0]) best = [st, i]; st = -1; } });
+    if (!best || (ok[best[1] - 1] - ok[best[0]]) / fp < 0.2) return out('No se encontró el salto. Revisa que se vea todo el cuerpo, que la cámara esté fija y que el video empiece antes de la carrera.');
+    // afinar frame a frame: despegue = último frame en el suelo; aterrizaje = primero que vuelve a tocarlo
+    // con un umbral más fino (1,5 % de la estatura): el de 4 % recorta unos 20 ms de vuelo en cada extremo
+    const airF = P => foot(P) < floor - 0.015 * Spx, lim = Math.round(0.2 * fp);
+    let to = ok[best[0]] - 1, ld = ok[best[1] - 1] + 1;
+    out('Afinando el despegue y el aterrizaje…');
+    for (let f = ok[best[0]] - 1; f > ok[best[0]] - lim; f--) { const P = await get(f); if (P && !airF(P)) { to = f; break; } }
+    for (let f = ok[best[1] - 1] + 1; f < ok[best[1] - 1] + lim; f++) { const P = await get(f); if (P && !airF(P)) { ld = f; break; } }
+    const fl = [...F.keys()].filter(f => f > to && f < ld && F.get(f)).sort((x, y) => x - y);
+    // punta de los dedos: desde la muñeca, en la dirección codo→muñeca, un largo de mano
+    const tip = P => Math.min(...[[13, 15], [14, 16]].map(([e, w]) => P[w][1] + (P[w][1] - P[e][1]) / (d(P[e], P[w]) || 1) * 0.108 * Spx));
+    let top = Infinity, apex = to; fl.forEach(f => { const y = tip(F.get(f)); if (y < top) { top = y; apex = f; } });
+    const cm = px => px / Spx * Hcm, P0 = F.get(to) ?? await get(to);
+    const g = ok.filter(f => f <= to && f >= to - 0.8 * fp), w = Math.max(1, Math.round(0.1 * fp / cs));
+    let vx = 0; for (let i = w; i < g.length; i++) vx = Math.max(vx, Math.abs(mid(F.get(g[i]), 23, 24)[0] - mid(F.get(g[i - w]), 23, 24)[0]) / ((g[i] - g[i - w]) / fp));
+    const kn = Math.min(...g.filter(f => f >= to - 0.5 * fp).map(f => { const P = F.get(f); return Math.min(angle3(P[23], P[25], P[27]), angle3(P[24], P[26], P[28])); }));
+    VB.res = { reach: cm(floor - top), hipRise: P0 ? cm(hipY(P0) - Math.min(...fl.map(f => hipY(F.get(f))))) : NaN, vapp: cm(vx) / 100, knee: 180 - kn, top, floor, apex };
+    VB.F = F; VB.on = true;
+    Object.assign(marks, { takeoff: to, landing: ld });
+    $$('[data-mark=takeoff], [data-mark=landing]').forEach(b => { b.classList.add('set'); b.textContent = b.textContent.replace(/ · f\d+$/, '') + ' · f' + marks[b.dataset.mark]; });
+    await seekTo(apex); refresh(); vbDraw();
+    out(`Listo: despegue f${to}, aterrizaje f${ld}, punto más alto f${apex}. Revisa con −1/+1 que el esqueleto cae sobre el cuerpo; puedes corregir el despegue y el aterrizaje a mano.`);
+  } catch (e) { out('No se pudo analizar el video (la primera vez necesita internet para el detector): ' + e.message); }
+  finally { det.busy = false; $('#vbBtn').disabled = false; }
+}
+$('#vbBtn').onclick = vbAnalyze;
+$('#vbStand').onchange = () => { const a = athlete(), x = nv('#vbStand'); if (x > 100) a.reach = x; else delete a.reach; a.u = Date.now(); persist(); calcJump(); };
+function vbShow() {
+  const on = isVB() && mode === 'jump';
+  if (on && document.activeElement !== $('#vbStand')) $('#vbStand').value = athlete().reach ?? '';
+  const c = on && current?.reach ? current : null;
+  $('#vbOut').classList.toggle('hide', !c);
+  if (c) $('#vbOut').innerHTML = `<div>Alcance en el aire<b>${fx(c.reach / 100, 2, 'm')}</b></div>`
+    + `<div>Salto por alcance<b>${c.reachJ ? fx(c.reachJ, 0, 'cm') : '<small>escribe el alcance de pie</small>'}</b></div>`
+    + `<div>Subida de la cadera<b>${fx(c.hipRise, 0, 'cm')}</b></div>`
+    + `<div>Velocidad de la carrera<b>${fx(c.vapp, 1, 'm/s')}</b></div>`
+    + `<div>Flexión de rodilla en la batida<b>${fx(c.knee, 0, '°')}</b></div>`;
+}
+// dibuja el esqueleto del frame que se ve, el suelo y la altura máxima de la mano
+function vbDraw() {
+  if (!VB.on || !VB.res || pose.on || ang.on || det.wait) return;
+  const f = frame(); let k0 = null; for (const k of VB.F.keys()) if (VB.F.get(k) && Math.abs(k - f) <= Math.max(1, Math.round(fps() / 30)) && (k0 == null || Math.abs(k - f) < Math.abs(k0 - f))) k0 = k;
+  angC.classList.remove('hide');
+  const r = angC.getBoundingClientRect(), vr = v.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  angC.width = r.width * dpr; angC.height = r.height * dpr; const g = angC.getContext('2d'); g.scale(dpr, dpr);
+  const vw = v.videoWidth, vh = v.videoHeight, k = Math.min(vr.width / vw, vr.height / vh), ox = vr.left - r.left + (vr.width - vw * k) / 2, oy = vr.top - r.top + (vr.height - vh * k) / 2;
+  const X = x => ox + x * k, Y = y => oy + y * k, R = VB.res;
+  g.setLineDash([6, 5]); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(X(0), Y(R.floor)); g.lineTo(X(vw), Y(R.floor)); g.stroke();
+  g.strokeStyle = '#ffb547'; g.beginPath(); g.moveTo(X(0), Y(R.top)); g.lineTo(X(vw), Y(R.top)); g.stroke(); g.setLineDash([]);
+  g.font = 'bold 15px system-ui'; g.lineWidth = 4; g.strokeStyle = '#000'; g.fillStyle = '#ffb547';
+  const lab = `Alcance ${fx(R.reach / 100, 2, 'm')}`; g.strokeText(lab, X(8), Y(R.top) - 6); g.fillText(lab, X(8), Y(R.top) - 6);
+  const P = k0 != null && VB.F.get(k0); if (!P) return;
+  g.lineWidth = 4; g.strokeStyle = '#73e2a7'; g.lineCap = 'round';
+  [...POSE_LINES, [0, 11], [0, 12]].forEach(([a, b]) => { g.beginPath(); g.moveTo(X(P[a][0]), Y(P[a][1])); g.lineTo(X(P[b][0]), Y(P[b][1])); g.stroke(); });
+  g.fillStyle = '#ffb547'; [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].forEach(i => { g.beginPath(); g.arc(X(P[i][0]), Y(P[i][1]), 4, 0, 7); g.fill(); });
+}
+v.addEventListener('seeked', vbDraw); v.addEventListener('timeupdate', vbDraw); addEventListener('resize', vbDraw);
 
 // ---------- sprint ----------
 let currentSprint = null;
@@ -2536,7 +2648,7 @@ function renderHist() {
   const a = athlete();
   const del = (list, i) => (['jumps', 'sprints', 'tests'].includes(list) ? cmBtn(db[list][i]?.id) : '') + `<button data-del="${list}:${i}" style="padding:2px 8px">✕</button>`;
   const jumps = db.jumps.map((j, i) => ({ ...j, i })).filter(j => j.athlete === a.id).sort((x, y) => x.date < y.date ? 1 : -1);
-  $('#hist').innerHTML = jumps.map(j => `<tr><td>${new Date(j.date).toLocaleDateString()}</td><td>${({ BOSCO: 'Bosco', HOP: 'Saltitos' })[j.type] ?? j.type}</td><td>${j.load ?? 0} kg</td>
+  $('#hist').innerHTML = jumps.map(j => `<tr><td>${new Date(j.date).toLocaleDateString()}</td><td>${({ BOSCO: 'Bosco', HOP: 'Saltitos', ATQ: 'Remate', BLQ: 'Bloqueo' })[j.type] ?? j.type}</td><td>${j.load ?? 0} kg</td>
     <td><b>${j.h.toFixed(1)}</b></td><td>${j.rsi != null ? j.rsi.toFixed(2) : ''}</td><td>${del('jumps', j.i)}</td></tr>`).join('')
     || '<tr><td colspan="6" class="mut">Sin saltos guardados</td></tr>';
   const sprints = db.sprints.map((s, i) => ({ ...s, i })).filter(s => s.athlete === a.id).sort((x, y) => x.date < y.date ? 1 : -1);
@@ -2606,7 +2718,9 @@ function metrics(id = athlete().id, D = db) {
   const jump = (type, label) => ({ label, items: J.filter(j => j.type === type && !(j.load > 0)), get: j => j.h, up: true, unit: 'cm', dec: 1 });
   const list = [jump('CMJ', 'Altura CMJ'), jump('SJ', 'Altura SJ'), jump('DJ', 'Altura Drop Jump'),
     { label: 'RSI Drop Jump', items: J.filter(j => j.type === 'DJ' && j.rsi != null), get: j => j.rsi, up: true, unit: '', dec: 2 },
-    jump('BOSCO', 'Bosco altura media'),
+    jump('BOSCO', 'Bosco altura media'), jump('ATQ', 'Altura del remate'), jump('BLQ', 'Altura del bloqueo'),
+    { label: 'Alcance en el remate', items: J.filter(j => j.type === 'ATQ' && j.reach), get: j => j.reach, up: true, unit: 'cm', dec: 0 },
+    { label: 'Alcance en el bloqueo', items: J.filter(j => j.type === 'BLQ' && j.reach), get: j => j.reach, up: true, unit: 'cm', dec: 0 },
     { label: 'Bosco potencia', items: J.filter(j => j.type === 'BOSCO' && j.pwkg != null), get: j => j.pwkg, up: true, unit: 'W/kg', dec: 1 },
     { label: 'Bosco caída de altura', items: J.filter(j => j.type === 'BOSCO' && j.fatigue != null), get: j => j.fatigue, up: false, unit: '%', dec: 1 }];
   [...new Set(S.map(s => s.splits.at(-1)[0]))].sort((x, y) => x - y).forEach(d =>
@@ -4128,12 +4242,13 @@ const okId = x => typeof x === 'string' && /^[\w-]{1,64}$/.test(x) ? x : null;
 const okFoto = x => typeof x === 'string' && x.length <= 30000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x);
 const okDate = x => isNaN(Date.parse(x)) ? null : new Date(x).toISOString();
 const NUMS = { test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', 'len', 'dist', 'left', 'right', 'loss', 'ct', 'ft'], event: [], note: [], att: [], food: ['g', 'kcal', 'p', 'f', 'c'], group: [], water: ['ml'], mplan: [], injury: ['sev', 'days'], plan: ['min', 'rpe'], routine: [], rm: ['kg'],
-  athlete: ['kg', 'cm', 'hpo', 'age', 'act', 'obj'], body: ['kg', 'cm', 'bmi', 'waist', 'neck', 'hip', 'fat', 'ffm'], session: ['min', 'rpe', 'load'], wellness: ['sleep', 'fatigue', 'soreness', 'stress', 'mood', 'score'], jump: ['load', 'fps', 'h', 'ft', 'pw', 'ct', 'rsi', 'n', 'dur', 'fatigue', 'pwkg', 'stiff'], goal: ['target', 'start'],
+  athlete: ['kg', 'cm', 'hpo', 'age', 'act', 'obj', 'reach'], body: ['kg', 'cm', 'bmi', 'waist', 'neck', 'hip', 'fat', 'ffm'], session: ['min', 'rpe', 'load'], wellness: ['sleep', 'fatigue', 'soreness', 'stress', 'mood', 'score'], jump: ['load', 'fps', 'h', 'ft', 'pw', 'ct', 'rsi', 'n', 'dur', 'fatigue', 'pwkg', 'stiff', 'reach', 'reachJ', 'hipRise', 'vapp', 'knee'], goal: ['target', 'start'],
   sprint: ['fps', 'vmax', 'tau', 'err', 'F0', 'V0', 'Pmax', 'km', 'Sfv', 'd', 'tModel', 'ratio', 'FVimb'] };
 function clean(kind, d, id, u) {
   if (!d || typeof d !== 'object' || !okId(id)) return null;
   const o = { id, u };
   NUMS[kind].forEach(k => { const v = num(d[k]); if (v !== undefined) o[k] = v; });
+  if (kind === 'body' && Array.isArray(d.soma) && d.soma.length === 3 && d.soma.every(x => num(x) !== undefined)) o.soma = d.soma.map(num);
   if (kind === 'athlete') {
     o.name = String(d.name ?? 'Atleta').slice(0, 60) || 'Atleta'; o.kg ??= 75; o.cm ??= 175;
     if (d.sex === 'M' || d.sex === 'F') o.sex = d.sex;
@@ -4193,7 +4308,7 @@ function clean(kind, d, id, u) {
   }
   if (kind === 'wellness') return o.score >= 5 && o.score <= 25 ? o : null;
   if (kind === 'session') { o.type = SESS_TYPES.includes(d.type) ? d.type : 'Otro'; return o.min > 0 && o.rpe > 0 && o.load >= 0 ? o : null; }
-  if (kind === 'jump') { o.type = ['CMJ', 'SJ', 'DJ', 'BOSCO', 'HOP'].includes(d.type) ? d.type : null; return o.type && o.h !== undefined ? o : null; }
+  if (kind === 'jump') { o.type = ['CMJ', 'SJ', 'DJ', 'BOSCO', 'HOP', 'ATQ', 'BLQ'].includes(d.type) ? d.type : null; return o.type && o.h !== undefined ? o : null; }
   o.splits = Array.isArray(d.splits) ? d.splits.slice(0, 20).map(s => [num(s?.[0]), num(s?.[1])]).filter(s => s[0] > 0 && s[1] > 0) : [];
   return o.splits.length && o.F0 !== undefined && o.V0 !== undefined && o.Pmax !== undefined ? o : null;
 }
@@ -4853,6 +4968,10 @@ const SCI = [
     'Plisky PJ, Rauh MJ, Kaminski TW, Underwood FB (2006). Star Excursion Balance Test as a predictor of lower extremity injury in high school basketball players. Journal of Orthopaedic & Sports Physical Therapy, 36(12), 911–919.']],
   ['Movilidad', 'Rodilla a la pared (cm o grados de la tibia) y elevación de pierna recta. Se compara izquierda con derecha; no se usan puntos de corte.', [
     'Bennell KL, Talbot RC, Wajswelner H, Techovanich W, Kelly DH, Hall AJ (1998). Intra-rater and inter-rater reliability of a weight-bearing lunge measure of ankle dorsiflexion. Australian Journal of Physiotherapy, 44(3), 175–180.']],
+  ['Voleibol: remate y bloqueo', 'Altura por tiempo de vuelo; esqueleto con MediaPipe BlazePose; escala y largo de la mano por proporciones del cuerpo.', [
+    'Bosco C, Luhtanen P, Komi PV (1983). A simple method for measurement of mechanical power in jumping. European Journal of Applied Physiology, 50(2), 273–282.',
+    'Bazarevsky V, Grishchenko I, Raveendran K, Zhu T, Zhang F, Grundmann M (2020). BlazePose: on-device real-time body pose tracking. arXiv:2006.10204.',
+    'Drillis R, Contini R (1966). Body segment parameters. Technical Report 1166-03. New York University, School of Engineering and Science.']],
   ['Somatotipo', 'Endomorfia, mesomorfia y ectomorfia por el método antropométrico de Heath-Carter, con sus 13 categorías y la somatocarta.', [
     'Carter JEL, Heath BH (1990). Somatotyping: development and applications. Cambridge: Cambridge University Press.',
     'Carter JEL (2002). The Heath-Carter anthropometric somatotype: instruction manual. San Diego State University.']],
