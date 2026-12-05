@@ -3988,7 +3988,7 @@ H3.D = [0, 0, 0]; H3.Dt = [0, 0, 0];
 function h3Init() {
   const cv = $('#h3d'), gl = cv.getContext('webgl', { antialias: true }); if (!gl) return null;
   const sh = (t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); return x; }, pr = gl.createProgram();
-  gl.attachShader(pr, sh(gl.VERTEX_SHADER, `attribute vec3 aP; attribute vec4 aN; uniform mat4 uM; uniform float uC, uS, uH; uniform vec3 uMin, uSz, uD;
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, `attribute vec3 aP; attribute vec4 aN; uniform mat4 uM; uniform float uC, uS, uH, uK; uniform vec3 uMin, uSz, uD;
     varying vec3 vN; varying float vY, vH;
     void main() { vec3 p = uMin + aP * uSz; float yf = p.y / uH, ax = abs(p.x);
       // ni cabeza, ni pelo, ni plantas de los pies; tronco, barriga y parte alta del tronco por separado
@@ -3996,7 +3996,7 @@ function h3Init() {
       float tr = (1. - smoothstep(.12, .21, ax)) * smoothstep(.4, .5, yf), up = smoothstep(.62, .74, yf);
       float belly = exp(-pow((yf - .56) / .08, 2.)) * smoothstep(-.02, .08, p.z) * tr;
       float off = uD.x * (.003 + .006 * tr + .014 * belly) + uD.y * (.0045 * (1. - tr) + .006 * tr * up) - uD.z * .0045;
-      p += aN.xyz * clamp(off, -.008, .06) * body; vY = p.y; vH = aN.w * 127.; vN = vec3(uC * aN.x + uS * aN.z, aN.y, -uS * aN.x + uC * aN.z); gl_Position = uM * vec4(p, 1.); }`));
+      p += aN.xyz * clamp(off, -.008, .06) * body; p *= uK; vY = p.y; vH = aN.w * 127.; vN = vec3(uC * aN.x + uS * aN.z, aN.y, -uS * aN.x + uC * aN.z); gl_Position = uM * vec4(p, 1.); }`));
   gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float; varying vec3 vN; varying float vY, vH;
     void main() { vec3 n = normalize(vN); float d = max(dot(n, normalize(vec3(-.45, .6, .7))), 0.), rim = pow(1. - max(n.z, 0.), 2.4);
       float scan = smoothstep(.93, 1., sin(vY * 150.)) * .13 * (1. - vH);
@@ -4010,7 +4010,7 @@ function h3Init() {
   cv.onpointerdown = e => { x0 = e.clientX; H3.v = 0; H3.idle = 1e9; cv.setPointerCapture(e.pointerId); };
   cv.onpointermove = e => { if (x0 === null) return; const dx = (e.clientX - x0) * .012; H3.th += dx; H3.v = Math.max(-.12, Math.min(.12, dx)); x0 = e.clientX; h3Go(); };
   cv.onpointerup = cv.onpointercancel = () => { x0 = null; H3.idle = performance.now() + 2500; h3Go(); };
-  return { gl, cv, pr, U: { M: U('uM'), C: U('uC'), S: U('uS'), Min: U('uMin'), Sz: U('uSz'), H: U('uH'), D: U('uD') }, aP: gl.getAttribLocation(pr, 'aP'), aN: gl.getAttribLocation(pr, 'aN'), rm };
+  return { gl, cv, pr, U: { M: U('uM'), C: U('uC'), S: U('uS'), Min: U('uMin'), Sz: U('uSz'), H: U('uH'), D: U('uD'), K: U('uK') }, aP: gl.getAttribLocation(pr, 'aP'), aN: gl.getAttribLocation(pr, 'aN'), rm };
 }
 async function h3Load(sex) {
   const f = sex === 'F' ? 'cuerpo-f.bin' : 'cuerpo-m.bin';
@@ -4030,25 +4030,28 @@ function h3Frame(t) {
   if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
   gl.viewport(0, 0, cv.width, cv.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   // cámara en perspectiva suave que encuadra la figura entera; el modelo gira sobre su eje
-  const H = m.min[1] + m.sz[1], f = 1 / Math.tan(10 * Math.PI / 180), d = H * 1.08 / 2 * f, asp = w / h, c = Math.cos(H3.th), sn = Math.sin(H3.th), cy = m.min[1] + m.sz[1] / 2;
+  const H = m.min[1] + m.sz[1], f = 1 / Math.tan(10 * Math.PI / 180), d = 2.12 / 2 * f, asp = w / h, c = Math.cos(H3.th), sn = Math.sin(H3.th), cy = 1.03;
+  // la figura se escala a la estatura del atleta (de 1,00 a 2,10 m); sin estatura, la del modelo
+  const Kt = H3.cm >= 100 && H3.cm <= 210 ? H3.cm / 100 / H : 1, K = H3.K = g.rm || Math.abs(Kt - (H3.K || Kt)) < .002 ? Kt : H3.K + (Kt - H3.K) * .08;
   const proj = (x, y, z) => { const X = c * x + sn * z, Z = -sn * x + c * z, D = d - Z; return [f / asp * X / D, f * (y - cy) / D, D, Z]; };
   // la matriz equivalente a proj() para la GPU (por columnas)
   const n0 = .1, f0 = 20, A = (f0 + n0) / (n0 - f0), B = 2 * f0 * n0 / (n0 - f0);
   gl.uniformMatrix4fv(U.M, false, [f / asp * c, 0, -A * sn, sn, 0, f, 0, 0, f / asp * sn, 0, A * c, -c, 0, -f * cy, B - A * d, d]); gl.uniform1f(U.C, c); gl.uniform1f(U.S, sn); gl.uniform3fv(U.Min, m.min); gl.uniform3fv(U.Sz, m.sz);
   // el cuerpo se transforma de a poco cuando cambia el somatotipo
-  H3.D = H3.D.map((v, i) => g.rm || Math.abs(H3.Dt[i] - v) < .01 ? H3.Dt[i] : v + (H3.Dt[i] - v) * .08); gl.uniform3fv(U.D, H3.D); gl.uniform1f(U.H, H);
+  H3.D = H3.D.map((v, i) => g.rm || Math.abs(H3.Dt[i] - v) < .01 ? H3.Dt[i] : v + (H3.Dt[i] - v) * .08); gl.uniform3fv(U.D, H3.D); gl.uniform1f(U.H, H); gl.uniform1f(U.K, K);
   gl.bindBuffer(gl.ARRAY_BUFFER, m.p); gl.enableVertexAttribArray(g.aP); gl.vertexAttribPointer(g.aP, 3, gl.UNSIGNED_SHORT, true, 0, 0);
   gl.bindBuffer(gl.ARRAY_BUFFER, m.n); gl.enableVertexAttribArray(g.aN); gl.vertexAttribPointer(g.aN, 4, gl.BYTE, true, 0, 0);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.i); gl.drawElements(gl.TRIANGLES, m.nI, gl.UNSIGNED_SHORT, 0);
   // las líneas y los puntos siguen al cuerpo; lo que queda de espaldas se apaga
   const L = $('#hLines').children, Dt = $$('#hTags .hDot');
-  HOME.forEach((hh, i) => { const [x, yf, z0, we, wm, wc] = H3PTS[hh.k], z = z0 + Math.max(-.008, we * H3.D[0] + wm * H3.D[1] - wc * H3.D[2]), [px, py, , Z] = proj(x, yf * H, z), X = (px / 2 + .5) * 100, Y = (.5 - py / 2) * 100, op = Z < -.02 ? .25 : 1;
+  HOME.forEach((hh, i) => { const [x, yf, z0, we, wm, wc] = H3PTS[hh.k], z = z0 + Math.max(-.008, we * H3.D[0] + wm * H3.D[1] - wc * H3.D[2]), [px, py, , Z] = proj(x * K, yf * H * K, z * K), X = (px / 2 + .5) * 100, Y = (.5 - py / 2) * 100, op = Z < -.02 ? .25 : 1;
     if (L[i]) { L[i].setAttribute('x2', X); L[i].setAttribute('y2', Y); L[i].style.opacity = op * .7; }
     if (Dt[i]) { Dt[i].style.left = X + '%'; Dt[i].style.top = Y + '%'; Dt[i].style.opacity = op; } });
   if (H3.v || !g.rm) h3Go();
 }
 function h3Go() { if (!H3.raf) H3.raf = requestAnimationFrame(h3Frame); }
-async function h3Show(sex, soma) {
+async function h3Show(sex, soma, cm) {
+  H3.cm = cm;
   H3.Dt = soma ? soma.map((v, i) => Math.max(H3LIM[i][0], Math.min(H3LIM[i][1], v - H3REF[i]))) : [0, 0, 0];
   try {
     if (H3.g === undefined) H3.g = h3Init(); if (!H3.g) return;
@@ -4085,7 +4088,7 @@ function renderHome() {
   h3Show(a.sex, so || fatNew || isFinite(kgN / cmN) ? [
     fatNew ? H3REF[0] + (fatB.fat - (a.sex === 'F' ? 17 : 9)) / 4.5 : so ? so.soma[0] : H3REF[0],
     so ? so.soma[1] : H3REF[1],
-    isFinite(kgN / cmN) && kgN > 0 ? ectoHC(kgN, cmN) : so ? so.soma[2] : H3REF[2]] : null);
+    isFinite(kgN / cmN) && kgN > 0 ? ectoHC(kgN, cmN) : so ? so.soma[2] : H3REF[2]] : null, cmN);
 }
 function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (['fv', 'prog', 'nutri', 'tools'].includes(mode)) renderWho(); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
 
