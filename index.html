@@ -3076,12 +3076,13 @@ function fillTools() {   // pasa los datos del atleta a los campos (sin pisar lo
 }
 // somatotipo antropométrico de Heath-Carter (Carter y Heath 1990; Carter 2002, manual de instrucciones)
 const SOMA_IN = ['sTri', 'sSub', 'sSup', 'sCalf', 'sHum', 'sFem', 'sArm', 'sCalfG'];
+// ectomorfia: solo depende de estatura y peso (índice estatura / raíz cúbica del peso)
+const ectoHC = (kg, cm, hwr = cm / Math.cbrt(kg)) => Math.max(0.1, hwr >= 40.75 ? 0.732 * hwr - 28.58 : hwr > 38.25 ? 0.463 * hwr - 17.63 : 0.1);
 function somatotype(kg, cm, [tri, sub, sup, calf, hum, fem, arm, calfG]) {
-  const X = (tri + sub + sup) * 170.18 / cm, hwr = cm / Math.cbrt(kg);
+  const X = (tri + sub + sup) * 170.18 / cm;
   const endo = -0.7182 + 0.1451 * X - 0.00068 * X ** 2 + 0.0000014 * X ** 3;
   const meso = 0.858 * hum + 0.601 * fem + 0.188 * (arm - tri / 10) + 0.161 * (calfG - calf / 10) - 0.131 * cm + 4.5;
-  const ecto = hwr >= 40.75 ? 0.732 * hwr - 28.58 : hwr > 38.25 ? 0.463 * hwr - 17.63 : 0.1;
-  return [endo, meso, ecto].map(v => Math.max(0.1, v));
+  return [endo, meso, ectoHC(kg, cm)].map(v => Math.max(0.1, v));
 }
 // las 13 categorías: dominante si supera al siguiente por más de ½; iguales si difieren ½ o menos; central si ninguno se aleja más de 1
 function somaClass(S) {
@@ -4078,7 +4079,13 @@ function renderHome() {
     : '<span><small>Somatotipo</small><b>¿Ectomorfo, mesomorfo o endomorfo?</b></span><em>Medir</em>';
   $('#hSoma').setAttribute('aria-label', so ? `Somatotipo: ${somaClass(so.soma)}` : 'Somatotipo: sin medir');
   $('#hSoma').onclick = () => { setMode('tools'); toolOpen(TOOLS.find(t => t.t.startsWith('Somatotipo'))); };
-  h3Show(a.sex, so?.soma);
+  // forma de la figura: músculo del somatotipo; delgadez por el peso y la estatura de hoy;
+  // grasa por el % de grasa si es más reciente que el somatotipo (~4,5 puntos de % grasa por unidad de endomorfia; base atlética 9 % en hombres, 17 % en mujeres)
+  const kgN = V.kg[0], cmN = V.cm[0], fatNew = fatB && (!so || fatB.date > so.date);
+  h3Show(a.sex, so || fatNew || isFinite(kgN / cmN) ? [
+    fatNew ? H3REF[0] + (fatB.fat - (a.sex === 'F' ? 17 : 9)) / 4.5 : so ? so.soma[0] : H3REF[0],
+    so ? so.soma[1] : H3REF[1],
+    isFinite(kgN / cmN) && kgN > 0 ? ectoHC(kgN, cmN) : so ? so.soma[2] : H3REF[2]] : null);
 }
 function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (['fv', 'prog', 'nutri', 'tools'].includes(mode)) renderWho(); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
 
