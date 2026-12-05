@@ -212,7 +212,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   #tmBar { height:6px; background:#ffffff22; border-radius:3px; overflow:hidden; margin-top:8px; } #tmBar i { display:block; height:100%; width:0; background:var(--acc); }
   #nl-badge-frame { display:none !important; }   /* aviso que inserta Netlify: tapa los botones */
   /* cámara con guía */
-  #live { position:fixed; inset:0; z-index:50; background:#000; display:flex; flex-direction:column; }
+  #live { position:fixed; inset:0; z-index:70; background:#000; display:flex; flex-direction:column; }
   #live .stage { position:relative; flex:1; min-height:0; overflow:hidden; }
   #liveV, #liveC { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
   #live.mirror #liveV, #live.mirror #liveC { transform:scaleX(-1); }
@@ -445,6 +445,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   <div class="stage"><video id="liveV" playsinline muted autoplay></video><canvas id="liveC"></canvas><div id="liveMsg"></div><div id="liveRes" class="hide"></div></div>
   <div class="lpanel">
     <div class="row"><label>Prueba<select id="liveType"><option value="ATQ">Remate</option><option value="BLQ">Bloqueo</option></select></label>
+      <label>Alcance de pie con cinta (cm)<input type="number" id="liveTape" step="1" inputmode="numeric" placeholder="opcional" style="width:90px"></label>
       <button id="liveReach">Medir alcance de pie</button><button id="liveFlip">Cambiar cámara</button><button id="liveClose">Cerrar</button></div>
     <p class="mut" id="liveInfo" style="margin:6px 0 0"></p>
     <div id="liveList"></div>
@@ -2440,7 +2441,7 @@ async function vbAnalyze() {
   finally { det.busy = false; $('#vbBtn').disabled = false; }
 }
 $('#vbBtn').onclick = vbAnalyze;
-$('#vbStand').onchange = () => { const a = athlete(), x = nv('#vbStand'); if (x > 100) a.reach = x; else delete a.reach; a.u = Date.now(); persist(); calcJump(); };
+$('#vbStand').onchange = () => { const a = athlete(), x = nv('#vbStand'); if (x > 100) a.reach = a.reachT = x; else delete a.reach, delete a.reachT; a.u = Date.now(); persist(); calcJump(); };
 function vbShow() {
   const on = isVB() && mode === 'jump';
   if (on && document.activeElement !== $('#vbStand')) $('#vbStand').value = athlete().reach ?? '';
@@ -2456,12 +2457,13 @@ function vbShow() {
 // Vuelo: cruce del umbral (1,5 % de la estatura) interpolado entre frames, más el tiempo que tarda el cuerpo en subir
 // ese umbral a la velocidad de despegue (vuelo balístico: v0 = g·T/2). Altura = g·T²/8.
 // ponytail: cámara a 30–60 fps; un frame perdido por el detector se nota en la precisión. Para máxima precisión, video a 240 fps.
+const LIVE_CAM = 'Pon el teléfono fijo, <b>de lado a la carrera</b>, a la altura de la cadera y a unos 4–5 m. Que se vea todo el cuerpo, con las manos arriba.';
 const LIVE = { on: false, s: null, lm: null, face: 'environment', B: [], ph: 'reach', air: null, lt: 0, ts: 0, msg: '', wake: null };
 async function liveLm() {
   if (LIVE.lm) return LIVE.lm;
   const { FilesetResolver, PoseLandmarker } = await import(POSE_V + '/vision_bundle.mjs'), files = await FilesetResolver.forVisionTasks(POSE_V + '/wasm');
   const mk = delegate => PoseLandmarker.createFromOptions(files, { runningMode: 'VIDEO', numPoses: 1,
-    baseOptions: { delegate, modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task' } });
+    baseOptions: { delegate, modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task' } });
   return LIVE.lm = await mk('GPU').catch(() => mk('CPU'));
 }
 const liveMsg = h => { if (h !== LIVE.msg) $('#liveMsg').innerHTML = LIVE.msg = h; };
@@ -2478,7 +2480,8 @@ $('#liveBtn').onclick = async () => {
   if (!(Hcm > 100)) return alert('Falta la estatura del atleta: la app la usa para pasar de píxeles a centímetros. Escríbela en su perfil.');
   if (!navigator.mediaDevices?.getUserMedia) return alert('Este navegador no deja usar la cámara.');
   $('#liveType').value = isVB() ? $('#type').value : 'ATQ';
-  Object.assign(LIVE, { on: true, B: [], ph: 'reach', air: null, Hcm, floor: null, reach: null, lt: 0, msg: '', saved: [] });
+  Object.assign(LIVE, { on: true, B: [], ph: 'reach', air: null, pend: null, Scal: null, spCal: null, Hcm, floor: null, reach: null, reachY: null, lt: 0, msg: '', saved: [] });
+  $('#liveTape').value = a.reachT ?? '';
   $('#live').classList.remove('hide'); $('#liveRes').classList.add('hide'); liveList();
   liveMsg('Preparando la cámara y el detector de postura (la primera vez se descargan unos MB)…');
   try { await liveLm(); await liveCam(); LIVE.wake = await navigator.wakeLock?.request('screen').catch(() => null); }
@@ -2489,8 +2492,10 @@ function liveClose() {
   $('#liveV').srcObject = null; $('#live').classList.add('hide'); refresh();
 }
 $('#liveClose').onclick = liveClose;
-$('#liveFlip').onclick = async () => { LIVE.face = LIVE.face === 'user' ? 'environment' : 'user'; LIVE.B = []; LIVE.air = null; try { await liveCam(); } catch (e) { liveMsg('No se pudo cambiar de cámara: ' + esc(e.message)); } };
-$('#liveReach').onclick = () => { LIVE.ph = 'reach'; LIVE.B = []; LIVE.air = null; $('#liveRes').classList.add('hide'); };
+const liveRecal = () => { Object.assign(LIVE, { ph: 'reach', B: [], air: null, pend: null, Scal: null, floor: null, reachY: null }); $('#liveRes').classList.add('hide'); };
+$('#liveTape').onchange = () => { const a = athlete(), x = nv('#liveTape'); if (x > 100) a.reach = a.reachT = x; else delete a.reachT; a.u = Date.now(); persist(); liveRecal(); };
+$('#liveFlip').onclick = async () => { LIVE.face = LIVE.face === 'user' ? 'environment' : 'user'; liveRecal(); try { await liveCam(); } catch (e) { liveMsg('No se pudo cambiar de cámara: ' + esc(e.message)); } };
+$('#liveReach').onclick = liveRecal;
 function liveFrame(now, md) {
   const V = $('#liveV'); if (!LIVE.on || !V.srcObject) return;
   if ('requestVideoFrameCallback' in V) V.requestVideoFrameCallback(liveFrame);
@@ -2502,7 +2507,7 @@ function liveFrame(now, md) {
   const g = c.getContext('2d'); g.clearRect(0, 0, vw, vh);
   (LIVE.fr ??= []).push(t); while (LIVE.fr[0] < t - 1) LIVE.fr.shift();
   $('#liveInfo').textContent = `${athlete().name} · estatura ${fx(LIVE.Hcm, 0, 'cm')} · cámara a ${LIVE.fr.length} fps${LIVE.fr.length < 25 ? ' (lento: el salto pierde precisión)' : ''}${LIVE.reach ? ` · alcance de pie ${fx(LIVE.reach / 100, 2, 'm')}` : ''}`;
-  if (!L) { LIVE.B = []; LIVE.air = null; return liveMsg('No veo a nadie. Ponte de lado frente a la cámara, con todo el cuerpo a la vista.'); }
+  if (!L) { LIVE.B = []; LIVE.air = null; return liveMsg(LIVE_CAM); }
   const P = L.map(q => [q.x * vw, q.y * vh]), vis = L.map(q => q.visibility ?? 1);
   liveStep(t, P, vis, vh);
   liveDraw(g, P, vw);
@@ -2516,56 +2521,88 @@ function liveDraw(g, P, vw) {
   [...POSE_LINES, [11, 13], [12, 14], [0, 11], [0, 12], [15, 19], [16, 20]].forEach(([a, b]) => { g.beginPath(); g.moveTo(...P[a]); g.lineTo(...P[b]); g.stroke(); });
   g.fillStyle = '#ffb547'; [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32].forEach(i => { g.beginPath(); g.arc(...P[i], lw * 1.4, 0, 7); g.fill(); });
 }
+// Escala: se calibra con el atleta quieto (alcance de pie). Con el alcance de pie medido con cinta, la escala es exacta
+// para ese atleta a esa distancia; si no, sale de la estatura (tronco + pierna ≈ 0,779). Después solo se corrige por cuánto
+// cambia el tamaño del cuerpo en la imagen (si se acerca o se aleja de la cámara).
 function liveStep(t, P, vis, vh) {
-  const B = LIVE.B, e = { t, P, fy: vbFoot(P), sp: vbSpx(P) };
+  // pies: mediana de los 3 últimos frames (quita el temblor; el retraso de 1 frame es igual al despegar y al caer)
+  const B = LIVE.B, e = { t, P, fr: vbFoot(P), sp: vbSpx(P) };
   B.push(e); while (B[0].t < t - 4) B.shift();
-  const Spx = vbPct(B.filter(x => x.t > t - 2).map(x => x.sp), 0.8), tip = vbTip(P, Spx);
+  e.fy = vbPct(B.slice(-3).map(x => x.fr), 0.5);
+  const Spx = LIVE.Scal ? LIVE.Scal * vbPct(B.filter(x => x.t > t - 1).map(x => x.sp), 0.5) / LIVE.spCal : vbPct(B.filter(x => x.t > t - 2).map(x => x.sp), 0.8);
   const seen = [0, 15, 16, 27, 28].every(i => vis[i] > 0.5 && P[i][1] > 0 && P[i][1] < vh);
   if (LIVE.ph === 'reach') {
-    if (!seen) { LIVE.hold = null; return liveMsg('Ponte de lado frente a la cámara, con todo el cuerpo a la vista: de los pies a las manos estiradas arriba.'); }
+    if (!seen) { LIVE.hold = null; return liveMsg(LIVE_CAM); }
     const up = Math.min(P[15][1], P[16][1]) < P[0][1] - 0.05 * Spx;
     if (!up) { LIVE.hold = null; return liveMsg('Alcance de pie: quieto, con los pies en el suelo, <b>sube los brazos lo más alto que puedas</b>.'); }
-    const W = B.filter(x => x.t > t - 1), rg = f => Math.max(...W.map(f)) - Math.min(...W.map(f));
-    const still = W.length > 5 && rg(x => vbTip(x.P, Spx)) < 0.015 * Spx && rg(x => x.fy) < 0.01 * Spx;
+    const W = B.filter(x => x.t > t - 1), rg = f => { const A = W.map(f); return vbPct(A, 0.9) - vbPct(A, 0.1); };   // sin los extremos: aguanta el temblor del detector
+    const still = W.length > 5 && rg(x => vbTip(x.P, Spx)) < 0.04 * Spx && rg(x => x.fy) < 0.03 * Spx;
     if (!still) { LIVE.hold = null; return liveMsg('Mantén los brazos arriba, sin moverte…'); }
     LIVE.hold ??= t; const k = Math.min(1, (t - LIVE.hold) / 1);
     if (k < 1) return liveMsg(`Mantén… <i style="width:${Math.round(k * 100)}%"></i>`);
-    // medido: suelo, punta de los dedos y escala del último segundo quieto
-    const med = A => vbPct(A, 0.5), fl = med(W.map(x => x.fy)), ty = med(W.map(x => vbTip(x.P, Spx))), sp = med(W.map(x => x.sp));
-    LIVE.floor = fl; LIVE.reach = (fl - ty) / sp * LIVE.Hcm; LIVE.reachY = ty; LIVE.ph = 'jump'; LIVE.hold = null;
-    const a = athlete(); a.reach = Math.round(LIVE.reach); a.u = Date.now(); persist();
+    const a = athlete(), tape = a.reachT > 100 ? a.reachT : 0, med = A => vbPct(A, 0.5);
+    const fl = med(W.map(x => x.fy)), ty = med(W.map(x => vbTip(x.P, Spx))), sp = med(W.map(x => x.sp));
+    Object.assign(LIVE, { floor: fl, reachY: ty, spCal: sp, Scal: tape ? (fl - ty) / tape * LIVE.Hcm : sp, ph: 'jump', hold: null, B: [] });
+    LIVE.reach = tape || (fl - ty) / sp * LIVE.Hcm;
+    if (!tape) { a.reach = Math.round(LIVE.reach); a.u = Date.now(); persist(); }
     navigator.vibrate?.(120);
-    $('#liveRes').innerHTML = `Alcance de pie<b>${fx(LIVE.reach / 100, 2, 'm')}</b>Ahora puedes saltar`; $('#liveRes').classList.remove('hide');
+    $('#liveRes').innerHTML = `${tape ? 'Calibrado con tu alcance de pie medido' : 'Alcance de pie'}<b>${fx(LIVE.reach / 100, 2, 'm')}</b>Ahora puedes saltar`; $('#liveRes').classList.remove('hide');
     return;
   }
-  // salto: el suelo y la escala se actualizan solos (el atleta se mueve en la carrera)
-  const floor = LIVE.floor = vbPct(B.map(x => x.fy), 0.85), sp = Spx, hgt = x => floor - x.fy;
-  LIVE.reachY = LIVE.reach ? floor - LIVE.reach / LIVE.Hcm * sp : null;
-  if (!LIVE.air) liveMsg(seen || B.length < 3 ? ($('#liveType').value === 'BLQ' ? 'Salta a <b>bloquear</b> con los dos brazos arriba.' : 'Haz tu <b>entrada de ataque</b> y salta.') : 'Que se vea todo el cuerpo: pies, cabeza y manos.');
-  if (!LIVE.air && hgt(e) > 0.04 * sp) LIVE.air = { e0: e, sp };
-  else if (LIVE.air && t - LIVE.air.e0.t > 1.5) LIVE.air = null;   // demasiado largo: no era un salto
-  else if (LIVE.air && hgt(e) <= 0.015 * sp) { const A = LIVE.air; LIVE.air = null; if (t - A.e0.t >= 0.2) liveJump(B, floor, A.sp, B.indexOf(A.e0), B.length - 1); }
+  // salto: el suelo es el de los pies en los últimos 0,6 s (sigue al atleta en la carrera) y se congela al despegar
+  const A = LIVE.air, floor = A ? A.floor : vbPct(B.filter(x => x.t > t - 0.6).map(x => x.fy), 0.85), sp = A ? A.sp : Spx, hgt = floor - e.fy;
+  LIVE.floor = floor; LIVE.reachY = LIVE.reach ? floor - LIVE.reach / LIVE.Hcm * sp : null;
+  if (!A && !LIVE.pend) liveMsg(seen || B.length < 3 ? ($('#liveType').value === 'BLQ' ? 'Salta a <b>bloquear</b> con los dos brazos arriba.' : 'Haz tu <b>entrada de ataque</b> y salta.') : 'Que se vea todo el cuerpo: pies, cabeza y manos.');
+  if (LIVE.pend) { if (t - LIVE.pend.tL >= 0.25) { const Q = LIVE.pend; LIVE.pend = null; liveJump(B, Q); } }   // espera 0,25 s para ver el suelo del aterrizaje
+  else if (!A && hgt > 0.04 * sp) LIVE.air = { e0: e, sp, floor };
+  else if (A && t - A.e0.t > 1.5) LIVE.air = null;   // demasiado largo: no era un salto
+  else if (A && hgt <= 0.015 * sp) { LIVE.air = null; if (t - A.e0.t >= 0.2) LIVE.pend = { ...A, tL: t }; }
 }
-function liveJump(B, floor, Spx, i0, i1) {
-  const th = 0.015 * Spx, h = x => floor - x.fy;
-  let k = i0; while (k > 0 && h(B[k]) > th) k--;   // último frame en el suelo
-  let m = i1; while (m > i0 && h(B[m - 1]) <= th) m--;   // primero de vuelta en el suelo
-  if (k < 1 || m <= k + 1) return;
-  const cross = (a, b) => a.t + (th - h(a)) / (h(b) - h(a)) * (b.t - a.t);
-  const tTo = cross(B[k], B[k + 1]), tLd = cross(B[m], B[m - 1]);
-  let T = tLd - tTo; const em = th / Spx * LIVE.Hcm / 100; T += 2 * em / (9.81 * T / 2);
+// Vuelo: primero un corte aproximado con un umbral; después, para que un frame tembloroso no mueva el despegue, se ajusta
+// la trayectoria de los pies en los 0,15 s tras despegar (y antes de caer) a h = v·t − g·t²/2 y se despeja cuándo h = 0.
+// El suelo del despegue y el del aterrizaje se miden aparte (mediana de los pies apoyados justo antes y justo después).
+function liveJump(B, A) {
+  const Spx = A.sp, th = 0.015 * Spx, i0 = B.indexOf(A.e0); if (i0 < 1) return;
+  const pre = B.filter(x => x.t >= A.e0.t - 0.3 && x.t < A.e0.t && A.floor - x.fy < 0.04 * Spx);
+  const fT = pre.length > 2 ? vbPct(pre.map(x => x.fr), 0.5) : A.floor, fL = vbPct(B.filter(x => x.t >= A.tL).map(x => x.fr), 0.5);
+  const hT = x => fT - x.fy, hL = x => fL - x.fy;
+  let k = i0; while (k > 0 && hT(B[k]) > th) k--;   // último frame en el suelo
+  let m = i0 + 1; while (m < B.length && hL(B[m]) > th) m++;   // primero de vuelta en el suelo
+  if (k < 1 || m >= B.length || m <= k + 1) return;
+  const cross = (a, b, h) => a.t + (th - h(a)) / (h(b) - h(a)) * (b.t - a.t);
+  let tTo = cross(B[k], B[k + 1], hT), tLd = cross(B[m], B[m - 1], hL);
+  const gpx = 981 * Spx / LIVE.Hcm, fit = (t0, dir, fl) => {
+    const pts = B.filter(x => dir * (x.t - t0) > 0 && dir * (x.t - t0) <= 0.15).map(x => ({ t: x.t, h: fl - x.fr }));
+    if (pts.length < 2) return null;
+    for (let it = 0; it < 4; it++) {
+      const X = pts.map(q => dir * (q.t - t0)), Y = pts.map((q, i) => q.h + gpx / 2 * X[i] ** 2), n = X.length;
+      const sx = X.reduce((a, b) => a + b), sy = Y.reduce((a, b) => a + b), sxx = X.reduce((a, b) => a + b * b, 0), sxy = X.reduce((a, b, i) => a + b * Y[i], 0);
+      const v = (n * sxy - sx * sy) / (n * sxx - sx * sx), c = (sy - v * sx) / n;
+      if (!(v > 0) || !isFinite(c)) return null; t0 -= dir * c / v;
+    }
+    return t0;
+  };
+  const fTo = fit(tTo, 1, fT), fLd = fit(tLd, -1, fL);
+  let T;
+  if (fTo != null && fLd != null && Math.abs(fTo - tTo) < 0.08 && Math.abs(fLd - tLd) < 0.08) T = fLd - fTo, tTo = fTo;
+  else { T = tLd - tTo; const em = th / Spx * LIVE.Hcm / 100; T += 2 * em / (9.81 * T / 2); }
   if (T < 0.25 || T > 1.3) return;
   const fl = B.slice(k + 1, m), cm = px => px / Spx * LIVE.Hcm, hip = x => vbMid(x.P, 23, 24)[1];
   const top = Math.min(...fl.map(x => vbTip(x.P, Spx))), out = top < 0;
+  const dk = Math.abs(Spx / LIVE.Scal - 1), far = dk > 0.12;   // cambió mucho la distancia a la cámara
+  const front = vbD(B[k].P[11], B[k].P[12]) / Spx > 0.12;   // hombros anchos en la imagen: cámara de frente
   const g = B.filter(x => x.t <= tTo && x.t >= tTo - 0.8); let vx = 0;
   for (let i = 1; i < g.length; i++) { const j = g.findIndex(x => x.t >= g[i].t - 0.1); if (j < i && g[i].t > g[j].t) vx = Math.max(vx, Math.abs(vbMid(g[i].P, 23, 24)[0] - vbMid(g[j].P, 23, 24)[0]) / (g[i].t - g[j].t)); }
   const kn = Math.min(...g.filter(x => x.t >= tTo - 0.5).map(x => Math.min(angle3(x.P[23], x.P[25], x.P[27]), angle3(x.P[24], x.P[26], x.P[28]))));
-  const r = { h: 9.81 * T * T / 8 * 100, ft: T * 1000, reach: cm(floor - top), hipRise: cm(hip(B[k]) - Math.min(...fl.map(hip))), vapp: cm(vx) / 100, knee: isFinite(kn) ? 180 - kn : undefined };
+  const r = { h: 9.81 * T * T / 8 * 100, ft: T * 1000, reach: cm(fT - top), hipRise: cm(hip(B[k]) - Math.min(...fl.map(hip))), vapp: cm(vx) / 100, knee: isFinite(kn) ? 180 - kn : undefined };
   if (LIVE.reach) r.reachJ = r.reach - LIVE.reach;
   const a = athlete(), j = { id: uid(), u: Date.now(), athlete: a.id, date: new Date().toISOString(), type: $('#liveType').value, load: 0, fps: LIVE.fr?.length, ...r };
-  if (out) delete j.reach, delete j.reachJ;   // las manos salieron del cuadro: el alcance no vale
+  if (out || far) delete j.reach, delete j.reachJ;   // el alcance no vale
+  if (front) delete j.vapp;   // de frente no se ve la velocidad de la carrera
   db.jumps.push(j); persist(); LIVE.saved.push(j.id); liveList(); navigator.vibrate?.([80, 60, 80]);
-  $('#liveRes').innerHTML = `Salto<b>${fx(r.h, 1, 'cm')}</b>${out ? 'Las manos salieron del cuadro: aleja la cámara para medir el alcance.' : `Alcance ${fx(r.reach / 100, 2, 'm')}${r.reachJ ? ` · ${fx(r.reachJ, 0, 'cm')} sobre tu alcance de pie` : ''}`}`;
+  const why = out ? 'Las manos salieron del cuadro: aleja la cámara para medir el alcance.' : far ? `Cambiaste tu distancia a la cámara (${Math.round(dk * 100)} %): ponla de lado a la carrera para medir el alcance.` : '';
+  const warn = front ? '<br>Cámara de frente: el salto puede salir unos cm más bajo. Ponla de lado a la carrera.' : (LIVE.fr?.length ?? 0) < 25 ? '<br>Cámara lenta: menos precisión' : '';
+  $('#liveRes').innerHTML = `Salto<b>${fx(r.h, 1, 'cm')}</b>${why || `Alcance ${fx(r.reach / 100, 2, 'm')}${r.reachJ ? ` · ${fx(r.reachJ, 0, 'cm')} sobre tu alcance de pie` : ''}`}${warn}`;
   $('#liveRes').classList.remove('hide');
 }
 function liveList() {
@@ -4390,7 +4427,7 @@ const okId = x => typeof x === 'string' && /^[\w-]{1,64}$/.test(x) ? x : null;
 const okFoto = x => typeof x === 'string' && x.length <= 30000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x);
 const okDate = x => isNaN(Date.parse(x)) ? null : new Date(x).toISOString();
 const NUMS = { test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', 'len', 'dist', 'left', 'right', 'loss', 'ct', 'ft'], event: [], note: [], att: [], food: ['g', 'kcal', 'p', 'f', 'c'], group: [], water: ['ml'], mplan: [], injury: ['sev', 'days'], plan: ['min', 'rpe'], routine: [], rm: ['kg'],
-  athlete: ['kg', 'cm', 'hpo', 'age', 'act', 'obj', 'reach'], body: ['kg', 'cm', 'bmi', 'waist', 'neck', 'hip', 'fat', 'ffm'], session: ['min', 'rpe', 'load'], wellness: ['sleep', 'fatigue', 'soreness', 'stress', 'mood', 'score'], jump: ['load', 'fps', 'h', 'ft', 'pw', 'ct', 'rsi', 'n', 'dur', 'fatigue', 'pwkg', 'stiff', 'reach', 'reachJ', 'hipRise', 'vapp', 'knee'], goal: ['target', 'start'],
+  athlete: ['kg', 'cm', 'hpo', 'age', 'act', 'obj', 'reach', 'reachT'], body: ['kg', 'cm', 'bmi', 'waist', 'neck', 'hip', 'fat', 'ffm'], session: ['min', 'rpe', 'load'], wellness: ['sleep', 'fatigue', 'soreness', 'stress', 'mood', 'score'], jump: ['load', 'fps', 'h', 'ft', 'pw', 'ct', 'rsi', 'n', 'dur', 'fatigue', 'pwkg', 'stiff', 'reach', 'reachJ', 'hipRise', 'vapp', 'knee'], goal: ['target', 'start'],
   sprint: ['fps', 'vmax', 'tau', 'err', 'F0', 'V0', 'Pmax', 'km', 'Sfv', 'd', 'tModel', 'ratio', 'FVimb'] };
 function clean(kind, d, id, u) {
   if (!d || typeof d !== 'object' || !okId(id)) return null;
