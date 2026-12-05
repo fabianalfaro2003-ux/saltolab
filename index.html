@@ -212,6 +212,17 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   #tmBar { height:6px; background:#ffffff22; border-radius:3px; overflow:hidden; margin-top:8px; } #tmBar i { display:block; height:100%; width:0; background:var(--acc); }
   #nl-badge-frame { display:none !important; }   /* aviso que inserta Netlify: tapa los botones */
   /* cámara con guía */
+  #live { position:fixed; inset:0; z-index:50; background:#000; display:flex; flex-direction:column; }
+  #live .stage { position:relative; flex:1; min-height:0; overflow:hidden; }
+  #liveV, #liveC { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  #live.mirror #liveV, #live.mirror #liveC { transform:scaleX(-1); }
+  #liveMsg { position:absolute; left:10px; right:10px; top:10px; padding:10px 14px; border-radius:12px; background:rgba(5,11,12,.82); color:#fff; font-size:18px; font-weight:600; text-align:center; }
+  #liveMsg i { display:block; height:5px; margin-top:8px; border-radius:3px; background:var(--acc); font-style:normal; }
+  #liveRes { position:absolute; left:50%; bottom:14px; transform:translateX(-50%); width:max-content; max-width:92%; padding:12px 18px; border-radius:14px; background:rgba(5,11,12,.9); border:1px solid var(--acc); color:#fff; text-align:center; font-size:14px; }
+  #liveRes b { display:block; font-size:34px; line-height:1.1; color:var(--acc); }
+  #live .lpanel { padding:10px 12px; background:var(--bg); max-height:40vh; overflow:auto; }
+  #live .lpanel .row { margin:0; } #liveList table { margin-top:6px; }
+  @media (orientation:landscape) and (max-height:600px) { #live { flex-direction:row; } #live .lpanel { width:320px; max-height:none; } }
   #cam { position:fixed; inset:0; z-index:50; background:#000; display:flex; flex-direction:column; }
   #cam .stage { position:relative; flex:1; min-height:0; overflow:hidden; }
   #camV, #camG { position:absolute; inset:0; width:100%; height:100%; max-height:none; border-radius:0; object-fit:cover; }
@@ -430,6 +441,15 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   <div class="row"><button id="teamClose" style="flex:1">Cerrar</button></div>
 </dialog>
 
+<div id="live" class="hide">
+  <div class="stage"><video id="liveV" playsinline muted autoplay></video><canvas id="liveC"></canvas><div id="liveMsg"></div><div id="liveRes" class="hide"></div></div>
+  <div class="lpanel">
+    <div class="row"><label>Prueba<select id="liveType"><option value="ATQ">Remate</option><option value="BLQ">Bloqueo</option></select></label>
+      <button id="liveReach">Medir alcance de pie</button><button id="liveFlip">Cambiar cámara</button><button id="liveClose">Cerrar</button></div>
+    <p class="mut" id="liveInfo" style="margin:6px 0 0"></p>
+    <div id="liveList"></div>
+  </div>
+</div>
 <div id="cam" class="hide">
   <div class="stage">
     <video id="camV" playsinline muted autoplay></video>
@@ -541,6 +561,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
       <button id="camOpen" class="mark set"><svg class="ic"><use href="#i-grabar"/></svg>Grabar con guía</button>
       <button id="upBtn"><svg class="ic"><use href="#i-subir"/></svg>Subir vídeo</button><input type="file" id="file" accept="video/*" class="hide">
     </div>
+    <div class="row hide" id="liveRow"><button id="liveBtn" class="mark set" style="flex:1"><svg class="ic"><use href="#i-atleta"/></svg>En vivo con la cámara (sin grabar)</button></div>
     <div id="vPair" class="hide">
       <div class="vbox"><video id="v" playsinline muted preload="auto"></video><canvas id="angC" class="hide"></canvas></div>
       <div class="vbox hide" id="v2box"><video id="v2" playsinline muted preload="auto"></video></div>
@@ -2103,7 +2124,7 @@ function syncTestUI() {
   $('#load').closest('label').classList.toggle('hide', mode !== 'jump' || jt === 'BOSCO' || jt === 'HOP');
   $('#detBtn').classList.toggle('hide', jt !== 'CMJ' && jt !== 'SJ');
   const vb = mode === 'jump' && (jt === 'ATQ' || jt === 'BLQ');
-  $('#vbBtn').classList.toggle('hide', !vb); $$('.tx-vb').forEach(el => el.classList.toggle('hide', !vb)); $('#load').closest('label').classList.toggle('hide', mode !== 'jump' || jt === 'BOSCO' || jt === 'HOP' || vb);
+  $('#vbBtn').classList.toggle('hide', !vb); $('#liveRow').classList.toggle('hide', !vb); $$('.tx-vb').forEach(el => el.classList.toggle('hide', !vb)); $('#load').closest('label').classList.toggle('hide', mode !== 'jump' || jt === 'BOSCO' || jt === 'HOP' || vb);
 }
 { const P = JSON.parse(localStorage.getItem('saltolab_par') || '{}');   // la geometría de la pista se recuerda en este teléfono
   ['parE', 'parD', 'parC', 'parX', 'airAlt', 'airT'].forEach(k => { if (P[k] != null) $('#' + k).value = P[k];
@@ -2364,9 +2385,16 @@ $('#save').onclick = () => {
 // Escala: tronco (hombro–cadera) + pierna (cadera–tobillo) ≈ 0,779 de la estatura; mano ≈ 0,108 (Drillis y Contini 1966).
 // Suelo: donde están los pies la mayor parte del video. En el aire: los dos pies 4 % de la estatura por encima del suelo.
 // ponytail: 2D con una cámara; si el atleta se acerca o se aleja de la cámara cambia la escala. Hasta 8 s de video.
+const vbD = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]), vbMid = (P, i, j) => [(P[i][0] + P[j][0]) / 2, (P[i][1] + P[j][1]) / 2];
+const vbFoot = P => Math.max(...[27, 28, 29, 30, 31, 32].map(i => P[i][1]));
+const vbSpx = P => (vbD(vbMid(P, 11, 12), vbMid(P, 23, 24)) + Math.max(vbD(P[23], P[25]) + vbD(P[25], P[27]), vbD(P[24], P[26]) + vbD(P[26], P[28]))) / 0.779;
+// punta de los dedos: desde la muñeca, en la dirección codo→muñeca, un largo de mano
+const vbTip = (P, Spx) => Math.min(...[[13, 15], [14, 16]].map(([e, w]) => P[w][1] + (P[w][1] - P[e][1]) / (vbD(P[e], P[w]) || 1) * 0.108 * Spx));
+const vbPct = (A, q) => { const x = [...A].sort((m, n) => m - n); return x[Math.min(x.length - 1, Math.floor(q * x.length))]; };
+const vbHcm = a => db.bodies.filter(b => b.athlete === a.id && b.cm).sort((x, y) => x.date < y.date ? 1 : -1)[0]?.cm ?? a.cm;
 async function vbAnalyze() {
   if (!v.src) return alert('Primero carga un video');
-  const a = athlete(), Hcm = db.bodies.filter(b => b.athlete === a.id && b.cm).sort((x, y) => x.date < y.date ? 1 : -1)[0]?.cm ?? a.cm;
+  const a = athlete(), Hcm = vbHcm(a);
   if (!(Hcm > 100)) return alert('Falta la estatura del atleta: la app la usa para pasar de píxeles a centímetros. Escríbela en su perfil.');
   if (det.busy) return;
   if (pose.on) $('#poseBtn').click(); if (ang.on) $('#angBtn').click();
@@ -2379,12 +2407,10 @@ async function vbAnalyze() {
     const cs = Math.max(1, Math.round(fp / 30)), fs = [];
     for (let f = f0; f <= fEnd; f += cs) fs.push(f);
     for (let i = 0; i < fs.length; i++) { await get(fs[i]); if (i % 5 === 0) out(`Buscando el esqueleto en cada frame… ${Math.round(i / fs.length * 100)} %`); }
-    const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]), mid = (P, i, j) => [(P[i][0] + P[j][0]) / 2, (P[i][1] + P[j][1]) / 2];
-    const foot = P => Math.max(...[27, 28, 29, 30, 31, 32].map(i => P[i][1])), hipY = P => mid(P, 23, 24)[1];
-    const pct = (A, q) => { const x = [...A].sort((m, n) => m - n); return x[Math.min(x.length - 1, Math.floor(q * x.length))]; };
+    const mid = vbMid, foot = vbFoot, pct = vbPct, hipY = P => mid(P, 23, 24)[1];
     const ok = fs.filter(f => F.get(f));
     if (ok.length < 10) return out('No se encontró al atleta en el video. Graba de lado, con todo el cuerpo dentro del cuadro.');
-    const Spx = pct(ok.map(f => { const P = F.get(f); return (d(mid(P, 11, 12), mid(P, 23, 24)) + Math.max(d(P[23], P[25]) + d(P[25], P[27]), d(P[24], P[26]) + d(P[26], P[28]))) / 0.779; }), 0.8);
+    const Spx = pct(ok.map(f => vbSpx(F.get(f))), 0.8);
     const floor = pct(ok.map(f => foot(F.get(f))), 0.85), air = P => foot(P) < floor - 0.04 * Spx;
     let best = null, st = -1;   // el tramo en el aire más largo es el salto (los pasos de la carrera vuelan mucho menos)
     ok.concat(null).forEach((f, i) => { const A = f != null && air(F.get(f));
@@ -2398,8 +2424,7 @@ async function vbAnalyze() {
     for (let f = ok[best[0]] - 1; f > ok[best[0]] - lim; f--) { const P = await get(f); if (P && !airF(P)) { to = f; break; } }
     for (let f = ok[best[1] - 1] + 1; f < ok[best[1] - 1] + lim; f++) { const P = await get(f); if (P && !airF(P)) { ld = f; break; } }
     const fl = [...F.keys()].filter(f => f > to && f < ld && F.get(f)).sort((x, y) => x - y);
-    // punta de los dedos: desde la muñeca, en la dirección codo→muñeca, un largo de mano
-    const tip = P => Math.min(...[[13, 15], [14, 16]].map(([e, w]) => P[w][1] + (P[w][1] - P[e][1]) / (d(P[e], P[w]) || 1) * 0.108 * Spx));
+    const tip = P => vbTip(P, Spx);
     let top = Infinity, apex = to; fl.forEach(f => { const y = tip(F.get(f)); if (y < top) { top = y; apex = f; } });
     const cm = px => px / Spx * Hcm, P0 = F.get(to) ?? await get(to);
     const g = ok.filter(f => f <= to && f >= to - 0.8 * fp), w = Math.max(1, Math.round(0.1 * fp / cs));
@@ -2426,6 +2451,129 @@ function vbShow() {
     + `<div>Subida de la cadera<b>${fx(c.hipRise, 0, 'cm')}</b></div>`
     + `<div>Velocidad de la carrera<b>${fx(c.vapp, 1, 'm/s')}</b></div>`
     + `<div>Flexión de rodilla en la batida<b>${fx(c.knee, 0, '°')}</b></div>`;
+}
+// ---------- voleibol en vivo: esqueleto sobre la cámara; primero el alcance de pie y luego cada salto, solos ----------
+// Vuelo: cruce del umbral (1,5 % de la estatura) interpolado entre frames, más el tiempo que tarda el cuerpo en subir
+// ese umbral a la velocidad de despegue (vuelo balístico: v0 = g·T/2). Altura = g·T²/8.
+// ponytail: cámara a 30–60 fps; un frame perdido por el detector se nota en la precisión. Para máxima precisión, video a 240 fps.
+const LIVE = { on: false, s: null, lm: null, face: 'environment', B: [], ph: 'reach', air: null, lt: 0, ts: 0, msg: '', wake: null };
+async function liveLm() {
+  if (LIVE.lm) return LIVE.lm;
+  const { FilesetResolver, PoseLandmarker } = await import(POSE_V + '/vision_bundle.mjs'), files = await FilesetResolver.forVisionTasks(POSE_V + '/wasm');
+  const mk = delegate => PoseLandmarker.createFromOptions(files, { runningMode: 'VIDEO', numPoses: 1,
+    baseOptions: { delegate, modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task' } });
+  return LIVE.lm = await mk('GPU').catch(() => mk('CPU'));
+}
+const liveMsg = h => { if (h !== LIVE.msg) $('#liveMsg').innerHTML = LIVE.msg = h; };
+async function liveCam() {
+  LIVE.s?.getTracks().forEach(t => t.stop());
+  LIVE.s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: LIVE.face }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } } });
+  const V = $('#liveV'); V.srcObject = LIVE.s; await V.play();
+  $('#live').classList.toggle('mirror', LIVE.face === 'user');
+  if ('requestVideoFrameCallback' in V) V.requestVideoFrameCallback(liveFrame);
+  else { const tick = () => { if (LIVE.on) { liveFrame(performance.now(), {}); requestAnimationFrame(tick); } }; requestAnimationFrame(tick); }
+}
+$('#liveBtn').onclick = async () => {
+  const a = athlete(), Hcm = vbHcm(a);
+  if (!(Hcm > 100)) return alert('Falta la estatura del atleta: la app la usa para pasar de píxeles a centímetros. Escríbela en su perfil.');
+  if (!navigator.mediaDevices?.getUserMedia) return alert('Este navegador no deja usar la cámara.');
+  $('#liveType').value = isVB() ? $('#type').value : 'ATQ';
+  Object.assign(LIVE, { on: true, B: [], ph: 'reach', air: null, Hcm, floor: null, reach: null, lt: 0, msg: '', saved: [] });
+  $('#live').classList.remove('hide'); $('#liveRes').classList.add('hide'); liveList();
+  liveMsg('Preparando la cámara y el detector de postura (la primera vez se descargan unos MB)…');
+  try { await liveLm(); await liveCam(); LIVE.wake = await navigator.wakeLock?.request('screen').catch(() => null); }
+  catch (e) { liveMsg('No se pudo abrir la cámara o el detector: ' + esc(e.message) + '. Revisa el permiso de cámara y la conexión.'); }
+};
+function liveClose() {
+  LIVE.on = false; LIVE.s?.getTracks().forEach(t => t.stop()); LIVE.s = null; LIVE.wake?.release?.(); LIVE.wake = null;
+  $('#liveV').srcObject = null; $('#live').classList.add('hide'); refresh();
+}
+$('#liveClose').onclick = liveClose;
+$('#liveFlip').onclick = async () => { LIVE.face = LIVE.face === 'user' ? 'environment' : 'user'; LIVE.B = []; LIVE.air = null; try { await liveCam(); } catch (e) { liveMsg('No se pudo cambiar de cámara: ' + esc(e.message)); } };
+$('#liveReach').onclick = () => { LIVE.ph = 'reach'; LIVE.B = []; LIVE.air = null; $('#liveRes').classList.add('hide'); };
+function liveFrame(now, md) {
+  const V = $('#liveV'); if (!LIVE.on || !V.srcObject) return;
+  if ('requestVideoFrameCallback' in V) V.requestVideoFrameCallback(liveFrame);
+  const t = (md?.captureTime ?? now) / 1000; if (t <= LIVE.lt) return; LIVE.lt = t;
+  LIVE.ts = Math.max(LIVE.ts + 1, now);   // el detector pide marcas de tiempo crecientes
+  const L = LIVE.lm.detectForVideo(V, LIVE.ts).landmarks?.[0], vw = V.videoWidth, vh = V.videoHeight, c = $('#liveC');
+  if (!vw) return;
+  if (c.width !== vw || c.height !== vh) { c.width = vw; c.height = vh; }
+  const g = c.getContext('2d'); g.clearRect(0, 0, vw, vh);
+  (LIVE.fr ??= []).push(t); while (LIVE.fr[0] < t - 1) LIVE.fr.shift();
+  $('#liveInfo').textContent = `${athlete().name} · estatura ${fx(LIVE.Hcm, 0, 'cm')} · cámara a ${LIVE.fr.length} fps${LIVE.fr.length < 25 ? ' (lento: el salto pierde precisión)' : ''}${LIVE.reach ? ` · alcance de pie ${fx(LIVE.reach / 100, 2, 'm')}` : ''}`;
+  if (!L) { LIVE.B = []; LIVE.air = null; return liveMsg('No veo a nadie. Ponte de lado frente a la cámara, con todo el cuerpo a la vista.'); }
+  const P = L.map(q => [q.x * vw, q.y * vh]), vis = L.map(q => q.visibility ?? 1);
+  liveStep(t, P, vis, vh);
+  liveDraw(g, P, vw);
+}
+function liveDraw(g, P, vw) {
+  const lw = Math.max(3, vw / 220);
+  g.lineCap = 'round'; g.setLineDash([lw * 3, lw * 2]); g.lineWidth = lw / 1.5;
+  if (LIVE.floor != null) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.moveTo(0, LIVE.floor); g.lineTo(vw, LIVE.floor); g.stroke(); }
+  if (LIVE.reachY != null) { g.strokeStyle = '#ffb547'; g.beginPath(); g.moveTo(0, LIVE.reachY); g.lineTo(vw, LIVE.reachY); g.stroke(); }
+  g.setLineDash([]); g.lineWidth = lw; g.strokeStyle = '#73e2a7';
+  [...POSE_LINES, [11, 13], [12, 14], [0, 11], [0, 12], [15, 19], [16, 20]].forEach(([a, b]) => { g.beginPath(); g.moveTo(...P[a]); g.lineTo(...P[b]); g.stroke(); });
+  g.fillStyle = '#ffb547'; [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32].forEach(i => { g.beginPath(); g.arc(...P[i], lw * 1.4, 0, 7); g.fill(); });
+}
+function liveStep(t, P, vis, vh) {
+  const B = LIVE.B, e = { t, P, fy: vbFoot(P), sp: vbSpx(P) };
+  B.push(e); while (B[0].t < t - 4) B.shift();
+  const Spx = vbPct(B.filter(x => x.t > t - 2).map(x => x.sp), 0.8), tip = vbTip(P, Spx);
+  const seen = [0, 15, 16, 27, 28].every(i => vis[i] > 0.5 && P[i][1] > 0 && P[i][1] < vh);
+  if (LIVE.ph === 'reach') {
+    if (!seen) { LIVE.hold = null; return liveMsg('Ponte de lado frente a la cámara, con todo el cuerpo a la vista: de los pies a las manos estiradas arriba.'); }
+    const up = Math.min(P[15][1], P[16][1]) < P[0][1] - 0.05 * Spx;
+    if (!up) { LIVE.hold = null; return liveMsg('Alcance de pie: quieto, con los pies en el suelo, <b>sube los brazos lo más alto que puedas</b>.'); }
+    const W = B.filter(x => x.t > t - 1), rg = f => Math.max(...W.map(f)) - Math.min(...W.map(f));
+    const still = W.length > 5 && rg(x => vbTip(x.P, Spx)) < 0.015 * Spx && rg(x => x.fy) < 0.01 * Spx;
+    if (!still) { LIVE.hold = null; return liveMsg('Mantén los brazos arriba, sin moverte…'); }
+    LIVE.hold ??= t; const k = Math.min(1, (t - LIVE.hold) / 1);
+    if (k < 1) return liveMsg(`Mantén… <i style="width:${Math.round(k * 100)}%"></i>`);
+    // medido: suelo, punta de los dedos y escala del último segundo quieto
+    const med = A => vbPct(A, 0.5), fl = med(W.map(x => x.fy)), ty = med(W.map(x => vbTip(x.P, Spx))), sp = med(W.map(x => x.sp));
+    LIVE.floor = fl; LIVE.reach = (fl - ty) / sp * LIVE.Hcm; LIVE.reachY = ty; LIVE.ph = 'jump'; LIVE.hold = null;
+    const a = athlete(); a.reach = Math.round(LIVE.reach); a.u = Date.now(); persist();
+    navigator.vibrate?.(120);
+    $('#liveRes').innerHTML = `Alcance de pie<b>${fx(LIVE.reach / 100, 2, 'm')}</b>Ahora puedes saltar`; $('#liveRes').classList.remove('hide');
+    return;
+  }
+  // salto: el suelo y la escala se actualizan solos (el atleta se mueve en la carrera)
+  const floor = LIVE.floor = vbPct(B.map(x => x.fy), 0.85), sp = Spx, hgt = x => floor - x.fy;
+  LIVE.reachY = LIVE.reach ? floor - LIVE.reach / LIVE.Hcm * sp : null;
+  if (!LIVE.air) liveMsg(seen || B.length < 3 ? ($('#liveType').value === 'BLQ' ? 'Salta a <b>bloquear</b> con los dos brazos arriba.' : 'Haz tu <b>entrada de ataque</b> y salta.') : 'Que se vea todo el cuerpo: pies, cabeza y manos.');
+  if (!LIVE.air && hgt(e) > 0.04 * sp) LIVE.air = { e0: e, sp };
+  else if (LIVE.air && t - LIVE.air.e0.t > 1.5) LIVE.air = null;   // demasiado largo: no era un salto
+  else if (LIVE.air && hgt(e) <= 0.015 * sp) { const A = LIVE.air; LIVE.air = null; if (t - A.e0.t >= 0.2) liveJump(B, floor, A.sp, B.indexOf(A.e0), B.length - 1); }
+}
+function liveJump(B, floor, Spx, i0, i1) {
+  const th = 0.015 * Spx, h = x => floor - x.fy;
+  let k = i0; while (k > 0 && h(B[k]) > th) k--;   // último frame en el suelo
+  let m = i1; while (m > i0 && h(B[m - 1]) <= th) m--;   // primero de vuelta en el suelo
+  if (k < 1 || m <= k + 1) return;
+  const cross = (a, b) => a.t + (th - h(a)) / (h(b) - h(a)) * (b.t - a.t);
+  const tTo = cross(B[k], B[k + 1]), tLd = cross(B[m], B[m - 1]);
+  let T = tLd - tTo; const em = th / Spx * LIVE.Hcm / 100; T += 2 * em / (9.81 * T / 2);
+  if (T < 0.25 || T > 1.3) return;
+  const fl = B.slice(k + 1, m), cm = px => px / Spx * LIVE.Hcm, hip = x => vbMid(x.P, 23, 24)[1];
+  const top = Math.min(...fl.map(x => vbTip(x.P, Spx))), out = top < 0;
+  const g = B.filter(x => x.t <= tTo && x.t >= tTo - 0.8); let vx = 0;
+  for (let i = 1; i < g.length; i++) { const j = g.findIndex(x => x.t >= g[i].t - 0.1); if (j < i && g[i].t > g[j].t) vx = Math.max(vx, Math.abs(vbMid(g[i].P, 23, 24)[0] - vbMid(g[j].P, 23, 24)[0]) / (g[i].t - g[j].t)); }
+  const kn = Math.min(...g.filter(x => x.t >= tTo - 0.5).map(x => Math.min(angle3(x.P[23], x.P[25], x.P[27]), angle3(x.P[24], x.P[26], x.P[28]))));
+  const r = { h: 9.81 * T * T / 8 * 100, ft: T * 1000, reach: cm(floor - top), hipRise: cm(hip(B[k]) - Math.min(...fl.map(hip))), vapp: cm(vx) / 100, knee: isFinite(kn) ? 180 - kn : undefined };
+  if (LIVE.reach) r.reachJ = r.reach - LIVE.reach;
+  const a = athlete(), j = { id: uid(), u: Date.now(), athlete: a.id, date: new Date().toISOString(), type: $('#liveType').value, load: 0, fps: LIVE.fr?.length, ...r };
+  if (out) delete j.reach, delete j.reachJ;   // las manos salieron del cuadro: el alcance no vale
+  db.jumps.push(j); persist(); LIVE.saved.push(j.id); liveList(); navigator.vibrate?.([80, 60, 80]);
+  $('#liveRes').innerHTML = `Salto<b>${fx(r.h, 1, 'cm')}</b>${out ? 'Las manos salieron del cuadro: aleja la cámara para medir el alcance.' : `Alcance ${fx(r.reach / 100, 2, 'm')}${r.reachJ ? ` · ${fx(r.reachJ, 0, 'cm')} sobre tu alcance de pie` : ''}`}`;
+  $('#liveRes').classList.remove('hide');
+}
+function liveList() {
+  const J = LIVE.saved.map(id => db.jumps.find(x => x.id === id)).filter(Boolean).reverse();
+  $('#liveList').innerHTML = J.length ? `<table><thead><tr><th>Prueba</th><th>Salto</th><th>Alcance</th><th>Sobre el de pie</th><th></th></tr></thead><tbody>${J.map(j => `<tr><td>${j.type === 'BLQ' ? 'Bloqueo' : 'Remate'}</td><td><b>${fx(j.h, 1, 'cm')}</b></td><td>${j.reach ? fx(j.reach / 100, 2, 'm') : '—'}</td><td>${j.reachJ ? fx(j.reachJ, 0, 'cm') : '—'}</td><td><button data-lvdel="${j.id}" style="padding:2px 8px" aria-label="Borrar este salto">✕</button></td></tr>`).join('')}</tbody></table>`
+    : '<p class="mut" style="margin:6px 0 0">Cada salto se guarda solo. Si alguno salió mal, bórralo aquí.</p>';
+  $$('[data-lvdel]').forEach(b => b.onclick = () => { const i = db.jumps.findIndex(x => x.id === b.dataset.lvdel); if (i < 0) return;
+    db.jumps.splice(i, 1); db.deleted.push({ id: b.dataset.lvdel, kind: 'jump', u: Date.now() }); persist(); liveList(); });
 }
 // dibuja el esqueleto del frame que se ve, el suelo y la altura máxima de la mano
 function vbDraw() {
