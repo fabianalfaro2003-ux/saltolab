@@ -212,6 +212,8 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   #tmBar { height:6px; background:#ffffff22; border-radius:3px; overflow:hidden; margin-top:8px; } #tmBar i { display:block; height:100%; width:0; background:var(--acc); }
   #nl-badge-frame { display:none !important; }   /* aviso que inserta Netlify: tapa los botones */
   /* cámara con guía */
+  #hAlert { display:block; width:100%; text-align:left; margin:0 0 10px; padding:10px 12px; border:1px solid #ffb547; border-radius:12px; background:rgba(255,181,71,.08); color:var(--fg, #f3f7f5); font-size:14px; line-height:1.4; }
+  #hPR button { border:1px solid var(--line); border-radius:10px; padding:6px 10px; font-size:13px; background:none; min-height:0; }
   #hPR { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 0; } #hPR span { border:1px solid var(--line); border-radius:10px; padding:6px 10px; font-size:13px; } #hPR b { color:var(--acc); }
   #live { position:fixed; inset:0; z-index:70; background:#000; display:flex; flex-direction:column; }
   #live .stage { position:relative; flex:1; min-height:0; overflow:hidden; }
@@ -445,7 +447,8 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
 <div id="live" class="hide">
   <div class="stage"><video id="liveV" playsinline muted autoplay></video><canvas id="liveC"></canvas><div id="liveMsg"></div><div id="liveRes" class="hide"></div></div>
   <div class="lpanel">
-    <div class="row"><label>Prueba<select id="liveType"><option value="ATQ">Voleibol: remate</option><option value="BLQ">Voleibol: bloqueo</option><option value="CMJ">CMJ (salto vertical)</option><option value="LAND">Aterrizaje (rodillas)</option><option value="SQ">Sentadillas (velocidad)</option><option value="SPR">Sprint entre dos conos</option></select></label>
+    <div class="row"><label>Prueba<select id="liveType"><option value="ATQ">Voleibol: remate</option><option value="BLQ">Voleibol: bloqueo</option><option value="CMJ">CMJ (salto vertical)</option><option value="CMJ1">CMJ a una pierna (izq. y der.)</option><option value="DJ">Drop Jump (RSI)</option><option value="LAND">Aterrizaje (rodillas)</option><option value="SQ">Sentadillas (velocidad)</option><option value="SPR">Sprint entre dos conos</option></select></label>
+      <label id="liveWhoL">Atleta<select id="liveWho"></select></label>
       <label id="liveKgL" class="hide">Peso de la barra (kg)<input type="number" id="liveKg" step="0.5" min="0" inputmode="decimal" style="width:90px"></label>
       <label id="liveDistL" class="hide">Distancia entre conos (m)<input type="number" id="liveDist" step="0.5" min="1" value="10" inputmode="decimal" style="width:90px"></label>
       <label id="liveTapeL">Alcance de pie con cinta (cm)<input type="number" id="liveTape" step="1" inputmode="numeric" placeholder="opcional" style="width:90px"></label>
@@ -709,11 +712,17 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
       <label>Valor
         <select id="cWhich"><option value="best">Mejor marca</option><option value="last">Último día</option></select>
       </label>
+      <label><input type="checkbox" id="cPos"> Solo su posición</label>
     </div>
     <h2 id="cTitle" style="margin:16px 0 0"></h2>
     <div id="cChart" style="position:relative"></div>
     <p class="mut" id="cMsg"></p>
     <table style="margin-top:8px"><thead><tr><th>#</th><th>Atleta</th><th>Mejor</th><th>Último</th><th>Cambio</th><th>vs. 1.º</th></tr></thead><tbody id="cTable"></tbody></table>
+  </section>
+  <section class="card hide" data-show="cmp" style="grid-column:1/-1">
+    <h2>Objetivos del equipo</h2>
+    <div id="tgBox"></div>
+    <p class="mut" style="margin:8px 0 0">Se crean en Progreso → Objetivo, marcando «Para todo el equipo». Cada atleta avanza desde su marca al crear el objetivo.</p>
   </section>
   <section class="card hide" data-show="cmp" style="grid-column:1/-1">
     <h2>Panel del equipo</h2>
@@ -777,6 +786,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
       <div class="row" style="margin-top:0">
         <label>Objetivo<input type="number" id="gTarget" step="any" inputmode="decimal" style="width:120px"></label>
         <label>Fecha límite (opcional)<input type="date" id="gDate"></label>
+        <label><input type="checkbox" id="gTeam"> Para todo el equipo</label>
         <button id="gSave" class="mark set">Guardar objetivo</button><button id="gDel">Quitar</button>
       </div>
       <p id="gTxt" style="margin:8px 0 0;font-weight:600"></p>
@@ -807,6 +817,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   </section>
   <!-- ========== CALCULADORAS ========== -->
   <section class="card hide" data-show="home" id="homeCard" style="grid-column:1/-1">
+    <button id="hAlert" class="hide"></button>
     <h2 id="hName"></h2><p class="mut" id="hSub"></p>
     <div class="hFig"><img id="hImg" src="cuerpo.webp" alt="" width="600" height="960" decoding="async"><canvas id="h3d" aria-label="Figura 3D: desliza para girarla"></canvas><svg id="hLines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div id="hTags"></div></div>
     <button id="hSoma"></button>
@@ -2107,7 +2118,7 @@ const TESTS = {
 };
 const sTest = () => $('#sTest').value;
 const EXTRA_TESTS = { broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance', grip: 'Prensión manual', nav: 'Course Navette', ift: '30-15 IFT', hrv: 'VFC (rMSSD)', less: 'LESS (aterrizaje)', tuck: 'Tuck jump', chrono: 'Cronómetro' };
-const HOPS = { single: { name: 'Salto simple a una pierna', unit: 'cm' }, cross: { name: 'Triple salto cruzado', unit: 'cm' }, timed: { name: 'Salto 6 m cronometrado', unit: 's', time: true } };
+const HOPS = { single: { name: 'Salto simple a una pierna', unit: 'cm' }, cmj1: { name: 'CMJ a una pierna', unit: 'cm' }, cross: { name: 'Triple salto cruzado', unit: 'cm' }, timed: { name: 'Salto 6 m cronometrado', unit: 's', time: true } };
 const MOB = { lunge: { name: 'Rodilla a la pared', unit: 'cm' }, lungeA: { name: 'Inclinación de la tibia', unit: '°' }, slr: { name: 'Elevación de pierna recta', unit: '°' } };
 const testName = x => x.test === 'vbt' ? `VBT ${esc(x.ex ?? '')}` : x.test === 'vbtset' ? `Serie ${esc(x.ex ?? '')}` : x.test === 'mob' ? MOB[x.ex]?.name ?? 'Movilidad' : x.test === 'hop' ? HOPS[x.ex]?.name ?? 'Salto a una pierna' : TESTS[x.test]?.name ?? EXTRA_TESTS[x.test] ?? x.test;
 function testCells(x) {
@@ -2493,9 +2504,9 @@ $('#liveBtn').onclick = async () => {
   if (!(Hcm > 100)) return alert('Falta la estatura del atleta: la app la usa para pasar de píxeles a centímetros. Escríbela en su perfil.');
   if (!navigator.mediaDevices?.getUserMedia) return alert('Este navegador no deja usar la cámara.');
   const jt = $('#type').value, st = sTest();
-  $('#liveType').value = mode === 'sprint' ? (st === 'vbt' || st === 'vbtset' ? 'SQ' : 'SPR') : ['ATQ', 'BLQ', 'CMJ'].includes(jt) ? jt : jt === 'DJ' ? 'LAND' : 'CMJ';
+  $('#liveType').value = mode === 'sprint' ? (st === 'vbt' || st === 'vbtset' ? 'SQ' : 'SPR') : ['ATQ', 'BLQ', 'CMJ', 'DJ'].includes(jt) ? jt : 'CMJ';
   Object.assign(LIVE, { on: true, B: [], ph: 'reach', air: null, pend: null, Scal: null, spCal: null, Hcm, floor: null, reach: null, reachY: null, lt: 0, msg: '', saved: [], cones: null, ldWait: 0 });
-  liveSync();
+  liveSync(); liveWho();
   $('#liveTape').value = a.reachT ?? '';
   $('#live').classList.remove('hide'); $('#liveRes').classList.add('hide'); liveList();
   liveMsg('Preparando la cámara y el detector de postura (la primera vez se descargan unos MB)…');
@@ -2515,7 +2526,36 @@ function liveSync() {   // al cambiar de prueba: sus campos y su estado desde ce
   const ty = $('#liveType').value, vb = ty === 'ATQ' || ty === 'BLQ';
   $('#liveTapeL').classList.toggle('hide', !vb); $('#liveReach').classList.toggle('hide', !vb);
   $('#liveKgL').classList.toggle('hide', ty !== 'SQ'); $('#liveDistL').classList.toggle('hide', ty !== 'SPR');
-  Object.assign(LIVE, { air: null, pend: null, ld: null, sq: null, spr: null, floor: null, reachY: null, msg: '' }); $('#liveRes').classList.add('hide');
+  Object.assign(LIVE, { air: null, pend: null, ld: null, sq: null, spr: null, dj: null, uni: {}, leg: 'L', floor: null, reachY: null, msg: '' }); $('#liveRes').classList.add('hide');
+}
+// sesión de equipo: los atletas pasan uno tras otro; cada medida se guarda a nombre del elegido
+function liveWho() {
+  const a = athlete(), L = crew().some(x => x.id === a.id) ? crew() : [a, ...crew()];
+  $('#liveWho').innerHTML = L.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join(''); $('#liveWho').value = a.id;
+  $('#liveWhoL').classList.toggle('hide', L.length < 2);
+}
+$('#liveWho').onchange = () => {
+  $('#athlete').value = $('#liveWho').value; refresh();
+  const a = athlete(), h = vbHcm(a); LIVE.Hcm = h > 100 ? h : LIVE.Hcm; $('#liveTape').value = a.reachT ?? '';
+  liveRecal(); liveSync(); liveRes(`Turno de<b>${esc(a.name)}</b>${h > 100 ? '' : 'Sin estatura en su perfil: se usa la del anterior'}`);
+};
+// compartir una marca como imagen (para Instagram o WhatsApp)
+const SHARE_BTN = '<br><button data-share style="margin-top:8px;padding:6px 14px">Compartir</button>';
+$('#liveRes').addEventListener('click', e => { if (e.target.closest('[data-share]') && LIVE.share) shareMark(LIVE.share); });
+async function shareMark({ t, v, s: sub }) {
+  const a = athlete(), c = Object.assign(document.createElement('canvas'), { width: 1080, height: 1350 }), g = c.getContext('2d'), F = (w, z) => `${w} ${z}px system-ui, -apple-system, Segoe UI, sans-serif`;
+  g.fillStyle = '#0c1010'; g.fillRect(0, 0, 1080, 1350);
+  const img = $('#hImg'); if (img?.complete && img.naturalWidth) { g.globalAlpha = .22; const k = 1250 / img.naturalHeight; g.drawImage(img, 1080 - img.naturalWidth * k * .8, 120, img.naturalWidth * k, 1250); g.globalAlpha = 1; }
+  g.fillStyle = '#73e2a7'; g.fillRect(80, 120, 120, 10);
+  g.fillStyle = '#f3f7f5'; g.font = F(700, 56); g.fillText(a.name.slice(0, 26), 80, 230);
+  g.fillStyle = '#9fb3ad'; g.font = F(500, 44); g.fillText(t.slice(0, 32), 80, 520);
+  g.fillStyle = '#73e2a7'; g.font = F(800, v.length > 9 ? 130 : 190); g.fillText(v, 72, 720);
+  g.fillStyle = '#f3f7f5'; g.font = F(500, 40); (sub || '').split(' · ').forEach((x, i) => g.fillText(x.slice(0, 40), 80, 820 + i * 56));
+  g.fillStyle = '#9fb3ad'; g.font = F(500, 36); g.fillText(new Date().toLocaleDateString(), 80, 1180);
+  g.fillStyle = '#f3f7f5'; g.font = F(800, 48); g.fillText('Ímpetu', 80, 1260);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png')), file = new File([blob], 'impetu-marca.png', { type: 'image/png' });
+  try { if (navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], title: 'Ímpetu', text: `${a.name}: ${t} ${v}` }); } catch (e) { if (e.name === 'AbortError') return; }
+  const url = URL.createObjectURL(blob); Object.assign(document.createElement('a'), { href: url, download: 'impetu-marca.png' }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 $('#liveType').onchange = liveSync;
 // sprint: toca la imagen sobre cada cono (la imagen puede estar en espejo y con bandas negras)
@@ -2564,7 +2604,8 @@ function liveStep(t, P, vis, vh) {
   if (ty === 'LAND') return liveLand(t, P, Spx);
   if (ty === 'SQ') return liveSq(t, Spx);
   if (ty === 'SPR') return liveSpr(t, P);
-  if (ty !== 'CMJ' && LIVE.ph === 'reach') {
+  if (ty === 'DJ') return liveDJ(t, Spx);
+  if ((ty === 'ATQ' || ty === 'BLQ') && LIVE.ph === 'reach') {
     if (!seen) { LIVE.hold = null; return liveMsg(liveTip()); }
     const up = Math.min(P[15][1], P[16][1]) < P[0][1] - 0.05 * Spx;
     if (!up) { LIVE.hold = null; return liveMsg('Alcance de pie: quieto, con los pies en el suelo, <b>sube los brazos lo más alto que puedas</b>.'); }
@@ -2584,8 +2625,8 @@ function liveStep(t, P, vis, vh) {
   }
   // salto: el suelo es el de los pies en los últimos 0,6 s (sigue al atleta en la carrera) y se congela al despegar
   const A = LIVE.air, floor = A ? A.floor : vbPct(B.filter(x => x.t > t - 0.6).map(x => x.fy), 0.85), sp = A ? A.sp : Spx, hgt = floor - e.fy;
-  LIVE.floor = floor; LIVE.reachY = LIVE.reach && ty !== 'CMJ' ? floor - LIVE.reach / LIVE.Hcm * sp : null;
-  if (!A && !LIVE.pend) liveMsg(seen || B.length < 3 ? { BLQ: 'Salta a <b>bloquear</b> con los dos brazos arriba.', CMJ: '<b>CMJ</b>: manos en la cintura, baja y salta lo más alto que puedas.' }[ty] ?? 'Haz tu <b>entrada de ataque</b> y salta.' : 'Que se vea todo el cuerpo: pies, cabeza y manos.');
+  LIVE.floor = floor; LIVE.reachY = LIVE.reach && (ty === 'ATQ' || ty === 'BLQ') ? floor - LIVE.reach / LIVE.Hcm * sp : null;
+  if (!A && !LIVE.pend) liveMsg(seen || B.length < 3 ? { BLQ: 'Salta a <b>bloquear</b> con los dos brazos arriba.', CMJ: '<b>CMJ</b>: manos en la cintura, baja y salta lo más alto que puedas.', CMJ1: `CMJ con la pierna <b>${LIVE.leg === 'R' ? 'derecha' : 'izquierda'}</b>: manos en la cintura y la otra pierna levantada.` }[ty] ?? 'Haz tu <b>entrada de ataque</b> y salta.' : 'Que se vea todo el cuerpo: pies, cabeza y manos.');
   if (LIVE.pend) { if (t - LIVE.pend.tL >= 0.25) { const Q = LIVE.pend; LIVE.pend = null; liveJump(B, Q); } }   // espera 0,25 s para ver el suelo del aterrizaje
   else if (!A && hgt > 0.04 * sp) LIVE.air = { e0: e, sp, floor };
   else if (A && t - A.e0.t > 1.5) LIVE.air = null;   // demasiado largo: no era un salto
@@ -2600,6 +2641,18 @@ const isPR = (L, v, up) => { const xs = L.map(Number).filter(isFinite); return x
 // Vuelo: primero un corte aproximado con un umbral; después, para que un frame tembloroso no mueva el despegue, se ajusta
 // la trayectoria de los pies en los 0,15 s tras despegar (y antes de caer) a h = v·t − g·t²/2 y se despeja cuándo h = 0.
 // El suelo del despegue y el del aterrizaje se miden aparte (mediana de los pies apoyados justo antes y justo después).
+// ajusta h = v·|t − t0| − g/2·(t − t0)² a los pies en los 0,15 s después (dir 1: despegue) o antes (dir −1: contacto) de t0
+function ballFit(B, t0, dir, fl, gpx) {
+  const pts = B.filter(x => dir * (x.t - t0) > 0 && dir * (x.t - t0) <= 0.15).map(x => ({ t: x.t, h: fl - x.fr }));
+  if (pts.length < 2) return null;
+  for (let it = 0; it < 4; it++) {
+    const X = pts.map(q => dir * (q.t - t0)), Y = pts.map((q, i) => q.h + gpx / 2 * X[i] ** 2), n = X.length;
+    const sx = X.reduce((a, b) => a + b), sy = Y.reduce((a, b) => a + b), sxx = X.reduce((a, b) => a + b * b, 0), sxy = X.reduce((a, b, i) => a + b * Y[i], 0);
+    const v = (n * sxy - sx * sy) / (n * sxx - sx * sx), c = (sy - v * sx) / n;
+    if (!(v > 0) || !isFinite(c)) return null; t0 -= dir * c / v;
+  }
+  return t0;
+}
 function liveJump(B, A) {
   const Spx = A.sp, th = 0.015 * Spx, i0 = B.indexOf(A.e0); if (i0 < 1) return;
   const pre = B.filter(x => x.t >= A.e0.t - 0.3 && x.t < A.e0.t && A.floor - x.fy < 0.04 * Spx);
@@ -2610,18 +2663,7 @@ function liveJump(B, A) {
   if (k < 1 || m >= B.length || m <= k + 1) return;
   const cross = (a, b, h) => a.t + (th - h(a)) / (h(b) - h(a)) * (b.t - a.t);
   let tTo = cross(B[k], B[k + 1], hT), tLd = cross(B[m], B[m - 1], hL);
-  const gpx = 981 * Spx / LIVE.Hcm, fit = (t0, dir, fl) => {
-    const pts = B.filter(x => dir * (x.t - t0) > 0 && dir * (x.t - t0) <= 0.15).map(x => ({ t: x.t, h: fl - x.fr }));
-    if (pts.length < 2) return null;
-    for (let it = 0; it < 4; it++) {
-      const X = pts.map(q => dir * (q.t - t0)), Y = pts.map((q, i) => q.h + gpx / 2 * X[i] ** 2), n = X.length;
-      const sx = X.reduce((a, b) => a + b), sy = Y.reduce((a, b) => a + b), sxx = X.reduce((a, b) => a + b * b, 0), sxy = X.reduce((a, b, i) => a + b * Y[i], 0);
-      const v = (n * sxy - sx * sy) / (n * sxx - sx * sx), c = (sy - v * sx) / n;
-      if (!(v > 0) || !isFinite(c)) return null; t0 -= dir * c / v;
-    }
-    return t0;
-  };
-  const fTo = fit(tTo, 1, fT), fLd = fit(tLd, -1, fL);
+  const gpx = 981 * Spx / LIVE.Hcm, fTo = ballFit(B, tTo, 1, fT, gpx), fLd = ballFit(B, tLd, -1, fL, gpx);
   let T;
   if (fTo != null && fLd != null && Math.abs(fTo - tTo) < 0.08 && Math.abs(fLd - tLd) < 0.08) T = fLd - fTo, tTo = fTo;
   else { T = tLd - tTo; const em = th / Spx * LIVE.Hcm / 100; T += 2 * em / (9.81 * T / 2); }
@@ -2636,6 +2678,14 @@ function liveJump(B, A) {
   const r = { h: 9.81 * T * T / 8 * 100, ft: T * 1000, reach: cm(fT - top), hipRise: cm(hip(B[k]) - Math.min(...fl.map(hip))), vapp: cm(vx) / 100, knee: isFinite(kn) ? 180 - kn : undefined };
   if (LIVE.reach) r.reachJ = r.reach - LIVE.reach;
   const a = athlete(), ty = $('#liveType').value, j = { id: uid(), u: Date.now(), athlete: a.id, date: new Date().toISOString(), type: ty, load: 0, fps: LIVE.fr?.length, ...r };
+  if (ty === 'CMJ1') {   // a una pierna: primero la izquierda, luego la derecha; se guarda el par
+    const U = LIVE.uni ??= {}, leg = LIVE.leg ?? 'L'; U[leg] = r.h; LIVE.leg = leg === 'L' ? 'R' : 'L'; navigator.vibrate?.(120);
+    if (!(U.L && U.R)) return liveRes(`Pierna ${leg === 'L' ? 'izquierda' : 'derecha'}<b>${fx(r.h, 1, 'cm')}</b>Ahora con la ${leg === 'L' ? 'derecha' : 'izquierda'}`);
+    const x = { id: uid(), u: Date.now(), athlete: a.id, date: j.date, test: 'hop', ex: 'cmj1', left: U.L, right: U.R, fps: LIVE.fr?.length }, asy = Math.abs(U.L - U.R) / Math.max(U.L, U.R) * 100;
+    db.tests.push(x); persist(); LIVE.saved.push({ k: 'test', id: x.id }); LIVE.uni = {}; liveList();
+    LIVE.share = { t: 'CMJ a una pierna', v: `${fx(U.L, 1)} / ${fx(U.R, 1)} cm`, s: `Izquierda / derecha · diferencia ${fx(asy, 0, '%')}` };
+    return liveRes(`Diferencia entre piernas<b>${fx(asy, 0, '%')}</b>Izq. ${fx(U.L, 1, 'cm')} · der. ${fx(U.R, 1, 'cm')}${asy > 10 ? '<br>⚠️ Más del 10 %: conviene igualarlas antes de volver a competir' : ''}${SHARE_BTN}`);
+  }
   if (out || far || ty === 'CMJ') delete j.reach, delete j.reachJ;   // el alcance no vale (o no se mide en el CMJ)
   if (front || ty === 'CMJ') delete j.vapp;   // de frente no se ve la velocidad de la carrera
   if (ty === 'CMJ') delete j.hipRise;
@@ -2643,7 +2693,45 @@ function liveJump(B, A) {
   db.jumps.push(j); persist(); LIVE.saved.push({ k: 'jump', id: j.id }); liveList(); navigator.vibrate?.(pr ? [80, 60, 80, 60, 200] : [80, 60, 80]);
   const why = ty === 'CMJ' ? '' : out ? 'Las manos salieron del cuadro: aleja la cámara para medir el alcance.' : far ? `Cambiaste tu distancia a la cámara (${Math.round(dk * 100)} %): ponla de lado a la carrera para medir el alcance.` : '';
   const warn = front && ty !== 'CMJ' ? '<br>Cámara de frente: el salto puede salir unos cm más bajo. Ponla de lado a la carrera.' : (LIVE.fr?.length ?? 0) < 25 ? '<br>Cámara lenta: menos precisión' : '';
-  liveRes(`${pr ? '🏆 ¡Marca personal!' : 'Salto'}<b>${fx(r.h, 1, 'cm')}</b>${why || (j.reach ? `Alcance ${fx(r.reach / 100, 2, 'm')}${r.reachJ ? ` · ${fx(r.reachJ, 0, 'cm')} sobre tu alcance de pie` : ''}` : '')}${warn}`);
+  LIVE.share = { t: { ATQ: 'Salto en el remate', BLQ: 'Salto en el bloqueo' }[ty] ?? 'Salto CMJ', v: fx(r.h, 1, 'cm'), s: [pr ? '🏆 Marca personal' : '', j.reach ? `Alcance ${fx(r.reach / 100, 2, 'm')}` : ''].filter(Boolean).join(' · ') };
+  liveRes(`${pr ? '🏆 ¡Marca personal!' : 'Salto'}<b>${fx(r.h, 1, 'cm')}</b>${why || (j.reach ? `Alcance ${fx(r.reach / 100, 2, 'm')}${r.reachJ ? ` · ${fx(r.reachJ, 0, 'cm')} sobre tu alcance de pie` : ''}` : '')}${warn}${SHARE_BTN}`);
+}
+// ---------- Drop Jump: caída de un cajón, contacto y rebote (de lado) ----------
+// RSI = altura del rebote (m) / tiempo de contacto (s). Los cruces del umbral se corrigen por el tiempo que el pie tarda en
+// recorrerlo: al caer, a la velocidad de impacto √(2·g·cajón); al despegar, a la de despegue g·T/2.
+// ponytail: a 30 fps el contacto (150–300 ms) tiene ±10–15 ms de error; mejor con 60 fps o más.
+function liveDJ(t, Spx) {
+  const B = LIVE.B, D = LIVE.dj;
+  if (!D) {
+    liveMsg('Drop Jump: súbete al cajón, de lado a la cámara, <b>déjate caer</b> y rebota lo más rápido y alto que puedas.');
+    if (LIVE.ldWait > t) return;
+    const W = B.filter(x => x.t > t - 1 && x.t < t - 0.25); if (W.length < 5) return;
+    const F = W.map(x => x.fr), lv = vbPct(F, 0.5);
+    if (vbPct(F, 0.9) - vbPct(F, 0.1) < 0.03 * Spx && B.at(-1).fr - lv > 0.08 * Spx) LIVE.dj = { t0: t, box: lv, sp: Spx };   // estaba quieto arriba y los pies bajan
+    return;
+  }
+  if (t - D.t0 < 2.2) return liveMsg('Midiendo…');
+  LIVE.dj = null; LIVE.ldWait = t + 1;
+  const E = B.filter(x => x.t >= D.t0 - 0.1), fL = vbPct(E.map(x => x.fr), 0.85), th = 0.015 * D.sp, h = x => fL - x.fr;
+  const i = E.findIndex(x => h(x) <= th); if (i < 1) return;
+  let j = i; while (j < E.length && h(E[j]) <= th) j++;
+  let k = j; while (k < E.length && h(E[k]) > th) k++;
+  if (k >= E.length || j - i < 2) return liveRes('No se pudo medir: repite la caída, con todo el cuerpo a la vista.');
+  const cross = (a, b) => a.t + (th - h(a)) / (h(b) - h(a)) * (b.t - a.t);
+  const tC = cross(E[i], E[i - 1]), tTo = cross(E[j - 1], E[j]), tLd = cross(E[k], E[k - 1]);
+  const thm = th / D.sp * LIVE.Hcm / 100, boxH = (fL - D.box) / D.sp * LIVE.Hcm, gpx = 981 * D.sp / LIVE.Hcm;
+  // con el ajuste de trayectoria (caída, despegue y aterrizaje); si no sale, los cruces del umbral corregidos
+  const fC = ballFit(E, tC, -1, fL, gpx), fTo = ballFit(E, tTo, 1, fL, gpx), fLd = ballFit(E, tLd, -1, fL, gpx), near = (a, b) => a != null && Math.abs(a - b) < 0.06;
+  let T, ct;
+  if (near(fC, tC) && near(fTo, tTo) && near(fLd, tLd)) T = fLd - fTo, ct = fTo - fC;
+  else { T = tLd - tTo; const vto = 9.81 * T / 2; T += 2 * thm / vto; ct = (tTo - thm / vto) - (tC + thm / Math.sqrt(2 * 9.81 * Math.max(0.05, boxH / 100))); }
+  if (T < 0.15 || T > 1.2 || ct < 0.08 || ct > 1) return liveRes('No se pudo medir: repite la caída.');
+  const hh = 9.81 * T * T / 8 * 100, rsi = hh / 100 / ct, a = athlete();
+  const pr = isPR(db.jumps.filter(x => x.athlete === a.id && x.type === 'DJ' && x.rsi != null).map(x => x.rsi), rsi, true);
+  const jj = { id: uid(), u: Date.now(), athlete: a.id, date: new Date().toISOString(), type: 'DJ', load: 0, fps: LIVE.fr?.length, h: hh, ft: T * 1000, ct: ct * 1000, rsi };
+  db.jumps.push(jj); persist(); LIVE.saved.push({ k: 'jump', id: jj.id }); liveList(); navigator.vibrate?.(pr ? [80, 60, 200] : 120);
+  LIVE.share = { t: 'Drop Jump (RSI)', v: fx(rsi, 2), s: `Salto ${fx(hh, 1, 'cm')} · contacto ${fx(ct * 1000, 0, 'ms')}${pr ? ' · 🏆 Marca personal' : ''}` };
+  liveRes(`${pr ? '🏆 ¡Marca personal!' : 'RSI'}<b>${fx(rsi, 2)}</b>Salto ${fx(hh, 1, 'cm')} · contacto ${fx(ct * 1000, 0, 'ms')} · cajón ≈ ${fx(boxH, 0, 'cm')}${(LIVE.fr?.length ?? 0) < 50 ? '<br>A menos de 50 fps el contacto es aproximado' : ''}${SHARE_BTN}`);
 }
 // ---------- aterrizaje: caída desde un cajón, cámara de frente ----------
 // KASR (Mizner 2012): separación entre rodillas / separación entre tobillos en el punto más bajo del aterrizaje.
@@ -2722,16 +2810,19 @@ function liveSpr(t, P) {
   const a = athlete(), pr = isPR(db.tests.filter(y => y.athlete === a.id && y.test === 'chrono' && y.d === d).map(y => y.t), T, false);
   const r = { id: uid(), u: Date.now(), athlete: a.id, date: new Date().toISOString(), test: 'chrono', t: T, n: 1, d, fps: LIVE.fr?.length };
   db.tests.push(r); persist(); LIVE.saved.push({ k: 'test', id: r.id }); liveList(); navigator.vibrate?.(pr ? [80, 60, 200] : 120);
-  liveRes(`${pr ? '🏆 ¡Marca personal!' : `Sprint ${fx(d, 1, 'm')}`}<b>${fx(T, 2, 's')}</b>${fx(d / T * 3.6, 1, 'km/h')} de media`);
+  LIVE.share = { t: `Sprint ${fx(d, 1, 'm')}`, v: fx(T, 2, 's'), s: `${fx(d / T * 3.6, 1, 'km/h')} de media${pr ? ' · 🏆 Marca personal' : ''}` };
+  liveRes(`${pr ? '🏆 ¡Marca personal!' : `Sprint ${fx(d, 1, 'm')}`}<b>${fx(T, 2, 's')}</b>${fx(d / T * 3.6, 1, 'km/h')} de media${SHARE_BTN}`);
 }
 function liveList() {
   const R = LIVE.saved.map(s => ({ s, x: (s.k === 'jump' ? db.jumps : db.tests).find(y => y.id === s.id) })).filter(r => r.x).reverse();
-  const row = ({ s, x }) => s.k === 'jump' ? [{ ATQ: 'Remate', BLQ: 'Bloqueo' }[x.type] ?? x.type, fx(x.h, 1, 'cm'), x.reach ? `alcance ${fx(x.reach / 100, 2, 'm')}${x.reachJ ? ` (${fx(x.reachJ, 0, 'cm')} sobre el de pie)` : ''}` : '']
+  const multi = new Set(R.map(r => r.x.athlete)).size > 1, nm = id => db.athletes.find(a => a.id === id)?.name ?? '';
+  const row = ({ s, x }) => s.k === 'jump' ? [{ ATQ: 'Remate', BLQ: 'Bloqueo', DJ: 'Drop Jump' }[x.type] ?? x.type, fx(x.h, 1, 'cm'), x.type === 'DJ' ? `RSI ${fx(x.rsi, 2)} · contacto ${fx(x.ct, 0, 'ms')}` : x.reach ? `alcance ${fx(x.reach / 100, 2, 'm')}${x.reachJ ? ` (${fx(x.reachJ, 0, 'cm')} sobre el de pie)` : ''}` : '']
+    : x.test === 'hop' ? ['CMJ a una pierna', `${fx(x.left, 1)} / ${fx(x.right, 1)} cm`, `izq. / der. · diferencia ${fx(Math.abs(x.left - x.right) / Math.max(x.left, x.right) * 100, 0, '%')}`]
     : x.test === 'kasr' ? ['Aterrizaje', `KASR ${fx(x.v, 2)}`, `ángulo izq. ${fx(x.left, 0, '°')} · der. ${fx(x.right, 0, '°')}`]
     : x.test === 'vbtset' ? ['Sentadillas', fx(x.v, 2, 'm/s'), `${x.n} rep. · pérdida ${fx(x.loss, 0, '%')} · ${fx(x.kg, 1, 'kg')}`]
     : ['Sprint', fx(x.t, 2, 's'), `${fx(x.d, 1, 'm')} · ${fx(x.d / x.t * 3.6, 1, 'km/h')}`];
   $('#liveList').innerHTML = R.length ? `<table><thead><tr><th>Prueba</th><th>Resultado</th><th>Detalle</th><th></th></tr></thead><tbody>${R.map((r, i) => { const [a, b, c] = row(r);
-    return `<tr><td>${esc(a)}</td><td><b>${b}</b></td><td>${c}</td><td><button data-lvdel="${i}" style="padding:2px 8px" aria-label="Borrar este registro">✕</button></td></tr>`; }).join('')}</tbody></table>`
+    return `<tr><td>${multi ? `<b>${esc(nm(r.x.athlete))}</b><br>` : ''}${esc(a)}</td><td><b>${b}</b></td><td>${c}</td><td><button data-lvdel="${i}" style="padding:2px 8px" aria-label="Borrar este registro">✕</button></td></tr>`; }).join('')}</tbody></table>`
     : '<p class="mut" style="margin:6px 0 0">Cada medida se guarda sola. Si alguna salió mal, bórrala aquí.</p>';
   $$('[data-lvdel]').forEach(b => b.onclick = () => { const { s } = R[+b.dataset.lvdel], L = s.k === 'jump' ? db.jumps : db.tests;
     [s.id, s.also].filter(Boolean).forEach(id => { const i = L.findIndex(x => x.id === id); if (i >= 0) { L.splice(i, 1); db.deleted.push({ id, kind: s.k, u: Date.now() }); } });
@@ -3071,6 +3162,12 @@ function metrics(id = athlete().id, D = db) {
     ...[...new Set(T.filter(x => x.test === 'vbtset').map(x => x.ex))].map(ex => ({ label: `Pérdida de velocidad ${ex}`, items: T.filter(x => x.test === 'vbtset' && x.ex === ex), get: x => x.loss, up: null, unit: '%', dec: 1, last: true })));
   return list.filter(m => m.items.length);
 }
+// cambio de la mejor marca de las últimas 4 semanas frente a la de las 4 anteriores (null si falta alguna)
+function trend(m) {
+  const p = dailyBest(m), w = (a, b) => p.filter(x => { const d = Date.now() - Date.parse(x.day); return d >= a * 864e5 && d < b * 864e5; }).map(x => x.v);
+  const A = w(0, 28), B = w(28, 56), f = m.up ? Math.max : Math.min;
+  return A.length && B.length ? f(...A) - f(...B) : null;
+}
 // mejor valor de cada día, ordenado por fecha
 function dailyBest(m) {
   const byDay = {};
@@ -3115,8 +3212,20 @@ $('#wkShare').onclick = async () => {
     return `${r.a.name}: sesiones ${t.ses} · carga ${t.load} UA · bienestar ${t.well}/25 · CMJ ${t.cmj}`; }).join('\n');
   try { if (navigator.share) await navigator.share({ title: 'Ímpetu', text: txt }); else { await navigator.clipboard.writeText(txt); alert('Resumen copiado: pégalo en WhatsApp o en tu correo.'); } } catch {}
 };
+function renderTeamGoals() {
+  const C = crew(), by = {};
+  db.goals.filter(g => C.some(a => a.id === g.athlete)).forEach(g => (by[g.metric] ??= []).push(g));
+  const H = Object.entries(by).filter(([, G]) => G.length > 1).map(([lab, G]) => {
+    const rows = G.map(g => { const a = C.find(x => x.id === g.athlete), m = metrics(a.id).find(x => x.label === lab); if (!m) return null;
+      const st = goalStatus(g, m, a.id), f = v => v == null ? '—' : fx(v, m.dec, m.unit); return { a, g, st, f }; }).filter(Boolean);
+    const ok = rows.filter(r => r.st.reached).length;
+    return `<h3 style="margin:12px 0 4px;font-size:15px">${esc(lab)} · ${ok} de ${rows.length} lo cumplen</h3><div style="overflow-x:auto"><table><thead><tr><th>Atleta</th><th>Objetivo</th><th>Actual</th><th>Avance</th></tr></thead><tbody>${rows.sort((x, y) => y.st.pct - x.st.pct).map(r => `<tr><td>${who(r.a)}</td><td>${r.f(r.g.target)}</td><td>${r.f(r.st.last)}</td><td>${r.st.reached ? '🏆 Cumplido' : fx(r.st.pct, 0, '%')}</td></tr>`).join('')}</tbody></table></div>`;
+  });
+  $('#tgBox').innerHTML = H.join('') || '<p class="mut" style="margin:0">Todavía no hay objetivos compartidos por el equipo.</p>';
+}
 function renderCompare() {
-  const per = crew().map(a => ({ a, ms: metrics(a.id) }));
+  renderTeamGoals();
+  const me = athlete(), onlyPos = $('#cPos').checked && me?.pos, per = crew().filter(a => !onlyPos || nrm(a.pos ?? '') === nrm(me.pos)).map(a => ({ a, ms: metrics(a.id) }));
   const labels = [...new Set(per.flatMap(p => p.ms.map(m => m.label)))];
   const sel = $('#cMetric'), prev = sel.value;
   sel.innerHTML = labels.map(l => `<option>${l}</option>`).join('');
@@ -3156,7 +3265,7 @@ function renderCompare() {
     g.onpointerleave = () => tip.style.display = 'none';
   });
 }
-$('#cMetric').onchange = $('#cWhich').onchange = renderCompare;
+$('#cMetric').onchange = $('#cWhich').onchange = $('#cPos').onchange = renderCompare;
 
 // Barras horizontales desde cero, ordenadas; el atleta seleccionado en verde y el resto en gris.
 function barChart(rows, val, fmt) {
@@ -3214,6 +3323,14 @@ function renderGoalList() {
 $('#gSave').onclick = () => {
   const m = metrics().find(x => x.label === $('#metric').value), target = parseFloat($('#gTarget').value);
   if (!m || !isFinite(target)) return alert('Escribe el valor del objetivo.');
+  if ($('#gTeam').checked) {   // el mismo objetivo para cada atleta del equipo que ya tenga esa métrica medida
+    let n = 0, sin = [];
+    crew().forEach(x => { const mm = metrics(x.id).find(y => y.label === m.label); if (!mm) return sin.push(x.name);
+      db.goals.filter(g => g.athlete === x.id && g.metric === m.label).forEach(g => { db.goals.splice(db.goals.indexOf(g), 1); db.deleted.push({ id: g.id, kind: 'goal', u: Date.now() }); });
+      db.goals.push({ id: uid(), u: Date.now(), athlete: x.id, date: new Date().toISOString(), metric: m.label, target, start: dailyBest(mm).at(-1).v, deadline: $('#gDate').value || null }); n++; });
+    persist(); renderProgress();
+    return alert(`Objetivo guardado para ${n} atleta${n === 1 ? '' : 's'}.${sin.length ? ` Sin esa métrica medida: ${sin.join(', ')}.` : ''} El avance del equipo está en Comparar.`);
+  }
   const pts = dailyBest(m), a = athlete();
   db.goals.filter(g => g.athlete === a.id && g.metric === m.label).forEach(g => {   // uno por métrica
     db.goals.splice(db.goals.indexOf(g), 1); db.deleted.push({ id: g.id, kind: 'goal', u: Date.now() }); });
@@ -3229,8 +3346,10 @@ $('#gDel').onclick = () => {
 };
 
 function renderWho() {
-  { const a = athlete(); $('#progWho').innerHTML = a ? `<span class="av" style="width:56px;height:56px;font-size:20px">${avHtml(a.foto, a.name)}</span><div><b style="font-size:18px">${esc(a.name)}</b><div class="mut">${fx(a.kg, 1, 'kg')} · ${fx(a.cm, 0, 'cm')}</div><button id="whoSp" style="margin-top:6px;padding:4px 10px;font-size:13px">${sportOf(a) ? `Deporte: ${esc(SPORTS[sportOf(a)].n)}` : 'Elegir deporte'}</button></div>` : '';
-    if (a) $('#whoSp').onclick = () => editSport(a); }
+  { const a = athlete(); $('#progWho').innerHTML = a ? `<span class="av" style="width:56px;height:56px;font-size:20px">${avHtml(a.foto, a.name)}</span><div><b style="font-size:18px">${esc(a.name)}</b><div class="mut">${fx(a.kg, 1, 'kg')} · ${fx(a.cm, 0, 'cm')}</div><button id="whoSp" style="margin-top:6px;padding:4px 10px;font-size:13px">${sportOf(a) ? `Deporte: ${esc(SPORTS[sportOf(a)].n)}` : 'Elegir deporte'}</button> <button id="whoPos" style="margin-top:6px;padding:4px 10px;font-size:13px">${a.pos ? `Posición: ${esc(a.pos)}` : 'Posición'}</button></div>` : '';
+    if (a) { $('#whoSp').onclick = () => editSport(a);
+      $('#whoPos').onclick = () => { const v = prompt('Posición o categoría (ej.: central, opuesto, punta, armador, líbero; delantero; sub-17)', a.pos ?? ''); if (v == null) return;
+        if (v.trim()) a.pos = v.trim().slice(0, 30); else delete a.pos; a.u = Date.now(); persist(); refresh(); }; } }
 }
 function renderProgress() {
   const ms = metrics(), sel = $('#metric'), prev = sel.value;
@@ -4530,9 +4649,19 @@ function renderHome() {
   // racha: semanas seguidas (lunes a domingo) con algún registro; marcas personales de los últimos 14 días
   const wk = t => Math.floor((Date.parse(t) / 864e5 + 3) / 7), WK = new Set([db.jumps, db.sprints, db.tests, db.sessions, db.wellness].flatMap(L => L.filter(mine).map(x => wk(x.date))));
   let streak = 0, w = wk(new Date().toISOString()); if (!WK.has(w)) w--; while (WK.has(w)) streak++, w--;
-  const prs = metrics(a.id).filter(m => !m.last && m.up != null).map(m => { const p = dailyBest(m), vs = p.map(x => x.v), best = m.up ? Math.max(...vs) : Math.min(...vs), i = vs.indexOf(best);
-    return i > 0 && Date.now() - Date.parse(p[i].day) < 14 * 864e5 ? `<span>🏆 ${esc(m.label)} <b>${fx(best, m.dec, m.unit)}</b></span>` : ''; }).filter(Boolean);
-  $('#hPR').innerHTML = (streak ? `<span>🔥 <b>${streak}</b> ${streak === 1 ? 'semana' : 'semanas seguidas'} midiendo o entrenando</span>` : '') + prs.slice(0, 6).join('');
+  const MS = metrics(a.id).filter(m => !m.last && m.up != null), SH = [];
+  const prs = MS.map(m => { const p = dailyBest(m), vs = p.map(x => x.v), best = m.up ? Math.max(...vs) : Math.min(...vs), i = vs.indexOf(best);
+    if (!(i > 0 && Date.now() - Date.parse(p[i].day) < 14 * 864e5)) return '';
+    SH.push({ t: m.label, v: fx(best, m.dec, m.unit), s: '🏆 Marca personal' }); return `<button data-hsh="${SH.length - 1}" aria-label="Compartir ${esc(m.label)}">🏆 ${esc(m.label)} <b>${fx(best, m.dec, m.unit)}</b></button>`; }).filter(Boolean);
+  // tendencia: mejor marca de las últimas 4 semanas frente a la de las 4 anteriores
+  const tr = MS.map(m => { const d = trend(m); return d == null || d === 0 ? null : { m, d, good: m.up ? d > 0 : d < 0 }; }).filter(Boolean).slice(0, 3)
+    .map(({ m, d, good }) => `<span>${good ? '📈' : '📉'} ${esc(m.label)} <b>${d > 0 ? '+' : '−'}${fx(Math.abs(d), m.dec, m.unit)}</b> en 4 semanas</span>`);
+  $('#hPR').innerHTML = (streak ? `<span>🔥 <b>${streak}</b> ${streak === 1 ? 'semana' : 'semanas seguidas'} midiendo o entrenando</span>` : '') + prs.slice(0, 6).join('') + tr.join('');
+  $$('[data-hsh]').forEach(b => b.onclick = () => shareMark(SH[+b.dataset.hsh]));
+  // al entrenador: quién necesita atención hoy
+  const AL = localStorage.getItem('saltolab_perfil') === 'coach' || crew().length > 1 ? crew().map(x => ({ x, al: athAlerts(x).filter(([c]) => c === 'lv0') })).filter(r => r.al.length) : [];
+  $('#hAlert').innerHTML = AL.length ? `⚠️ <b>${AL.length === 1 ? '1 atleta necesita' : AL.length + ' atletas necesitan'} atención hoy:</b> ${AL.map(r => `${esc(r.x.name)} (${r.al.map(z => z[1].toLowerCase()).join(', ')})`).join(' · ')}` : '';
+  $('#hAlert').classList.toggle('hide', !AL.length); $('#hAlert').onclick = () => { setMode('cmp'); scrollTo({ top: 0 }); };
   // forma de la figura: músculo del somatotipo; delgadez por el peso y la estatura de hoy;
   // grasa por el % de grasa si es más reciente que el somatotipo (~4,5 puntos de % grasa por unidad de endomorfia; base atlética 9 % en hombres, 17 % en mujeres)
   const kgN = V.kg[0], cmN = V.cm[0], fatNew = fatB && (!so || fatB.date > so.date);
@@ -4594,6 +4723,7 @@ function clean(kind, d, id, u) {
     if (okId(d.grp)) o.grp = d.grp;
     if (okFoto(d.foto)) o.foto = d.foto;
     if (okSport(d.sport)) o.sport = d.sport;
+    if (d.pos) o.pos = String(d.pos).slice(0, 30);
     return o;
   }
   if (kind === 'group') { o.name = String(d.name ?? '').slice(0, 40); if (okSport(d.sport)) o.sport = d.sport; if (okFoto(d.foto)) o.foto = d.foto; return o.name ? o : null; }
@@ -5030,6 +5160,20 @@ function renderRefKids() {
 }
 
 // --- panel del equipo ---
+// alertas de un atleta (panel del equipo y aviso en Inicio para el entrenador)
+function athAlerts(a) {
+  const today = dayKey(Date.now()), W = db.wellness.filter(w => w.athlete === a.id), wt = W.find(w => dayKey(w.date) === today);
+  const prev = W.filter(w => dayKey(w.date) !== today && Date.now() - Date.parse(w.date) < 8 * 864e5), avg = prev.reduce((t, w) => t + w.score, 0) / prev.length;
+  const r = acwrAt(a.id, Date.now()), rd = readiness(a.id);
+  const lastTest = Math.max(0, ...[...db.jumps, ...db.sprints, ...db.tests].filter(x => x.athlete === a.id).map(x => Date.parse(x.date)));
+  const al = [];
+  if (rd.why.some(([l, t]) => l === 0 && t.startsWith('CMJ'))) al.push(['lv0', 'CMJ muy bajo']);
+  if (wt && (wt.score <= 12 || wt.score < 0.9 * avg)) al.push(['lv0', 'Bienestar bajo']);
+  if (r > 1.5) al.push(['lv0', 'Carga muy alta']); else if (r > 1.3) al.push(['lv1', 'Carga en aumento']);
+  if (db.injuries.some(x => x.athlete === a.id && injActive(x))) al.push(['lv0', 'Lesionado']);
+  if (!lastTest) al.push(['lv1', 'Sin tests']); else if (Date.now() - lastTest > 4 * WEEK) al.push(['lv1', `Sin tests hace ${Math.floor((Date.now() - lastTest) / WEEK)} sem.`]);
+  return al;
+}
 function renderTeam() {
   const today = dayKey(Date.now());
   $('#teamTb').innerHTML = crew().map(a => {
@@ -5037,12 +5181,7 @@ function renderTeam() {
     const W = db.wellness.filter(w => w.athlete === a.id), wt = W.find(w => dayKey(w.date) === today);
     const prev = W.filter(w => dayKey(w.date) !== today && Date.now() - Date.parse(w.date) < 8 * 864e5), avg = prev.reduce((t, w) => t + w.score, 0) / prev.length;
     const r = acwrAt(a.id, Date.now());
-    const lastTest = Math.max(0, ...[...db.jumps, ...db.sprints, ...db.tests].filter(x => x.athlete === a.id).map(x => Date.parse(x.date)));
-    const al = [];
-    if (wt && (wt.score <= 12 || wt.score < 0.9 * avg)) al.push(['lv0', 'Bienestar bajo']);
-    if (r > 1.5) al.push(['lv0', 'Carga muy alta']); else if (r > 1.3) al.push(['lv1', 'Carga en aumento']);
-    if (db.injuries.some(x => x.athlete === a.id && injActive(x))) al.push(['lv0', 'Lesionado']);
-    if (!lastTest) al.push(['lv1', 'Sin tests']); else if (Date.now() - lastTest > 4 * WEEK) al.push(['lv1', `Sin tests hace ${Math.floor((Date.now() - lastTest) / WEEK)} sem.`]);
+    const al = athAlerts(a);
     return `<tr><td>${who(a)}</td><td>${RD[readiness(a.id).lv][0]}</td><td>${cmj ? fx(cmj.h, 1, 'cm') : '—'}</td>
       <td>${sp ? `${fx(sp.splits.at(-1)[1], 2, 's')} <span class="mut">${sp.splits.at(-1)[0]} m</span>` : '—'}</td>
       <td>${wt ? wt.score + '/25' : '<span class="mut">sin dato</span>'}</td><td>${fx(r, 2)}</td>
