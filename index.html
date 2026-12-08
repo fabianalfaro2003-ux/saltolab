@@ -315,10 +315,11 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     <button id="addAthlete">+ Atleta</button>
     <button id="editAthlete" aria-label="Editar atleta" title="Editar atleta"><svg class="ic"><use href="#i-editar"/></svg></button>
   </div>
-  <nav class="seg" data-show="jump sprint fv">
+  <nav class="seg" data-show="jump sprint fv gps">
     <button data-mode="jump" class="on">Salto</button>
     <button data-mode="sprint">Sprint</button>
     <button data-mode="fv">Perfil F-V</button>
+    <button data-mode="gps">GPS</button>
   </nav>
 </header>
 <nav id="tabbar" aria-label="Secciones">
@@ -490,8 +491,8 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
 <main>
   <section class="card hide" id="remind"><div class="row" style="margin-top:0;justify-content:space-between;align-items:center;flex-wrap:nowrap">
     <div id="remTxt"></div><button id="remOff">Ocultar hoy</button></div></section>
-  <div class="hero hide" data-show="fv prog cmp tools sci nutri" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="prog">Tu progreso</span><span data-show="cmp">Compara al equipo</span><span data-show="tools">Herramientas</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado.</span><span data-show="tools">Para el día a día del entrenamiento, ordenadas por tema.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span></p></div>
-  <div id="progWho" class="hide" data-show="fv prog nutri tools" style="grid-column:1/-1;display:flex;align-items:center;gap:12px"></div>
+  <div class="hero hide" data-show="fv gps prog cmp tools sci nutri" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="gps">Actividad con GPS</span><span data-show="prog">Tu progreso</span><span data-show="cmp">Compara al equipo</span><span data-show="tools">Herramientas</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="gps">Carrera, bici o caminata: ruta, ritmo, parciales y pulso.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado.</span><span data-show="tools">Para el día a día del entrenamiento, ordenadas por tema.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span></p></div>
+  <div id="progWho" class="hide" data-show="fv gps prog nutri tools" style="grid-column:1/-1;display:flex;align-items:center;gap:12px"></div>
   <div id="jumpBar" class="hide" data-show="prog cmp nutri"></div>
   <div id="grpFilter" class="hide" data-show="cmp" style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:10px">Equipo a comparar<span id="grpLogo" class="av hide" style="width:32px;height:32px;font-size:12px"></span><select id="grpSel" style="flex:1"></select></label></div>
   <section class="card hide" id="coachCard" style="grid-column:1/-1">
@@ -705,6 +706,20 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     <p class="mut" id="fvMsg"></p>
   </aside>
 
+    <section class="card hide" data-show="gps" style="grid-column:1/-1">
+      <h2>Grabar actividad con GPS</h2>
+      <p class="mut" style="margin:0 0 8px">Carrera, bici o caminata: ruta, ritmo, parciales, desnivel y pulso. <b>Deja la pantalla encendida</b>: en la versión web, el teléfono para el GPS si apagas la pantalla o cambias de app. El desnivel del GPS es aproximado (±10–20 m).</p>
+      <div class="row" style="margin-top:0"><label>Tipo<select id="acType"><option>Carrera</option><option>Ciclismo</option><option>Caminata</option></select></label>
+        <label>FC en reposo<input type="number" id="acRhr" step="1" inputmode="numeric" style="width:70px" placeholder="60"></label><label>FC máx<input type="number" id="acMhr" step="1" inputmode="numeric" style="width:70px" placeholder="por edad"></label></div>
+      <div class="row"><button id="acHr">💓 Conectar banda de pulso</button><button id="acPw">⚡ Conectar potenciómetro</button></div>
+      <p id="acDev" class="mut" style="margin:4px 0 0"></p>
+      <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))"><div>Tiempo<b id="acT">0:00</b></div><div>Distancia<b id="acD">—</b></div><div id="acPaceL">Ritmo<b id="acP">—</b></div><div>Media<b id="acA">—</b></div><div>Pulso<b id="acH">—</b></div><div>Desnivel +<b id="acU">—</b></div><div>Potencia<b id="acW">—</b></div></div>
+      <div id="acMap" style="margin-top:8px"></div>
+      <div class="row"><button id="acGo" class="mark set" style="flex:1">▶ Empezar</button><button id="acPause" disabled>⏸ Pausa</button><button id="acEnd" disabled>⏹ Terminar y guardar</button></div>
+      <h3 style="margin:14px 0 4px">Actividades</h3>
+      <div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Actividad</th><th>Distancia</th><th>Tiempo</th><th>Ritmo</th><th>Pulso</th></tr></thead><tbody id="acList"></tbody></table></div>
+    </section>
+
   <!-- ========== COMPARAR ========== -->
   <section class="card hide" data-show="cmp" style="grid-column:1/-1">
     <div class="row" style="margin-top:0;align-items:center"><h2 style="flex:1;margin:0">Resumen de la semana</h2>
@@ -913,19 +928,6 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
       <h2 style="margin-top:16px">Sesiones</h2>
       <table><thead><tr><th>Fecha</th><th>Tipo</th><th>Min</th><th>RPE</th><th>Carga</th><th></th></tr></thead><tbody id="sHist2"></tbody></table>
       <p class="mut" style="margin:8px 0 0">Pregunta el RPE 30 min después de entrenar. Carga = minutos × RPE (unidades arbitrarias, UA). Relación aguda:crónica óptima entre 0,8 y 1,3; por encima de 1,5 sube el riesgo de lesión. Monotonía alta (&gt; 2) = cargas muy parecidas todos los días.</p>
-    </section>
-    <section class="card">
-      <h2>Grabar actividad con GPS</h2>
-      <p class="mut" style="margin:0 0 8px">Carrera, bici o caminata: ruta, ritmo, parciales, desnivel y pulso. <b>Deja la pantalla encendida</b>: en la versión web, el teléfono para el GPS si apagas la pantalla o cambias de app. El desnivel del GPS es aproximado (±10–20 m).</p>
-      <div class="row" style="margin-top:0"><label>Tipo<select id="acType"><option>Carrera</option><option>Ciclismo</option><option>Caminata</option></select></label>
-        <label>FC en reposo<input type="number" id="acRhr" step="1" inputmode="numeric" style="width:70px" placeholder="60"></label><label>FC máx<input type="number" id="acMhr" step="1" inputmode="numeric" style="width:70px" placeholder="por edad"></label></div>
-      <div class="row"><button id="acHr">💓 Conectar banda de pulso</button><button id="acPw">⚡ Conectar potenciómetro</button></div>
-      <p id="acDev" class="mut" style="margin:4px 0 0"></p>
-      <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))"><div>Tiempo<b id="acT">0:00</b></div><div>Distancia<b id="acD">—</b></div><div id="acPaceL">Ritmo<b id="acP">—</b></div><div>Media<b id="acA">—</b></div><div>Pulso<b id="acH">—</b></div><div>Desnivel +<b id="acU">—</b></div><div>Potencia<b id="acW">—</b></div></div>
-      <div id="acMap" style="margin-top:8px"></div>
-      <div class="row"><button id="acGo" class="mark set" style="flex:1">▶ Empezar</button><button id="acPause" disabled>⏸ Pausa</button><button id="acEnd" disabled>⏹ Terminar y guardar</button></div>
-      <h3 style="margin:14px 0 4px">Actividades</h3>
-      <div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Actividad</th><th>Distancia</th><th>Tiempo</th><th>Ritmo</th><th>Pulso</th></tr></thead><tbody id="acList"></tbody></table></div>
     </section>
     <section class="card">
       <h2>Mejores marcas y segmentos</h2>
@@ -1930,7 +1932,7 @@ $('#athPic').onclick = async () => {
 
 // ---------- pestañas ----------
 let mode = 'jump';
-const MEASURE = ['jump', 'sprint', 'fv'];
+const MEASURE = ['jump', 'sprint', 'fv', 'gps'];
 let lastMeasure = 'jump';
 function setMode(m) {
   if (m === 'measure') m = lastMeasure;
@@ -5262,7 +5264,7 @@ function renderHome() {
     so ? so.soma[1] : H3REF[1],
     isFinite(kgN / cmN) && kgN > 0 ? ectoHC(kgN, cmN) : so ? so.soma[2] : H3REF[2]] : null, cmN);
 }
-function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (['fv', 'prog', 'nutri', 'tools'].includes(mode)) renderWho(); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
+function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (['fv', 'gps', 'prog', 'nutri', 'tools'].includes(mode)) renderWho(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -7606,7 +7608,7 @@ $$('nav button').forEach(b => b.addEventListener('click', showGuideV));
 const TOOL_CATS = [
   ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Molestias semanales', 'Ciclo menstrual', 'Suplementos con evidencia', 'Energía y nutrición diaria', 'Maduración', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Registro de lesiones']],
   ['Fuerza y potencia', ['Fuerza máxima', 'Fuerza relativa', 'Índices de salto', 'Saltos en un video de partido', 'Salto horizontal', 'Prensión manual', 'Calculadora de discos']],
-  ['Velocidad y resistencia', ['Grabar actividad', 'Mejores marcas', 'Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Tiempo de reacción']],
+  ['Velocidad y resistencia', ['Mejores marcas', 'Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Tiempo de reacción']],
   ['Movimiento y vuelta al deporte', ['Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad', 'Calentamiento preventivo']],
   ['Planificación y carga', ['Carga de entrenamiento', 'Carga por RPE', 'Planificador semanal', 'Calendario de temporada', 'Plantillas de rutinas', 'Recordatorios', 'Forma, fatiga', 'Día de competición', 'Importar actividades del reloj']],
   ['Durante la sesión', ['Temporizador de intervalos', 'Pitidos para tests', 'Metrónomo', 'Estadísticas de partido']],
