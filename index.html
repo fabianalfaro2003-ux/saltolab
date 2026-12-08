@@ -1868,12 +1868,14 @@ const persistLocal = () => localStorage.setItem('saltolab', JSON.stringify(db));
 const persist = () => {   // en modo solo lectura no se guarda nada: se recarga para descartar el cambio
   if (db.ro) { alert('Modo solo lectura: este cambio no se guarda.'); return location.reload(); }
   persistLocal(); scheduleSync(); };
-const athlete = () => db.athletes.find(a => a.id === $('#athlete').value) ?? db.athletes[0];
+// nunca queda sin atleta: si la lista está vacía (datos borrados o recién sincronizados) se crea «Atleta 1»
+const athDefault = () => { if (!db.athletes.length) db.athletes.push({ id: uid(), name: 'Atleta 1', kg: 75, cm: 175, u: Date.now() }); return db.athletes[0]; };
+const athlete = () => db.athletes.find(a => a.id === $('#athlete').value) ?? athDefault();
 const selfId = () => localStorage.getItem('saltolab_self'), selfAth = () => db.athletes.find(a => a.id === selfId());
 
 function renderAthletes() {
   const keep = $('#athlete').value;
-  if (!db.athletes.length) db.athletes.push({ id: uid(), name: 'Atleta 1', kg: 75, cm: 175, u: Date.now() });
+  athDefault();
   db.athletes.sort((x, y) => x.name.localeCompare(y.name));
   const opt = a => `<option value="${esc(a.id)}">${esc(a.name)} (${a.kg} kg)</option>`, gs = db.groups ?? [], me = selfAth();
   const solo = me && localStorage.getItem('saltolab_perfil') === 'atleta', all = db.athletes.filter(a => a !== me);
