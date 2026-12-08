@@ -915,6 +915,32 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
       <p class="mut" style="margin:8px 0 0">Pregunta el RPE 30 min después de entrenar. Carga = minutos × RPE (unidades arbitrarias, UA). Relación aguda:crónica óptima entre 0,8 y 1,3; por encima de 1,5 sube el riesgo de lesión. Monotonía alta (&gt; 2) = cargas muy parecidas todos los días.</p>
     </section>
     <section class="card">
+      <h2>Grabar actividad con GPS</h2>
+      <p class="mut" style="margin:0 0 8px">Carrera, bici o caminata: ruta, ritmo, parciales, desnivel y pulso. <b>Deja la pantalla encendida</b>: en la versión web, el teléfono para el GPS si apagas la pantalla o cambias de app. El desnivel del GPS es aproximado (±10–20 m).</p>
+      <div class="row" style="margin-top:0"><label>Tipo<select id="acType"><option>Carrera</option><option>Ciclismo</option><option>Caminata</option></select></label>
+        <label>FC en reposo<input type="number" id="acRhr" step="1" inputmode="numeric" style="width:70px" placeholder="60"></label><label>FC máx<input type="number" id="acMhr" step="1" inputmode="numeric" style="width:70px" placeholder="por edad"></label></div>
+      <div class="row"><button id="acHr">💓 Conectar banda de pulso</button><button id="acPw">⚡ Conectar potenciómetro</button></div>
+      <p id="acDev" class="mut" style="margin:4px 0 0"></p>
+      <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))"><div>Tiempo<b id="acT">0:00</b></div><div>Distancia<b id="acD">—</b></div><div id="acPaceL">Ritmo<b id="acP">—</b></div><div>Media<b id="acA">—</b></div><div>Pulso<b id="acH">—</b></div><div>Desnivel +<b id="acU">—</b></div><div>Potencia<b id="acW">—</b></div></div>
+      <div id="acMap" style="margin-top:8px"></div>
+      <div class="row"><button id="acGo" class="mark set" style="flex:1">▶ Empezar</button><button id="acPause" disabled>⏸ Pausa</button><button id="acEnd" disabled>⏹ Terminar y guardar</button></div>
+      <h3 style="margin:14px 0 4px">Actividades</h3>
+      <div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Actividad</th><th>Distancia</th><th>Tiempo</th><th>Ritmo</th><th>Pulso</th></tr></thead><tbody id="acList"></tbody></table></div>
+    </section>
+    <section class="card">
+      <h2>Mejores marcas y segmentos</h2>
+      <div id="beBox"></div>
+      <div id="segBox"></div>
+      <p class="mut" style="margin:8px 0 0">Las mejores marcas salen de todas las actividades con GPS o .gpx de este atleta. Los segmentos se crean desde una actividad (tócala en la lista) y se comparan entre los atletas del equipo.</p>
+    </section>
+    <section class="card">
+      <h2>Forma, fatiga y frescura</h2>
+      <div class="stats"><div>Forma (42 días)<b id="oCtl">—</b></div><div>Fatiga (7 días)<b id="oAtl">—</b></div><div>Frescura<b id="oTsb">—</b></div></div>
+      <div id="ffChart" style="margin-top:8px"></div>
+      <p id="ffTxt" style="font-weight:600;margin:8px 0 0"></p>
+      <p class="mut" style="margin:6px 0 0">Modelo de Banister (1975) con la carga de cada sesión (minutos × RPE): forma = media de 42 días, fatiga = media de 7 días, frescura = forma − fatiga. Es una descripción de la carga, no una predicción de lesiones: úsalo junto con cómo se siente el atleta.</p>
+    </section>
+    <section class="card">
       <h2>Suplementos con evidencia</h2>
       <p class="mut" style="margin:0 0 8px">Solo los que tienen buena evidencia de mejorar el rendimiento (consenso del COI, Maughan 2018), con la dosis para el peso de este atleta. Primero van la comida, el sueño y el entrenamiento.</p>
       <div id="supBox"></div>
@@ -1823,7 +1849,7 @@ db.routines ??= [];
 db.rms ??= [];
 db.events ??= [];
 db.notes ??= [];
-db.atts ??= [];
+db.atts ??= []; db.segs ??= [];
 db.foods ??= [];
 db.waters ??= [];
 db.mplans ??= [];
@@ -5566,20 +5592,191 @@ $('#cdBagReset').onclick = () => { localStorage.removeItem('saltolab_bag'); rend
 // --- importar .gpx: duración y distancia (fórmula del haversine) como sesión del atleta ---
 const hav = (a, b) => { const R = 6371e3, r = Math.PI / 180, dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r, h = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
 function gpxParse(txt) {
-  const x = new DOMParser().parseFromString(txt, 'application/xml'), P = [...x.getElementsByTagName('trkpt')].map(q => [+q.getAttribute('lat'), +q.getAttribute('lon'), Date.parse(q.getElementsByTagName('time')[0]?.textContent)]).filter(q => isFinite(q[2]));
-  if (P.length < 2) return null;
-  let d = 0; for (let i = 1; i < P.length; i++) d += hav(P[i - 1], P[i]);
-  const ty = (x.getElementsByTagName('type')[0]?.textContent ?? '').toLowerCase();
-  return { t0: P[0][2], min: Math.max(1, Math.round((P.at(-1)[2] - P[0][2]) / 6e4)), km: Math.round(d / 10) / 100, type: /run|carrera|9/.test(ty) ? 'Carrera' : /cycl|bik|ride|1/.test(ty) ? 'Ciclismo' : /walk|hik/.test(ty) ? 'Caminata' : /swim/.test(ty) ? 'Natación' : 'Actividad' };
+  const x = new DOMParser().parseFromString(txt, 'application/xml'), num = (q, n) => { const e = q.getElementsByTagNameNS('*', n)[0]; return e ? +e.textContent : null; };
+  const Q = [...x.getElementsByTagName('trkpt')].map(q => [Date.parse(q.getElementsByTagName('time')[0]?.textContent), +q.getAttribute('lat'), +q.getAttribute('lon'), num(q, 'ele'), num(q, 'hr'), num(q, 'power'), num(q, 'cad')]).filter(q => isFinite(q[0]));
+  if (Q.length < 2) return null;
+  const ty = (x.getElementsByTagName('type')[0]?.textContent ?? '').toLowerCase(), t0 = Q[0][0];
+  return { t0, P: Q.map(q => [(q[0] - t0) / 1000, ...q.slice(1)]), type: /run|carrera|9/.test(ty) ? 'Carrera' : /cycl|bik|ride|1/.test(ty) ? 'Ciclismo' : /walk|hik/.test(ty) ? 'Caminata' : /swim/.test(ty) ? 'Natación' : 'Actividad' };
 }
 $('#gpxIn').onchange = async () => {
   const a = athlete(), rpe = +$('#gpxRpe').value, out = [];
   for (const f of $('#gpxIn').files) { const g = gpxParse(await f.text()); if (!g) { out.push(`${f.name}: sin puntos con hora`); continue; }
     const src = 'gpx:' + g.t0; if (db.sessions.some(x => x.athlete === a.id && x.src === src)) { out.push(`${f.name}: ya estaba`); continue; }
-    db.sessions.push({ id: uid(), u: Date.now(), athlete: a.id, date: new Date(g.t0).toISOString(), min: g.min, rpe, load: g.min * rpe, type: g.type, km: g.km, src });
-    out.push(`${g.type} del ${new Date(g.t0).toLocaleDateString()}: ${g.min} min, ${fx(g.km, 2, 'km')}`); }
-  $('#gpxIn').value = ''; persist(); refresh(); $('#gpxTxt').innerHTML = out.map(esc).join('<br>');
+    const x = await actSave(g.P, g.type, rpe, src, a, g.t0); out.push(`${g.type} del ${new Date(g.t0).toLocaleDateString()}: ${x.min} min, ${fx(x.km, 2, 'km')}`); }
+  $('#gpxIn').value = ''; refresh(); $('#gpxTxt').innerHTML = out.map(esc).join('<br>');
 };
+// ---------- actividades con GPS: puntos [t (s), lat, lon, altitud, pulso, potencia, cadencia]; la ruta completa se guarda solo en este teléfono (IndexedDB) ----------
+const IDB = (() => { let o; const op = () => o ??= new Promise((ok, ko) => { const r = indexedDB.open('impetu', 1); r.onupgradeneeded = () => r.result.createObjectStore('trk'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+  const tx = (m, f) => op().then(d => new Promise((ok, ko) => { const q = f(d.transaction('trk', m).objectStore('trk')); q.onsuccess = () => ok(q.result); q.onerror = () => ko(q.error); }));
+  return { get: k => tx('readonly', st => st.get(k)), put: (k, v) => tx('readwrite', st => st.put(v, k)) }; })();
+const ll = q => [q[1], q[2]], isRide = t => t === 'Ciclismo';
+const BE_D = { run: [400, 1000, 1609, 5000, 10000, 21097, 42195], ride: [5000, 10000, 20000, 40000] }, PB_T = [5, 60, 300, 1200];
+const beName = D => ({ 400: '400 m', 1609: '1 milla', 21097: 'Media maratón', 42195: 'Maratón' }[D] ?? fx(D / 1000, 0, 'km')), pbName = T => T < 60 ? `${T} s` : `${T / 60} min`;
+const hms = x => { x = Math.round(x); const h = Math.floor(x / 3600), m = Math.floor(x % 3600 / 60), s = String(x % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
+const paceTxt = (type, m, sec) => !(m > 0 && sec > 0) ? '—' : isRide(type) ? fx(m / sec * 3.6, 1, 'km/h') : hms(sec / m * 1000) + ' /km';
+// TRIMP de Banister (Morton 1990): min × ΔFC × 0,64·e^(1,92·ΔFC) (hombres) o 0,86·e^(1,67·ΔFC) (mujeres), ΔFC = fracción de la FC de reserva
+function actAnalyze(P, type, a) {
+  const n = P.length, d = [0], rhr = a?.hrr || 60, mhr = a?.hrm || CALC.hrMax(a?.age || 25), [k, b] = a?.sex === 'F' ? [0.86, 1.67] : [0.64, 1.92];
+  let mov = 0, trimp = 0, hs = 0, ht = 0, hmax = 0, ws = 0, wt = 0;
+  for (let i = 1; i < n; i++) { const dt = P[i][0] - P[i - 1][0], s = dt > 30 ? 0 : hav(ll(P[i - 1]), ll(P[i])); d.push(d[i - 1] + s);   // tras una pausa larga no se suma el salto
+    if (dt <= 30 && s / dt > 0.6) mov += dt; const h = P[i][4], w = P[i][5], dc = Math.min(dt, 10);
+    if (h > 0) { hs += h * dc; ht += dc; hmax = Math.max(hmax, h); const x = Math.max(0, Math.min(1, (h - rhr) / (mhr - rhr))); trimp += dc / 60 * x * k * Math.exp(b * x); }
+    if (w != null) { ws += w * dc; wt += dc; } }
+  // desnivel positivo: altitud suavizada (±5 puntos) e histéresis de 4 m para no sumar el ruido del GPS
+  const E = P.map((q, i) => { const W = P.slice(Math.max(0, i - 5), i + 6).map(z => z[3]).filter(v => v != null); return W.length ? mean(W) : null; }).filter(v => v != null);
+  let up = 0, ref = E[0]; E.forEach(e => { if (e - ref > 4) { up += e - ref; ref = e; } else if (e < ref) ref = e; });
+  const at = D => { const j = d.findIndex(v => v >= D); if (j < 1) return null; return P[j - 1][0] + (D - d[j - 1]) / (d[j] - d[j - 1] || 1) * (P[j][0] - P[j - 1][0]); };
+  const U = isRide(type) ? 5000 : 1000, splits = []; for (let D = U, t = 0; D <= d.at(-1); D += U) { const tt = at(D), H = P.filter(q => q[0] > t && q[0] <= tt && q[4] > 0).map(q => q[4]); splits.push([Math.round(tt - t), H.length ? Math.round(mean(H)) : null]); t = tt; }
+  const be = {}; for (const D of BE_D[isRide(type) ? 'ride' : 'run']) { if (d.at(-1) < D) break; let i = 0, best = Infinity;
+    for (let j = 1; j < n; j++) { if (d[j] - d[0] < D) continue; while (d[j] - d[i + 1] >= D) i++; const ts = P[i][0] + (d[j] - D - d[i]) / (d[i + 1] - d[i] || 1) * (P[i + 1][0] - P[i][0]); best = Math.min(best, P[j][0] - ts); }
+    if (isFinite(best)) be[D] = Math.round(best); }
+  const pb = {}; if (wt) { const C = [0]; for (let i = 1; i < n; i++) C.push(C[i - 1] + (P[i][5] ?? 0) * Math.min(P[i][0] - P[i - 1][0], 10));
+    for (const T of PB_T) { let i = 0, best = 0; for (let j = 1; j < n; j++) { while (P[j][0] - P[i + 1][0] >= T) i++; const dt = P[j][0] - P[i][0]; if (dt >= T) best = Math.max(best, (C[j] - C[i]) / dt); } if (best) pb[T] = Math.round(best); } }
+  return { d, km: Math.round(d.at(-1) / 10) / 100, mov, el: P.at(-1)[0] - P[0][0], up: Math.round(up), hr: ht ? Math.round(hs / ht) : null, hrMax: hmax || null, trimp: ht ? Math.round(trimp) : null, pw: wt ? Math.round(ws / wt) : null, splits, be, pb };
+}
+// segmentos: del punto A al punto B (a menos de 25 m) con una distancia recorrida parecida (±15 %)
+function segTime(P, d, g) {
+  let best = null;
+  for (let i = 0; i < P.length; i++) { if (hav(ll(P[i]), g.a) > 25) continue;
+    for (let j = i + 1; j < P.length && d[j] - d[i] < 1.15 * g.len; j++) if (d[j] - d[i] > 0.85 * g.len && hav(ll(P[j]), g.b) < 25) { const t = P[j][0] - P[i][0]; if (best == null || t < best) best = t; break; } }
+  return best == null ? null : Math.round(best);
+}
+async function actSave(P, type, rpe, src, a, t0) {
+  const A = actAnalyze(P, type, a), min = Math.max(1, Math.round((A.mov || A.el) / 60)), id = uid(), seg = {};
+  db.segs.forEach(g => { const t = segTime(P, A.d, g); if (t) seg[g.id] = t; });
+  const x = { id, u: Date.now(), athlete: a.id, date: new Date(t0).toISOString(), min, rpe, load: min * rpe, type, km: A.km, up: A.up, hr: A.hr, hrMax: A.hrMax, trimp: A.trimp, pw: A.pw, splits: A.splits, be: A.be, pb: A.pb, seg, src };
+  db.sessions.push(x); persist(); await IDB.put(id, { t0, P }).catch(() => {}); return x;
+}
+function mapSvg(P) {
+  const W = 600, H = 340, L = P.filter((_, i) => i % Math.ceil(P.length / 1500) === 0 || i === P.length - 1).map(ll), la = L.map(q => q[0]), lo = L.map(q => q[1]);
+  const mx = (v, z) => (v + 180) / 360 * 256 * 2 ** z, my = (v, z) => { const r = v * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 256 * 2 ** z; };
+  const [a0, a1, o0, o1] = [Math.min(...la), Math.max(...la), Math.min(...lo), Math.max(...lo)]; let z = 17;
+  while (z > 2 && (mx(o1, z) - mx(o0, z) > W - 40 || my(a0, z) - my(a1, z) > H - 40)) z--;
+  const ox = (mx(o1, z) + mx(o0, z) - W) / 2, oy = (my(a0, z) + my(a1, z) - H) / 2, N = 2 ** z; let T = '';
+  for (let x = Math.floor(ox / 256); x <= Math.floor((ox + W) / 256); x++) for (let y = Math.max(0, Math.floor(oy / 256)); y <= Math.min(N - 1, Math.floor((oy + H) / 256)); y++)
+    T += `<image href="https://tile.openstreetmap.org/${z}/${(x % N + N) % N}/${y}.png" x="${x * 256 - ox}" y="${y * 256 - oy}" width="256" height="256"/>`;
+  const pts = L.map(([a, b]) => `${(mx(b, z) - ox).toFixed(1)},${(my(a, z) - oy).toFixed(1)}`), [s0, s1] = [pts[0].split(','), pts.at(-1).split(',')];
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block;border-radius:10px;background:#dfe7e3" role="img" aria-label="Mapa de la ruta">${T}
+    <polyline points="${pts.join(' ')}" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${pts.join(' ')}" fill="none" stroke="#178a56" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${s0[0]}" cy="${s0[1]}" r="7" fill="#178a56" stroke="#fff" stroke-width="2"/><circle cx="${s1[0]}" cy="${s1[1]}" r="7" fill="#0c1010" stroke="#fff" stroke-width="2"/>
+    <rect x="${W - 170}" y="${H - 18}" width="170" height="18" fill="#fff" opacity=".8"/><text x="${W - 6}" y="${H - 5}" font-size="11" text-anchor="end" fill="#333">© OpenStreetMap contributors</text></svg>`;
+}
+// ---------- grabación ----------
+const REC = { P: [], on: false, pause: false };
+const bleFresh = k => Date.now() - (REC[k + 'T'] ?? 0) < 5000 ? REC[k] : null;
+function acShow() {
+  const P = REC.P, ty = REC.type ?? $('#acType').value, h = bleFresh('hr'), w = bleFresh('pw');
+  $('#acH').textContent = h ? fx(h, 0, 'lpm') : '—'; $('#acW').textContent = w != null ? `${fx(w, 0, 'W')}${bleFresh('cad') ? ` · ${bleFresh('cad')} rpm` : ''}` : '—';
+  if (!REC.on) return; $('#acT').textContent = hms((Date.now() - REC.t0) / 1000 - REC.paused);
+  if (P.length < 2) return; const A = actAnalyze(P, ty, athlete()), L = P.filter(q => q[0] > P.at(-1)[0] - 30), i0 = P.indexOf(L[0]);
+  $('#acD').textContent = fx(A.km, 2, 'km'); $('#acA').textContent = paceTxt(ty, A.d.at(-1), A.mov); $('#acU').textContent = P.some(q => q[3] != null) ? fx(A.up, 0, 'm') : '—';
+  $('#acP').textContent = paceTxt(ty, A.d.at(-1) - A.d[i0], P.at(-1)[0] - L[0][0]);
+  if (!REC.mapT || Date.now() - REC.mapT > 15000) { REC.mapT = Date.now(); $('#acMap').innerHTML = mapSvg(P); }
+}
+$('#acType').onchange = () => { $('#acPaceL').firstChild.textContent = isRide($('#acType').value) ? 'Velocidad' : 'Ritmo'; };
+$('#acRhr').onchange = $('#acMhr').onchange = () => { const a = athlete(), r = nv('#acRhr'), m = nv('#acMhr'); if (r) a.hrr = r; else delete a.hrr; if (m) a.hrm = m; else delete a.hrm; a.u = Date.now(); persist(); };
+$('#acGo').onclick = async () => {
+  if (!navigator.geolocation) return alert('Este teléfono o navegador no da la ubicación.');
+  if (REC.on) { REC.pause = false; REC.paused += (Date.now() - REC.ps) / 1000; REC.gap = true; $('#acGo').textContent = '▶ Seguir'; $('#acGo').disabled = true; $('#acPause').disabled = false; return; }
+  Object.assign(REC, { P: [], on: true, pause: false, paused: 0, t0: Date.now(), type: $('#acType').value, gap: false, mapT: 0 }); $('#acMap').innerHTML = '';
+  REC.lock = await navigator.wakeLock?.request('screen').catch(() => null);
+  REC.w = navigator.geolocation.watchPosition(pos => {
+    const c = pos.coords; if (REC.pause || c.accuracy > 25) return;
+    const q = [(pos.timestamp - REC.t0) / 1000, +c.latitude.toFixed(6), +c.longitude.toFixed(6), c.altitude == null ? null : Math.round(c.altitude * 10) / 10, bleFresh('hr'), bleFresh('pw'), bleFresh('cad')], L = REC.P.at(-1);
+    if (L && !REC.gap) { const s = hav(ll(L), ll(q)), dt = q[0] - L[0]; if (dt <= 0 || s / dt > 25 || (s < 3 && dt < 10)) return; }   // quieto (menos de 3 m) o salto del GPS
+    if (REC.gap && L) q[0] = Math.max(q[0], L[0] + 31);   // marca la pausa para no sumar la distancia del salto
+    REC.gap = false; REC.P.push(q);
+  }, e => $('#acDev').textContent = 'GPS: ' + e.message, { enableHighAccuracy: true, maximumAge: 0 });
+  REC.iv = setInterval(() => { acShow(); if (REC.P.length && Date.now() - (REC.sv ?? 0) > 15000) { REC.sv = Date.now(); try { localStorage.setItem('saltolab_rec', JSON.stringify({ t0: REC.t0, type: REC.type, aid: athlete().id, P: REC.P })); } catch {} } }, 1000);
+  $('#acGo').textContent = '▶ Seguir'; $('#acGo').disabled = true; $('#acPause').disabled = $('#acEnd').disabled = false; beep(1320, 300);
+};
+$('#acPause').onclick = () => { REC.pause = true; REC.ps = Date.now(); $('#acGo').disabled = false; $('#acPause').disabled = true; };
+$('#acEnd').onclick = async () => {
+  if (!REC.on || !confirm('¿Terminar la actividad?')) return;
+  navigator.geolocation.clearWatch(REC.w); clearInterval(REC.iv); REC.lock?.release?.().catch?.(() => {}); REC.on = false; localStorage.removeItem('saltolab_rec');
+  $('#acGo').textContent = '▶ Empezar'; $('#acGo').disabled = false; $('#acPause').disabled = $('#acEnd').disabled = true;
+  if (REC.P.length < 5) return alert('La actividad es demasiado corta o no hubo señal de GPS: no se guardó.');
+  const r = Math.max(0, Math.min(10, Math.round(+prompt('¿Qué tan dura fue? RPE de 0 (reposo) a 10 (máximo)', '5') || 5)));
+  const x = await actSave(REC.P, REC.type, r, 'gps:' + REC.t0, athlete(), REC.t0); refresh(); actOpen(x.id);
+};
+// actividad sin guardar (el teléfono cerró la app): se ofrece guardarla
+{ const v = (() => { try { return JSON.parse(localStorage.getItem('saltolab_rec')); } catch { return null; } })();
+  if (v?.P?.length > 4) setTimeout(async () => { const a = db.athletes.find(x => x.id === v.aid); localStorage.removeItem('saltolab_rec');
+    if (a && confirm(`Hay una actividad de ${a.name} sin guardar (${new Date(v.t0).toLocaleString()}). ¿Guardarla?`)) { await actSave(v.P, v.type, 5, 'gps:' + v.t0, a, v.t0); refresh(); } }, 1500); }
+// ---------- Bluetooth: banda de pulso (servicio 0x180D) y potenciómetro (0x1818, con cadencia si la envía) ----------
+async function bleConnect(kind) {
+  if (!navigator.bluetooth) return alert('Este navegador no permite Bluetooth (en iPhone no funciona). Usa Chrome en Android o en el ordenador.');
+  const [svc, chr] = kind === 'hr' ? ['heart_rate', 'heart_rate_measurement'] : ['cycling_power', 'cycling_power_measurement'];
+  try {
+    const dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [svc] }] }), ch = await (await (await dev.gatt.connect()).getPrimaryService(svc)).getCharacteristic(chr);
+    ch.addEventListener('characteristicvaluechanged', e => { bleParse(kind, e.target.value); acShow(); });
+    await ch.startNotifications(); REC['dev' + kind] = dev.name || (kind === 'hr' ? 'banda' : 'potenciómetro');
+    dev.addEventListener('gattserverdisconnected', () => { delete REC['dev' + kind]; bleDev(); }); bleDev();
+  } catch (e) { if (e.name !== 'NotFoundError') alert('No se pudo conectar: ' + e.message); }
+}
+function bleParse(kind, v) {
+  if (kind === 'hr') { REC.hr = v.getUint8(0) & 1 ? v.getUint16(1, true) : v.getUint8(1); REC.hrT = Date.now(); return; }
+  const f = v.getUint16(0, true); REC.pw = v.getInt16(2, true); REC.pwT = Date.now(); let o = 4; if (f & 1) o += 1; if (f & 4) o += 2; if (f & 16) o += 6;
+  if (f & 32) { const rev = v.getUint16(o, true), tt = v.getUint16(o + 2, true), L = REC.crank;
+    if (L && tt !== L[1]) { const dr = (rev - L[0] + 65536) % 65536, dt = ((tt - L[1] + 65536) % 65536) / 1024; if (dt > 0 && dr < 10) { REC.cad = Math.round(dr / dt * 60); REC.cadT = Date.now(); } }
+    REC.crank = [rev, tt]; }
+}
+const bleDev = () => $('#acDev').textContent = [REC.devhr && `💓 ${REC.devhr}`, REC.devpw && `⚡ ${REC.devpw}`].filter(Boolean).join(' · ') || '';
+$('#acHr').onclick = () => bleConnect('hr'); $('#acPw').onclick = () => bleConnect('pw');
+// ---------- lista, detalle, mejores marcas, segmentos y forma ----------
+const actsOf = id => db.sessions.filter(x => x.athlete === id && x.km != null && /^(gps|gpx):/.test(x.src ?? '')).sort(SORT_DESC);
+function renderActs(a) {
+  $('#acRhr').value = a.hrr ?? ''; $('#acMhr').value = a.hrm ?? '';
+  $('#acList').innerHTML = actsOf(a.id).slice(0, 15).map(x => `<tr data-act="${x.id}" style="cursor:pointer"><td>${new Date(x.date).toLocaleDateString()}</td><td><b>${esc(x.type)}</b></td><td>${fx(x.km, 2, 'km')}</td><td>${hms(x.min * 60)}</td><td>${paceTxt(x.type, x.km * 1000, x.min * 60)}</td><td>${x.hr ? fx(x.hr, 0, 'lpm') : '—'}</td></tr>`).join('')
+    || '<tr><td colspan="6" class="mut">Sin actividades. Graba una o importa un .gpx.</td></tr>';
+  $$('[data-act]').forEach(r => r.onclick = () => actOpen(r.dataset.act));
+  // mejores marcas de todas sus actividades
+  const A = actsOf(a.id), best = (k, K) => { const o = {}; A.forEach(x => Object.entries(x[k] ?? {}).forEach(([D, v]) => { if (o[D] == null || (k === 'pb' ? v > o[D][0] : v < o[D][0])) o[D] = [v, x]; })); return o; };
+  const BR = best('be'), BP = best('pb'), runs = Object.entries(BR).filter(([, [, x]]) => !isRide(x.type)), rides = Object.entries(BR).filter(([, [, x]]) => isRide(x.type));
+  const tb = (h, rows) => rows.length ? `<h3 style="margin:10px 0 4px">${h}</h3><table><tbody>${rows.join('')}</tbody></table>` : '';
+  $('#beBox').innerHTML = (tb('Carrera y caminata', runs.map(([D, [v, x]]) => `<tr><td>${beName(+D)}</td><td><b>${hms(v)}</b></td><td>${paceTxt('Carrera', +D, v)}</td><td class="mut">${new Date(x.date).toLocaleDateString()}</td></tr>`))
+    + tb('Bici: distancia', rides.map(([D, [v, x]]) => `<tr><td>${beName(+D)}</td><td><b>${hms(v)}</b></td><td>${paceTxt('Ciclismo', +D, v)}</td><td class="mut">${new Date(x.date).toLocaleDateString()}</td></tr>`))
+    + tb('Bici: potencia', Object.entries(BP).map(([T, [v, x]]) => `<tr><td>${pbName(+T)}</td><td><b>${fx(v, 0, 'W')}</b></td><td>${a.kg ? fx(v / a.kg, 2, 'W/kg') : ''}</td><td class="mut">${new Date(x.date).toLocaleDateString()}</td></tr>`))) || '<p class="mut">Aún no hay actividades con GPS.</p>';
+  // segmentos: mejor tiempo de cada atleta del equipo
+  const C = [a, ...crew().filter(x => x.id !== a.id)];
+  $('#segBox').innerHTML = db.segs.map(g => { const R = C.map(p => { const T = db.sessions.filter(x => x.athlete === p.id && x.seg?.[g.id]).map(x => x.seg[g.id]); return T.length ? [p, Math.min(...T)] : null; }).filter(Boolean).sort((x, y) => x[1] - y[1]);
+    return `<h3 style="margin:12px 0 4px">📍 ${esc(g.name)} <span class="mut" style="font-weight:400">(${fx(g.len / 1000, 2, 'km')})</span> <button data-segdel="${g.id}" style="padding:2px 8px" aria-label="Borrar segmento">✕</button></h3>`
+      + (R.length ? `<ol style="margin:0;padding-left:22px">${R.map(([p, t]) => `<li>${p.id === a.id ? '<b>' : ''}${esc(p.name)}${p.id === a.id ? '</b>' : ''}: ${hms(t)} · ${paceTxt(g.type, g.len, t)}</li>`).join('')}</ol>` : '<p class="mut" style="margin:0">Nadie lo ha recorrido todavía.</p>'); }).join('');
+  $$('[data-segdel]').forEach(b => b.onclick = () => { if (!confirm('¿Borrar este segmento?')) return; const id = b.dataset.segdel; db.segs = db.segs.filter(g => g.id !== id); db.sessions.forEach(x => { if (x.seg?.[id]) { delete x.seg[id]; x.u = Date.now(); } }); persist(); refresh(); });
+  ffRender(a);
+}
+async function actOpen(id) {
+  const x = db.sessions.find(y => y.id === id); if (!x) return; const T = await IDB.get(id).catch(() => null), a = db.athletes.find(y => y.id === x.athlete), U = isRide(x.type) ? 5 : 1;
+  $('#lvBody').innerHTML = `<h2>${esc(x.type)} · ${new Date(x.date).toLocaleString()}</h2>${T ? mapSvg(T.P) : '<p class="mut">La ruta está guardada en el teléfono donde se grabó.</p>'}
+    <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))"><div>Distancia<b>${fx(x.km, 2, 'km')}</b></div><div>Tiempo en movimiento<b>${hms(x.min * 60)}</b></div><div>${isRide(x.type) ? 'Velocidad' : 'Ritmo'}<b>${paceTxt(x.type, x.km * 1000, x.min * 60)}</b></div>
+      <div>Desnivel +<b>${x.up != null ? fx(x.up, 0, 'm') : '—'}</b></div><div>Pulso medio<b>${x.hr ? fx(x.hr, 0, 'lpm') : '—'}</b></div><div>Esfuerzo (TRIMP)<b>${x.trimp ?? '—'}</b></div>${x.pw ? `<div>Potencia media<b>${fx(x.pw, 0, 'W')}</b></div>` : ''}<div>Carga (min × RPE)<b>${x.load}</b></div></div>
+    ${x.splits?.length ? `<h3 style="margin:12px 0 4px">Parciales cada ${U} km</h3><table><thead><tr><th>Km</th><th>Tiempo</th><th>${isRide(x.type) ? 'Velocidad' : 'Ritmo'}</th><th>Pulso</th></tr></thead><tbody>${x.splits.map(([t, h], i) => `<tr><td>${(i + 1) * U}</td><td>${hms(t)}</td><td>${paceTxt(x.type, U * 1000, t)}</td><td>${h ?? '—'}</td></tr>`).join('')}</tbody></table>` : ''}
+    ${Object.keys(x.be ?? {}).length ? `<h3 style="margin:12px 0 4px">Mejores esfuerzos</h3><p style="margin:0">${Object.entries(x.be).map(([D, v]) => `${beName(+D)}: <b>${hms(v)}</b>`).join(' · ')}</p>` : ''}
+    ${T ? `<h3 style="margin:12px 0 4px">Crear un segmento con un tramo de esta ruta</h3><div class="row" style="margin-top:0"><label>Desde (km)<input type="number" id="sgA" step="0.1" min="0" value="0" style="width:80px"></label><label>Hasta (km)<input type="number" id="sgB" step="0.1" min="0" value="${fx(Math.min(x.km, 1), 1).replace(',', '.')}" style="width:80px"></label><label class="wide">Nombre<input id="sgN" maxlength="40" placeholder="ej. Subida al parque"></label><button id="sgGo">Crear</button></div>` : ''}`;
+  $('#lvDlg').showModal();
+  $('#sgGo')?.addEventListener('click', async () => {
+    const A = actAnalyze(T.P, x.type, a), ka = nv('#sgA') * 1000 || 0, kb = nv('#sgB') * 1000, ia = A.d.findIndex(v => v >= ka), ib = A.d.findIndex(v => v >= kb);
+    if (!(ib > ia && ia >= 0) || A.d[ib] - A.d[ia] < 100) return alert('Elige un tramo de al menos 100 m dentro de la ruta.');
+    const g = { id: uid(), u: Date.now(), name: $('#sgN').value.trim().slice(0, 40) || `Segmento ${db.segs.length + 1}`, a: ll(T.P[ia]), b: ll(T.P[ib]), len: Math.round(A.d[ib] - A.d[ia]), type: x.type }; db.segs.push(g);
+    for (const y of db.sessions.filter(y => /^(gps|gpx):/.test(y.src ?? ''))) { const Ty = y.id === x.id ? T : await IDB.get(y.id).catch(() => null); if (!Ty) continue;
+      const t = segTime(Ty.P, actAnalyze(Ty.P, y.type, a).d, g); if (t) { (y.seg ??= {})[g.id] = t; y.u = Date.now(); } }
+    persist(); $('#lvDlg').close(); refresh(); alert(`Segmento «${g.name}» creado (${fx(g.len / 1000, 2, 'km')}).`);
+  });
+}
+// forma (42 días), fatiga (7 días) y frescura (Banister 1975), con la carga diaria por RPE
+function ffRender(a) {
+  const L = {}; db.sessions.filter(x => x.athlete === a.id).forEach(x => { const k = dayKey(x.date); L[k] = (L[k] ?? 0) + (x.load || 0); });
+  const ks = Object.keys(L).sort(); if (!ks.length) { $('#ffChart').innerHTML = ''; $('#ffTxt').textContent = 'Registra sesiones (con su RPE) para ver la curva.'; $('#oCtl').textContent = $('#oAtl').textContent = $('#oTsb').textContent = '—'; return; }
+  const S = []; let c = 0, f = 0; for (let t = Date.parse(ks[0] + 'T12:00'), end = Date.now(); t <= end; t += 864e5) { const k = dayKey(t), l = L[k] ?? 0; c += (l - c) / 42; f += (l - f) / 7; S.push({ k, c, f, tsb: c - f }); }
+  const z = S.at(-1); $('#oCtl').textContent = fx(z.c, 0); $('#oAtl').textContent = fx(z.f, 0); $('#oTsb').textContent = (z.tsb > 0 ? '+' : '') + fx(z.tsb, 0);
+  $('#ffTxt').textContent = S.length < 28 ? 'Con menos de 4 semanas de datos la curva todavía no es fiable.' : z.tsb < -0.3 * z.c ? 'Mucha fatiga acumulada respecto a tu forma: buen momento para una semana más suave.' : z.tsb > 0.1 * z.c ? 'Estás fresco: buen momento para competir o para una prueba.' : 'Carga equilibrada.';
+  const V = S.slice(-90), W = 600, H = 200, mx = Math.max(1, ...V.flatMap(v => [v.c, v.f])), mn = Math.min(0, ...V.map(v => v.tsb)), y = v => 10 + (mx - v) / (mx - mn) * (H - 30), x = i => 4 + i / Math.max(1, V.length - 1) * (W - 8);
+  const line = (k, col, dash = '') => `<polyline points="${V.map((v, i) => `${x(i).toFixed(1)},${y(v[k]).toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="2"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
+  $('#ffChart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%" role="img" aria-label="Forma, fatiga y frescura de los últimos 90 días"><line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>${line('f', '#ffb547')}${line('c', '#73e2a7')}${line('tsb', '#9aa6a2', '5 4')}
+    <text x="4" y="${H - 4}" font-size="11" fill="var(--mut)">${new Date(V[0].k + 'T12:00').toLocaleDateString()}</text><text x="${W - 4}" y="${H - 4}" font-size="11" text-anchor="end" fill="var(--mut)">hoy</text></svg>
+    <p style="margin:2px 0 0;font-size:13px"><span style="color:#73e2a7">━ Forma</span> · <span style="color:#ffb547">━ Fatiga</span> · <span style="color:#9aa6a2">┅ Frescura</span></p>`;
+}
+
 // --- estadísticas de partido de voleibol (en este teléfono hasta guardarlas) ---
 const VS_SK = { S: 'Saque', R: 'Recepción', A: 'Ataque', B: 'Bloqueo', D: 'Defensa' }, VS_K = ['#', '+', '!', '−', '='];
 const VS = (() => { try { return JSON.parse(localStorage.getItem('saltolab_vs')) || { c: {}, log: [] }; } catch { return { c: {}, log: [] }; } })();
@@ -6376,6 +6573,11 @@ const SCI = [
     'Cobley S, Baker J, Wattie N, McKenna J (2009). Annual age-grouping and athlete development: a meta-analytical review of relative age effects in sport. Sports Medicine, 39(3), 235–256.']],
   ['VFC con la cámara del teléfono', 'La fotopletismografía con la cámara y el dedo da un rMSSD muy parecido al del electrocardiograma en reposo.', [
     'Plews DJ, Scott B, Altini M, Wood M, Kilding AE, Laursen PB (2017). Comparison of heart-rate-variability recording with smartphone photoplethysmography, Polar H7 chest strap, and electrocardiography. International Journal of Sports Physiology and Performance, 12(10), 1324–1328.']],
+  ['Esfuerzo por pulso (TRIMP)', 'Minutos × fracción de la FC de reserva × 0,64·e^(1,92·x) en hombres o 0,86·e^(1,67·x) en mujeres. FC máxima estimada = 208 − 0,7 × edad si no se mide.', [
+    'Morton RH, Fitz-Clarke JR, Banister EW (1990). Modeling human performance in running. Journal of Applied Physiology, 69(3), 1171–1177.',
+    'Tanaka H, Monahan KD, Seals DR (2001). Age-predicted maximal heart rate revisited. Journal of the American College of Cardiology, 37(1), 153–156.']],
+  ['Forma, fatiga y frescura', 'Modelo de impulso-respuesta: la forma sigue a la carga de las últimas ~6 semanas y la fatiga a la de ~1 semana; la frescura es la diferencia.', [
+    'Banister EW, Calvert TW, Savage MV, Bach T (1975). A systems model of training for athletic performance. Australian Journal of Sports Medicine, 7(3), 57–61.']],
 ];
 $('#sciList').innerHTML = SCI.map(([t, d, refs]) => `<details class="sci"><summary>${t}${refs.length ? ` <span class="mut" style="font-weight:400">· ${refs.length}</span>` : ''}</summary><p class="mut" style="margin:6px 0">${d}</p>`
   + (refs.length ? `<ul style="margin:0;padding-left:18px">${refs.map(r => `<li style="margin:4px 0;font-size:13px;line-height:1.4"><a href="https://scholar.google.com/scholar?q=${encodeURIComponent(r)}" target="_blank" rel="noopener" style="color:var(--tx)">${esc(r)}</a></li>`).join('')}</ul>` : '') + '</details>').join('');
@@ -6448,7 +6650,7 @@ function renderMore(kg) {
   const days = nx ? Math.round((Date.parse(dayKey(nx.date)) - Date.parse(td)) / 864e5) : 0;
   const t = [cur.length ? 'Fase actual: ' + cur.join(', ') : '', nx ? `Próxima competición: ${nx.name || 'sin nombre'} ${days > 0 ? `en ${days} días` : 'hoy'}` : ''].filter(Boolean).join(' · ');
   $('#calNow').textContent = t || 'Sin fase ni competiciones próximas.'; $('#plPhase').textContent = t;
-  renderCy(); renderSup(a); renderSleep(a); wuAdh(a); renderCd(a); vsDraw();
+  renderCy(); renderActs(a); renderSup(a); renderSleep(a); wuAdh(a); renderCd(a); vsDraw();
   if (a.birth) $('#mBirth').value = a.birth;
   $('#osHist').innerHTML = db.tests.filter(x => x.athlete === a.id && x.test === 'ostrc').sort(SORT_DESC).slice(0, 8).map(x => `<tr><td>${new Date(x.date).toLocaleDateString()}</td>${testCells(x)}</tr>`).join('') || '<tr><td colspan="3" class="mut">Sin cuestionarios</td></tr>';
 }
@@ -7404,9 +7606,9 @@ $$('nav button').forEach(b => b.addEventListener('click', showGuideV));
 const TOOL_CATS = [
   ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Molestias semanales', 'Ciclo menstrual', 'Suplementos con evidencia', 'Energía y nutrición diaria', 'Maduración', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Registro de lesiones']],
   ['Fuerza y potencia', ['Fuerza máxima', 'Fuerza relativa', 'Índices de salto', 'Saltos en un video de partido', 'Salto horizontal', 'Prensión manual', 'Calculadora de discos']],
-  ['Velocidad y resistencia', ['Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Tiempo de reacción']],
+  ['Velocidad y resistencia', ['Grabar actividad', 'Mejores marcas', 'Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Tiempo de reacción']],
   ['Movimiento y vuelta al deporte', ['Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad', 'Calentamiento preventivo']],
-  ['Planificación y carga', ['Carga de entrenamiento', 'Carga por RPE', 'Planificador semanal', 'Calendario de temporada', 'Plantillas de rutinas', 'Recordatorios', 'Día de competición', 'Importar actividades del reloj']],
+  ['Planificación y carga', ['Carga de entrenamiento', 'Carga por RPE', 'Planificador semanal', 'Calendario de temporada', 'Plantillas de rutinas', 'Recordatorios', 'Forma, fatiga', 'Día de competición', 'Importar actividades del reloj']],
   ['Durante la sesión', ['Temporizador de intervalos', 'Pitidos para tests', 'Metrónomo', 'Estadísticas de partido']],
   ['Datos y referencias', ['Valores de referencia', 'Validación de la cámara', 'Copia de seguridad', 'Importar desde planilla']]];
 const NO_ATH = ['Planificación y carga', 'Durante la sesión', 'Datos y referencias'];   // no usan peso, estatura ni edad
