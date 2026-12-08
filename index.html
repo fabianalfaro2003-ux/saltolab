@@ -721,6 +721,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
         <select id="cWhich"><option value="best">Mejor marca</option><option value="last">Último día</option></select>
       </label>
       <label><input type="checkbox" id="cPos"> Solo su posición</label>
+      <label>Agrupar<select id="cGrpBy"><option value="pos">por posición</option><option value="mat">por maduración</option></select></label>
     </div>
     <h2 id="cTitle" style="margin:16px 0 0"></h2>
     <div id="cChart" style="position:relative"></div>
@@ -911,6 +912,30 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
       <h2 style="margin-top:16px">Sesiones</h2>
       <table><thead><tr><th>Fecha</th><th>Tipo</th><th>Min</th><th>RPE</th><th>Carga</th><th></th></tr></thead><tbody id="sHist2"></tbody></table>
       <p class="mut" style="margin:8px 0 0">Pregunta el RPE 30 min después de entrenar. Carga = minutos × RPE (unidades arbitrarias, UA). Relación aguda:crónica óptima entre 0,8 y 1,3; por encima de 1,5 sube el riesgo de lesión. Monotonía alta (&gt; 2) = cargas muy parecidas todos los días.</p>
+    </section>
+    <section class="card">
+      <h2>Molestias semanales (OSTRC)</h2>
+      <p class="mut" style="margin:0 0 8px">4 preguntas sobre los últimos 7 días: lesiones, dolor o enfermedad. Sirve para ver los problemas antes de que obliguen a parar (Clarsen 2020). Mejor una vez por semana, el mismo día.</p>
+      <div id="osQ"></div>
+      <div class="row"><button id="osSave" class="mark set" style="flex:1">Guardar</button></div>
+      <p id="osTxt" style="margin:8px 0 0;font-weight:600"></p>
+      <table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Puntuación</th><th>Estado</th></tr></thead><tbody id="osHist"></tbody></table>
+    </section>
+    <section class="card">
+      <h2>Ciclo menstrual (privado)</h2>
+      <p class="mut" style="margin:0 0 8px">Solo se guarda en este teléfono: no se sube a la nube ni lo ve el entrenador.</p>
+      <div class="row" style="margin-top:0"><label>Primer día del periodo<input type="date" id="cyDate"></label><button id="cySave">Guardar</button><button id="cyDel">Borrar todo</button></div>
+      <div class="stats"><div>Día del ciclo<b id="oCyDay">—</b></div><div>Duración media<b id="oCyLen">—</b></div><div>Próximo periodo<b id="oCyNext">—</b></div></div>
+      <p id="cyTxt" style="margin:8px 0 0;font-weight:600"></p>
+      <p class="mut" style="margin:6px 0 0">Las fases se estiman por calendario: no confirman la ovulación. En promedio el rendimiento cambia poco a lo largo del ciclo (McNulty 2020), pero cada atleta es distinta: compara tus propios saltos y cómo te sientes.</p>
+    </section>
+    <section class="card">
+      <h2>Saltos en un video de partido</h2>
+      <p class="mut" style="margin:0 0 8px">Cámara fija (trípode), con el jugador entero en la imagen. Cuenta los saltos de la persona más visible y calcula la altura por el tiempo de vuelo. Si otra persona se pone delante o la cámara se mueve, los números no sirven.</p>
+      <div class="row" style="margin-top:0"><label class="wide">Video<input type="file" id="mjFile" accept="video/*"></label><button id="mjGo" class="mark set">Analizar</button></div>
+      <video id="mjV" playsinline muted class="hide" style="width:100%;max-height:320px;border-radius:10px;background:#000;margin-top:8px"></video>
+      <p id="mjTxt" style="font-weight:600;margin:8px 0 0"></p>
+      <div class="row"><button id="mjSave" class="hide" style="flex:1">Guardar para el atleta</button></div>
     </section>
     <section class="card">
       <h2>Bienestar diario</h2>
@@ -1305,6 +1330,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
         <div>Años desde el pico<b id="oMOff">—</b></div>
         <div>Edad del pico de crecimiento<b id="oMPhv">—</b></div>
       </div>
+      <div class="row"><button id="mSave">Guardar (para comparar por maduración)</button></div>
       <p id="oMTxt" style="margin:8px 0 0;font-weight:600"></p>
       <p class="mut" style="margin:6px 0 0">Ecuaciones de Moore (2015): en niños usa la talla sentado; en niñas, la estatura. Negativo = faltan años para el pico de crecimiento. Error de ±0,5 años. Usa el sexo del atleta (arriba).</p>
     </section>
@@ -1332,7 +1358,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
         <label class="wide">Test<select id="mobEx"><option value="lunge">Tobillo: rodilla a la pared (cm)</option><option value="lungeA">Tobillo: inclinación de la tibia (°)</option><option value="slr">Elevación de pierna recta (°)</option></select></label>
         <label>Izquierda<input type="number" step="0.5" inputmode="decimal" style="width:80px" id="mobL"></label>
         <label>Derecha<input type="number" step="0.5" inputmode="decimal" style="width:80px" id="mobR"></label>
-        <button id="mobSave">Guardar</button>
+        <button id="mobSave">Guardar</button><button id="mobCam">📷 Medir el ángulo con la cámara</button>
       </div>
       <p id="oMobTxt" style="margin:8px 0 0;font-weight:600"></p>
       <table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="mobHist"></tbody></table>
@@ -2146,7 +2172,7 @@ const TESTS = {
     help: 'Circuito de 10 × 5 m con 4 conos centrales en zigzag; sale tumbado boca abajo. Marca el primer movimiento y cuando cruza la llegada.' },
 };
 const sTest = () => $('#sTest').value;
-const EXTRA_TESTS = { broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance', grip: 'Prensión manual', nav: 'Course Navette', ift: '30-15 IFT', hrv: 'VFC (rMSSD)', less: 'LESS (aterrizaje)', tuck: 'Tuck jump', chrono: 'Cronómetro', sway: 'Equilibrio a una pierna', mbt: 'Lanzamiento de balón medicinal' };
+const EXTRA_TESTS = { broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance', grip: 'Prensión manual', nav: 'Course Navette', ift: '30-15 IFT', hrv: 'VFC (rMSSD)', less: 'LESS (aterrizaje)', tuck: 'Tuck jump', chrono: 'Cronómetro', ostrc: 'Molestias semanales (OSTRC)', mat: 'Maduración', mjump: 'Saltos en un partido', sway: 'Equilibrio a una pierna', mbt: 'Lanzamiento de balón medicinal' };
 const HOPS = { single: { name: 'Salto simple a una pierna', unit: 'cm' }, cmj1: { name: 'CMJ a una pierna', unit: 'cm' }, cross: { name: 'Triple salto cruzado', unit: 'cm' }, timed: { name: 'Salto 6 m cronometrado', unit: 's', time: true } };
 const MOB = { lunge: { name: 'Rodilla a la pared', unit: 'cm' }, lungeA: { name: 'Inclinación de la tibia', unit: '°' }, slr: { name: 'Elevación de pierna recta', unit: '°' } };
 const testName = x => x.test === 'vbt' ? `VBT ${esc(x.ex ?? '')}` : x.test === 'vbtset' ? `Serie ${esc(x.ex ?? '')}` : x.test === 'mob' ? MOB[x.ex]?.name ?? 'Movilidad' : x.test === 'hop' ? HOPS[x.ex]?.name ?? 'Salto a una pierna' : TESTS[x.test]?.name ?? EXTRA_TESTS[x.test] ?? x.test;
@@ -2166,6 +2192,9 @@ function testCells(x) {
   if (x.test === 'hop') return `<td><b>I ${fx(x.left, HOPS[x.ex]?.time ? 2 : 0)} · D ${fx(x.right, HOPS[x.ex]?.time ? 2 : 0)} ${HOPS[x.ex]?.unit ?? ''}</b></td><td></td>`;
   if (x.test === 'chrono') return `<td><b>${fx(x.t, 2, 's')}</b></td><td>${x.n} ${x.n > 1 ? 'vueltas' : 'vuelta'}${x.d ? ' · ' + fx(x.d / x.t, 2, 'm/s') : ''}</td>`;
   if (x.test === 'sway') return `<td><b>I ${fx(x.left, 1)} · D ${fx(x.right, 1)} cm</b></td><td>${x.n} apoyos</td>`;
+  if (x.test === 'ostrc') return `<td><b>${x.v}/100</b></td><td>${x.sub ? '⚠ problema importante' : x.v ? 'problema leve' : 'sin problemas'}</td>`;
+  if (x.test === 'mat') return `<td><b>${x.off > 0 ? '+' : ''}${fx(x.off, 1, 'años')}</b></td><td>${matBand(x.off)}</td>`;
+  if (x.test === 'mjump') return `<td><b>${x.n} saltos</b></td><td>media ${fx(x.h, 1, 'cm')} · máx. ${fx(x.max, 1, 'cm')}</td>`;
   if (x.test === 'mbt') return `<td><b>${fx(x.v, 1, 'm/s')}</b></td><td>${fx(x.kg, 1, 'kg')}</td>`;
   if (x.test === 'triple') return `<td><b>I ${fx(x.left, 0)} · D ${fx(x.right, 0)} cm</b></td><td></td>`;
   return `<td><b>${x.t.toFixed(2)} s</b></td><td>${x.test === 'flying' ? (36 / x.t).toFixed(1) + ' km/h' : ((TESTS[x.test]?.d ?? 0) / x.t).toFixed(2) + ' m/s'}</td>`;
@@ -3071,8 +3100,20 @@ function liveRank(R, nm) {
     MB: [x => x.test === 'mbt', x => x.v, 1, 'm/s', true], LAND: [x => x.test === 'kasr', x => x.v, 2, '', true] }[ty] ?? [x => x.type === ty, x => x.h, 1, 'cm', true];
   const best = {}; R.forEach(({ x }) => { if (!ok(x)) return; const v = val(x); if (isFinite(v) && (best[x.athlete] == null || (up ? v > best[x.athlete] : v < best[x.athlete]))) best[x.athlete] = v; });
   const L = Object.entries(best).sort((a, b) => up ? b[1] - a[1] : a[1] - b[1]); if (L.length < 2) return '';
-  return `<h3 style="margin:10px 0 4px">🏆 Ranking de la sesión</h3><ol style="margin:0;padding-left:24px;font-size:18px">${L.map(([id, v]) => `<li><b>${esc(nm(id))}</b> ${fx(v, dec, u)}</li>`).join('')}</ol>`;
+  const li = L.map(([id, v]) => `<li><b>${esc(nm(id))}</b> ${fx(v, dec, u)}</li>`).join('');
+  const fs = $('#rkFs'); if (fs) fs.querySelector('ol').innerHTML = li;   // la pantalla completa se actualiza con cada intento
+  LIVE.rk = { li, t: $('#liveType').selectedOptions[0]?.text ?? '' };
+  return `<h3 style="margin:10px 0 4px">🏆 Ranking de la sesión <button data-rkfs style="padding:2px 8px;font-size:14px">⛶ Pantalla completa</button></h3><ol style="margin:0;padding-left:24px;font-size:18px">${li}</ol>`;
 }
+// ranking a pantalla completa para proyectarlo en una TV o una tableta; se cierra con un toque
+$('#liveList').addEventListener('click', e => {
+  if (!e.target.closest('[data-rkfs]') || !LIVE.rk) return;
+  const d = document.createElement('div'); d.id = 'rkFs';
+  d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:var(--bg,#0c1010);color:var(--tx,#fff);padding:4vh 6vw;overflow:auto;cursor:pointer';
+  d.innerHTML = `<h1 style="font-size:6vh;margin:0 0 2vh">🏆 ${esc(LIVE.rk.t)}</h1><ol style="font-size:5.5vh;line-height:1.35;margin:0;padding-left:1.4em">${LIVE.rk.li}</ol><p style="opacity:.6;font-size:2.2vh;margin-top:3vh">Toca para cerrar</p>`;
+  d.onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); d.remove(); };
+  document.body.append(d); d.requestFullscreen?.().catch(() => {});
+});
 function sessFat(aid) {
   const td = dayKey(Date.now()), J = db.jumps.filter(j => j.athlete === aid && j.type === 'CMJ' && !(j.load > 0) && dayKey(j.date) === td).sort((x, y) => x.date < y.date ? -1 : 1);
   const G = []; J.forEach((j, i) => { if (!i || Date.parse(j.date) - Date.parse(J[i - 1].date) >= 30 * 6e4) G.push([]); G.at(-1).push(j.h); });
@@ -3565,9 +3606,10 @@ function renderCompare() {
   $('#cChart').innerHTML = ''; $('#cTable').innerHTML = '';
   // por posición o categoría (lo escrito en «Posición»): media de cada grupo frente a la del equipo
   const gv = r => which === 'best' ? r.best : r.last, GP = {}, m0 = rows[0]?.m;
-  rows.forEach(r => { const k = (r.a.pos ?? '').trim(); if (k) (GP[nrm(k)] ??= { n: k, v: [] }).v.push(gv(r)); });
+  const byMat = $('#cGrpBy').value === 'mat', matOf = id => db.tests.filter(x => x.athlete === id && x.test === 'mat' && Date.now() - Date.parse(x.date) < 365 * 864e5).sort(SORT_DESC)[0];
+  rows.forEach(r => { const mt = byMat && matOf(r.a.id), k = byMat ? (mt ? matBand(mt.off) : '') : (r.a.pos ?? '').trim(); if (k) (GP[nrm(k)] ??= { n: k, v: [] }).v.push(gv(r)); });
   const gl = Object.values(GP), tmn = rows.length ? mean(rows.map(gv)) : NaN;
-  $('#cGrp').innerHTML = gl.length >= 2 && m0 ? `<h3 style="margin:14px 0 4px">Por posición o categoría</h3><table><thead><tr><th>Grupo</th><th>n</th><th>Media</th><th>vs. equipo</th></tr></thead><tbody>${gl
+  $('#cGrp').innerHTML = gl.length >= 2 && m0 ? `<h3 style="margin:14px 0 4px">${byMat ? 'Por maduración (guárdala en Herramientas → Maduración)' : 'Por posición o categoría'}</h3><table><thead><tr><th>Grupo</th><th>n</th><th>Media</th><th>vs. equipo</th></tr></thead><tbody>${gl
     .sort((x, y) => m0.up === false ? mean(x.v) - mean(y.v) : mean(y.v) - mean(x.v)).map(g => { const d = mean(g.v) - tmn;
       return `<tr><td>${esc(g.n)}</td><td>${g.v.length}</td><td><b>${fx(mean(g.v), m0.dec, m0.unit)}</b></td><td>${d >= 0 ? '+' : '−'}${fx(Math.abs(d), m0.dec, m0.unit)}</td></tr>`; }).join('')}</tbody></table>` : '';
   if (!rows.length) { $('#cTitle').textContent = ''; $('#cMsg').textContent = 'Todavía no hay registros guardados.'; return; }
@@ -3597,7 +3639,7 @@ function renderCompare() {
     g.onpointerleave = () => tip.style.display = 'none';
   });
 }
-$('#cMetric').onchange = $('#cWhich').onchange = $('#cPos').onchange = renderCompare;
+$('#cMetric').onchange = $('#cWhich').onchange = $('#cPos').onchange = $('#cGrpBy').onchange = renderCompare;
 
 // Barras horizontales desde cero, ordenadas; el atleta seleccionado en verde y el resto en gris.
 function barChart(rows, val, fmt) {
@@ -5044,8 +5086,12 @@ function todaySug(a) {
     if (p.type === 'Descanso') return '😴 <b>Hoy toca descanso</b> según el plan.';
     // ajuste automático: si el CMJ de hoy bajó más que su variación normal (estado amarillo o rojo), se propone bajar la carga
     const rd = readiness(a.id), low = rd.lv <= 1 && rd.why.some(([, t]) => t.startsWith('CMJ')), adj = localStorage.getItem('saltolab_adj') === p.id;
+    // puesta a punto (Bosquet 2007): 8–14 días antes de competir, ~50 % menos volumen con la misma intensidad
+    const td = dayKey(Date.now()), cp = db.events.filter(x => x.type === 'Competición' && dayKey(x.date) > td).sort((x, y) => x.date < y.date ? -1 : 1)[0];
+    const dd = cp ? Math.round((Date.parse(dayKey(cp.date)) - Date.parse(td)) / 864e5) : 99, tap = localStorage.getItem('saltolab_tap') === p.id;
+    const tapH = dd <= 14 ? `<br>🏁 Faltan ${dd} ${dd === 1 ? 'día' : 'días'} para ${esc(cp.name || 'la competición')}: toca puesta a punto, menos volumen y la misma intensidad.` + (tap ? ' ✔️ Aplicada hoy.' : adj ? '' : `<br><button data-tap style="margin-top:6px;padding:4px 10px">Aplicar: −50 % de tiempo, mismo RPE</button>`) : '';
     return `🏋️ <b>Hoy toca: ${esc(p.type)}</b>${p.min ? ` · ${p.min} min` : ''}${p.rpe ? ` · RPE ${p.rpe}` : ''}, según el plan.`
-      + (adj ? '<br>✔️ Plan de hoy ajustado a tu estado.' : low ? '<br>⚠️ Tu CMJ de hoy bajó más de lo normal: conviene bajar la carga.<br><button data-adj style="margin-top:6px;padding:4px 10px">Ajustar: −25 % de tiempo y RPE −2</button>' : '')
+      + tapH + (adj ? '<br>✔️ Plan de hoy ajustado a tu estado.' : low ? '<br>⚠️ Tu CMJ de hoy bajó más de lo normal: conviene bajar la carga.<br><button data-adj style="margin-top:6px;padding:4px 10px">Ajustar: −25 % de tiempo y RPE −2</button>' : '')
       + `<br><button data-gs style="margin-top:6px;padding:4px 10px">${GS?.aid === a.id ? '▶ Seguir la sesión guiada' : '▶ Empezar la sesión guiada'}</button>`;
   }
   const r = readiness(a.id), has = r.why.length > 0;
@@ -5105,6 +5151,8 @@ function renderHome() {
   if (moN) RT.push('<button data-hmo>📅 Resumen del mes</button>');
   if (/^\d+$/.test(localStorage.getItem('saltolab_tourI') ?? '')) RT.unshift('<button data-tour>🧭 Seguir el recorrido de inicio</button>');
   if (localStorage.getItem('saltolab_perfil') === 'atleta') RT.push('<button data-myqr>🔳 Mi código de asistencia</button>');
+  if ((localStorage.getItem('saltolab_perfil') === 'atleta' || db.sessions.some(mine)) && !db.tests.some(x => mine(x) && x.test === 'ostrc' && Date.now() - Date.parse(x.date) < 7 * 864e5))
+    RT.push('<button data-os>🩹 Molestias de la semana (1 min)</button>');
   $('#hPR').innerHTML = RT.join('') + (streak ? `<span>🔥 <b>${streak}</b> ${streak === 1 ? 'semana' : 'semanas seguidas'} midiendo o entrenando</span>` : '') + prs.slice(0, 6).join('') + tr.join('');
   $$('[data-hsh]').forEach(b => b.onclick = () => shareMark(SH[+b.dataset.hsh]));
   $('[data-hmo]')?.addEventListener('click', () => {   // imagen del mes para compartir
@@ -5118,6 +5166,9 @@ function renderHome() {
   $('[data-adj]')?.addEventListener('click', () => { const q = db.plans.find(x => x.id === planId(dayKey(Date.now()), a.id)); if (!q) return;
     Object.assign(q, { min: Math.round(q.min * 0.75), rpe: Math.max(2, q.rpe - 2), u: Date.now() }); localStorage.setItem('saltolab_adj', q.id); persist(); refresh(); });
   $('[data-gs]')?.addEventListener('click', () => gsOpen(a));
+  $('[data-tap]')?.addEventListener('click', () => { const q = db.plans.find(x => x.id === planId(dayKey(Date.now()), a.id)); if (!q) return;
+    Object.assign(q, { min: Math.round(q.min * 0.5), u: Date.now() }); localStorage.setItem('saltolab_tap', q.id); persist(); refresh(); });
+  $('[data-os]')?.addEventListener('click', () => { setMode('tools'); toolOpen(TOOLS.find(t => t.t.startsWith('Molestias semanales'))); });
   $('[data-tour]')?.addEventListener('click', () => tourGo(+localStorage.getItem('saltolab_tourI')));
   $('[data-myqr]')?.addEventListener('click', myQR);
   const bb = $('[data-blk]'); if (bb) bb.onclick = () => { const f = fvNow(a); if (!f) return; const n = makeBlock(a, f); alert(`Listo: ${n} sesiones planificadas en 6 semanas desde el lunes (Planificador semanal). Al terminar, repite el perfil F-V.`); refresh(); };
@@ -5400,6 +5451,116 @@ $('#hBroadSave').onclick = () => { const v = nv('#hBroad'); if (!v) return $('#h
 $('#hTriSave').onclick = () => { const l = nv('#hTriL'), r = nv('#hTriR'); if (!l || !r) return $('#hTxt').textContent = 'Escribe las dos piernas.';
   $('#hTriL').value = $('#hTriR').value = ''; pushTest({ test: 'triple', left: l, right: r }); };
 
+// --- molestias semanales (OSTRC-O2/H2, Clarsen 2020): 0–100; «importante» si redujo volumen o rendimiento de forma moderada o más, o no pudo participar ---
+const OS_Q = [['¿Has podido participar con normalidad en entrenamientos y competiciones por alguna lesión, dolor o enfermedad?', [['Participación completa, sin problemas', 0], ['Participación completa, pero con problemas', 8], ['Participación reducida por problemas', 17], ['No pude participar', 25]]],
+  ['¿Cuánto has reducido tu volumen de entrenamiento por ese problema?', [['Nada', 0], ['Un poco', 6], ['Moderadamente', 13], ['Mucho', 19], ['No pude participar', 25]]],
+  ['¿Cuánto ha afectado a tu rendimiento?', [['Nada', 0], ['Un poco', 6], ['Moderadamente', 13], ['Mucho', 19], ['No pude participar', 25]]],
+  ['¿Cuánto dolor o síntomas has tenido?', [['Ninguno', 0], ['Leves', 8], ['Moderados', 17], ['Intensos', 25]]]];
+$('#osQ').innerHTML = OS_Q.map(([q, O], i) => `<fieldset data-osq="${i}" style="border:0;padding:0;margin:0 0 10px"><legend style="font-weight:600;margin-bottom:4px">${i + 1}. ${q}</legend>${O.map(([t, v], k) => `<label class="chk" style="display:block"><input type="radio" name="os${i}" value="${v}"${k ? '' : ' checked'}> ${t}</label>`).join('')}</fieldset>`).join('');
+const osSync = () => { const none = $('[name=os0]:checked').value === '0'; $$('[data-osq]').forEach(f => { if (f.dataset.osq !== '0') { f.disabled = none; f.style.opacity = none ? 0.4 : 1; } }); };
+$$('[name=os0]').forEach(r => r.onchange = osSync); osSync();
+$('#osSave').onclick = () => {
+  const v = OS_Q.map((_, i) => i && $('[name=os0]:checked').value === '0' ? 0 : +$(`[name=os${i}]:checked`).value), sc = v.reduce((x, y) => x + y, 0);
+  const sub = v[0] === 25 || v[1] >= 13 || v[2] >= 13;
+  pushTest({ test: 'ostrc', v: sc, q: v, sub });
+  $('#osTxt').textContent = sub ? `Puntuación ${sc}/100: problema importante. Avísale a tu entrenador o a tu fisioterapeuta.` : sc ? `Puntuación ${sc}/100: problema leve; vigílalo la próxima semana.` : 'Sin problemas esta semana. 👍';
+  $('[name=os0][value="0"]').checked = true; osSync();
+};
+// --- ciclo menstrual: solo en este teléfono (localStorage), nunca en db ni en la nube ---
+const CY = () => { try { return (JSON.parse(localStorage.getItem('saltolab_cy')) || []).sort(); } catch { return []; } };
+function cyInfo(day = dayKey(Date.now())) {
+  const S = CY(), D = S.slice(1).map((d, i) => (Date.parse(d) - Date.parse(S[i])) / 864e5).filter(x => x >= 21 && x <= 45);
+  const L = D.length ? Math.round(mean(D)) : 28, st = S.filter(d => d <= day).at(-1); if (!st) return { L, n: D.length };
+  const dc = Math.round((Date.parse(day) - Date.parse(st)) / 864e5) + 1, ov = L - 14;
+  return { L, n: D.length, st, dc, ph: dc <= 5 ? 'menstrual' : dc < ov - 1 ? 'folicular' : dc <= ov + 1 ? 'ovulatoria (estimada)' : dc <= L ? 'lútea' : null, next: new Date(Date.parse(st) + L * 864e5) };
+}
+function renderCy() {
+  const c = cyInfo(), a = athlete();
+  $('#oCyDay').textContent = c.dc ? `${c.dc}${c.ph ? ' · ' + c.ph : ''}` : '—';
+  $('#oCyLen').textContent = c.n ? `${c.L} días` : '—'; $('#oCyNext').textContent = c.next ? c.next.toLocaleDateString() : '—';
+  // CMJ de esta atleta por fase (solo con 3 o más saltos en cada fase)
+  const by = {}; if (a && CY().length) db.jumps.filter(j => j.athlete === a.id && j.type === 'CMJ' && !(j.load > 0)).forEach(j => { const ph = cyInfo(dayKey(j.date)).ph?.split(' ')[0]; if (ph) (by[ph] ??= []).push(j.h); });
+  const P = Object.entries(by).filter(([, v]) => v.length >= 3);
+  $('#cyTxt').innerHTML = !CY().length ? 'Guarda el primer día de tu último periodo para empezar.' : c.dc > c.L + 7 ? 'El periodo se ha retrasado más de una semana respecto a tu media: si pasa a menudo, consúltalo con un profesional de la salud.'
+    : P.length >= 2 ? 'Tu CMJ por fase: ' + P.map(([k, v]) => `${k} ${fx(mean(v), 1, 'cm')} (${v.length})`).join(' · ') : c.n < 2 ? 'Con 3 periodos guardados la app calcula tu duración media.' : '';
+}
+$('#cyDate').value = dayKey(Date.now());
+$('#cySave').onclick = () => { const d = $('#cyDate').value; if (!d) return; const S = CY(); if (!S.includes(d)) S.push(d); localStorage.setItem('saltolab_cy', JSON.stringify(S.sort().slice(-24))); renderCy(); };
+$('#cyDel').onclick = () => { if (confirm('¿Borrar todos los datos del ciclo de este teléfono?')) { localStorage.removeItem('saltolab_cy'); renderCy(); } };
+// --- saltos en un video de partido: tiempo de vuelo de cada salto (h = g·t²/8) del jugador más visible ---
+function mjCount(S, Hcm = 175) {
+  const J = []; let air = null, w0 = 0, gnd = false;   // gnd: en el frame anterior estaba en el suelo
+  for (let i = 0; i < S.length; i++) {
+    const e = S[i]; while (S[w0].t < e.t - 1.5) w0++;
+    if (!air) { const W = S.slice(w0, i + 1).map(x => x.fy); if (W.length < 8) continue; const fl = vbPct(W, 0.85), th = 0.03 * e.sp;
+      const up = fl - e.fy > th; if (up && gnd) air = { t: e.t, fl, th, sp: e.sp }; gnd = !up; }
+    else if (air.fl - e.fy <= air.th) {
+      // tiempo por encima del umbral → altura sobre el umbral; se le suma el umbral (h = g·t²/8 + umbral)
+      const T = e.t - air.t, h = 981 * T * T / 8 + air.th / air.sp * Hcm;
+      if (T >= 0.15 && T <= 1.0 && h >= 10 && Math.abs(e.sp - air.sp) < 0.2 * air.sp) J.push({ t: air.t, h });
+      air = null; gnd = true;
+    } else if (e.t - air.t > 1.2) air = null, gnd = false;   // demasiado largo: no es un salto (cambio de persona, cámara…)
+  }
+  return J;
+}
+let MJ = null;
+$('#mjGo').onclick = async () => {
+  const f = $('#mjFile').files[0], V = $('#mjV'); if (!f) return alert('Elige un video.');
+  if (!('requestVideoFrameCallback' in V)) return alert('Este navegador no permite analizar el video fotograma a fotograma. Prueba con Chrome.');
+  MJ = null; $('#mjSave').classList.add('hide'); V.classList.remove('hide'); V.src = URL.createObjectURL(f); $('#mjTxt').textContent = 'Cargando el detector…';
+  const lm = await liveLm(LIVE.lite).catch(() => null); if (!lm) return $('#mjTxt').textContent = 'No se pudo cargar el detector (la primera vez hace falta internet).';
+  const S = [], done = new Promise(r => V.onended = r);
+  const step = (now, md) => {
+    LIVE.ts = Math.max((LIVE.ts ?? 0) + 1, performance.now()); const L = lm.detectForVideo(V, LIVE.ts).landmarks?.[0];
+    if (L) { const P = L.map(q => [q.x * V.videoWidth, q.y * V.videoHeight]); S.push({ t: md.mediaTime, fy: vbFoot(P), sp: vbSpx(P) }); }
+    $('#mjTxt').textContent = `Analizando… ${fx(V.currentTime / V.duration * 100, 0, '%')}`;
+    if (!V.ended) V.requestVideoFrameCallback(step);
+  };
+  V.requestVideoFrameCallback(step); await V.play(); await done;
+  const J = mjCount(S, athlete()?.cm || 175), dur = S.length ? S.at(-1).t - S[0].t : 0, fps = S.length / Math.max(dur, 1e-3);
+  if (!J.length) return $('#mjTxt').textContent = 'No se detectaron saltos. Revisa que la cámara esté fija y el jugador entero en la imagen.';
+  MJ = { n: J.length, h: mean(J.map(x => x.h)), max: Math.max(...J.map(x => x.h)), dur: Math.round(dur) };
+  $('#mjTxt').innerHTML = `<b>${MJ.n} saltos</b> en ${fx(dur / 60, 1, 'min')} · altura media ${fx(MJ.h, 1, 'cm')} · máxima ${fx(MJ.max, 1, 'cm')}${fps < 25 ? ` · video a ${fx(fps, 0)} fps: alturas con menos precisión` : ''}`;
+  $('#mjSave').classList.remove('hide');
+};
+$('#mjSave').onclick = () => { if (!MJ) return; pushTest({ test: 'mjump', ...MJ }); $('#mjSave').classList.add('hide'); $('#mjTxt').textContent += ' · guardado.'; };
+// --- tobillo con la cámara: inclinación de la tibia en la rodilla a la pared (ángulo con la vertical) ---
+$('#mobCam').onclick = async () => {
+  $('#lvBody').innerHTML = `<h2>Tobillo con la cámara</h2><div style="position:relative"><video id="mcV" playsinline muted autoplay style="width:100%;display:block;border-radius:10px;background:#000"></video><canvas id="mcC" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>
+    <p id="mcTxt" style="font-weight:600">Cargando el detector…</p><p class="mut">Teléfono quieto y derecho, de lado y a la altura de la rodilla. Haz la rodilla a la pared y quédate quieto 2 segundos. Error típico de ±3°.</p>
+    <div class="row"><button id="mcL" style="flex:1">Usar para la izquierda</button><button id="mcR" style="flex:1">Usar para la derecha</button></div>`;
+  $('#lvDlg').showModal();
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } }); } catch (e) { $('#mcTxt').textContent = 'No se pudo abrir la cámara: ' + e.message; return; }
+  const V = $('#mcV'); V.srcObject = st; $('#lvDlg').addEventListener('close', () => st.getTracks().forEach(t => t.stop()), { once: true });
+  const lm = await liveLm(LIVE.lite).catch(() => null); if (!lm) { $('#mcTxt').textContent = 'No se pudo cargar el detector (la primera vez hace falta internet).'; return; }
+  const A = [], ang = (a, b, c) => { const u = [a[0] - b[0], a[1] - b[1]], v = [c[0] - b[0], c[1] - b[1]]; return Math.acos((u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v) || 1)) * 180 / Math.PI; };
+  const tick = () => {
+    if (!$('#lvDlg').open || !$('#mcC')) return;
+    if (V.videoWidth) {
+      LIVE.ts = Math.max((LIVE.ts ?? 0) + 1, performance.now()); const L = lm.detectForVideo(V, LIVE.ts).landmarks?.[0], c = $('#mcC'), g = c.getContext('2d');
+      if (c.width !== V.videoWidth) { c.width = V.videoWidth; c.height = V.videoHeight; } g.clearRect(0, 0, c.width, c.height);
+      if (L) {   // la pierna adelantada es la de la rodilla más doblada
+        const P = L.map(q => [q.x * c.width, q.y * c.height]), [k, an] = [[23, 25, 27], [24, 26, 28]].map(([h, k, a]) => [P[k], P[a], ang(P[h], P[k], P[a])]).sort((x, y) => x[2] - y[2])[0];
+        A.push(Math.atan2(Math.abs(k[0] - an[0]), an[1] - k[1]) * 180 / Math.PI); if (A.length > 30) A.shift();
+        g.lineWidth = 6; g.strokeStyle = '#73e2a7'; g.beginPath(); g.moveTo(...k); g.lineTo(...an); g.stroke();
+        g.setLineDash([10, 8]); g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(an[0], an[1]); g.lineTo(an[0], k[1]); g.stroke(); g.setLineDash([]);
+        $('#mcTxt').textContent = `Inclinación de la tibia: ${fx(vbPct(A, 0.5), 0, '°')}`;
+      } else $('#mcTxt').textContent = 'No se ve la pierna entera.';
+    }
+    requestAnimationFrame(tick);
+  };
+  tick();
+  const use = id => { if (A.length < 10) return alert('Quédate quieto un momento para que la medida se estabilice.'); $('#mobEx').value = 'lungeA'; $(id).value = Math.round(vbPct(A, 0.5)); $(id).dispatchEvent(new Event('input', { bubbles: true })); A.length = 0; };
+  $('#mcL').onclick = () => use('#mobL'); $('#mcR').onclick = () => use('#mobR');
+};
+// --- maduración guardada: sirve para agrupar a los jóvenes en Comparar (Cumming 2017) ---
+const matBand = off => off < -1 ? 'antes del estirón' : off <= 1 ? 'en el estirón' : 'después del estirón';
+$('#mSave').onclick = () => {
+  const a = athlete(), bd = Date.parse($('#mBirth').value), age = isFinite(bd) ? (Date.now() - bd) / (365.25 * 864e5) : a.age;
+  const off = CALC.moore(a.sex ?? 'M', age, nv('#mCm') || a.cm, nv('#mSit'));
+  if (!isFinite(off)) return alert(`Escribe la fecha de nacimiento${a.sex === 'F' ? '' : ' y la talla sentado'}.`);
+  pushTest({ test: 'mat', off: Math.round(off * 10) / 10, age: Math.round(age * 10) / 10 });
+};
 // --- maduración, 30-15 IFT, Y-Balance, movilidad, intervalos y sudoración ---
 let ybCur = null;
 function calcNew(sex, kg, cm, age) {
@@ -5976,6 +6137,14 @@ const SCI = [
   ['Calendario, notas, informe y copia de seguridad', 'Herramientas de organización: no usan fórmulas que necesiten respaldo.', []],
   ['Cronómetro de grupo, asistencia, importación, carga frente a rendimiento y solo lectura', 'Herramientas de organización y visualización: no usan fórmulas que necesiten respaldo.', []],
   ['Tiempo de reacción', 'Test práctico de pantalla táctil; sirve para comparar al mismo atleta con el mismo teléfono, no con valores de laboratorio.', []],
+  ['Molestias semanales (OSTRC-O2 / H2)', 'Cuatro preguntas (participación, volumen, rendimiento, síntomas); puntuación 0–100. «Problema importante» si redujo el volumen o el rendimiento de forma moderada o más, o no pudo participar.', [
+    'Clarsen B, Bahr R, Myklebust G, et al. (2020). Improved reporting of overuse injuries and health problems in sport: an update of the Oslo Sport Trauma Research Center questionnaires. British Journal of Sports Medicine, 54(7), 390–396.']],
+  ['Puesta a punto antes de competir', 'Bajar el volumen un 41–60 % durante 8–14 días, manteniendo la intensidad y la frecuencia, mejora el rendimiento en la competición.', [
+    'Bosquet L, Montpetit J, Arvisais D, Mujika I (2007). Effects of tapering on performance: a meta-analysis. Medicine & Science in Sports & Exercise, 39(8), 1358–1365.']],
+  ['Ciclo menstrual y rendimiento', 'En promedio el efecto de la fase del ciclo sobre el rendimiento es trivial y muy variable entre mujeres: se recomienda un enfoque individual.', [
+    'McNulty KL, Elliott-Sale KJ, Dolan E, et al. (2020). The effects of menstrual cycle phase on exercise performance in eumenorrheic women: a systematic review and meta-analysis. Sports Medicine, 50(10), 1813–1827.']],
+  ['Agrupar por maduración (bio-banding)', 'Comparar a los jóvenes por su madurez biológica y no solo por la edad: antes, durante y después del estirón.', [
+    'Cumming SP, Lloyd RS, Oliver JL, Eisenmann JC, Malina RM (2017). Bio-banding in sport: applications to competition, talent identification, and strength and conditioning of youth athletes. Strength and Conditioning Journal, 39(2), 34–47.']],
 ];
 $('#sciList').innerHTML = SCI.map(([t, d, refs]) => `<details class="sci"><summary>${t}${refs.length ? ` <span class="mut" style="font-weight:400">· ${refs.length}</span>` : ''}</summary><p class="mut" style="margin:6px 0">${d}</p>`
   + (refs.length ? `<ul style="margin:0;padding-left:18px">${refs.map(r => `<li style="margin:4px 0;font-size:13px;line-height:1.4"><a href="https://scholar.google.com/scholar?q=${encodeURIComponent(r)}" target="_blank" rel="noopener" style="color:var(--tx)">${esc(r)}</a></li>`).join('')}</ul>` : '') + '</details>').join('');
@@ -6015,6 +6184,8 @@ function readiness(aid) {
   if (isFinite(r)) { why.push([r > 1.5 ? 0 : r > 1.3 ? 1 : 2, `Relación aguda:crónica ${fx(r, 2)}`]); if (r > 1.3) lv = Math.min(lv, r > 1.5 ? 0 : 1); }
   const hv = hrvStats(aid);
   if (hv && isFinite(hv.bm)) set(hv.low ? 1 : 2, `VFC: ${hv.txt.toLowerCase()}`);
+  const os = db.tests.filter(x => x.athlete === aid && x.test === 'ostrc' && Date.now() - Date.parse(x.date) < 8 * 864e5).sort(SORT_DESC)[0];
+  if (os) set(os.sub ? 1 : 2, `Molestias de la semana: ${os.v}/100${os.sub ? ' (problema importante)' : ''}`);
   if (db.injuries.some(x => x.athlete === aid && injActive(x))) { why.push([0, 'Lesión activa']); lv = 0; data++; }
   return { lv: data ? lv : 3, why };
 }
@@ -6046,6 +6217,8 @@ function renderMore(kg) {
   const days = nx ? Math.round((Date.parse(dayKey(nx.date)) - Date.parse(td)) / 864e5) : 0;
   const t = [cur.length ? 'Fase actual: ' + cur.join(', ') : '', nx ? `Próxima competición: ${nx.name || 'sin nombre'} ${days > 0 ? `en ${days} días` : 'hoy'}` : ''].filter(Boolean).join(' · ');
   $('#calNow').textContent = t || 'Sin fase ni competiciones próximas.'; $('#plPhase').textContent = t;
+  renderCy();
+  $('#osHist').innerHTML = db.tests.filter(x => x.athlete === a.id && x.test === 'ostrc').sort(SORT_DESC).slice(0, 8).map(x => `<tr><td>${new Date(x.date).toLocaleDateString()}</td>${testCells(x)}</tr>`).join('') || '<tr><td colspan="3" class="mut">Sin cuestionarios</td></tr>';
 }
 $('#gpSave').onclick = () => { const l = nv('#gpL'), r = nv('#gpR'); if (!l || !r) return alert('Escribe el mejor intento de cada mano.');
   $('#gpL').value = $('#gpR').value = ''; pushTest({ test: 'grip', left: l, right: r }); };
@@ -6997,8 +7170,8 @@ $$('nav button').forEach(b => b.addEventListener('click', showGuideV));
 
 // ---------- índice de herramientas: una a la vez, por categorías y con buscador ----------
 const TOOL_CATS = [
-  ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Energía y nutrición diaria', 'Maduración', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Registro de lesiones']],
-  ['Fuerza y potencia', ['Fuerza máxima', 'Fuerza relativa', 'Índices de salto', 'Salto horizontal', 'Prensión manual', 'Calculadora de discos']],
+  ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Molestias semanales', 'Ciclo menstrual', 'Energía y nutrición diaria', 'Maduración', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Registro de lesiones']],
+  ['Fuerza y potencia', ['Fuerza máxima', 'Fuerza relativa', 'Índices de salto', 'Saltos en un video de partido', 'Salto horizontal', 'Prensión manual', 'Calculadora de discos']],
   ['Velocidad y resistencia', ['Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Tiempo de reacción']],
   ['Movimiento y vuelta al deporte', ['Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad']],
   ['Planificación y carga', ['Carga de entrenamiento', 'Carga por RPE', 'Planificador semanal', 'Calendario de temporada', 'Plantillas de rutinas', 'Recordatorios']],
@@ -7537,6 +7710,8 @@ $('#meFotoOff').onclick = () => { const m = me(); delete m.foto; saveMe(m); };
 $('#meName').onchange = () => { const n = $('#meName').value.trim().slice(0, 60); if (n) saveMe({ ...me(), name: n }); };
 $('#perfBtn').addEventListener('click', showAcc);
 // vuelta desde el enlace del correo o desde Google: #access_token=…
+{ const go = new URLSearchParams(location.search).get('go');   // atajos del ícono de la app
+  if (go) { history.replaceState(null, '', location.pathname); setTimeout(() => go === 'cmj' ? firstCmj() : go === 'lista' ? (setMode('cmp'), $('#atSave')?.scrollIntoView({ block: 'center' })) : setMode('home'), 400); } }
 { const h = new URLSearchParams(location.hash.slice(1));
   if (h.get('access_token')) { history.replaceState(null, '', location.pathname); accEnter(Object.fromEntries(h)).catch(e => alert('No se pudo entrar: ' + e.message)); }
   else if (h.get('error_description')) { history.replaceState(null, '', location.pathname); alert('No se pudo entrar: ' + h.get('error_description').replace(/\+/g, ' ')); } }
