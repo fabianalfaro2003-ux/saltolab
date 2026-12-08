@@ -720,6 +720,20 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
       <div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Actividad</th><th>Distancia</th><th>Tiempo</th><th>Ritmo</th><th>Pulso</th></tr></thead><tbody id="acList"></tbody></table></div>
     </section>
 
+  <section class="card hide" data-show="gps" style="grid-column:1/-1">
+      <h2>Mejores marcas y segmentos</h2>
+      <div id="beBox"></div>
+      <div id="segBox"></div>
+      <p class="mut" style="margin:8px 0 0">Las mejores marcas salen de todas las actividades con GPS o .gpx de este atleta. Los segmentos se crean desde una actividad (tócala en la lista) y se comparan entre los atletas del equipo.</p>
+    </section>
+  <section class="card hide" data-show="gps" style="grid-column:1/-1">
+      <h2>Forma, fatiga y frescura</h2>
+      <div class="stats"><div>Forma (42 días)<b id="oCtl">—</b></div><div>Fatiga (7 días)<b id="oAtl">—</b></div><div>Frescura<b id="oTsb">—</b></div></div>
+      <div id="ffChart" style="margin-top:8px"></div>
+      <p id="ffTxt" style="font-weight:600;margin:8px 0 0"></p>
+      <p class="mut" style="margin:6px 0 0">Modelo de Banister (1975) con la carga de cada sesión (minutos × RPE): forma = media de 42 días, fatiga = media de 7 días, frescura = forma − fatiga. Es una descripción de la carga, no una predicción de lesiones: úsalo junto con cómo se siente el atleta.</p>
+    </section>
+
   <!-- ========== COMPARAR ========== -->
   <section class="card hide" data-show="cmp" style="grid-column:1/-1">
     <div class="row" style="margin-top:0;align-items:center"><h2 style="flex:1;margin:0">Resumen de la semana</h2>
@@ -928,19 +942,6 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
       <h2 style="margin-top:16px">Sesiones</h2>
       <table><thead><tr><th>Fecha</th><th>Tipo</th><th>Min</th><th>RPE</th><th>Carga</th><th></th></tr></thead><tbody id="sHist2"></tbody></table>
       <p class="mut" style="margin:8px 0 0">Pregunta el RPE 30 min después de entrenar. Carga = minutos × RPE (unidades arbitrarias, UA). Relación aguda:crónica óptima entre 0,8 y 1,3; por encima de 1,5 sube el riesgo de lesión. Monotonía alta (&gt; 2) = cargas muy parecidas todos los días.</p>
-    </section>
-    <section class="card">
-      <h2>Mejores marcas y segmentos</h2>
-      <div id="beBox"></div>
-      <div id="segBox"></div>
-      <p class="mut" style="margin:8px 0 0">Las mejores marcas salen de todas las actividades con GPS o .gpx de este atleta. Los segmentos se crean desde una actividad (tócala en la lista) y se comparan entre los atletas del equipo.</p>
-    </section>
-    <section class="card">
-      <h2>Forma, fatiga y frescura</h2>
-      <div class="stats"><div>Forma (42 días)<b id="oCtl">—</b></div><div>Fatiga (7 días)<b id="oAtl">—</b></div><div>Frescura<b id="oTsb">—</b></div></div>
-      <div id="ffChart" style="margin-top:8px"></div>
-      <p id="ffTxt" style="font-weight:600;margin:8px 0 0"></p>
-      <p class="mut" style="margin:6px 0 0">Modelo de Banister (1975) con la carga de cada sesión (minutos × RPE): forma = media de 42 días, fatiga = media de 7 días, frescura = forma − fatiga. Es una descripción de la carga, no una predicción de lesiones: úsalo junto con cómo se siente el atleta.</p>
     </section>
     <section class="card">
       <h2>Suplementos con evidencia</h2>
@@ -7608,9 +7609,9 @@ $$('nav button').forEach(b => b.addEventListener('click', showGuideV));
 const TOOL_CATS = [
   ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Molestias semanales', 'Ciclo menstrual', 'Suplementos con evidencia', 'Energía y nutrición diaria', 'Maduración', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Registro de lesiones']],
   ['Fuerza y potencia', ['Fuerza máxima', 'Fuerza relativa', 'Índices de salto', 'Saltos en un video de partido', 'Salto horizontal', 'Prensión manual', 'Calculadora de discos']],
-  ['Velocidad y resistencia', ['Mejores marcas', 'Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Tiempo de reacción']],
+  ['Velocidad y resistencia', ['Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Tiempo de reacción']],
   ['Movimiento y vuelta al deporte', ['Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad', 'Calentamiento preventivo']],
-  ['Planificación y carga', ['Carga de entrenamiento', 'Carga por RPE', 'Planificador semanal', 'Calendario de temporada', 'Plantillas de rutinas', 'Recordatorios', 'Forma, fatiga', 'Día de competición', 'Importar actividades del reloj']],
+  ['Planificación y carga', ['Carga de entrenamiento', 'Carga por RPE', 'Planificador semanal', 'Calendario de temporada', 'Plantillas de rutinas', 'Recordatorios', 'Día de competición', 'Importar actividades del reloj']],
   ['Durante la sesión', ['Temporizador de intervalos', 'Pitidos para tests', 'Metrónomo', 'Estadísticas de partido']],
   ['Datos y referencias', ['Valores de referencia', 'Validación de la cámara', 'Copia de seguridad', 'Importar desde planilla']]];
 const NO_ATH = ['Planificación y carga', 'Durante la sesión', 'Datos y referencias'];   // no usan peso, estatura ni edad
