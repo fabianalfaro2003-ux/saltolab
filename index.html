@@ -383,7 +383,9 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   <h2 style="margin-top:4px">¿Cómo vas a usar Ímpetu?</h2>
   <p class="mut" style="margin:0">Elige tu perfil y la app te muestra primero lo que más vas a usar. Todo lo demás sigue disponible y puedes cambiar de perfil cuando quieras con el botón de arriba.</p>
   <div id="perfList"></div>
+  <label class="chk" style="margin-top:10px"><input type="checkbox" id="simpleChk"> Modo sencillo para atletas: solo Inicio, Medir y Progreso</label>
   <button id="obRedo" style="width:100%;margin-top:8px">Cambiar mis objetivos</button>
+  <button id="tourBtn" style="width:100%;margin-top:8px">Ver el recorrido de inicio</button>
   <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
     <h3 style="margin:0;font-size:15px">Mi perfil</h3>
     <div id="accOn" class="hide">
@@ -449,12 +451,14 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
 <div id="live" class="hide">
   <div class="stage"><video id="liveV" playsinline muted autoplay></video><canvas id="liveC"></canvas><div id="liveMsg"></div><div id="liveRes" class="hide"></div></div>
   <div class="lpanel">
-    <div class="row"><label>Prueba<select id="liveType"><option value="ATQ">Voleibol: remate</option><option value="BLQ">Voleibol: bloqueo</option><option value="CMJ">CMJ (salto vertical)</option><option value="CMJ1">CMJ a una pierna (izq. y der.)</option><option value="DJ">Drop Jump (RSI)</option><option value="LAND">Aterrizaje (rodillas)</option><option value="SQ">Sentadillas (velocidad)</option><option value="SPR">Sprint entre dos conos</option><option value="RJ">Saltos repetidos 15 s (Bosco)</option><option value="A505">Agilidad 5-0-5</option><option value="BAL">Equilibrio a una pierna (20 s)</option><option value="MB">Lanzamiento de balón medicinal</option></select></label>
+    <div class="row"><label>Prueba<select id="liveType"><option value="ATQ">Voleibol: remate</option><option value="BLQ">Voleibol: bloqueo</option><option value="CMJ">CMJ (salto vertical)</option><option value="CMJ1">CMJ a una pierna (izq. y der.)</option><option value="ABK">Abalakov (CMJ con brazos)</option><option value="DJ">Drop Jump (RSI)</option><option value="LAND">Aterrizaje (rodillas)</option><option value="SQ">Sentadillas (velocidad)</option><option value="SPR">Sprint entre dos conos</option><option value="RJ">Saltos repetidos 15 s (Bosco)</option><option value="A505">Agilidad 5-0-5</option><option value="BAL">Equilibrio a una pierna (20 s)</option><option value="MB">Lanzamiento de balón medicinal</option></select></label>
       <label id="liveWhoL">Atleta<select id="liveWho"></select></label>
       <label id="liveKgL" class="hide"><span id="liveKgB">Peso de la barra (kg)</span><span id="liveKgM" class="hide">Peso del balón (kg)</span><input type="number" id="liveKg" step="0.5" min="0" inputmode="decimal" style="width:90px"></label>
       <label id="liveDistL" class="hide">Distancia entre conos (m)<input type="number" id="liveDist" step="0.5" min="1" value="10" inputmode="decimal" style="width:90px"></label>
       <label id="liveTapeL">Alcance de pie con cinta (cm)<input type="number" id="liveTape" step="1" inputmode="numeric" placeholder="opcional" style="width:90px"></label>
       <label><input type="checkbox" id="liveVoice"> Voz</label>
+      <label><input type="checkbox" id="liveFast"> Cámara rápida</label>
+      <button id="liveObj">Calibrar con un objeto</button>
       <button id="liveReach">Medir alcance de pie</button><button id="liveFlip">Cambiar cámara</button><button id="liveClose">Cerrar</button></div>
     <p class="mut" id="liveInfo" style="margin:6px 0 0"></p>
     <div id="liveList"></div>
@@ -722,6 +726,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     <div id="cChart" style="position:relative"></div>
     <p class="mut" id="cMsg"></p>
     <table style="margin-top:8px"><thead><tr><th>#</th><th>Atleta</th><th>Mejor</th><th>Último</th><th>Cambio</th><th>vs. 1.º</th></tr></thead><tbody id="cTable"></tbody></table>
+    <div id="cGrp"></div>
     <div class="row"><button id="tRep" style="flex:1">Informe del equipo (PDF)</button><button id="tCsv" style="flex:1">Datos del equipo (CSV)</button></div>
   </section>
   <section class="card hide" data-show="cmp" style="grid-column:1/-1">
@@ -767,7 +772,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   </section>
   <section class="card hide" data-show="cmp" style="grid-column:1/-1">
     <h2>Asistencia</h2>
-    <div class="row" style="margin-top:0"><label>Fecha<input type="date" id="atDate"></label><button id="atAll">Todos</button><button id="atNone">Nadie</button></div>
+    <div class="row" style="margin-top:0"><label>Fecha<input type="date" id="atDate"></label><button id="atAll">Todos</button><button id="atNone">Nadie</button><button id="atQR">📷 Pasar lista con QR</button><button id="atCodes">Imprimir códigos</button></div>
     <div id="atList" class="gcgrid"></div>
     <div class="row"><button id="atSave" class="mark">Guardar asistencia</button><button id="atDel">Borrar este día</button><span class="mut" id="atMsg"></span></div>
     <div class="row"><label>Mes<input type="month" id="atMonth"></label></div>
@@ -810,7 +815,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     </details>
     <h2 style="margin-top:18px">Objetivos del atleta</h2>
     <table><thead><tr><th>Métrica</th><th>Objetivo</th><th>Actual</th><th>Progreso</th></tr></thead><tbody id="gList"></tbody></table>
-    <div class="row"><button id="reportBtn" class="mark set" style="flex:1">Informe PDF del atleta</button></div>
+    <div class="row"><button id="reportBtn" class="mark set" style="flex:1">Informe PDF del atleta</button><button id="famBtn" style="flex:1">Informe para la familia</button></div>
     <p class="mut" style="margin:6px 0 0">Abre la ventana de imprimir: elige «Guardar como PDF» para guardarlo o compartirlo.</p>
   </section>
   <section class="card hide" data-show="prog" style="grid-column:1/-1">
@@ -1397,6 +1402,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
       <h2>Copia de seguridad</h2>
       <div class="row" style="margin-top:0"><button id="bkSave" class="mark set" style="flex:1">⬇ Descargar copia</button><button id="bkLoad" style="flex:1">⬆ Restaurar copia</button><input type="file" id="bkFile" accept=".json,application/json" class="hide"></div>
       <p id="bkMsg" style="font-weight:600;margin:8px 0 0"></p>
+      <div class="row"><button id="errBtn" style="flex:1">Informe de errores de la app</button></div>
       <p class="mut" style="margin:6px 0 0">Guarda todos los atletas y registros en un archivo. Guárdalo fuera del teléfono (correo, Drive). Al restaurar se combina con lo que ya hay: si un registro está en los dos, gana la versión más reciente.</p>
     </section>
     <section class="card">
@@ -1727,6 +1733,16 @@ console.assert(Math.abs(heightFromFlight(0.5) - 0.3066) < 1e-3, 'altura');
   console.assert(o.h >= jumpHeight(F0, V0, hpo) - 1e-6 &&o.h >= jumpHeight(o.F0 * 1.1, o.V0 / 1.1, hpo), 'óptimo es máximo'); }
 
 // ---------- datos ----------
+// registro de errores en este teléfono (sin datos de los atletas): el usuario lo comparte desde Copia de seguridad
+const APPV = 'v104', ERR = (() => { try { return JSON.parse(localStorage.getItem('saltolab_err')) || []; } catch { return []; } })();
+function logErr(m, st) {
+  ERR.push({ t: new Date().toISOString(), v: APPV, m: String(m ?? '').slice(0, 200), s: String(st ?? '').split('\n').slice(0, 3).join(' | ').slice(0, 300) });
+  ERR.splice(0, ERR.length - 30); try { localStorage.setItem('saltolab_err', JSON.stringify(ERR)); } catch {}
+}
+addEventListener('error', e => logErr(e.message, e.error?.stack || `${e.filename}:${e.lineno}`));
+addEventListener('unhandledrejection', e => logErr(e.reason?.message ?? e.reason, e.reason?.stack));
+// teléfono de gama baja: sin figura 3D y con el detector ligero desde el principio
+const LOWEND = (navigator.deviceMemory ?? 8) <= 2 || (navigator.hardwareConcurrency ?? 8) <= 2 || !!navigator.connection?.saveData;
 const db = JSON.parse(localStorage.getItem('saltolab') || '{"athletes":[{"id":1,"name":"Atleta 1","kg":75,"cm":175}],"jumps":[]}');
 db.sprints ??= [];
 db.bodies ??= [];
@@ -2497,7 +2513,7 @@ function vbShow() {
 // ese umbral a la velocidad de despegue (vuelo balístico: v0 = g·T/2). Altura = g·T²/8.
 // ponytail: cámara a 30–60 fps; un frame perdido por el detector se nota en la precisión. Para máxima precisión, video a 240 fps.
 const LIVE_CAM = 'Pon el teléfono fijo, <b>de lado a la carrera</b>, a la altura de la cadera y a unos 4–5 m. Que se vea todo el cuerpo, con las manos arriba.';
-const LIVE = { on: false, s: null, lm: null, lite: localStorage.getItem('saltolab_lite') === '1', face: 'environment', B: [], ph: 'reach', air: null, lt: 0, ts: 0, msg: '', wake: null };
+const LIVE = { on: false, s: null, lm: null, lite: localStorage.getItem('saltolab_lite') === '1' || LOWEND, fast: localStorage.getItem('saltolab_fast') === '1', face: 'environment', B: [], ph: 'reach', air: null, lt: 0, ts: 0, msg: '', wake: null };
 async function liveLm(lite) {   // completo (más preciso) o ligero (para teléfonos lentos)
   const k = lite ? 'lmL' : 'lmF', n = lite ? 'lite' : 'full'; if (LIVE[k]) return LIVE[k];
   const { FilesetResolver, PoseLandmarker } = await import(POSE_V + '/vision_bundle.mjs'), files = await FilesetResolver.forVisionTasks(POSE_V + '/wasm');
@@ -2508,7 +2524,7 @@ async function liveLm(lite) {   // completo (más preciso) o ligero (para teléf
 const liveMsg = h => { if (h !== LIVE.msg) { $('#liveMsg').innerHTML = LIVE.msg = h; say(h); } };
 async function liveCam() {
   LIVE.s?.getTracks().forEach(t => t.stop());
-  LIVE.s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: LIVE.face }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } } });
+  LIVE.s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: LIVE.face }, ...(LIVE.fast ? { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 120 } } : { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } }) } });
   const V = $('#liveV'); V.srcObject = LIVE.s; await V.play();
   $('#live').classList.toggle('mirror', LIVE.face === 'user');
   if ('requestVideoFrameCallback' in V) V.requestVideoFrameCallback(liveFrame);
@@ -2536,15 +2552,24 @@ function liveClose() {
   removeEventListener('devicemotion', liveMot);
   LIVE.on = false; LIVE.s?.getTracks().forEach(t => t.stop()); LIVE.s = null; LIVE.wake?.release?.(); LIVE.wake = null;
   $('#liveV').srcObject = null; $('#live').classList.add('hide'); refresh();
+  if (GS?.live) { GS.live = false; GS.i++; const g = db.athletes.find(x => x.id === GS.aid); setMode('home'); if (g) gsOpen(g); }   // vuelve a la sesión guiada
 }
 $('#liveClose').onclick = liveClose;
 const liveRecal = () => { Object.assign(LIVE, { ph: 'reach', B: [], air: null, pend: null, Scal: null, floor: null, reachY: null }); $('#liveRes').classList.add('hide'); };
 $('#liveTape').onchange = () => { const a = athlete(), x = nv('#liveTape'); if (x > 100) a.reach = a.reachT = x; else delete a.reachT; a.u = Date.now(); persist(); liveRecal(); };
 $('#liveFlip').onclick = async () => { LIVE.face = LIVE.face === 'user' ? 'environment' : 'user'; liveRecal(); try { await liveCam(); } catch (e) { liveMsg('No se pudo cambiar de cámara: ' + esc(e.message)); } };
 $('#liveReach').onclick = liveRecal;
+// cámara rápida: menos resolución a cambio de más fotogramas (si el teléfono y el navegador lo permiten; la app muestra los fps reales)
+$('#liveFast').checked = LIVE.fast;
+$('#liveFast').onchange = async () => { LIVE.fast = $('#liveFast').checked; localStorage.setItem('saltolab_fast', LIVE.fast ? '1' : '0'); liveRecal(); try { await liveCam(); } catch (e) { liveMsg('No se pudo cambiar la cámara: ' + esc(e.message)); } };
+// calibrar la escala con un objeto de largo conocido, de pie junto al atleta y a su misma distancia de la cámara
+$('#liveObj').onclick = () => {
+  const L = parseFloat(String(prompt('Largo del objeto en cm (por ejemplo, una regla o un palo de 100 cm). Ponlo vertical junto al atleta, a su misma distancia de la cámara; luego toca sus dos extremos en la imagen.', '100') ?? '').replace(',', '.'));
+  if (L > 10) { LIVE.obj = { L, pts: [] }; liveRes('Calibrar<b>Toca un extremo</b>del objeto en la imagen'); }
+};
 function liveSync() {   // al cambiar de prueba: sus campos y su estado desde cero
   const ty = $('#liveType').value, vb = ty === 'ATQ' || ty === 'BLQ';
-  $('#liveTapeL').classList.toggle('hide', !vb); $('#liveReach').classList.toggle('hide', !vb);
+  $('#liveTapeL').classList.toggle('hide', !vb); $('#liveReach').classList.toggle('hide', !vb); $('#liveObj').classList.toggle('hide', vb || ['SPR', 'A505', 'LAND'].includes(ty));
   $('#liveKgL').classList.toggle('hide', ty !== 'SQ' && ty !== 'MB'); $('#liveDistL').classList.toggle('hide', ty !== 'SPR');
   $('#liveKgB').classList.toggle('hide', ty === 'MB'); $('#liveKgM').classList.toggle('hide', ty !== 'MB');
   Object.assign(LIVE, { rj: null, bal: null, mb: null, air: null, pend: null, ld: null, sq: null, spr: null, dj: null, uni: {}, leg: 'L', floor: null, reachY: null, msg: '' }); $('#liveRes').classList.add('hide');
@@ -2581,9 +2606,17 @@ async function shareMark({ t, v, s: sub }) {
 $('#liveType').onchange = liveSync;
 // sprint: toca la imagen sobre cada cono (la imagen puede estar en espejo y con bandas negras)
 $('#liveC').onclick = ev => {
-  const ty = $('#liveType').value; if (ty !== 'SPR' && ty !== 'A505') return;
+  const ty = $('#liveType').value; if (ty !== 'SPR' && ty !== 'A505' && !LIVE.obj) return;
   const c = $('#liveC'), r = c.getBoundingClientRect(), k = Math.min(r.width / c.width, r.height / c.height);
   let x = (ev.clientX - r.left - (r.width - c.width * k) / 2) / k; if (LIVE.face === 'user') x = c.width - x;
+  if (LIVE.obj) {
+    const O = LIVE.obj; O.pts.push([x, (ev.clientY - r.top - (r.height - c.height * k) / 2) / k]);
+    if (O.pts.length < 2) return liveRes('Calibrar<b>Ahora el otro extremo</b>del objeto');
+    const sp = vbPct(LIVE.B.filter(z => z.t > LIVE.lt - 1).map(z => z.sp), 0.5), d = vbD(...O.pts); LIVE.obj = null;
+    if (!(sp > 0) || !(d > 20)) return liveRes('No se pudo calibrar<b>—</b>Que se vea al atleta entero y toca los dos extremos');
+    Object.assign(LIVE, { Scal: d / O.L * LIVE.Hcm, spCal: sp });
+    return liveRes(`Escala calibrada<b>${fx(d / O.L, 2)} px/cm</b>con un objeto de ${fx(O.L, 0, 'cm')}`);
+  }
   LIVE.cones = ty === 'SPR' && LIVE.cones?.length === 1 ? [LIVE.cones[0], x] : [x]; LIVE.spr = null;
 };
 function liveFrame(now, md) {
@@ -2664,7 +2697,7 @@ function liveStep(t, P, vis, vh) {
   // salto: el suelo es el de los pies en los últimos 0,6 s (sigue al atleta en la carrera) y se congela al despegar
   const A = LIVE.air, floor = A ? A.floor : vbPct(B.filter(x => x.t > t - 0.6).map(x => x.fy), 0.85), sp = A ? A.sp : Spx, hgt = floor - e.fy;
   LIVE.floor = floor; LIVE.reachY = LIVE.reach && (ty === 'ATQ' || ty === 'BLQ') ? floor - LIVE.reach / LIVE.Hcm * sp : null;
-  if (!A && !LIVE.pend) liveMsg(seen || B.length < 3 ? { BLQ: 'Salta a <b>bloquear</b> con los dos brazos arriba.', CMJ: '<b>CMJ</b>: manos en la cintura, baja y salta lo más alto que puedas.', CMJ1: `CMJ con la pierna <b>${LIVE.leg === 'R' ? 'derecha' : 'izquierda'}</b>: manos en la cintura y la otra pierna levantada.` }[ty] ?? 'Haz tu <b>entrada de ataque</b> y salta.' : 'Que se vea todo el cuerpo: pies, cabeza y manos.');
+  if (!A && !LIVE.pend) liveMsg(seen || B.length < 3 ? { BLQ: 'Salta a <b>bloquear</b> con los dos brazos arriba.', CMJ: '<b>CMJ</b>: manos en la cintura, baja y salta lo más alto que puedas.', ABK: '<b>Abalakov</b>: baja y salta lo más alto que puedas, <b>con impulso de brazos</b>.', CMJ1: `CMJ con la pierna <b>${LIVE.leg === 'R' ? 'derecha' : 'izquierda'}</b>: manos en la cintura y la otra pierna levantada.` }[ty] ?? 'Haz tu <b>entrada de ataque</b> y salta.' : 'Que se vea todo el cuerpo: pies, cabeza y manos.');
   if (LIVE.pend) { if (t - LIVE.pend.tL >= 0.25) { const Q = LIVE.pend; LIVE.pend = null; liveJump(B, Q); } }   // espera 0,25 s para ver el suelo del aterrizaje
   else if (!A && hgt > 0.04 * sp) LIVE.air = { e0: e, sp, floor };
   else if (A && t - A.e0.t > 1.5) LIVE.air = null;   // demasiado largo: no era un salto
@@ -2730,14 +2763,17 @@ function liveJump(B, A) {
   }
   const bot = g.reduce((p, x) => hip(x) > hip(p) ? x : p, g[0]), apx = fl.reduce((p, x) => hip(x) < hip(p) ? x : p, fl[0]);
   if (!front && bot && apx) j.sk = [...skOf(bot, Spx), ...skOf(apx, Spx)];   // de frente no se compara la técnica
-  if (out || far || ty === 'CMJ') delete j.reach, delete j.reachJ;   // el alcance no vale (o no se mide en el CMJ)
-  if (front || ty === 'CMJ') delete j.vapp;   // de frente no se ve la velocidad de la carrera
-  if (ty === 'CMJ') delete j.hipRise;
+  const cmj = ty === 'CMJ' || ty === 'ABK';
+  if (out || far || cmj) delete j.reach, delete j.reachJ;   // el alcance no vale (o no se mide en el CMJ)
+  if (front || cmj) delete j.vapp;   // de frente no se ve la velocidad de la carrera
+  if (cmj) delete j.hipRise;
   const pr = isPR(db.jumps.filter(x => x.athlete === a.id && x.type === ty && !(x.load > 0)).map(x => x.h), j.h, true);
   db.jumps.push(j); persist(); liveKeep({ k: 'jump', id: j.id }); liveList(); navigator.vibrate?.(pr ? [80, 60, 80, 60, 200] : [80, 60, 80]);
-  const why = ty === 'CMJ' ? '' : out ? 'Las manos salieron del cuadro: aleja la cámara para medir el alcance.' : far ? `Cambiaste tu distancia a la cámara (${Math.round(dk * 100)} %): ponla de lado a la carrera para medir el alcance.` : '';
-  const warn = front && ty !== 'CMJ' ? '<br>Cámara de frente: el salto puede salir unos cm más bajo. Ponla de lado a la carrera.' : (LIVE.fr?.length ?? 0) < 25 ? '<br>Cámara lenta: menos precisión' : '';
-  LIVE.share = { t: { ATQ: 'Salto en el remate', BLQ: 'Salto en el bloqueo' }[ty] ?? 'Salto CMJ', v: fx(r.h, 1, 'cm'), s: [pr ? '🏆 Marca personal' : '', j.reach ? `Alcance ${fx(r.reach / 100, 2, 'm')}` : ''].filter(Boolean).join(' · ') };
+  // aporte de los brazos: Abalakov frente al mejor CMJ de los últimos 60 días (suele ser ~10 % más; Harman et al., 1990)
+  const cB = Math.max(...db.jumps.filter(x => x.athlete === a.id && x.type === 'CMJ' && !(x.load > 0) && Date.now() - Date.parse(x.date) < 60 * 864e5).map(x => x.h));
+  const why = ty === 'ABK' ? (isFinite(cB) ? `Los brazos suman ${fx((r.h - cB) / cB * 100, 0, '%')} sobre tu mejor CMJ (${fx(cB, 1, 'cm')})` : 'Mide también el CMJ con las manos en la cintura para ver cuánto suman los brazos') : ty === 'CMJ' ? '' : out ? 'Las manos salieron del cuadro: aleja la cámara para medir el alcance.' : far ? `Cambiaste tu distancia a la cámara (${Math.round(dk * 100)} %): ponla de lado a la carrera para medir el alcance.` : '';
+  const warn = front && !cmj ? '<br>Cámara de frente: el salto puede salir unos cm más bajo. Ponla de lado a la carrera.' : (LIVE.fr?.length ?? 0) < 25 ? '<br>Cámara lenta: menos precisión' : '';
+  LIVE.share = { t: { ATQ: 'Salto en el remate', BLQ: 'Salto en el bloqueo', ABK: 'Salto Abalakov' }[ty] ?? 'Salto CMJ', v: fx(r.h, 1, 'cm'), s: [pr ? '🏆 Marca personal' : '', j.reach ? `Alcance ${fx(r.reach / 100, 2, 'm')}` : ''].filter(Boolean).join(' · ') };
   liveRes(`${pr ? '🏆 ¡Marca personal!' : 'Salto'}<b>${fx(r.h, 1, 'cm')}</b>${why || (j.reach ? `Alcance ${fx(r.reach / 100, 2, 'm')}${r.reachJ ? ` · ${fx(r.reachJ, 0, 'cm')} sobre tu alcance de pie` : ''}` : '')}${warn}${SHARE_BTN}`);
 }
 // ---------- Drop Jump: caída de un cajón, contacto y rebote (de lado) ----------
@@ -3049,7 +3085,7 @@ function sessFat(aid) {
 function liveList() {
   const R = LIVE.saved.map(s => ({ s, x: (s.k === 'jump' ? db.jumps : db.tests).find(y => y.id === s.id) })).filter(r => r.x).reverse();
   const multi = new Set(R.map(r => r.x.athlete)).size > 1, nm = id => db.athletes.find(a => a.id === id)?.name ?? '';
-  const row = ({ s, x }) => s.k === 'jump' ? [{ ATQ: 'Remate', BLQ: 'Bloqueo', DJ: 'Drop Jump', BOSCO: 'Saltos 15 s' }[x.type] ?? x.type, x.type === 'BOSCO' ? fx(x.pwkg, 1, 'W/kg') : fx(x.h, 1, 'cm'),
+  const row = ({ s, x }) => s.k === 'jump' ? [{ ATQ: 'Remate', BLQ: 'Bloqueo', DJ: 'Drop Jump', BOSCO: 'Saltos 15 s', ABK: 'Abalakov' }[x.type] ?? x.type, x.type === 'BOSCO' ? fx(x.pwkg, 1, 'W/kg') : fx(x.h, 1, 'cm'),
       x.type === 'BOSCO' ? `${x.n} saltos · altura media ${fx(x.h, 1, 'cm')} · fatiga ${fx(x.fatigue, 0, '%')}` : x.type === 'DJ' ? `RSI ${fx(x.rsi, 2)} · contacto ${fx(x.ct, 0, 'ms')}` : x.reach ? `alcance ${fx(x.reach / 100, 2, 'm')}${x.reachJ ? ` (${fx(x.reachJ, 0, 'cm')} sobre el de pie)` : ''}` : '']
     : x.test === 'hop' ? ['CMJ a una pierna', `${fx(x.left, 1)} / ${fx(x.right, 1)} cm`, `izq. / der. · diferencia ${fx(Math.abs(x.left - x.right) / Math.max(x.left, x.right) * 100, 0, '%')}`]
     : x.test === 'kasr' ? ['Aterrizaje', `KASR ${fx(x.v, 2)}`, `ángulo izq. ${fx(x.left, 0, '°')} · der. ${fx(x.right, 0, '°')}`]
@@ -3295,7 +3331,7 @@ function renderHist() {
   const a = athlete();
   const del = (list, i) => (['jumps', 'sprints', 'tests'].includes(list) ? cmBtn(db[list][i]?.id) : '') + `<button data-del="${list}:${i}" style="padding:2px 8px">✕</button>`;
   const jumps = db.jumps.map((j, i) => ({ ...j, i })).filter(j => j.athlete === a.id).sort((x, y) => x.date < y.date ? 1 : -1);
-  $('#hist').innerHTML = jumps.map(j => `<tr><td>${new Date(j.date).toLocaleDateString()}</td><td>${({ BOSCO: 'Bosco', HOP: 'Saltitos', ATQ: 'Remate', BLQ: 'Bloqueo' })[j.type] ?? j.type}</td><td>${j.load ?? 0} kg</td>
+  $('#hist').innerHTML = jumps.map(j => `<tr><td>${new Date(j.date).toLocaleDateString()}</td><td>${({ BOSCO: 'Bosco', HOP: 'Saltitos', ATQ: 'Remate', BLQ: 'Bloqueo', ABK: 'Abalakov' })[j.type] ?? j.type}</td><td>${j.load ?? 0} kg</td>
     <td><b>${j.h.toFixed(1)}</b></td><td>${j.rsi != null ? j.rsi.toFixed(2) : ''}</td><td>${del('jumps', j.i)}</td></tr>`).join('')
     || '<tr><td colspan="6" class="mut">Sin saltos guardados</td></tr>';
   const sprints = db.sprints.map((s, i) => ({ ...s, i })).filter(s => s.athlete === a.id).sort((x, y) => x.date < y.date ? 1 : -1);
@@ -3363,7 +3399,7 @@ $$('.csv').forEach(b => b.onclick = () => {
 function metrics(id = athlete().id, D = db) {
   const J = D.jumps.filter(j => j.athlete === id), S = D.sprints.filter(s => s.athlete === id);
   const jump = (type, label) => ({ label, items: J.filter(j => j.type === type && !(j.load > 0)), get: j => j.h, up: true, unit: 'cm', dec: 1 });
-  const list = [jump('CMJ', 'Altura CMJ'), jump('SJ', 'Altura SJ'), jump('DJ', 'Altura Drop Jump'),
+  const list = [jump('CMJ', 'Altura CMJ'), jump('ABK', 'Altura Abalakov'), jump('SJ', 'Altura SJ'), jump('DJ', 'Altura Drop Jump'),
     { label: 'RSI Drop Jump', items: J.filter(j => j.type === 'DJ' && j.rsi != null), get: j => j.rsi, up: true, unit: '', dec: 2 },
     jump('BOSCO', 'Bosco altura media'), jump('ATQ', 'Altura del remate'), jump('BLQ', 'Altura del bloqueo'),
     { label: 'Alcance en el remate', items: J.filter(j => j.type === 'ATQ' && j.reach), get: j => j.reach, up: true, unit: 'cm', dec: 0 },
@@ -3527,6 +3563,13 @@ function renderCompare() {
     return { a, m, best, last: pts.at(-1).v, prev: pts.at(-2)?.v, lastDay: pts.at(-1).day, bestDay: pts.find(p => p.v === best).day };
   }).filter(Boolean);
   $('#cChart').innerHTML = ''; $('#cTable').innerHTML = '';
+  // por posición o categoría (lo escrito en «Posición»): media de cada grupo frente a la del equipo
+  const gv = r => which === 'best' ? r.best : r.last, GP = {}, m0 = rows[0]?.m;
+  rows.forEach(r => { const k = (r.a.pos ?? '').trim(); if (k) (GP[nrm(k)] ??= { n: k, v: [] }).v.push(gv(r)); });
+  const gl = Object.values(GP), tmn = rows.length ? mean(rows.map(gv)) : NaN;
+  $('#cGrp').innerHTML = gl.length >= 2 && m0 ? `<h3 style="margin:14px 0 4px">Por posición o categoría</h3><table><thead><tr><th>Grupo</th><th>n</th><th>Media</th><th>vs. equipo</th></tr></thead><tbody>${gl
+    .sort((x, y) => m0.up === false ? mean(x.v) - mean(y.v) : mean(y.v) - mean(x.v)).map(g => { const d = mean(g.v) - tmn;
+      return `<tr><td>${esc(g.n)}</td><td>${g.v.length}</td><td><b>${fx(mean(g.v), m0.dec, m0.unit)}</b></td><td>${d >= 0 ? '+' : '−'}${fx(Math.abs(d), m0.dec, m0.unit)}</td></tr>`; }).join('')}</tbody></table>` : '';
   if (!rows.length) { $('#cTitle').textContent = ''; $('#cMsg').textContent = 'Todavía no hay registros guardados.'; return; }
   const m = rows[0].m, fmt = v => v.toFixed(m.dec) + (m.unit ? ' ' + m.unit : '');
   const val = r => r[which];
@@ -3728,6 +3771,21 @@ function buildReport() {
     ${charts.join('')}
     <p style="color:#888;margin-top:16px;font-size:10px">Generado con Ímpetu el ${today}.</p>`;
 }
+// informe para la familia: el progreso de los últimos 3 meses en palabras sencillas
+$('#famBtn').onclick = () => {
+  const a = athlete(), from = Date.now() - 92 * 864e5, mine = x => x.athlete === a.id, D = x => new Date(x + 'T12:00').toLocaleDateString();
+  const L = metrics(a.id).filter(m => m.up != null && !m.last).map(m => { const q = dailyBest(m).filter(x => Date.parse(x.day) >= from); if (q.length < 2) return null;
+    const d = q.at(-1).v - q[0].v, good = m.up ? d > 0 : d < 0;
+    return `<li><b>${esc(m.label)}:</b> ${fx(q[0].v, m.dec, m.unit)} → <b>${fx(q.at(-1).v, m.dec, m.unit)}</b>, ${d === 0 ? 'se mantuvo' : good ? 'mejoró' : 'bajó'} (del ${D(q[0].day)} al ${D(q.at(-1).day)})</li>`; }).filter(Boolean).slice(0, 8);
+  const A = db.atts.filter(x => Date.parse(x.date) >= from && x.all.includes(a.id)), att = A.length ? A.filter(x => x.ids.includes(a.id)).length / A.length * 100 : null;
+  const ses = db.sessions.filter(x => mine(x) && Date.parse(x.date) >= Date.now() - 28 * 864e5).length, notes = db.notes.filter(x => mine(x) && !x.ref).sort(SORT_DESC).slice(0, 3);
+  $('#report').innerHTML = `<h1>${esc(a.name)}: cómo va su entrenamiento</h1><p>Últimos 3 meses · ${new Date().toLocaleDateString()}</p>
+    <section><h2>Sus marcas</h2>${L.length ? `<ul>${L.join('')}</ul>` : '<p>Aún no hay marcas repetidas para comparar.</p>'}</section>
+    <section><h2>Constancia</h2><p>${att != null ? `Asistió al ${fx(att, 0, '%')} de los entrenamientos con asistencia registrada. ` : ''}Registró ${ses} ${ses === 1 ? 'sesión' : 'sesiones'} en las últimas 4 semanas.</p></section>
+    ${notes.length ? `<section><h2>Comentarios del entrenador</h2><ul>${notes.map(n => `<li>${esc(n.text)}</li>`).join('')}</ul></section>` : ''}
+    <p style="color:#888;margin-top:16px;font-size:10px">En deportistas jóvenes las marcas suben y bajan con el crecimiento, el descanso y el día: lo importante es la tendencia. Compártelo solo con la autorización del atleta o de su tutor. Generado con Ímpetu.</p>`;
+  const t = document.title; document.title = `Informe para la familia ${a.name}`; addEventListener('afterprint', () => { document.title = t; }, { once: true }); window.print();
+};
 $('#reportBtn').onclick = () => {
   renderGoalList(); buildReport();
   const t = document.title; document.title = `Informe ${athlete().name} ${new Date().toLocaleDateString('sv')}`;
@@ -4906,6 +4964,7 @@ function h3Go() { if (!H3.raf) H3.raf = requestAnimationFrame(h3Frame); }
 async function h3Show(sex, soma, cm) {
   H3.cm = cm;
   H3.Dt = soma ? soma.map((v, i) => Math.max(H3LIM[i][0], Math.min(H3LIM[i][1], v - H3REF[i]))) : [0, 0, 0];
+  if (LOWEND) return;   // se queda la imagen fija
   try {
     if (H3.g === undefined) H3.g = h3Init(); if (!H3.g) return;
     H3.m = await h3Load(sex); $('.hFig').classList.add('d3'); h3Go();
@@ -4946,9 +5005,49 @@ function blkTxt(a) {
   return f ? `🧪 Bloque de ${b.kind} terminado: desbalance F-V <b>${fx(b.imb, 0, '%')} → ${fx(f.FVimb, 0, '%')}</b> · Pmax ${fx(b.Pmax, 1)} → ${fx(f.Pmax, 1, 'W/kg')}.<br>`
     : `🧪 Terminó tu bloque de ${b.kind}: repite el perfil F-V (CMJ con 3–4 cargas) para ver el cambio.<br>`;
 }
+// ---------- sesión guiada: los pasos del plan de hoy con el reloj de la sesión; al final, el RPE (carga = min × RPE, Foster 2001) ----------
+let GS = null;
+const mmss = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+function gsOpen(a) {
+  const p = db.plans.find(x => x.id === planId(dayKey(Date.now()), a.id)); if (!p) return;
+  if (GS?.aid !== a.id) { const rt = p.rt && db.routines.find(r => r.id === p.rt);
+    GS = { aid: a.id, type: p.type, t0: Date.now(), i: 0, end: 0, S: [
+      ['Calentamiento', '10 min: trote suave, movilidad y 3–4 aceleraciones progresivas.', 600],
+      ['CMJ de control', '3 saltos con la cámara. Si bajan más de lo normal, la app te avisa y conviene bajar la carga.', 0, 1],
+      [`Parte principal: ${p.type}`, rt ? rt.rows.map(([ex, n, r, pc]) => `${esc(ex)}: ${n} × ${esc(r)}${pc ? ` al ${pc} %` : ''}`).join('<br>') : `${p.min ? `${p.min} min en total` : 'Lo planificado'}${p.rpe ? `, a RPE ${p.rpe}` : ''}.`, 0],
+      ['Vuelta a la calma', '5 min de trote muy suave y estiramientos.', 300]] }; }
+  gsDraw(); if (!$('#lvDlg').open) $('#lvDlg').showModal();
+  clearInterval(GS.iv); GS.iv = setInterval(() => { if (!GS || !$('#lvDlg').open) return; const c = $('#gsClk'), cd = $('#gsCd'); if (c) c.textContent = mmss((Date.now() - GS.t0) / 1000);
+    if (cd && GS.end) { const left = (GS.end - Date.now()) / 1000; cd.textContent = mmss(Math.max(0, left)); if (left <= 0) { GS.end = 0; navigator.vibrate?.([300, 100, 300]); say('Tiempo', true); } } }, 500);
+}
+function gsDraw() {
+  const G = GS, [t, d, sec, cmj] = G.S[G.i] ?? [];
+  $('#lvBody').innerHTML = `<p class="mut" style="margin:0">Sesión guiada · ${esc(G.type)} · <b id="gsClk">${mmss((Date.now() - G.t0) / 1000)}</b></p>` + (G.i >= G.S.length
+    ? `<h2 style="margin:8px 0">¿Qué tan dura fue la sesión?</h2><label>RPE (0 = reposo, 10 = máximo) <select id="gsRpe">${[...Array(11).keys()].map(i => `<option${i === 6 ? ' selected' : ''}>${i}</option>`).join('')}</select></label>
+       <div class="row"><button id="gsSave" class="mark set" style="flex:1">Guardar la sesión</button></div>`
+    : `<p class="mut" style="margin:8px 0 0">Paso ${G.i + 1} de ${G.S.length}</p><h2 style="margin:2px 0 6px">${esc(t)}</h2><p>${d}</p>`
+      + (sec ? `<div class="row"><button id="gsTm" style="flex:1">${G.end ? 'Quedan <b id="gsCd"></b>' : `Iniciar temporizador de ${sec / 60} min`}</button></div>` : '')
+      + (cmj ? '<div class="row"><button id="gsCmj" class="mark set" style="flex:1">Medir el CMJ con la cámara</button></div>' : '')
+      + `<div class="row"><button id="gsNext" style="flex:1">${G.i + 1 < G.S.length ? 'Siguiente paso' : 'Terminar'}</button></div>`);
+  $('#gsTm')?.addEventListener('click', () => { GS.end = Date.now() + sec * 1000; gsDraw(); });
+  $('#gsNext')?.addEventListener('click', () => { GS.i++; GS.end = 0; gsDraw(); });
+  $('#gsCmj')?.addEventListener('click', () => { GS.live = true; $('#lvDlg').close(); firstCmj(); });
+  $('#gsSave')?.addEventListener('click', () => {
+    const min = Math.max(1, Math.round((Date.now() - GS.t0) / 6e4)), rpe = +$('#gsRpe').value;
+    db.sessions.push({ id: uid(), u: Date.now(), athlete: GS.aid, date: new Date().toISOString(), min, rpe, load: min * rpe, type: GS.type });
+    clearInterval(GS.iv); GS = null; persist(); $('#lvDlg').close(); refresh(); alert(`Sesión guardada: ${min} min · RPE ${rpe} · carga ${min * rpe} UA.`);
+  });
+}
 function todaySug(a) {
   const p = db.plans.find(x => x.id === planId(dayKey(Date.now()), a.id));
-  if (p) return p.type === 'Descanso' ? '😴 <b>Hoy toca descanso</b> según el plan.' : `🏋️ <b>Hoy toca: ${esc(p.type)}</b>${p.min ? ` · ${p.min} min` : ''}${p.rpe ? ` · RPE ${p.rpe}` : ''}, según el plan.`;
+  if (p) {
+    if (p.type === 'Descanso') return '😴 <b>Hoy toca descanso</b> según el plan.';
+    // ajuste automático: si el CMJ de hoy bajó más que su variación normal (estado amarillo o rojo), se propone bajar la carga
+    const rd = readiness(a.id), low = rd.lv <= 1 && rd.why.some(([, t]) => t.startsWith('CMJ')), adj = localStorage.getItem('saltolab_adj') === p.id;
+    return `🏋️ <b>Hoy toca: ${esc(p.type)}</b>${p.min ? ` · ${p.min} min` : ''}${p.rpe ? ` · RPE ${p.rpe}` : ''}, según el plan.`
+      + (adj ? '<br>✔️ Plan de hoy ajustado a tu estado.' : low ? '<br>⚠️ Tu CMJ de hoy bajó más de lo normal: conviene bajar la carga.<br><button data-adj style="margin-top:6px;padding:4px 10px">Ajustar: −25 % de tiempo y RPE −2</button>' : '')
+      + `<br><button data-gs style="margin-top:6px;padding:4px 10px">${GS?.aid === a.id ? '▶ Seguir la sesión guiada' : '▶ Empezar la sesión guiada'}</button>`;
+  }
   const r = readiness(a.id), has = r.why.length > 0;
   if (has && r.lv === 0) return '🔴 <b>Hoy: recuperación.</b> Movilidad o trote suave de 20–30 min (RPE 3 o menos), sin saltos ni sprints al máximo. Tu estado de hoy está bastante por debajo de lo habitual.';
   if (has && r.lv === 1) return '🟡 <b>Hoy: técnica y carga baja.</b> RPE 5 o menos, pocas repeticiones y sin buscar marcas.';
@@ -5004,6 +5103,8 @@ function renderHome() {
   const mo = dayKey(Date.now()).slice(0, 7), inM = x => dayKey(x.date).slice(0, 7) === mo;
   const moN = new Set([db.sessions, db.jumps, db.sprints, db.tests].flatMap(L => L.filter(x => mine(x) && inM(x)).map(x => dayKey(x.date)))).size;
   if (moN) RT.push('<button data-hmo>📅 Resumen del mes</button>');
+  if (/^\d+$/.test(localStorage.getItem('saltolab_tourI') ?? '')) RT.unshift('<button data-tour>🧭 Seguir el recorrido de inicio</button>');
+  if (localStorage.getItem('saltolab_perfil') === 'atleta') RT.push('<button data-myqr>🔳 Mi código de asistencia</button>');
   $('#hPR').innerHTML = RT.join('') + (streak ? `<span>🔥 <b>${streak}</b> ${streak === 1 ? 'semana' : 'semanas seguidas'} midiendo o entrenando</span>` : '') + prs.slice(0, 6).join('') + tr.join('');
   $$('[data-hsh]').forEach(b => b.onclick = () => shareMark(SH[+b.dataset.hsh]));
   $('[data-hmo]')?.addEventListener('click', () => {   // imagen del mes para compartir
@@ -5014,6 +5115,11 @@ function renderHome() {
   const first = !db.jumps.some(mine); $('#hFirst').classList.toggle('hide', !first);
   $('#hFirst').onclick = () => { setMode('jump'); $('#type').value = 'CMJ'; $('#type').onchange(); $('#liveBtn').click(); };
   $('#hToday').innerHTML = first ? '' : blkTxt(a) + todaySug(a);
+  $('[data-adj]')?.addEventListener('click', () => { const q = db.plans.find(x => x.id === planId(dayKey(Date.now()), a.id)); if (!q) return;
+    Object.assign(q, { min: Math.round(q.min * 0.75), rpe: Math.max(2, q.rpe - 2), u: Date.now() }); localStorage.setItem('saltolab_adj', q.id); persist(); refresh(); });
+  $('[data-gs]')?.addEventListener('click', () => gsOpen(a));
+  $('[data-tour]')?.addEventListener('click', () => tourGo(+localStorage.getItem('saltolab_tourI')));
+  $('[data-myqr]')?.addEventListener('click', myQR);
   const bb = $('[data-blk]'); if (bb) bb.onclick = () => { const f = fvNow(a); if (!f) return; const n = makeBlock(a, f); alert(`Listo: ${n} sesiones planificadas en 6 semanas desde el lunes (Planificador semanal). Al terminar, repite el perfil F-V.`); refresh(); };
   // al entrenador: quién necesita atención hoy
   const AL = localStorage.getItem('saltolab_perfil') === 'coach' || crew().length > 1 ? crew().map(x => ({ x, al: athAlerts(x).filter(([c]) => c === 'lv0') })).filter(r => r.al.length) : [];
@@ -5132,7 +5238,7 @@ function clean(kind, d, id, u) {
   }
   if (kind === 'wellness') return o.score >= 5 && o.score <= 25 ? o : null;
   if (kind === 'session') { o.type = SESS_TYPES.includes(d.type) ? d.type : 'Otro'; return o.min > 0 && o.rpe > 0 && o.load >= 0 ? o : null; }
-  if (kind === 'jump') { o.type = ['CMJ', 'SJ', 'DJ', 'BOSCO', 'HOP', 'ATQ', 'BLQ'].includes(d.type) ? d.type : null;
+  if (kind === 'jump') { o.type = ['CMJ', 'SJ', 'DJ', 'BOSCO', 'HOP', 'ATQ', 'BLQ', 'ABK'].includes(d.type) ? d.type : null;
     if (Array.isArray(d.sk) && d.sk.length === 52 && d.sk.every(x => Math.abs(num(x)) < 3)) o.sk = d.sk.map(num);
     return o.type && o.h !== undefined ? o : null; }
   o.splits = Array.isArray(d.splits) ? d.splits.slice(0, 20).map(s => [num(s?.[0]), num(s?.[1])]).filter(s => s[0] > 0 && s[1] > 0) : [];
@@ -6304,6 +6410,63 @@ function renderAtt() {
   $('#atDays').textContent = R.length ? `Días registrados (${R.length}): ` + R.map(x => new Date(x.date).toLocaleDateString()).join(', ') : '';
 }
 $('#atDate').onchange = $('#atMonth').onchange = renderAtt;
+// QR versión 1-L (21×21, hasta 17 bytes, máscara 0), según ISO/IEC 18004; el contenido es «IMP:» + el inicio del id del atleta
+function qrSvg(text, px = 200) {
+  const N = 21, M = [...Array(N)].map(() => Array(N).fill(0)), F = [...Array(N)].map(() => Array(N).fill(false)), set = (x, y, v) => { M[y][x] = v ? 1 : 0; F[y][x] = true; };
+  [[3, 3], [N - 4, 3], [3, N - 4]].forEach(([cx, cy]) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const x = cx + dx, y = cy + dy, dd = Math.max(Math.abs(dx), Math.abs(dy));
+    if (x >= 0 && x < N && y >= 0 && y < N) set(x, y, dd !== 2 && dd !== 4); } });
+  for (let i = 8; i < N - 8; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  let rem = 8; for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);   // formato: nivel L, máscara 0
+  const fb = ((8 << 10) | rem) ^ 0x5412, b = i => (fb >>> i) & 1;
+  for (let i = 0; i <= 5; i++) set(8, i, b(i)); set(8, 7, b(6)); set(8, 8, b(7)); set(7, 8, b(8)); for (let i = 9; i < 15; i++) set(14 - i, 8, b(i));
+  for (let i = 0; i < 8; i++) set(N - 1 - i, 8, b(i)); for (let i = 8; i < 15; i++) set(8, N - 15 + i, b(i)); set(8, N - 8, 1);
+  const by = [...new TextEncoder().encode(text)].slice(0, 17), bits = [0, 1, 0, 0], put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >>> i) & 1); };
+  put(by.length, 8); by.forEach(v => put(v, 8)); bits.push(...Array(Math.min(4, 152 - bits.length)).fill(0)); while (bits.length % 8) bits.push(0);
+  const D = []; for (let i = 0; i < bits.length; i += 8) D.push(parseInt(bits.slice(i, i + 8).join(''), 2)); for (let k = 0; D.length < 19; k++) D.push(k % 2 ? 17 : 236);
+  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11d); z ^= ((y >>> i) & 1) * x; } return z; };
+  const G = [0, 0, 0, 0, 0, 0, 1]; let root = 1;
+  for (let i = 0; i < 7; i++) { for (let j = 0; j < 7; j++) { G[j] = mul(G[j], root); if (j + 1 < 7) G[j] ^= G[j + 1]; } root = mul(root, 2); }
+  const E = Array(7).fill(0); D.forEach(v => { const f = v ^ E.shift(); E.push(0); G.forEach((c, i) => { E[i] ^= mul(c, f); }); });
+  const C = [...D, ...E]; let k = 0;
+  for (let r = N - 1; r >= 1; r -= 2) { if (r === 6) r = 5;
+    for (let v = 0; v < N; v++) for (let j = 0; j < 2; j++) { const x = r - j, y = ((r + 1) & 2) === 0 ? N - 1 - v : v;
+      if (!F[y][x] && k < C.length * 8) { M[y][x] = ((C[k >> 3] >>> (7 - (k & 7))) & 1) ^ ((x + y) % 2 === 0 ? 1 : 0); k++; } } }
+  let d = ''; M.forEach((row, y) => row.forEach((v, x) => { if (v) d += `M${x} ${y}h1v1h-1z`; }));
+  return `<svg viewBox="-4 -4 29 29" width="${px}" height="${px}" shape-rendering="crispEdges" role="img" aria-label="Código QR"><rect x="-4" y="-4" width="29" height="29" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+const qrOf = id => 'IMP:' + String(id).slice(0, 12);
+function myQR() {
+  const id = coach()?.aid ?? athlete().id;
+  $('#lvBody').innerHTML = `<h2>Mi código de asistencia</h2><div style="text-align:center">${qrSvg(qrOf(id), 260)}</div><p class="mut">Muéstraselo a tu entrenador al llegar al entrenamiento.</p>`;
+  $('#lvDlg').showModal();
+}
+$('#atCodes').onclick = () => {
+  $('#report').innerHTML = `<h1>Códigos de asistencia</h1><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">${crew().map(a => `<section style="text-align:center;border:1px solid #ddd;padding:8px">${qrSvg(qrOf(a.id), 150)}<p style="margin:4px 0 0"><b>${esc(a.name)}</b></p></section>`).join('')}</div>`;
+  window.print();
+};
+$('#atQR').onclick = async () => {
+  if (!('BarcodeDetector' in window)) return alert('Este navegador no lee códigos QR (sí Chrome en Android). Marca la asistencia a mano.');
+  const bd = new BarcodeDetector({ formats: ['qr_code'] }), seen = new Set(), nm = id => crew().find(x => x.id === id)?.name ?? '';
+  $$('[data-at]').forEach(x => x.checked = false);
+  $('#lvBody').innerHTML = '<h2>Pasar lista</h2><video id="qrV" playsinline muted autoplay style="width:100%;border-radius:10px;background:#000"></video><p id="qrMsg" class="mut">Apunta al código de cada atleta.</p>';
+  $('#lvDlg').showModal();
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } }); } catch (e) { $('#qrMsg').textContent = 'No se pudo abrir la cámara: ' + e.message; return; }
+  $('#qrV').srcObject = st; $('#lvDlg').addEventListener('close', () => st.getTracks().forEach(t => t.stop()), { once: true });
+  const tick = async () => {
+    if (!$('#lvDlg').open) return;
+    try { for (const c of await bd.detect($('#qrV'))) { const m = /^IMP:([\w-]{4,12})$/.exec(c.rawValue), a = m && crew().find(x => String(x.id).startsWith(m[1]));
+      if (a && !seen.has(a.id)) { seen.add(a.id); const cb = [...$$('[data-at]')].find(x => x.dataset.at === String(a.id)); if (cb) cb.checked = true; navigator.vibrate?.(80); } } } catch {}
+    $('#qrMsg').innerHTML = seen.size ? `Presentes (${seen.size}): <b>${[...seen].map(id => esc(nm(id))).join(', ')}</b>. Al terminar, cierra y toca «Guardar asistencia».` : 'Apunta al código de cada atleta.';
+    setTimeout(tick, 300);
+  };
+  tick();
+};
+$('#errBtn').onclick = async () => {
+  if (!ERR.length) return alert('No hay errores registrados en este teléfono.');
+  const txt = `Ímpetu ${APPV} · ${navigator.userAgent}\n` + ERR.map(e => `${e.t} [${e.v}] ${e.m} — ${e.s}`).join('\n');
+  try { if (navigator.share) await navigator.share({ title: 'Errores de Ímpetu', text: txt }); else { await navigator.clipboard.writeText(txt); alert(`Copiado: ${ERR.length} errores. Pégalo en un correo o mensaje al desarrollador.`); } } catch (e) { if (e.name === 'AbortError') return; }
+  if (confirm('¿Borrar del teléfono los errores ya compartidos?')) { ERR.length = 0; localStorage.removeItem('saltolab_err'); }
+};
 $('#atAll').onclick = () => $$('[data-at]').forEach(x => x.checked = true);
 $('#atNone').onclick = () => $$('[data-at]').forEach(x => x.checked = false);
 $('#atSave').onclick = () => {
@@ -7062,6 +7225,7 @@ const catOrder = () => { const gs = obGet()?.goals || [], c = gs.length ? [...ne
 function applyPerf(k) {
   perf = k; localStorage.setItem('saltolab_perfil', k);
   const gs = obGet()?.goals || [], P = { ...PERF[k], ...(k === 'atleta' && !gs.includes('sport') && OB_TABS[gs[0]] ? { tabs: OB_TABS[gs[0]] } : {}) }, bar = $('#tabbar');
+  if (k === 'atleta' && localStorage.getItem('saltolab_simple') === '1') P.tabs = P.tabs.filter(t => ['home', 'measure', 'prog'].includes(t));   // modo sencillo
   $$('#tabbar button').forEach(b => b.classList.toggle('hide', !P.tabs.includes(b.dataset.mode)));
   P.tabs.forEach(t => bar.append(bar.querySelector(`[data-mode="${t}"]`)));
   $('#perfName').textContent = P.n; $('#perfBtn use').setAttribute('href', '#' + P.ic); $('#teamLbl').textContent = k === 'atleta' ? 'Mi equipo' : 'Equipos';
@@ -7184,10 +7348,11 @@ function obDone() {
   $('#obBox').innerHTML = `<h2 style="margin-top:4px">¡Listo!</h2><p>Ímpetu quedó ajustada para ${fn.map(x => `«${esc(x)}»`).join(', ')}. En Herramientas verás primero: ${ts.map(esc).join(', ')}.</p>
     <p class="mut">Todas las demás herramientas siguen disponibles. Puedes cambiar estas respuestas cuando quieras desde tu foto, en «Mi perfil» → «Cambiar mis objetivos».</p>
     <button id="obEnd" style="width:100%;background:var(--acc);color:#0c1010;border-color:var(--acc)">Empezar</button>`;
-  $('#obEnd').onclick = () => $('#obDlg').close();
+  $('#obEnd').onclick = () => { $('#obDlg').close(); if (!localStorage.getItem('saltolab_tourI')) tourGo(0); };
 }
 // un entrenador que también entrena: su ficha de atleta se crea aparte la primera vez que cambia a atleta
 function pickPerf(k, data) {
+  if (k === 'atleta' && !perf && localStorage.getItem('saltolab_simple') == null) localStorage.setItem('saltolab_simple', '1');   // atleta nuevo: empieza sencillo
   if (k === 'atleta' && !selfAth() && (db.groups?.length || db.athletes.length > 1)) {
     if (!confirm('Vas a usar Ímpetu como atleta. Se creará tu ficha personal, aparte de tus atletas: no se mezcla con sus datos ni sale en las comparaciones del equipo. Puedes volver a entrenador cuando quieras desde tu foto.')) return;
     const m = me(), a = data || askAthlete({ name: m.name || auth()?.name || '' }); if (!a) return;
@@ -7199,6 +7364,34 @@ function pickPerf(k, data) {
 $('#perfList').innerHTML = Object.entries(PERF).map(([k, P]) => `<button class="perf" data-perf="${k}"><svg class="ic"><use href="#${P.ic}"/></svg><div><b>${P.n}</b><span>${P.d}</span></div></button>`).join('');
 $$('[data-perf]').forEach(b => b.onclick = () => { $('#perfDlg').close(); pickPerf(b.dataset.perf); });
 $('#perfDlg').addEventListener('cancel', e => { if (!perf) e.preventDefault(); });   // la primera vez hay que elegir
+$('#simpleChk').checked = localStorage.getItem('saltolab_simple') === '1';
+$('#simpleChk').onchange = () => { localStorage.setItem('saltolab_simple', $('#simpleChk').checked ? '1' : '0'); if (perf) applyPerf(perf); };
+$('#tourBtn').onclick = () => { $('#perfDlg').close(); tourGo(0); };
+// ---------- recorrido de inicio: pocos pasos, cada uno con un botón para hacerlo ----------
+const firstCmj = () => { setMode('jump'); $('#type').value = 'CMJ'; $('#type').onchange(); $('#liveBtn').click(); };
+const TOUR = {
+  coach: [['Crea a tus atletas', 'Toca «+ Atleta» arriba y escribe nombre, peso y estatura. La estatura hace falta para medir con la cámara.', () => $('#addAthlete').click()],
+    ['Mide el primer salto', 'Con el teléfono fijo y de lado, la app mide un CMJ sola en 1 minuto.', firstCmj],
+    ['Mira el progreso', 'En Progreso ves cada marca en el tiempo, los objetivos y el estado de cada día.', () => setMode('prog')],
+    ['Invita a tu equipo', 'En «Equipos» creas el equipo y compartes el código: cada atleta ve sus datos y su plan en su teléfono.', () => $('#teamBtn').click()],
+    ['Planifica la semana', 'En el Planificador semanal pones el tipo de sesión de cada día; Inicio te dice qué toca hoy.', () => { setMode('tools'); toolOpen(TOOLS.find(t => t.t.startsWith('Planificador semanal'))); }]],
+  atleta: [['Completa tu perfil', 'Revisa tu peso y tu estatura: la cámara la usa para medir.', () => $('#editAthlete').click()],
+    ['Mide tu primer salto', 'Con el teléfono fijo y de lado, la app mide tu CMJ sola en 1 minuto.', firstCmj],
+    ['Mira tu progreso', 'En Progreso ves tus marcas en el tiempo y cómo llegas a cada día.', () => setMode('prog')],
+    ['Únete a tu entrenador', 'Si tu entrenador usa Ímpetu, pídele el código y entra en «Mi equipo».', () => $('#teamBtn').click()]] };
+function tourGo(i) {
+  const S = TOUR[localStorage.getItem('saltolab_perfil') === 'atleta' ? 'atleta' : 'coach'];
+  if (i >= S.length) { localStorage.setItem('saltolab_tourI', 'done'); if ($('#lvDlg').open) $('#lvDlg').close(); return; }
+  localStorage.setItem('saltolab_tourI', String(i));
+  const [t, d, go] = S[i];
+  $('#lvBody').innerHTML = `<p class="mut" style="margin:0">Recorrido de inicio · paso ${i + 1} de ${S.length}</p><h2 style="margin:4px 0 6px">${t}</h2><p>${d}</p>
+    <div class="row"><button id="tGo" class="mark set" style="flex:1">Hacerlo ahora</button><button id="tNx" style="flex:1">${i + 1 < S.length ? 'Siguiente' : 'Terminar'}</button></div>
+    <button id="tSk" style="width:100%;margin-top:8px">No mostrar más</button>`;
+  $('#tGo').onclick = () => { localStorage.setItem('saltolab_tourI', i + 1 < S.length ? String(i + 1) : 'done'); $('#lvDlg').close(); go(); if (mode === 'home') renderHome(); };
+  $('#tNx').onclick = () => tourGo(i + 1);
+  $('#tSk').onclick = () => { localStorage.setItem('saltolab_tourI', 'done'); $('#lvDlg').close(); if (mode === 'home') renderHome(); };
+  if (!$('#lvDlg').open) $('#lvDlg').showModal();
+}
 $('#perfBtn').onclick = () => { $$('[data-perf]').forEach(b => b.classList.toggle('on', b.dataset.perf === perf)); $('#perfDlg').showModal(); };
 
 { const m = location.hash.match(/^#unirse=([A-Za-z0-9-]{10,12})$/);
