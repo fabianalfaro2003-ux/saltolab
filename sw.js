@@ -1,6 +1,6 @@
 // ponytail: caché primero, todo offline. Al cambiar index.html, sube la versión para que los teléfonos la actualicen.
-const CACHE = 'saltolab-v120', MODELS = 'saltolab-modelos';   // el detector de postura (~20 MB) no se borra al actualizar
-const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './maskable-512.png', './apple-touch-icon.png', './favicon.ico', './favicon.svg', './cuerpo.webp', './cuerpo-m.webp', './cuerpo-f.webp', './cuerpo-m.bin', './cuerpo-f.bin', './i18n/en.json', './i18n/pt.json'];
+const CACHE = 'saltolab-v121', MODELS = 'saltolab-modelos';   // el detector de postura (~20 MB) no se borra al actualizar
+const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './maskable-512.png', './apple-touch-icon.png', './favicon.ico', './favicon.svg', './cuerpo.webp', './cuerpo-m.webp', './cuerpo-f.webp', './cuerpo-m.bin', './cuerpo-f.bin', './i18n/en.json', './i18n/pt.json', './vendor/maplibre/maplibre-gl.mjs', './vendor/maplibre/maplibre-gl-worker.mjs', './vendor/maplibre/maplibre-gl.css'];
 const isModel = url => /^https:\/\/(cdn\.jsdelivr\.net\/npm\/@mediapipe|storage\.googleapis\.com\/mediapipe-models|fonts\.(googleapis|gstatic)\.com)\//.test(url);
 
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });

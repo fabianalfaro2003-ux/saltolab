@@ -228,6 +228,27 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   .recFab { position:absolute; top:calc(12px + env(safe-area-inset-top)); width:48px; height:48px; border-radius:50%; padding:0; font-size:24px; background:rgba(12,16,16,.85); border:0; z-index:2; }
   #recSet { position:absolute; top:calc(68px + env(safe-area-inset-top)); right:14px; left:14px; max-width:360px; margin-left:auto; z-index:2; display:flex; flex-direction:column; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; }
   #recSet.hide { display:none; }
+  #recFabs { position:absolute; right:14px; bottom:70px; z-index:2; display:flex; flex-direction:column; gap:10px; }
+  .recFab2 { width:48px; height:48px; border-radius:50%; padding:0; display:grid; place-items:center; font-weight:700; font-size:15px; background:rgba(12,16,16,.88); border:0; }
+  .recFab2[aria-pressed=true] { background:var(--acc); color:#0c1010; }
+  #recMap .maplibregl-ctrl-attrib { font-size:10px; } #recMap .maplibregl-ctrl-bottom-right { bottom:30px; }
+  #recMenu { padding:0 12px calc(8px + env(safe-area-inset-bottom)); }
+  #recMenu summary { list-style:none; text-align:center; color:var(--mut); font-size:13px; padding:4px 0 8px; cursor:pointer; }
+  #recMenu summary::before { content:''; display:block; width:40px; height:4px; border-radius:2px; background:var(--line); margin:0 auto 6px; }
+  #recMenu summary::-webkit-details-marker { display:none; }
+  #recScr:not([data-st=idle]) #recMenu { display:none; }
+  .recRow { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; text-align:left; background:var(--card); border:0; border-bottom:1px solid var(--line); border-radius:0; padding:12px 14px; cursor:pointer; }
+  .recRow b { display:block; font-weight:600; } .recRow small { display:block; color:var(--mut); font-size:13px; }
+  .recRow:first-of-type { border-radius:12px 12px 0 0; } .recRow:last-of-type { border-radius:0 0 12px 12px; border-bottom:0; }
+  #acLap { height:56px; border-radius:28px; padding:0 18px; }
+  #recScr:not(.laps) #acLap, #recScr:not([data-st=rec]) #acLap { display:none; }
+  #recScr.laps[data-st=rec] #recSpacer { display:none; }
+  #mapDlg { position:fixed; inset:auto 0 0 0; margin:0; max-width:none; width:100%; max-height:85vh; border:0; border-radius:16px 16px 0 0; background:var(--card); color:var(--tx); padding:16px 16px calc(16px + env(safe-area-inset-bottom)); }
+  #mapDlg h3 { margin:12px 0 8px; }
+  .mapGrid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .mapGrid button { display:flex; flex-direction:column; align-items:center; gap:6px; padding:0; background:none; border:0; font-size:13px; color:var(--tx); }
+  .mapGrid i { display:block; width:100%; aspect-ratio:1; border-radius:12px; border:2px solid transparent; background-size:cover; }
+  .mapGrid [aria-pressed=true] i { border-color:var(--acc); } .mapGrid [aria-pressed=true] { color:var(--acc); font-weight:600; }
   #recPanel { margin:-28px 12px 0; position:relative; z-index:1; background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
   #recGps { display:flex; align-items:center; justify-content:center; gap:8px; padding:10px 44px; position:relative; font-weight:600; color:var(--mut); background:var(--raise); }
   #recGps.gOk { color:var(--acc); } #recGps.gPau { color:#ffb547; }
@@ -498,6 +519,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
 <div id="recScr" class="hide" data-st="idle" role="dialog" aria-modal="true" aria-label="Grabar actividad">
   <div id="recMap"><div id="acMap"></div>
     <button id="recBack" class="recFab" style="left:14px" aria-label="Volver">‹</button>
+    <div id="recFabs"><button id="recLay" class="recFab2" aria-label="Tipos de mapa y capas"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5"/></svg></button><button id="rec3d" class="recFab2" aria-pressed="false" aria-label="Ver el mapa en 3D">3D</button><button id="recCtr" class="recFab2" aria-label="Centrar el mapa en tu posición"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M20.5 3.5 3 10.6l7.4 2.9 2.9 7.4z"/></svg></button></div>
     <button id="recSetB" class="recFab" style="right:14px" aria-label="Ajustes de la grabación" aria-expanded="false">⚙</button>
     <div id="recSet" class="hide">
       <label class="chk"><input type="checkbox" id="acAuto"> Pausa automática al detenerte</label>
@@ -517,10 +539,25 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   <div id="recBar">
     <label id="recType"><span id="recTypeIc" aria-hidden="true">🏃</span><select id="acType" aria-label="Tipo de actividad"><option>Carrera</option><option>Ciclismo</option><option>Caminata</option></select></label>
     <button id="acGo" class="recBig" aria-label="Empezar">▶</button>
+    <button id="acLap" aria-label="Marcar una vuelta">⟳ Vuelta</button>
     <button id="acPause" class="recBig" aria-label="Pausar" disabled>⏸</button>
     <button id="acEnd" disabled>■ Terminar</button>
     <span id="recSpacer"></span>
   </div>
+  <details id="recMenu"><summary>Más opciones</summary>
+    <label class="recRow"><span><b>Registrar parciales</b><small>Botón «Vuelta» para marcar parciales a mano</small></span><input type="checkbox" id="acLaps"></label>
+    <label class="recRow"><span><b>Cargar ruta</b><small id="planTxt">Sigue una ruta de un archivo .gpx</small></span><input type="file" id="planIn" accept=".gpx,application/gpx+xml" hidden><span aria-hidden="true">›</span></label>
+    <button class="recRow" id="planDel" hidden><span><b>Quitar la ruta cargada</b></span></button>
+    <button class="recRow" id="recSens"><span><b>Añadir un sensor</b><small>Banda de pulso o potenciómetro por Bluetooth</small></span><span aria-hidden="true">›</span></button>
+    <button class="recRow" id="recAj"><span><b>Ajustes</b><small>Avisos por voz y pausa automática</small></span><span aria-hidden="true">›</span></button>
+  </details>
+  <dialog id="mapDlg" aria-label="Tipos de mapa y capas">
+    <h3>Tipos de mapa</h3><div class="mapGrid" id="mapTypes"></div>
+    <h3>Mapas de actividad</h3><div class="mapGrid" id="mapHeat"></div>
+    <p class="mut" style="font-size:13px;margin:4px 0 0">Tu mapa de calor junta todas las rutas que has grabado con este atleta. Los mapas de calor de toda la comunidad necesitan las rutas de miles de personas; Ímpetu no las comparte, por privacidad.</p>
+    <h3>Capas</h3><div class="mapGrid" id="mapLayers"></div>
+    <div class="row"><button id="mapOk" class="mark set" style="flex:1">Listo</button></div>
+  </dialog>
 </div>
 <dialog id="lvDlg" style="background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;max-width:560px;width:calc(100% - 24px)"><div id="lvBody"></div><div class="row"><button id="lvClose" style="flex:1">Cerrar</button></div></dialog>
 <div id="cam" class="hide">
@@ -5451,6 +5488,7 @@ function clean(kind, d, id, u) {
     if (/^(gps|gpx):[\w.:-]{1,80}$/.test(d.src ?? '')) { o.src = d.src;   // actividad con GPS: llega el resumen; la ruta se queda en el teléfono donde se grabó
       const obj = (v, ok) => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).slice(0, 40).filter(([k, x]) => ok(k) && num(x) > 0).map(([k, x]) => [k, num(x)]));
       o.splits = Array.isArray(d.splits) ? d.splits.slice(0, 300).map(q => [num(q?.[0]), num(q?.[1]) ?? null]).filter(q => q[0] > 0) : [];
+      o.laps = Array.isArray(d.laps) ? d.laps.slice(0, 200).map(q => [num(q?.[0]), num(q?.[1]) ?? 0]).filter(q => q[0] > 0) : [];
       o.be = obj(d.be, k => /^\d{1,6}$/.test(k)); o.pb = obj(d.pb, k => /^\d{1,5}$/.test(k)); o.seg = obj(d.seg, okId); }
     return o.min > 0 && o.rpe > 0 && o.load >= 0 ? o : null; }
   if (kind === 'jump') { o.type = ['CMJ', 'SJ', 'DJ', 'BOSCO', 'HOP', 'ATQ', 'BLQ', 'ABK'].includes(d.type) ? d.type : null;
@@ -5768,11 +5806,11 @@ function acShow() {
   const P = REC.P, ty = REC.type ?? $('#acType').value, h = bleFresh('hr'), w = bleFresh('pw');
   $('#acH').textContent = h ? fx(h, 0, 'lpm') : '—'; $('#acW').textContent = w != null ? `${fx(w, 0, 'W')}${bleFresh('cad') ? ` · ${bleFresh('cad')} rpm` : ''}` : '—';
   if (!REC.on) return; $('#acT').textContent = hms((Date.now() - REC.t0) / 1000 - REC.paused - (REC.pause ? (Date.now() - REC.ps) / 1000 : 0));   // el reloj se detiene en la pausa (la barra de arriba dice «En pausa»)
-  if (P.length < 2) { if (REC.cur && (!REC.mapT || Date.now() - REC.mapT > 4000)) { REC.mapT = Date.now(); mapLive(mapSvg([[0, ...REC.cur]], recMapH(), true)); } return; }
+  if (P.length < 2) { if (!glUpd() && REC.cur && (!REC.mapT || Date.now() - REC.mapT > 4000)) { REC.mapT = Date.now(); mapLive(mapSvg([[0, ...REC.cur]], recMapH(), true)); } return; }
   const A = actAnalyze(P, ty, athlete()), L = P.filter(q => q[0] > P.at(-1)[0] - 30), i0 = P.indexOf(L[0]);
   $('#acD').textContent = fx(A.km, 2, 'km'); $('#acA').textContent = paceTxt(ty, A.d.at(-1), A.mov); $('#acU').textContent = P.some(q => q[3] != null) ? fx(A.up, 0, 'm') : '—';
   $('#acP').textContent = paceTxt(ty, A.d.at(-1) - A.d[i0], P.at(-1)[0] - L[0][0]);
-  if (!REC.mapT || Date.now() - REC.mapT > (recOpenNow() ? 5000 : 15000)) { REC.mapT = Date.now(); mapLive(mapSvg(P, recMapH(), true)); }
+  if (!glUpd() && (!REC.mapT || Date.now() - REC.mapT > (recOpenNow() ? 5000 : 15000))) { REC.mapT = Date.now(); mapLive(mapSvg(P, recMapH(), true)); }
 }
 $('#acRhr').onchange = $('#acMhr').onchange = () => { const a = athlete(), r = nv('#acRhr'), m = nv('#acMhr'); if (r) a.hrr = r; else delete a.hrr; if (m) a.hrm = m; else delete a.hrm; a.u = Date.now(); persist(); };
 $('#acGo').onclick = async () => {
@@ -5780,7 +5818,7 @@ $('#acGo').onclick = async () => {
   if (!REC.on && BLE && !(await BLE.isLocationEnabled().catch(() => ({ value: true }))).value) {   // la ubicación del teléfono (no el permiso) está apagada
     if (confirm('La ubicación del teléfono está apagada. ¿Abrir los ajustes para encenderla?')) BLE.openLocationSettings(); return; }
   if (REC.on) return acResume(false);
-  preStop(); Object.assign(REC, { P: [], on: true, pause: false, paused: 0, t0: Date.now(), type: $('#acType').value, gap: false, mapT: 0, dist: 0, kmN: 0, kT: 0, auto: $('#acAuto').checked, autoP: false, anc: null, cur: PRE.last });
+  preStop(); Object.assign(REC, { P: [], on: true, pause: false, paused: 0, t0: Date.now(), type: $('#acType').value, gap: false, mapT: 0, dist: 0, kmN: 0, kT: 0, auto: $('#acAuto').checked, autoP: false, anc: null, cur: PRE.last, laps: [] });
   const onPos = (c, ts) => {
     REC.cur = [+c.latitude.toFixed(6), +c.longitude.toFixed(6)];   // posición actual (también en pausa) para el punto del mapa
     if (REC.auto && c.accuracy <= 20) { const p = [c.latitude, c.longitude];   // pausa automática: sin avanzar 8 m en 10 s se pausa; al alejarse 20 m sigue sola
@@ -5822,11 +5860,12 @@ function recGps(acc) { const ok = acc <= 25; $('#recGps').className = ok ? 'gOk'
 function preStop() { if (PRE.w != null) { if (BGEO) PRE.w.then(id => id && BGEO.removeWatcher({ id })); else navigator.geolocation?.clearWatch(PRE.w); } PRE.w = null; }
 function recShow() {
   $('#recScr').classList.remove('hide'); document.body.style.overflow = 'hidden'; $('#recTypeIc').textContent = AC_IC[$('#acType').value];
-  if (REC.on) { REC.mapT = 0; acShow(); return; }
+  if (REC.on) { REC.mapT = 0; GL.map?.resize(); GL.follow = true; acShow(); glInit(); return; }
   recSt('idle'); $('#recGps').className = ''; $('#recGpsT').textContent = 'Buscando señal GPS…'; $('#acT').textContent = '0:00'; ['acD', 'acP', 'acA', 'acU'].forEach(k => $('#' + k).textContent = '—'); acShow();
-  if (PRE.last) mapLive(mapSvg([[0, ...PRE.last]], recMapH(), true)); else $('#acMap').innerHTML = '';
+  if (GL.map) { GL.map.resize(); glUpd(); } else if (PRE.last) mapLive(mapSvg([[0, ...PRE.last]], recMapH(), true)); else $('#acMap').innerHTML = '';
+  glInit();
   const preFix = c => { if (REC.on) return preStop(); recGps(c.accuracy); const q = [+c.latitude.toFixed(6), +c.longitude.toFixed(6)];
-    if (!PRE.last || Date.now() - PRE.t > 4000) { PRE.last = q; PRE.t = Date.now(); mapLive(mapSvg([[0, ...q]], recMapH(), true)); } };
+    if (!PRE.last || Date.now() - PRE.t > 4000) { PRE.last = q; PRE.t = Date.now(); if (!glUpd()) mapLive(mapSvg([[0, ...q]], recMapH(), true)); } };
   if (PRE.w != null) return;
   if (BGEO) PRE.w = Promise.resolve(BGEO.addWatcher({ requestPermissions: false, stale: false, distanceFilter: 0 }, (l, e) => l ? preFix(l) : $('#recGpsT').textContent = 'Buscando señal GPS…')).catch(() => null);   // app de Android: GPS del sistema (sin aviso fijo: solo con la pantalla abierta)
   else if (navigator.geolocation) PRE.w = navigator.geolocation.watchPosition(p => preFix(p.coords), e => { $('#recGpsT').textContent = e.code === 1 ? 'Sin permiso de ubicación' : 'Buscando señal GPS…'; }, { enableHighAccuracy: true, maximumAge: 0 });
@@ -5837,6 +5876,95 @@ $('#recBack').onclick = recClose;   // si está grabando, sigue grabando: se vue
 $('#recSetB').onclick = () => { const h = $('#recSet').classList.toggle('hide'); $('#recSetB').setAttribute('aria-expanded', !h); };
 $('#recMore').onclick = () => { const b = $('#recScr').classList.toggle('recX'); $('#recMore').setAttribute('aria-expanded', b); };
 $('#acType').addEventListener('change', () => { $('#recTypeIc').textContent = AC_IC[$('#acType').value]; $('#acPaceL').lastChild.textContent = isRide($('#acType').value) ? 'Velocidad' : 'Ritmo actual'; });
+// ---------- mapa de la grabación con MapLibre (código abierto): tipos de mapa, 3D con relieve, capas, mapa de calor propio y ruta cargada ----------
+// Si no carga (sin internet la primera vez o sin WebGL) se usa el mapa SVG de siempre.
+const GL = { map: null, fail: false, type: localStorage.getItem('saltolab_mapT') || 'std', d3: localStorage.getItem('saltolab_map3d') === '1', poi: localStorage.getItem('saltolab_mapPoi') !== '0',
+  bike: localStorage.getItem('saltolab_mapBike') === '1', relief: localStorage.getItem('saltolab_mapRel') === '1', heatOn: localStorage.getItem('saltolab_mapHeat') === '1', heat: null, follow: true, styles: {},
+  plan: (() => { try { return JSON.parse(localStorage.getItem('saltolab_plan')); } catch { return null; } })() };
+const MAP_T = { std: ['Estándar', '#dfe8d8'], dark: ['Oscuro', '#2a302e'], sat: ['Satélite', '#36513a'], hyb: ['Híbrido', 'linear-gradient(135deg,#36513a 55%,#f4d36b 55%)'] };
+const SAT = { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19, attribution: 'Imágenes © Esri, Maxar, Earthstar Geographics' };
+const DEM = () => ({ type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 15, attribution: 'Relieve: Mapzen y AWS Open Data' });
+const fcLine = C => ({ type: 'FeatureCollection', features: C.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: C } }] : [] });
+const fcPt = c => ({ type: 'FeatureCollection', features: c ? [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [c[1], c[0]] } }] : [] });
+const glCur = () => REC.on ? REC.cur : PRE.last;
+const glRoute = () => fcLine(REC.on ? REC.P.map(q => [q[2], q[1]]) : []);
+async function glStyle() {
+  const n = GL.type === 'dark' ? 'dark' : 'liberty', b = structuredClone(GL.styles[n] ??= await fetch('https://tiles.openfreemap.org/styles/' + n).then(r => r.json()));
+  let L = GL.type === 'sat' ? [] : GL.type === 'hyb' ? b.layers.filter(l => l.type === 'line' || l.type === 'symbol') : b.layers;
+  if (GL.type === 'sat' || GL.type === 'hyb') { b.sources.sat = SAT; L.unshift({ id: 'sat', type: 'raster', source: 'sat' }); }
+  if (!GL.poi) L = L.filter(l => !/^poi/.test(l.id));
+  b.sources.dem = DEM(); b.sources.hill = DEM();
+  if (GL.relief) { const k = L.findIndex(l => l.type === 'line' || l.type === 'symbol'); L.splice(k < 0 ? L.length : k, 0, { id: 'hill', type: 'hillshade', source: 'hill', paint: { 'hillshade-exaggeration': 0.45 } }); }
+  if (GL.bike) L.push({ id: 'bike', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', filter: ['==', ['get', 'subclass'], 'cycleway'], paint: { 'line-color': '#38bdf8', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1.5, 17, 4], 'line-dasharray': [2, 1] } });
+  Object.assign(b.sources, { heat: { type: 'geojson', data: GL.heatOn && GL.heat || fcLine([]) }, plan: { type: 'geojson', data: fcLine(GL.plan?.c ?? []) }, route: { type: 'geojson', data: glRoute() }, me: { type: 'geojson', data: fcPt(glCur()) } });
+  L.push({ id: 'heat', type: 'line', source: 'heat', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#a78bfa', 'line-width': 3, 'line-opacity': 0.35, 'line-blur': 1 } },
+    { id: 'plan', type: 'line', source: 'plan', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 4, 'line-opacity': 0.85, 'line-dasharray': [1.5, 1.2] } },
+    { id: 'route-c', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0c1010', 'line-width': 9, 'line-opacity': 0.7 } },
+    { id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#73e2a7', 'line-width': 5 } },
+    { id: 'me-h', type: 'circle', source: 'me', paint: { 'circle-radius': 20, 'circle-color': '#73e2a7', 'circle-opacity': 0.25 } },
+    { id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 8, 'circle-color': '#73e2a7', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
+  return { ...b, layers: L, ...(GL.d3 ? { terrain: { source: 'dem', exaggeration: 1.4 } } : {}) };
+}
+async function glInit() {
+  if (GL.map || GL.fail || GL.busy) return; GL.busy = true;
+  try {
+    if (!window.__ml) { const k = document.createElement('link'); k.rel = 'stylesheet'; k.href = 'vendor/maplibre/maplibre-gl.css'; document.head.append(k); window.__ml = await import('./vendor/maplibre/maplibre-gl.mjs'); }
+    const c = glCur() ?? [4.65, -74.09], box = $('#acMap'); box.innerHTML = '';
+    GL.map = new __ml.Map({ container: box, style: await glStyle(), center: [c[1], c[0]], zoom: glCur() ? 16 : 11, pitch: GL.d3 ? 60 : 0, maxPitch: 75, attributionControl: { compact: true } });
+    GL.map.on('dragstart', () => GL.follow = false);
+    GL.map.on('styledata', () => box.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show'));   // créditos plegados en el botón «i»
+    GL.map.on('error', e => console.warn('mapa', e.error?.message));
+    if (GL.heatOn) glHeat();
+  } catch (e) { console.warn('mapa', e); GL.fail = true; GL.map = null; } finally { GL.busy = false; }
+}
+function glUpd() {
+  const m = GL.map; if (!m) return false; const c = glCur();
+  m.getSource('route')?.setData(glRoute()); m.getSource('me')?.setData(fcPt(c));
+  if (c && GL.follow) m.easeTo({ center: [c[1], c[0]], duration: 700, ...(m.getZoom() < 14 ? { zoom: 16 } : {}) });
+  return true;
+}
+async function glRestyle() { if (!GL.map) return; GL.map.setStyle(await glStyle()); }
+async function glHeat() {   // todas las rutas guardadas de este atleta (la ruta completa solo está en este teléfono)
+  const a = athlete(), L = db.sessions.filter(x => x.athlete === a.id && /^(gps|gpx):/.test(x.src ?? '')).slice(-150), F = [];
+  for (const x of L) { const T = await IDB.get(x.id).catch(() => null); if (T?.P?.length > 1) F.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: T.P.filter((_, i) => i % 3 === 0).map(q => [q[2], q[1]]) } }); }
+  GL.heat = { type: 'FeatureCollection', features: F }; GL.map?.getSource('heat')?.setData(GL.heatOn ? GL.heat : fcLine([]));
+  return F.length;
+}
+$('#rec3d').setAttribute('aria-pressed', GL.d3);
+$('#rec3d').onclick = () => { GL.d3 = !GL.d3; localStorage.setItem('saltolab_map3d', GL.d3 ? '1' : '0'); $('#rec3d').setAttribute('aria-pressed', GL.d3); const m = GL.map; if (!m) return;
+  m.setTerrain(GL.d3 ? { source: 'dem', exaggeration: 1.4 } : null); m.easeTo({ pitch: GL.d3 ? 60 : 0, duration: 800 }); };
+$('#recCtr').onclick = () => { GL.follow = true; const c = glCur(), m = GL.map; if (m && c) m.easeTo({ center: [c[1], c[0]], zoom: Math.max(16, m.getZoom()), duration: 600 }); };
+function mapDlgRender() {
+  const btn = (k, on, lbl, bg) => `<button data-mk="${k}" aria-pressed="${on}"><i style="background:${bg}"></i>${lbl}</button>`;
+  $('#mapTypes').innerHTML = Object.entries(MAP_T).map(([k, [l, bg]]) => btn('t:' + k, GL.type === k, l, bg)).join('');
+  $('#mapHeat').innerHTML = btn('heat', GL.heatOn, 'Personal', 'linear-gradient(135deg,#2a302e 40%,#a78bfa 40% 55%,#2a302e 55%)');
+  $('#mapLayers').innerHTML = btn('poi', GL.poi, 'Puntos de interés', '#2a302e radial-gradient(circle at 50% 45%,#f472b6 0 18%,transparent 19%)') + btn('bike', GL.bike, 'Carriles bici', 'repeating-linear-gradient(135deg,#2a302e 0 10px,#38bdf8 10px 14px)') + btn('relief', GL.relief, 'Relieve', 'linear-gradient(160deg,#59605c,#1c201f)');
+  $$('#mapDlg [data-mk]').forEach(b => b.onclick = async () => { const k = b.dataset.mk;
+    if (k.startsWith('t:')) { GL.type = k.slice(2); localStorage.setItem('saltolab_mapT', GL.type); }
+    else if (k === 'heat') { GL.heatOn = !GL.heatOn; localStorage.setItem('saltolab_mapHeat', GL.heatOn ? '1' : '0'); if (GL.heatOn && !GL.heat) { const n = await glHeat(); if (!n) alert('Todavía no hay rutas guardadas en este teléfono para este atleta.'); } }
+    else { GL[k] = !GL[k]; localStorage.setItem({ poi: 'saltolab_mapPoi', bike: 'saltolab_mapBike', relief: 'saltolab_mapRel' }[k], GL[k] ? '1' : '0'); }
+    mapDlgRender(); glRestyle(); });
+}
+$('#recLay').onclick = () => { if (GL.fail) return alert('El mapa avanzado necesita internet y un teléfono con WebGL. Se usa el mapa sencillo.'); mapDlgRender(); $('#mapDlg').showModal(); };
+$('#mapOk').onclick = () => $('#mapDlg').close();
+$('#mapDlg').onclick = e => { if (e.target === $('#mapDlg')) $('#mapDlg').close(); };
+// ruta para seguir: un .gpx de una ruta o de una actividad (solo se dibuja; no se guarda como actividad)
+const planShow = () => { $('#planTxt').textContent = GL.plan ? `${GL.plan.name} · ${fx(GL.plan.km, 1, 'km')}` : 'Sigue una ruta de un archivo .gpx'; $('#planDel').hidden = !GL.plan; };
+$('#planIn').onchange = async () => { const f = $('#planIn').files[0]; $('#planIn').value = ''; if (!f) return;
+  const x = new DOMParser().parseFromString(await f.text(), 'application/xml'), C = [...x.querySelectorAll('trkpt, rtept')].map(q => [+q.getAttribute('lon'), +q.getAttribute('lat')]).filter(p => isFinite(p[0]) && isFinite(p[1]) && Math.abs(p[1]) <= 90);
+  if (C.length < 2) return alert('Ese archivo no trae una ruta (.gpx con puntos de recorrido).');
+  const c = C.filter((_, i) => i % Math.ceil(C.length / 4000) === 0); let km = 0; for (let i = 1; i < C.length; i++) km += hav([C[i - 1][1], C[i - 1][0]], [C[i][1], C[i][0]]) / 1000;
+  GL.plan = { name: (x.querySelector('name')?.textContent || f.name.replace(/\.gpx$/i, '')).slice(0, 40), km, c }; try { localStorage.setItem('saltolab_plan', JSON.stringify(GL.plan)); } catch {}
+  planShow(); GL.follow = false; GL.map?.getSource('plan')?.setData(fcLine(c));
+  if (GL.map) { const lo = c.map(p => p[0]), la = c.map(p => p[1]); GL.map.fitBounds([[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]], { padding: 50, duration: 800 }); } };
+$('#planDel').onclick = () => { GL.plan = null; localStorage.removeItem('saltolab_plan'); planShow(); GL.map?.getSource('plan')?.setData(fcLine([])); };
+planShow();
+// vueltas a mano
+$('#acLaps').checked = localStorage.getItem('saltolab_acLaps') === '1'; $('#recScr').classList.toggle('laps', $('#acLaps').checked);
+$('#acLaps').onchange = () => { localStorage.setItem('saltolab_acLaps', $('#acLaps').checked ? '1' : '0'); $('#recScr').classList.toggle('laps', $('#acLaps').checked); };
+$('#acLap').onclick = () => { if (!REC.on || REC.pause) return; const el = (Date.now() - REC.t0) / 1000 - REC.paused, d = REC.dist, L = REC.laps.at(-1) ?? [0, 0]; REC.laps.push([el, d]); beep(880, 150); navigator.vibrate?.(40);
+  $('#recGpsT').textContent = `Vuelta ${REC.laps.length} · ${hms(el - L[0])}`; acSay(`Vuelta ${REC.laps.length}. ${hmsVoz(el - L[0])}.`); };
+$('#recSens').onclick = $('#recAj').onclick = () => { $('#recSet').classList.remove('hide'); $('#recSetB').setAttribute('aria-expanded', true); $('#recMenu').open = false; };
 // avisos por voz de la grabación (independientes de la voz de las pruebas)
 const hmsVoz = x => { x = Math.round(x); const h = Math.floor(x / 3600), m = Math.floor(x % 3600 / 60), s = x % 60; return [h && `${h} ${h === 1 ? 'hora' : 'horas'}`, m && `${m} ${m === 1 ? 'minuto' : 'minutos'}`, (s || !(h || m)) && `${s} segundos`].filter(Boolean).join(' '); };
 function acSay(t) { if (!$('#acVoz').checked) return;
@@ -5849,7 +5977,9 @@ $('#acEnd').onclick = async () => {
   $('#acGo').textContent = '▶ Empezar'; $('#acGo').disabled = false; $('#acPause').disabled = $('#acEnd').disabled = true; recSt('idle'); recClose();
   if (REC.P.length < 5) return alert('La actividad es demasiado corta o no hubo señal de GPS: no se guardó.');
   const r = Math.max(0, Math.min(10, Math.round(+prompt('¿Qué tan dura fue? RPE de 0 (reposo) a 10 (máximo)', '5') || 5)));
-  const x = await actSave(REC.P, REC.type, r, 'gps:' + REC.t0, athlete(), REC.t0); refresh(); actOpen(x.id);
+  const x = await actSave(REC.P, REC.type, r, 'gps:' + REC.t0, athlete(), REC.t0);
+  if (REC.laps.length) { x.laps = REC.laps.map(q => [Math.round(q[0]), Math.round(q[1])]); x.u = Date.now(); persist(); }
+  GL.heat = null; refresh(); actOpen(x.id);
 };
 // actividad sin guardar (el teléfono cerró la app): se ofrece guardarla
 { const v = (() => { try { return JSON.parse(localStorage.getItem('saltolab_rec')); } catch { return null; } })();
@@ -5916,6 +6046,7 @@ async function actOpen(id) {
       <div>Desnivel +<b>${x.up != null ? fx(x.up, 0, 'm') : '—'}</b></div><div>Pulso medio<b>${x.hr ? fx(x.hr, 0, 'lpm') : '—'}</b></div><div>Esfuerzo (TRIMP)<b>${x.trimp ?? '—'}</b></div>${x.pw ? `<div>Potencia media<b>${fx(x.pw, 0, 'W')}</b></div>` : ''}<div>Carga (min × RPE)<b>${x.load}</b></div></div>
     ${T ? actCharts(T.P, x, a) : ''}${splitBars(x)}
     ${x.splits?.length ? `<h3 style="margin:12px 0 4px">Parciales cada ${U} km</h3><table><thead><tr><th>Km</th><th>Tiempo</th><th>${isRide(x.type) ? 'Velocidad' : 'Ritmo'}</th><th>Pulso</th></tr></thead><tbody>${x.splits.map(([t, h], i) => `<tr><td>${(i + 1) * U}</td><td>${hms(t)}</td><td>${paceTxt(x.type, U * 1000, t)}</td><td>${h ?? '—'}</td></tr>`).join('')}</tbody></table>` : ''}
+    ${x.laps?.length ? `<h3 style="margin:12px 0 4px">Vueltas marcadas</h3><table><thead><tr><th>Vuelta</th><th>Tiempo</th><th>Distancia</th><th>${isRide(x.type) ? 'Velocidad' : 'Ritmo'}</th></tr></thead><tbody>${x.laps.map((q, i, L) => { const t = q[0] - (L[i - 1]?.[0] ?? 0), d = q[1] - (L[i - 1]?.[1] ?? 0); return `<tr><td>${i + 1}</td><td>${hms(t)}</td><td>${fx(d / 1000, 2, 'km')}</td><td>${d > 20 ? paceTxt(x.type, d, t) : '—'}</td></tr>`; }).join('')}</tbody></table>` : ''}
     ${Object.keys(x.be ?? {}).length ? `<h3 style="margin:12px 0 4px">Mejores esfuerzos</h3><p style="margin:0">${Object.entries(x.be).map(([D, v]) => `${beName(+D)}: <b>${hms(v)}</b>`).join(' · ')}</p>` : ''}
     ${T ? `<h3 style="margin:12px 0 4px">Crear un segmento con un tramo de esta ruta</h3><div class="row" style="margin-top:0"><label>Desde (km)<input type="number" id="sgA" step="0.1" min="0" value="0" style="width:80px"></label><label>Hasta (km)<input type="number" id="sgB" step="0.1" min="0" value="${fx(Math.min(x.km, 1), 1).replace(',', '.')}" style="width:80px"></label><label class="wide">Nombre<input id="sgN" maxlength="40" placeholder="ej. Subida al parque"></label><button id="sgGo">Crear</button></div>` : ''}`;
   $('#lvDlg').showModal();
