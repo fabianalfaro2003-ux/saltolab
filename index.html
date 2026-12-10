@@ -5754,7 +5754,9 @@ function acResume(auto) { if (!REC.on || !REC.pause) return; REC.pause = false; 
 $('#acPause').onclick = () => acPauseNow(false);
 // avisos por voz de la grabación (independientes de la voz de las pruebas)
 const hmsVoz = x => { x = Math.round(x); const h = Math.floor(x / 3600), m = Math.floor(x % 3600 / 60), s = x % 60; return [h && `${h} ${h === 1 ? 'hora' : 'horas'}`, m && `${m} ${m === 1 ? 'minuto' : 'minutos'}`, (s || !(h || m)) && `${s} segundos`].filter(Boolean).join(' '); };
-function acSay(t) { if (!$('#acVoz').checked || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'es-ES'; u.rate = 1.05; speechSynthesis.speak(u); }
+function acSay(t) { if (!$('#acVoz').checked) return;
+  const TTS = NATIVE && Capacitor.Plugins?.TextToSpeech; if (TTS) return TTS.speak({ text: t, lang: 'es-ES', rate: 1.0, queueStrategy: 0 }).catch(() => {});   // la app de Android no trae la voz de la web: usa la del sistema
+  if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'es-ES'; u.rate = 1.05; speechSynthesis.speak(u); }
 ['acAuto', 'acVoz'].forEach(k => { $('#' + k).checked = localStorage.getItem('saltolab_' + k) === '1'; $('#' + k).onchange = () => { localStorage.setItem('saltolab_' + k, $('#' + k).checked ? '1' : '0'); if (k === 'acAuto' && REC.on) { REC.auto = $('#acAuto').checked; REC.anc = null; } if (k === 'acVoz' && $('#acVoz').checked) acSay('Avisos por voz activados'); }; });
 $('#acEnd').onclick = async () => {
   if (!REC.on || !confirm('¿Terminar la actividad?')) return;
