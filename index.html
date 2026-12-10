@@ -518,7 +518,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     <label id="recType"><span id="recTypeIc" aria-hidden="true">🏃</span><select id="acType" aria-label="Tipo de actividad"><option>Carrera</option><option>Ciclismo</option><option>Caminata</option></select></label>
     <button id="acGo" class="recBig" aria-label="Empezar">▶</button>
     <button id="acPause" class="recBig" aria-label="Pausar" disabled>⏸</button>
-    <button id="acEnd" disabled>⏹ Terminar</button>
+    <button id="acEnd" disabled>■ Terminar</button>
     <span id="recSpacer"></span>
   </div>
 </div>
@@ -5758,7 +5758,8 @@ function acShow() {
   const P = REC.P, ty = REC.type ?? $('#acType').value, h = bleFresh('hr'), w = bleFresh('pw');
   $('#acH').textContent = h ? fx(h, 0, 'lpm') : '—'; $('#acW').textContent = w != null ? `${fx(w, 0, 'W')}${bleFresh('cad') ? ` · ${bleFresh('cad')} rpm` : ''}` : '—';
   if (!REC.on) return; $('#acT').textContent = hms((Date.now() - REC.t0) / 1000 - REC.paused - (REC.pause ? (Date.now() - REC.ps) / 1000 : 0));   // el reloj se detiene en la pausa (la barra de arriba dice «En pausa»)
-  if (P.length < 2) return; const A = actAnalyze(P, ty, athlete()), L = P.filter(q => q[0] > P.at(-1)[0] - 30), i0 = P.indexOf(L[0]);
+  if (P.length < 2) { if (REC.cur && (!REC.mapT || Date.now() - REC.mapT > 4000)) { REC.mapT = Date.now(); $('#acMap').innerHTML = mapSvg([[0, ...REC.cur]], recMapH(), true); } return; }
+  const A = actAnalyze(P, ty, athlete()), L = P.filter(q => q[0] > P.at(-1)[0] - 30), i0 = P.indexOf(L[0]);
   $('#acD').textContent = fx(A.km, 2, 'km'); $('#acA').textContent = paceTxt(ty, A.d.at(-1), A.mov); $('#acU').textContent = P.some(q => q[3] != null) ? fx(A.up, 0, 'm') : '—';
   $('#acP').textContent = paceTxt(ty, A.d.at(-1) - A.d[i0], P.at(-1)[0] - L[0][0]);
   if (!REC.mapT || Date.now() - REC.mapT > (recOpenNow() ? 5000 : 15000)) { REC.mapT = Date.now(); $('#acMap').innerHTML = mapSvg(P, recMapH(), true); }
@@ -5769,8 +5770,9 @@ $('#acGo').onclick = async () => {
   if (!REC.on && BLE && !(await BLE.isLocationEnabled().catch(() => ({ value: true }))).value) {   // la ubicación del teléfono (no el permiso) está apagada
     if (confirm('La ubicación del teléfono está apagada. ¿Abrir los ajustes para encenderla?')) BLE.openLocationSettings(); return; }
   if (REC.on) return acResume(false);
-  preStop(); Object.assign(REC, { P: [], on: true, pause: false, paused: 0, t0: Date.now(), type: $('#acType').value, gap: false, mapT: 0, dist: 0, kmN: 0, kT: 0, auto: $('#acAuto').checked, autoP: false, anc: null }); $('#acMap').innerHTML = '';
+  preStop(); Object.assign(REC, { P: [], on: true, pause: false, paused: 0, t0: Date.now(), type: $('#acType').value, gap: false, mapT: 0, dist: 0, kmN: 0, kT: 0, auto: $('#acAuto').checked, autoP: false, anc: null, cur: PRE.last });
   const onPos = (c, ts) => {
+    REC.cur = [+c.latitude.toFixed(6), +c.longitude.toFixed(6)];   // posición actual (también en pausa) para el punto del mapa
     if (REC.auto && c.accuracy <= 20) { const p = [c.latitude, c.longitude];   // pausa automática: sin avanzar 8 m en 10 s se pausa; al alejarse 20 m sigue sola
       if (!REC.anc || hav(REC.anc, p) > (REC.pause ? 20 : 8)) { REC.anc = p; REC.ancT = ts; if (REC.pause && REC.autoP) acResume(true); }
       else if (!REC.pause && ts - REC.ancT > 10000) acPauseNow(true); }
@@ -5807,15 +5809,17 @@ function recSt(st, msg) { $('#recScr').dataset.st = st; $('#acGo').setAttribute(
   if (msg) { $('#recGpsT').textContent = msg; $('#recGps').className = 'gPau'; }
   $('#recOpen').textContent = st === 'idle' ? '▶ Grabar actividad' : st === 'pause' ? '⏸ Actividad en pausa: volver' : '● Grabando: volver a la pantalla'; }
 function recGps(acc) { const ok = acc <= 25; $('#recGps').className = ok ? 'gOk' : ''; $('#recGpsT').textContent = ok ? `GPS listo · ±${Math.round(acc)} m` : `Señal GPS débil · ±${Math.round(acc)} m`; }
-function preStop() { if (PRE.w != null) navigator.geolocation?.clearWatch(PRE.w); PRE.w = null; }
+function preStop() { if (PRE.w != null) { if (BGEO) PRE.w.then(id => id && BGEO.removeWatcher({ id })); else navigator.geolocation?.clearWatch(PRE.w); } PRE.w = null; }
 function recShow() {
   $('#recScr').classList.remove('hide'); document.body.style.overflow = 'hidden'; $('#recTypeIc').textContent = AC_IC[$('#acType').value];
   if (REC.on) { REC.mapT = 0; acShow(); return; }
   recSt('idle'); $('#recGps').className = ''; $('#recGpsT').textContent = 'Buscando señal GPS…'; $('#acT').textContent = '0:00'; ['acD', 'acP', 'acA', 'acU'].forEach(k => $('#' + k).textContent = '—'); acShow();
   $('#acMap').innerHTML = PRE.last ? mapSvg([[0, ...PRE.last]], recMapH(), true) : '';
-  if (navigator.geolocation && PRE.w == null) PRE.w = navigator.geolocation.watchPosition(p => { if (REC.on) return preStop(); recGps(p.coords.accuracy); const q = [+p.coords.latitude.toFixed(6), +p.coords.longitude.toFixed(6)];
-      if (!PRE.last || Date.now() - PRE.t > 4000) { PRE.last = q; PRE.t = Date.now(); $('#acMap').innerHTML = mapSvg([[0, ...q]], recMapH(), true); } },
-    e => { $('#recGpsT').textContent = e.code === 1 ? 'Sin permiso de ubicación' : 'Buscando señal GPS…'; }, { enableHighAccuracy: true, maximumAge: 0 });
+  const preFix = c => { if (REC.on) return preStop(); recGps(c.accuracy); const q = [+c.latitude.toFixed(6), +c.longitude.toFixed(6)];
+    if (!PRE.last || Date.now() - PRE.t > 4000) { PRE.last = q; PRE.t = Date.now(); $('#acMap').innerHTML = mapSvg([[0, ...q]], recMapH(), true); } };
+  if (PRE.w != null) return;
+  if (BGEO) PRE.w = Promise.resolve(BGEO.addWatcher({ requestPermissions: false, stale: false, distanceFilter: 0 }, (l, e) => l ? preFix(l) : $('#recGpsT').textContent = 'Buscando señal GPS…')).catch(() => null);   // app de Android: GPS del sistema (sin aviso fijo: solo con la pantalla abierta)
+  else if (navigator.geolocation) PRE.w = navigator.geolocation.watchPosition(p => preFix(p.coords), e => { $('#recGpsT').textContent = e.code === 1 ? 'Sin permiso de ubicación' : 'Buscando señal GPS…'; }, { enableHighAccuracy: true, maximumAge: 0 });
 }
 function recClose() { preStop(); $('#recScr').classList.add('hide'); $('#recSet').classList.add('hide'); document.body.style.overflow = ''; }
 $('#recOpen').onclick = recShow;
