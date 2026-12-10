@@ -157,13 +157,11 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     #tabbar button.on { background:var(--raise); }
     .more { padding-bottom:calc(88px + env(safe-area-inset-bottom)) !important; }
   }
-  #jumpBar { grid-column:1/-1; min-width:0; position:sticky; top:0; z-index:20; display:flex; gap:6px; overflow-x:auto; padding:8px 0; margin:-8px 0 -8px; background:var(--bg); scrollbar-width:none; }
-  #jumpBar::-webkit-scrollbar { display:none; } #jumpBar button { flex:none; border-radius:999px; padding:7px 13px; font-size:13px; min-height:0; white-space:nowrap; }
   main .card { scroll-margin-top:60px; }
   #toolCats h3 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--mut); margin:18px 0 8px; font-weight:600; }
   .tgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; }
   .tgrid button { text-align:left; padding:10px 12px; font-size:14px; line-height:1.25; min-height:52px; border-radius:12px; }
-  #cmpBack { position:sticky; top:0; z-index:20; background:var(--bg); padding:6px 0; margin:-6px 0 -6px; }
+  #subBack { position:sticky; top:0; z-index:20; background:var(--bg); padding:6px 0; margin:-6px 0 -6px; }
   #toolBack { position:sticky; top:0; z-index:20; background:var(--bg); padding:6px 0; margin:-6px 0 -6px; }
   details.sci { border-bottom:1px solid var(--line); padding:10px 0; } details.sci summary { cursor:pointer; font-weight:600; font-size:15px; }
   .more { max-width:1200px; margin:8px auto 0; padding:0 16px calc(24px + env(safe-area-inset-bottom)); }
@@ -199,7 +197,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   #rtPad[data-st=wait] { background:#7a2329; } #rtPad[data-st=go] { background:#2f9e6b; color:#0b281b; }
   .gbar { height:10px; background:#2b3834; border-radius:5px; overflow:hidden; margin-top:6px; } .gbar i { display:block; height:100%; background:var(--acc); }
   #report { display:none; }
-  @media print { #tabbar, #jumpBar, #toolBack, #cmpBack, #cmpHub { display:none !important; }
+  @media print { #tabbar, #toolBack, #subBack, #subHub { display:none !important; }
     @page { margin:12mm; }
     html, body { background:#fff !important; padding:0 !important; }
     body > *:not(#report) { display:none !important; }
@@ -651,9 +649,8 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     <div id="remTxt"></div><button id="remOff">Ocultar hoy</button></div></section>
   <div class="hero hide" data-show="fv gps prog cmp tools sci nutri" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="gps">Actividad con GPS</span><span data-show="prog">Tu progreso</span><span data-show="cmp">Compara al equipo</span><span data-show="tools">Herramientas</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="gps">Carrera, bici o caminata: ruta, ritmo, parciales y pulso.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado.</span><span data-show="tools">Para el día a día del entrenamiento, ordenadas por tema.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span></p></div>
   <div id="progWho" class="hide" data-show="fv gps prog nutri tools" style="grid-column:1/-1;display:flex;align-items:center;gap:12px"></div>
-  <div id="jumpBar" class="hide" data-show="prog nutri"></div>
-  <div id="cmpBack" class="hide" data-show="cmp" style="grid-column:1/-1"><button id="cmpBackB">‹ Todo el equipo</button></div>
-  <nav id="cmpHub" class="hide cmpList" data-show="cmp" aria-label="Todo el equipo" style="grid-column:1/-1"></nav>
+  <div id="subBack" class="hide" data-show="prog cmp nutri" style="grid-column:1/-1"><button id="subBackB"></button></div>
+  <nav id="subHub" class="hide cmpList" data-show="prog cmp nutri" style="grid-column:1/-1"></nav>
   <div id="grpFilter" class="hide" data-show="cmp" style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:10px">Equipo a comparar<span id="grpLogo" class="av hide" style="width:32px;height:32px;font-size:12px"></span><select id="grpSel" style="flex:1"></select></label></div>
   <section class="card hide" id="coachCard" style="grid-column:1/-1">
     <h2 style="display:flex;align-items:center;gap:10px"><span id="ccLogo" class="av" style="width:32px;height:32px;font-size:12px"></span>De tu entrenador</h2>
@@ -908,14 +905,14 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     </section>
 
   <!-- ========== COMPARAR ========== -->
-  <section class="card hide cmpS" data-show="cmp" style="grid-column:1/-1">
+  <section class="card hide subS" data-show="cmp" style="grid-column:1/-1">
     <div class="row" style="margin-top:0;align-items:center"><h2 style="flex:1;margin:0">Resumen de la semana</h2>
       <button id="wkPrev" aria-label="Semana anterior">‹</button><b id="wkLbl" style="min-width:120px;text-align:center"></b><button id="wkNext" aria-label="Semana siguiente">›</button></div>
     <div style="overflow-x:auto"><table style="margin-top:10px"><thead><tr><th>Atleta</th><th>Sesiones</th><th>Carga (UA)</th><th>Bienestar</th><th>Mejor CMJ</th></tr></thead><tbody id="wkTb"></tbody></table></div>
     <div class="row"><button id="wkShare" class="mark set">Compartir resumen</button></div>
     <p class="mut">Sesiones: días con sesión registrada / días planificados (sin contar descansos). Carga = minutos × RPE de la sesión (Foster 2001), con el cambio frente a la semana anterior. Bienestar: media de la semana sobre 25. CMJ: mejor salto sin carga y diferencia con la semana anterior.</p>
   </section>
-  <section class="card hide cmpS" data-show="cmp" style="grid-column:1/-1">
+  <section class="card hide subS" data-show="cmp" style="grid-column:1/-1">
     <h2>Ranking por métrica</h2>
     <div class="row" style="margin-top:0">
       <label class="wide" style="flex:1">Métrica <select id="cMetric" style="width:100%"></select></label>
@@ -933,28 +930,28 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     <div id="raBox"></div>
     <div class="row"><button id="tRep" style="flex:1">Informe del equipo (PDF)</button><button id="tCsv" style="flex:1">Datos del equipo (CSV)</button></div>
   </section>
-  <section class="card hide cmpS" data-show="cmp" style="grid-column:1/-1">
+  <section class="card hide subS" data-show="cmp" style="grid-column:1/-1">
     <h2>Cuadro del equipo</h2>
     <div id="hmBox" style="overflow-x:auto"></div>
     <p class="mut" style="margin:8px 0 0">Mejor marca de cada atleta en cada prueba. Cuanto más intenso el verde, mejor está dentro del equipo (percentil); toca una celda para verlo.</p>
   </section>
-  <section class="card hide cmpS" data-show="cmp" style="grid-column:1/-1">
+  <section class="card hide subS" data-show="cmp" style="grid-column:1/-1">
     <h2>Objetivos del equipo</h2>
     <div id="tgBox"></div>
     <p class="mut" style="margin:8px 0 0">Se crean en Progreso → Objetivo, marcando «Para todo el equipo». Cada atleta avanza desde su marca al crear el objetivo.</p>
   </section>
-  <section class="card hide cmpS" data-show="cmp" style="grid-column:1/-1">
+  <section class="card hide subS" data-show="cmp" style="grid-column:1/-1">
     <h2>Panel del equipo</h2>
     <div style="overflow-x:auto"><table><thead><tr><th>Atleta</th><th>Hoy</th><th>Último CMJ</th><th>Último sprint</th><th>Bienestar hoy</th><th>A:C</th><th>Alertas</th></tr></thead><tbody id="teamTb"></tbody></table></div>
     <p class="mut">Alertas: bienestar ≤12 o 10 % por debajo de su media de 7 días · relación aguda:crónica &gt;1,3 (precaución) o &gt;1,5 (riesgo) · lesión activa · más de 4 semanas sin tests.</p>
   </section>
-  <section class="card hide cmpS" data-show="cmp" style="grid-column:1/-1">
+  <section class="card hide subS" data-show="cmp" style="grid-column:1/-1">
     <h2>Perfil del atleta frente al equipo</h2>
     <div id="radar" style="max-width:580px;margin:0 auto"></div>
     <div style="overflow-x:auto"><table style="margin-top:10px"><thead><tr><th>Métrica</th><th>Atleta</th><th>Media del equipo</th><th>z</th></tr></thead><tbody id="radarTb"></tbody></table></div>
     <p class="mut">Mejor marca de cada atleta. z = cuántas desviaciones estándar está el atleta por encima (+) o por debajo (−) de la media del equipo; en tiempos y otras métricas donde menos es mejor se invierte el signo, así que hacia fuera siempre es mejor. Solo métricas con al menos 3 atletas medidos (Turner 2015).</p>
   </section>
-  <section class="card hide cmpS" data-show="cmp" style="grid-column:1/-1">
+  <section class="card hide subS" data-show="cmp" style="grid-column:1/-1">
     <h2>Sesión rápida de tests</h2>
     <p class="mut" style="margin-top:0">Escribe el resultado de cada atleta y guarda todo de una vez. Deja vacío a quien no lo hizo.</p>
     <div class="row" style="margin-top:0"><label>Test<select id="qsTest"></select></label><label id="qsTypeL" class="hide">Tipo<select id="qsType"></select></label></div>
@@ -962,7 +959,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     <div class="row"><button class="mark" id="qsSave">Guardar todo</button><span class="mut" id="qsMsg"></span></div>
   </section>
 
-  <section class="card hide cmpS" data-show="cmp" style="grid-column:1/-1">
+  <section class="card hide subS" data-show="cmp" style="grid-column:1/-1">
     <h2>Cronómetro de grupo</h2>
     <p class="mut" style="margin-top:0">Pulsa ▶ Salida y luego el nombre de cada atleta cuando llegue (o en cada vuelta). Sin video.</p>
     <div class="row" style="margin-top:0"><button id="gcGo" class="mark set">▶ Salida</button><button id="gcUndo">↶ Deshacer</button><b id="gcClock" style="font:700 28px/1 ui-monospace,monospace;margin-left:8px">0,0</b></div>
@@ -974,7 +971,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     </div>
     <p class="mut">Se guarda el último tiempo de cada atleta (el total si hubo varias vueltas). Cronometrar a mano suma algunas décimas por el tiempo de reacción de quien pulsa: compara siempre con el mismo método.</p>
   </section>
-  <section class="card hide cmpS" data-show="cmp" style="grid-column:1/-1">
+  <section class="card hide subS" data-show="cmp" style="grid-column:1/-1">
     <h2>Asistencia</h2>
     <div class="row" style="margin-top:0"><label>Fecha<input type="date" id="atDate"></label><button id="atAll">Todos</button><button id="atNone">Nadie</button><button id="atQR"><svg class="ic t" aria-hidden="true"><use href="#i-camara"/></svg>Pasar lista con QR</button><button id="atCodes">Imprimir códigos</button></div>
     <div id="atList" class="gcgrid"></div>
@@ -985,12 +982,12 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   </section>
 
   <!-- ========== PROGRESO ========== -->
-  <section class="card hide" data-show="prog" style="grid-column:1/-1">
+  <section class="card hide subK" data-show="prog" style="grid-column:1/-1">
     <h2>Disponibilidad de hoy</h2>
     <div id="rdBox"></div>
     <p class="mut" style="margin:8px 0 0">Criterios de Ímpetu: CMJ de hoy frente a sus días anteriores (por debajo de 1 error típico = amarillo, de 2 = rojo), bienestar, relación aguda:crónica, VFC y lesiones. Mide el CMJ al llegar, tras el calentamiento.</p>
   </section>
-  <section class="card hide" data-show="prog" style="grid-column:1/-1">
+  <section class="card hide subS" data-show="prog" style="grid-column:1/-1">
     <h2>Evolución por métrica</h2>
     <div class="row" style="margin-top:0">
       <label style="flex:1">Métrica <select id="metric" style="width:100%"></select></label>
@@ -1022,13 +1019,13 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     <div class="row"><button id="reportBtn" class="mark set" style="flex:1">Informe PDF del atleta</button><button id="famBtn" style="flex:1">Informe para la familia</button></div>
     <p class="mut" style="margin:6px 0 0">Abre la ventana de imprimir: elige «Guardar como PDF» para guardarlo o compartirlo.</p>
   </section>
-  <section class="card hide" data-show="prog" style="grid-column:1/-1">
+  <section class="card hide subS" data-show="prog" style="grid-column:1/-1">
     <h2>Notas del entrenador</h2>
     <p class="mut" style="margin-top:0">Si el atleta se unió desde su app, recibe estas notas. Para comentar un salto, sprint o test concreto, toca el botón de comentario en su historial.</p>
     <div class="row" style="margin-top:0"><textarea id="noteTxt" maxlength="300" rows="2" style="flex:1;min-width:0" placeholder="Ej.: molestia leve en el isquio derecho; buena técnica de salida"></textarea><button id="noteMic" class="hide" aria-label="Dictar la nota" title="Dictar la nota"><svg class="ic t" aria-hidden="true"><use href="#i-mic"/></svg></button><button id="noteSave">Guardar nota</button></div>
     <table style="margin-top:8px"><tbody id="noteList"></tbody></table>
   </section>
-  <section class="card hide" data-show="prog" style="grid-column:1/-1">
+  <section class="card hide subS" data-show="prog" style="grid-column:1/-1">
     <h2>Carga frente a rendimiento</h2>
     <div class="row" style="margin-top:0"><label style="flex:1">Rendimiento <select id="lpMetric" style="width:100%"></select></label></div>
     <div id="lpChart"></div>
@@ -1694,7 +1691,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     </section>
   </div>
   <!-- ========== NUTRICIÓN ========== -->
-  <section class="card hide" data-show="nutri">
+  <section class="card hide subS" data-show="nutri">
     <h2><i class="n">1</i>Objetivo del día</h2>
     <div class="row" style="margin-top:0">
       <label>Día<input type="date" id="nDay"></label>
@@ -1706,7 +1703,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     <div id="nWater"></div>
     <div class="row"><button data-nw="250">+ Vaso 250 ml</button><button data-nw="500">+ Botella 500 ml</button><button data-nw="-250">− 250 ml</button></div>
   </section>
-  <aside class="card hide" data-show="nutri">
+  <aside class="card hide subS" data-show="nutri">
     <h2><i class="n">2</i>Añadir alimento</h2>
     <div class="row" style="margin-top:0">
       <label>Comida<select id="nMeal"></select></label>
@@ -1728,7 +1725,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
       <button id="nCAdd" class="mark set">Añadir al diario</button>
     </details>
   </aside>
-  <section class="card hide" data-show="nutri" style="grid-column:1/-1">
+  <section class="card hide subS" data-show="nutri" style="grid-column:1/-1">
     <h2><i class="n">3</i>Plan de comidas</h2>
     <p class="mut" style="margin-top:0">Un menú de ejemplo ajustado al objetivo del atleta: 25 % desayuno, 35 % almuerzo, 15 % merienda y 25 % cena. Algunas comidas salen como receta, con sus pasos; usa «Con receta» o «Sin receta» para cambiarlas. Los planes se guardan por día: elige el día arriba o en la semana de abajo. Cambia cualquier comida con «Otra opción» y pásala al diario cuando la coma.</p>
     <details><summary>Alergias y alimentos que no come <span id="nExN" class="mut"></span></summary>
@@ -1745,7 +1742,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     <div id="npShop"></div>
     <div class="row"><button id="npShare">Compartir lista</button><button id="npUncheck">Desmarcar todo</button></div>
   </section>
-  <section class="card hide" data-show="nutri" style="grid-column:1/-1">
+  <section class="card hide subS" data-show="nutri" style="grid-column:1/-1">
     <h2><i class="n">4</i>Diario del día</h2>
     <div class="row" style="margin-top:0"><button id="nCopy">Copiar las comidas del día anterior</button></div>
     <div id="nLog" class="nlog"></div>
@@ -2107,12 +2104,12 @@ $('#athPic').onclick = async () => {
 };
 
 // ---------- pestañas ----------
-let mode = 'jump', cmpSel = null;   // cmpSel: pantalla abierta de «Todo el equipo» (null = menú)
+let mode = 'jump', subSel = null;   // subSel: pantalla abierta de Progreso, Todo el equipo o Nutrición (null = menú)
 const MEASURE = ['jump', 'sprint', 'fv', 'gps'];
 let lastMeasure = 'jump';
 function setMode(m) {
   if (m === 'measure') m = lastMeasure;
-  if (m === 'cmp' && mode !== 'cmp') cmpSel = null;
+  if (m !== mode) subSel = null;
   if (MEASURE.includes(m)) lastMeasure = m;
   mode = m;
   $$('nav.seg button').forEach(x => x.classList.toggle('on', x.dataset.mode === m));
@@ -2121,12 +2118,12 @@ function setMode(m) {
   $$('[data-show]').forEach(el => el.classList.toggle('hide', !el.dataset.show.split(' ').includes(mode)));
   if (localStorage.getItem('saltolab_perfil') === 'atleta') $('#progSeg').classList.add('hide');   // un atleta no compara equipos
   refresh();
-  toolView(); cmpView(); buildJumpBar(); renderCoachCard();
+  toolView(); subView(); renderCoachCard();
 }
 $$('nav button').forEach(b => b.onclick = () => {
   const was = mode; setMode(b.dataset.mode);
   if (b.closest('#tabbar')) { if (b.dataset.mode === 'tools' && was === 'tools' && toolSel) toolOpen(null); scrollTo({ top: 0 }); }
-  if (b.dataset.mode === 'cmp' && was === 'cmp' && cmpSel != null) cmpOpen(null);
+  if (b.dataset.mode === was && subSel != null) subOpen(null);
 });
 
 // ---------- video ----------
@@ -8096,7 +8093,8 @@ addEventListener('popstate', () => { if (toolSel) { toolSel = null; toolView(); 
 $('#sciBack').onclick = () => { setMode('tools'); scrollTo({ top: 0 }); };
 
 // ---------- «Todo el equipo»: un menú y cada bloque en su propia pantalla ----------
-const CMP = [...$$('section.cmpS')], CMP_D = [
+const SUB = {
+  cmp: { n: 'Todo el equipo', d: [
   ['cal', 'Sesiones, carga, bienestar y mejor salto de cada atleta, semana a semana.'],
   ['trofeo', 'Quién va primero en cada métrica.'],
   ['compv', 'La mejor marca de cada atleta en cada prueba, en colores.'],
@@ -8105,28 +8103,36 @@ const CMP = [...$$('section.cmpS')], CMP_D = [
   ['atleta', 'Cuánto se aleja cada atleta de la media del equipo en cada prueba.'],
   ['rayo', 'Escribe el resultado de todos los atletas y guárdalo de una vez.'],
   ['reloj', 'Tiempos de llegada o de cada vuelta de varios atletas, sin video.'],
-  ['ok', 'Pasa lista y guarda quién vino a cada sesión.']];
-$('#cmpHub').innerHTML = CMP.map((c, i) => `<button data-cmp="${i}"><span class="ico"><svg class="ic"><use href="#i-${CMP_D[i]?.[0] ?? 'prog'}"/></svg></span><span><b>${esc(h2txt(c.querySelector('h2')))}</b><small>${CMP_D[i]?.[1] ?? ''}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>`).join('');
-function cmpView() {
-  if (mode !== 'cmp') return;
-  $('#cmpHub').classList.toggle('hide', cmpSel != null); $('#cmpBack').classList.toggle('hide', cmpSel == null);
-  CMP.forEach((c, i) => c.classList.toggle('hide', i !== cmpSel));
+  ['ok', 'Pasa lista y guarda quién vino a cada sesión.']] },
+  prog: { n: 'Progreso', d: [
+    ['prog', 'Cada marca a lo largo del tiempo, con objetivos e informes en PDF.'],
+    ['coment', 'Mensajes para el atleta; le llegan a su app.'],
+    ['pesa', 'Carga semanal frente a la mejor marca de cada semana.']] },
+  nutri: { n: 'Nutrición', d: [
+    ['diana', 'Calorías, proteínas y carbohidratos de hoy, y el agua.'],
+    ['buscar', 'Busca, escanea un código de barras o crea un alimento.'],
+    ['nota', 'Menú del día o de la semana, alergias y lista de la compra.'],
+    ['cal', 'Lo que comió hoy y los últimos 7 días.']] } };
+const subCards = m => [...$$(`.subS[data-show="${m}"]`)];
+function subView() {
+  if (!['prog', 'cmp', 'nutri'].includes(mode)) return;
+  const S = SUB[mode];
+  const cs = subCards(mode), open = subSel != null;
+  $('#subHub').classList.toggle('hide', open); $('#subBack').classList.toggle('hide', !open);
+  $('#subBackB').textContent = '‹ ' + S.n; $('#subHub').setAttribute('aria-label', S.n);
+  $$(`.subK[data-show="${mode}"]`).forEach(c => { c.classList.toggle('hide', open); $('#subHub').before(c); });   // lo de un vistazo va encima del menú
+  cs.forEach((c, i) => c.classList.toggle('hide', i !== subSel));
+  if (open) return;
+  $('#subHub').innerHTML = cs.map((c, i) => `<button data-sub="${i}"><span class="ico"><svg class="ic"><use href="#i-${S.d[i]?.[0] ?? 'prog'}"/></svg></span><span><b>${esc(h2txt(c.querySelector('h2')))}</b><small>${S.d[i]?.[1] ?? ''}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>`).join('');
+  $$('[data-sub]').forEach(b => b.onclick = () => subOpen(+b.dataset.sub));
 }
-function cmpOpen(i, push = true) {
-  cmpSel = i; if (i != null && push) history.pushState({ cmp: 1 }, '');
-  cmpView(); if (i != null) refresh(); scrollTo({ top: 0 });
+function subOpen(i, push = true) {
+  subSel = i < 0 ? null : i; if (subSel != null && push) history.pushState({ sub: 1 }, '');
+  subView(); if (subSel != null) refresh(); scrollTo({ top: 0 });
 }
-$$('[data-cmp]').forEach(b => b.onclick = () => cmpOpen(+b.dataset.cmp));
-$('#cmpBackB').onclick = () => history.state?.cmp ? history.back() : cmpOpen(null);
-addEventListener('popstate', () => { if (cmpSel != null) { cmpSel = null; cmpView(); scrollTo({ top: 0 }); } });
+$('#subBackB').onclick = () => history.state?.sub ? history.back() : subOpen(null);
+addEventListener('popstate', () => { if (subSel != null) { subSel = null; subView(); scrollTo({ top: 0 }); } });
 
-// ---------- atajos a cada sección (Progreso y Nutrición) ----------
-function buildJumpBar() {
-  const bar = $('#jumpBar'); if (!['prog', 'nutri'].includes(mode)) return;
-  const cs = [...$$('main .card')].filter(c => c.offsetParent && c.querySelector('h2'));
-  bar.innerHTML = cs.map((c, i) => `<button data-jb="${i}">${esc(h2txt(c.querySelector('h2')))}</button>`).join('');
-  $$('[data-jb]').forEach(b => b.onclick = () => cs[+b.dataset.jb].scrollIntoView({ behavior: 'smooth', block: 'start' }));
-}
 
 // ---------- ciencia: temas plegables con buscador ----------
 $('#sciList').insertAdjacentHTML('beforebegin', '<input type="search" id="sciQ" placeholder="Buscar un estudio o un tema…" aria-label="Buscar en ciencia" style="width:100%;margin-bottom:4px">');
@@ -8625,7 +8631,7 @@ $('#meName').onchange = () => { const n = $('#meName').value.trim().slice(0, 60)
 $('#perfBtn').addEventListener('click', showAcc);
 // vuelta desde el enlace del correo o desde Google: #access_token=…
 { const go = new URLSearchParams(location.search).get('go');   // atajos del ícono de la app
-  if (go) { history.replaceState(null, '', location.pathname); setTimeout(() => go === 'cmj' ? firstCmj() : go === 'lista' ? (setMode('cmp'), cmpOpen(CMP.findIndex(c => c.contains($('#atSave'))))) : setMode('home'), 400); } }
+  if (go) { history.replaceState(null, '', location.pathname); setTimeout(() => go === 'cmj' ? firstCmj() : go === 'lista' ? (setMode('cmp'), subOpen(subCards('cmp').findIndex(c => c.contains($('#atSave'))))) : setMode('home'), 400); } }
 { const h = new URLSearchParams(location.hash.slice(1));
   if (h.get('access_token')) { history.replaceState(null, '', location.pathname); accEnter(Object.fromEntries(h)).catch(e => alert('No se pudo entrar: ' + e.message)); }
   else if (h.get('error_description')) { history.replaceState(null, '', location.pathname); alert('No se pudo entrar: ' + h.get('error_description').replace(/\+/g, ' ')); } }
