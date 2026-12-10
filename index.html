@@ -37,7 +37,10 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   #perfDlg .perf.on { border-color:var(--acc); } #perfDlg::backdrop { background:rgba(0,0,0,.75); } #loginDlg::backdrop { background:var(--bg); }
   #accGoogle { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; background:#fff; color:#1f1f1f; font-weight:600; }
   #teamBtn { display:flex; align-items:center; gap:8px; background:var(--card); border-radius:12px; padding:9px 14px; }
+  :root { color-scheme:dark; accent-color:var(--acc); }   /* casillas, calendarios y barras del sistema en oscuro y menta */
   .athrow { display:flex; gap:8px; flex:1 1 360px; }
+  .chips { display:flex; gap:6px; margin-top:6px; overflow-x:auto; scrollbar-width:none; }
+  .chips button { flex:none; min-height:32px !important; padding:4px 12px; font-size:13px !important; border-radius:999px; color:var(--mut); }
   .av { flex:0 0 auto; width:44px; height:44px; padding:0; border-radius:50%; overflow:hidden; display:grid; place-items:center; background:var(--raise); border:1px solid var(--line);
     color:var(--acc); font-weight:700; font-size:15px; } .av img { width:100%; height:100%; object-fit:cover; display:block; }
   .who { display:inline-flex; align-items:center; gap:8px; } .av.sm { width:28px; height:28px; font-size:11px; } .gcb .av.sm, .chk .av.sm { vertical-align:middle; }
@@ -52,7 +55,8 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   #meMenu a { color:var(--tx); padding:10px; border-radius:10px; } #meMenu a:hover, #meMenu a:focus-visible, #meMenu button:hover, #meMenu button:focus-visible { background:var(--raise); } #meFoto { width:72px; height:72px; font-size:24px; }
   .selw { position:relative; flex:1; min-width:0; } .selw select { width:100%; appearance:none; -webkit-appearance:none; padding-left:38px; padding-right:34px; }
   .selw .ic { position:absolute; left:12px; top:50%; transform:translateY(-50%); pointer-events:none; color:var(--mut); } .selw .chev { left:auto; right:12px; width:16px; height:16px; }
-  #addAthlete { color:var(--acc); font-weight:600; white-space:nowrap; } #editAthlete { display:grid; place-items:center; padding:8px 12px; color:var(--mut); }
+  #addAthlete { color:var(--acc); } #addAthlete, #editAthlete { display:grid; place-items:center; padding:8px 12px; flex:none; } #editAthlete { color:var(--mut); }
+  .athrow .selw { min-width:0; flex:1; }
   nav.seg { display:flex; gap:2px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:3px; flex:1 1 360px; }
   nav.seg button { flex:1; border:0; background:none; border-radius:9px; padding:9px 4px; font-size:12px; font-weight:600; color:var(--mut); white-space:nowrap; }
   nav.seg button.on { background:var(--acc); color:var(--onacc); }
@@ -338,6 +342,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   <symbol id="i-calc" viewBox="0 0 20 20"><rect x="4.17" y="2.5" width="11.67" height="15" rx="1.67"/><path d="M6.67 5.83h6.66M6.67 9.17h.83M12.5 9.17h.83M6.67 12.5h.83M12.5 12.5h.83M6.67 15h.83M12.5 15h.83"/></symbol>
   <symbol id="i-nutri" viewBox="0 0 20 20"><path d="M5.83 2.5v5a2.5 2.5 0 0 0 5 0v-5M8.33 2.5v15M14.17 17.5V2.5c-1.84 0-3.34 2.24-3.34 5s1.5 4.17 3.34 4.17"/></symbol>
   <symbol id="i-ciencia" viewBox="0 0 20 20"><path d="M7.5 2.5h5M8.33 2.5v5.83l-5 8.34h13.34l-5-8.34V2.5M6.67 12.5h6.66"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-trofeo" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"/></symbol>
   <symbol id="i-alerta" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3ZM12 9v4M12 17h.01"/></symbol>
   <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
@@ -405,7 +410,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   <div class="athrow">
     <button id="athPic" class="av" title="Foto del atleta" aria-label="Foto del atleta"></button>
     <div class="selw"><svg class="ic"><use href="#i-atleta"/></svg><select id="athlete" aria-label="Atleta"></select><svg class="ic chev"><use href="#i-chev"/></svg></div>
-    <button id="addAthlete">+ Atleta</button>
+    <button id="addAthlete" aria-label="Añadir atleta" title="Añadir atleta"><svg class="ic"><use href="#i-mas"/></svg></button>
     <button id="editAthlete" aria-label="Editar atleta" title="Editar atleta"><svg class="ic"><use href="#i-editar"/></svg></button>
   </div>
   <nav class="seg" data-show="jump sprint fv gps">
@@ -413,6 +418,10 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     <button data-mode="sprint">Sprint</button>
     <button data-mode="fv">Perfil F-V</button>
     <button data-mode="gps">GPS</button>
+  </nav>
+  <nav class="seg hide" id="progSeg" data-show="prog cmp" aria-label="Progreso">
+    <button data-mode="prog">Un atleta</button>
+    <button data-mode="cmp">Todo el equipo</button>
   </nav>
 </header>
 <nav id="tabbar" aria-label="Secciones">
@@ -2030,7 +2039,7 @@ function renderAthletes() {
   const keep = $('#athlete').value;
   athDefault();
   db.athletes.sort((x, y) => x.name.localeCompare(y.name));
-  const opt = a => `<option value="${esc(a.id)}">${esc(a.name)} (${a.kg} kg)</option>`, gs = db.groups ?? [], me = selfAth();
+  const opt = a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`, gs = db.groups ?? [], me = selfAth();
   const solo = me && localStorage.getItem('saltolab_perfil') === 'atleta', all = db.athletes.filter(a => a !== me);
   $('#addAthlete').classList.toggle('hide', !!solo);
   $('#athlete').innerHTML = solo ? opt(me) : !gs.length && !me ? all.map(opt).join('')
@@ -2096,8 +2105,9 @@ function setMode(m) {
   mode = m;
   $$('nav.seg button').forEach(x => x.classList.toggle('on', x.dataset.mode === m));
   $$('#tabbar button').forEach(x => { const t = x.dataset.mode;
-    x.classList.toggle('on', t === m || t === 'measure' && MEASURE.includes(m) || t === 'tools' && m === 'sci'); });
+    x.classList.toggle('on', t === m || t === 'measure' && MEASURE.includes(m) || t === 'tools' && m === 'sci' || t === 'prog' && m === 'cmp'); });
   $$('[data-show]').forEach(el => el.classList.toggle('hide', !el.dataset.show.split(' ').includes(mode)));
+  if (localStorage.getItem('saltolab_perfil') === 'atleta') $('#progSeg').classList.add('hide');   // un atleta no compara equipos
   refresh();
   toolView(); buildJumpBar(); renderCoachCard();
 }
@@ -3952,7 +3962,7 @@ $('#gDel').onclick = () => {
 };
 
 function renderWho() {
-  { const a = athlete(); $('#progWho').innerHTML = a ? `<span class="av" style="width:56px;height:56px;font-size:20px">${avHtml(a.foto, a.name)}</span><div><b style="font-size:18px">${esc(a.name)}</b><div class="mut">${fx(a.kg, 1, 'kg')} · ${fx(a.cm, 0, 'cm')}</div><button id="whoSp" style="margin-top:6px;padding:4px 10px;font-size:13px">${sportOf(a) ? `Deporte: ${esc(SPORTS[sportOf(a)].n)}` : 'Elegir deporte'}</button> <button id="whoPos" style="margin-top:6px;padding:4px 10px;font-size:13px">${a.pos ? `Posición: ${esc(a.pos)}` : 'Posición'}</button> <button id="whoBirth" style="margin-top:6px;padding:4px 10px;font-size:13px">${a.birth ? `Nació el ${new Date(a.birth + 'T12:00').toLocaleDateString()}` : 'Fecha de nacimiento'}</button></div>` : '';
+  { const a = athlete(); $('#progWho').innerHTML = a ? `<span class="av" style="width:40px;height:40px;font-size:15px;flex:none">${avHtml(a.foto, a.name)}</span><div style="min-width:0;flex:1"><b>${esc(a.name)}</b> <span class="mut">${fx(a.kg, 1, 'kg')} · ${fx(a.cm, 0, 'cm')}</span><div class="chips"><button id="whoSp">${sportOf(a) ? esc(SPORTS[sportOf(a)].n) : '+ Deporte'}</button><button id="whoPos">${a.pos ? esc(a.pos) : '+ Posición'}</button><button id="whoBirth">${a.birth ? `Nació el ${new Date(a.birth + 'T12:00').toLocaleDateString()}` : '+ Fecha de nacimiento'}</button></div></div>` : '';;
     if (a) { $('#whoSp').onclick = () => editSport(a);
       $('#whoPos').onclick = () => { const v = prompt('Posición o categoría (ej.: central, opuesto, punta, armador, líbero; delantero; sub-17)', a.pos ?? ''); if (v == null) return;
         if (v.trim()) a.pos = v.trim().slice(0, 30); else delete a.pos; a.u = Date.now(); persist(); refresh(); };
@@ -8251,7 +8261,7 @@ $('#cScan').onclick = () => { $('#teamDlg').close(); scanStart(['qr_code'], raw 
 // ---------- perfiles: cada uno abre su sección y ordena las herramientas según lo que busca ----------
 const PERF = {
   coach: { n: 'Entrenador', d: 'Mide y sigue a varios atletas, compara al equipo y planifica la temporada.', ic: 'i-equipo',
-    tabs: ['home', 'measure', 'prog', 'cmp', 'tools', 'nutri'], cats: [] },
+    tabs: ['home', 'measure', 'prog', 'tools', 'nutri'], cats: [] },
   atleta: { n: 'Atleta', d: 'Mide tus saltos y sprints, sigue tu progreso, tu recuperación y tu alimentación.', ic: 'i-atleta',
     tabs: ['home', 'measure', 'prog', 'tools', 'nutri'], cats: ['Durante la sesión', 'Fuerza y potencia', 'Velocidad y resistencia', 'Atleta y salud'] } };
 let perf = PERF[localStorage.getItem('saltolab_perfil')] ? localStorage.getItem('saltolab_perfil') : null;
@@ -8404,7 +8414,7 @@ $('#tourBtn').onclick = () => { $('#perfDlg').close(); tourGo(0); };
 // ---------- recorrido de inicio: pocos pasos, cada uno con un botón para hacerlo ----------
 const firstCmj = () => { setMode('jump'); $('#type').value = 'CMJ'; $('#type').onchange(); $('#liveBtn').click(); };
 const TOUR = {
-  coach: [['Crea a tus atletas', 'Toca «+ Atleta» arriba y escribe nombre, peso y estatura. La estatura hace falta para medir con la cámara.', () => $('#addAthlete').click()],
+  coach: [['Crea a tus atletas', 'Toca el botón «+» arriba, junto al nombre del atleta, y escribe nombre, peso y estatura. La estatura hace falta para medir con la cámara.', () => $('#addAthlete').click()],
     ['Mide el primer salto', 'Con el teléfono fijo y de lado, la app mide un CMJ sola en 1 minuto.', firstCmj],
     ['Mira el progreso', 'En Progreso ves cada marca en el tiempo, los objetivos y el estado de cada día.', () => setMode('prog')],
     ['Invita a tu equipo', 'En «Equipos» creas el equipo y compartes el código: cada atleta ve sus datos y su plan en su teléfono.', () => $('#teamBtn').click()],
