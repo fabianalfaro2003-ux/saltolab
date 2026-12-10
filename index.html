@@ -46,6 +46,8 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   .cmpList .ico { flex:none; display:grid; place-items:center; width:42px; height:42px; border-radius:12px; background:rgba(115,226,167,.12); color:var(--acc); }
   .cmpList .ico .ic { width:22px; height:22px; }
   .cmpList b { display:block; font-size:16px; } .cmpList small { display:block; color:var(--mut); font-size:13px; margin-top:2px; line-height:1.35; }
+  .cmpList.tl2 button { min-height:60px; padding:10px 12px; gap:12px; } .cmpList.tl2 .ico { width:36px; height:36px; border-radius:10px; } .cmpList.tl2 b { font-size:15px; } .cmpList.tl2 small { font-size:12px; }
+  details.how { margin-top:10px; } details.how summary { cursor:pointer; color:var(--acc); font-size:14px; padding:6px 0; } details.how p { margin:6px 0 0; }
   .cmpList .chev { flex:none; margin-left:auto; color:var(--mut); transform:rotate(-90deg); }
   .chips { display:flex; gap:6px; margin-top:6px; overflow-x:auto; scrollbar-width:none; }
   .chips button { flex:none; min-height:32px !important; padding:4px 12px; font-size:13px !important; border-radius:999px; color:var(--mut); }
@@ -183,6 +185,8 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   input[type=range] { flex:1; padding:0; }
   .big { font-size:42px; font-weight:700; color:var(--acc); }
   .stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+  .stats.s3 { grid-template-columns:repeat(3,1fr); } .stats.s3 div { display:flex; flex-direction:column; justify-content:space-between; } .stats.s3 b { font-size:20px; white-space:nowrap; }
+  dl.kv { margin:10px 0 0; display:grid; grid-template-columns:1fr 1fr; gap:0 16px; } dl.kv div { display:flex; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid var(--line); font-size:13px; color:var(--mut); } dl.kv b { color:var(--tx); font-weight:600; white-space:nowrap; }
   .stats div { background:#202a28; border-radius:8px; padding:8px; font-size:13px; color:var(--mut); } .stats b { display:block; font-size:18px; color:var(--tx); }
   .mut { color:var(--mut); font-size:13px; }
   table { width:100%; border-collapse:collapse; font-size:13px; } td,th { padding:6px 4px; border-bottom:1px solid var(--line); text-align:left; }
@@ -649,7 +653,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
 <main>
   <section class="card hide" id="remind"><div class="row" style="margin-top:0;justify-content:space-between;align-items:center;flex-wrap:nowrap">
     <div id="remTxt"></div><button id="remOff">Ocultar hoy</button></div></section>
-  <div class="hero hide" data-show="fv gps prog cmp tools sci nutri" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="gps">Actividad con GPS</span><span data-show="prog">Tu progreso</span><span data-show="cmp">Compara al equipo</span><span data-show="tools">Herramientas</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="gps">Carrera, bici o caminata: ruta, ritmo, parciales y pulso.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado.</span><span data-show="tools">Para el día a día del entrenamiento, ordenadas por tema.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span></p></div>
+  <div class="hero hide" data-show="fv gps prog cmp tools sci nutri" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="gps">Actividad con GPS</span><span data-show="prog">Progreso</span><span data-show="cmp">Todo el equipo</span><span data-show="tools">Herramientas</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="gps">Carrera, bici o caminata: ruta, ritmo, parciales y pulso.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado, y las herramientas del equipo.</span><span data-show="tools">Calculadoras, tests y registros, ordenados por tema.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span></p></div>
   <div id="subBack" class="hide" data-show="prog cmp nutri" style="grid-column:1/-1"><button id="subBackB"></button></div>
   <nav id="subHub" class="hide cmpList" data-show="prog cmp nutri" style="grid-column:1/-1"></nav>
   <div id="grpFilter" class="hide" data-show="cmp" style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:10px">Equipo a comparar<span id="grpLogo" class="av hide" style="width:32px;height:32px;font-size:12px"></span><select id="grpSel" style="flex:1"></select></label></div>
@@ -661,14 +665,11 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   </section>
   <!-- ========== VIDEO (salto + sprint) ========== -->
   <section class="flow" data-show="jump sprint">
-   <div class="hero"><p class="ht"><span data-show="jump">Analiza tu salto</span><span data-show="sprint">Analiza tu sprint</span></p><p>Del movimiento a los datos.</p></div>
+   <div class="hero"><p class="ht"><span data-show="jump">Medir el salto</span><span data-show="sprint">Medir el sprint</span></p><p>Graba o sube un vídeo y la app calcula el resultado.</p></div>
    <div class="card">
-    <h2><i class="n">1</i>Configura la prueba</h2>
+    <h2><i class="n">1</i>Elige la prueba</h2>
     <div id="guideV"></div>
     <div class="cfg">
-      <label>FPS del vídeo
-        <select id="fps"><option>30</option><option>60</option><option>120</option><option selected>240</option></select>
-      </label>
       <label data-show="jump">Tipo de salto
         <select id="type">
           <option value="CMJ">CMJ (contramovimiento)</option>
@@ -681,9 +682,6 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
         </select>
       </label>
       <label class="tx-vb hide">Alcance de pie (cm, opcional)<input type="number" id="vbStand" step="1" inputmode="numeric" placeholder="con el brazo arriba" style="width:120px"></label>
-      <label data-show="jump">Carga extra (kg)
-        <input type="number" id="load" value="0" min="0" step="0.5" style="width:90px">
-      </label>
       <label data-show="sprint">Test
         <select id="sTest">
           <option value="sprint">Sprint con parciales</option>
@@ -705,6 +703,17 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
       <label data-show="sprint" id="distsL">Distancias (m)
         <input id="dists" value="5,10,15,20,30" style="width:150px">
       </label>
+      <details class="how" id="cfgMore" style="flex-basis:100%;grid-column:1/-1;margin-top:0"><summary>Más ajustes: FPS<span data-show="jump"> y carga extra</span></summary>
+        <p class="mut" style="margin:6px 0">Los FPS se detectan solos al cargar el vídeo; cámbialos solo si el resultado no cuadra.</p>
+        <div class="row" style="margin-top:0">
+          <label>FPS del vídeo
+        <select id="fps"><option>30</option><option>60</option><option>120</option><option selected>240</option></select>
+      </label>
+          <label data-show="jump">Carga extra (kg)
+        <input type="number" id="load" value="0" min="0" step="0.5" style="width:90px">
+      </label>
+        </div>
+      </details>
       <details data-show="sprint" id="airL" style="flex-basis:100%"><summary>Altitud y temperatura (resistencia del aire)</summary>
         <p class="mut" style="margin:6px 0">El aire es menos denso en altura (Bogotá ≈ 2600 m, Medellín ≈ 1500 m) y con calor: cambia la fuerza que se gasta contra el aire y con ella F0, V0 y la potencia.</p>
         <div class="row" style="margin-top:0">
@@ -986,7 +995,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   <section class="card hide subK" data-show="prog" style="grid-column:1/-1">
     <h2>Disponibilidad de hoy</h2>
     <div id="rdBox"></div>
-    <p class="mut" style="margin:8px 0 0">Criterios de Ímpetu: CMJ de hoy frente a sus días anteriores (por debajo de 1 error típico = amarillo, de 2 = rojo), bienestar, relación aguda:crónica, VFC y lesiones. Mide el CMJ al llegar, tras el calentamiento.</p>
+    <details class="how"><summary>¿Cómo se calcula?</summary><p class="mut">Criterios de Ímpetu: CMJ de hoy frente a sus días anteriores (por debajo de 1 error típico = amarillo, de 2 = rojo), bienestar, relación aguda:crónica, VFC y lesiones. Mide el CMJ al llegar, tras el calentamiento.</p></details>
   </section>
   <section class="card hide subS" data-show="prog" style="grid-column:1/-1">
     <h2>Evolución por métrica</h2>
@@ -3975,8 +3984,8 @@ $('#gDel').onclick = () => {
 };
 
 function renderWho() {
-  { const a = athlete(); $('#hSub').innerHTML = a ? `<div class="chips"><button id="whoSp">${sportOf(a) ? esc(SPORTS[sportOf(a)].n) : '+ Deporte'}</button><button id="whoPos">${a.pos ? esc(a.pos) : '+ Posición'}</button><button id="whoBirth">${a.birth ? (a.age ? a.age + ' años' : new Date(a.birth + 'T12:00').toLocaleDateString()) : '+ Fecha de nacimiento'}</button></div>` : '';
-    if (a) { $('#whoSp').onclick = () => editSport(a);
+  { const a = athlete(); $('#hSub').innerHTML = a ? `<div class="chips"><button id="whoSp">${sportOf(a) ? esc(SPORTS[sportOf(a)].n) : '+ Deporte'}</button><button id="whoPos">${a.pos ? esc(a.pos) : '+ Posición'}</button><button id="whoBirth">${a.birth ? (a.age ? a.age + ' años' : new Date(a.birth + 'T12:00').toLocaleDateString()) : '+ Fecha de nacimiento'}</button>${$('.athrow').classList.contains('hide') ? '<button id="whoEd">Peso y estatura</button><button id="whoPic">Foto</button>' : ''}</div>` : '';
+    if (a) { $('#whoSp').onclick = () => editSport(a); if ($('#whoEd')) { $('#whoEd').onclick = () => $('#editAthlete').click(); $('#whoPic').onclick = () => $('#athPic').click(); }   // el atleta no tiene la fila del selector
       $('#whoPos').onclick = () => { const v = prompt('Posición o categoría (ej.: central, opuesto, punta, armador, líbero; delantero; sub-17)', a.pos ?? ''); if (v == null) return;
         if (v.trim()) a.pos = v.trim().slice(0, 30); else delete a.pos; a.u = Date.now(); persist(); refresh(); };
       $('#whoBirth').onclick = () => { const v = prompt('Fecha de nacimiento (AAAA-MM-DD), por ejemplo 2010-03-25', a.birth ?? ''); if (v == null) return;
@@ -6119,8 +6128,8 @@ function renderActs(a) {
 async function actOpen(id) {
   const x = db.sessions.find(y => y.id === id); if (!x) return; const T = await IDB.get(id).catch(() => null), a = db.athletes.find(y => y.id === x.athlete), U = isRide(x.type) ? 5 : 1;
   $('#lvBody').innerHTML = `<h2>${esc(x.type)} · ${new Date(x.date).toLocaleString()}</h2>${T ? mapSvg(T.P) : '<p class="mut">La ruta está guardada en el teléfono donde se grabó.</p>'}
-    <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))"><div>Distancia<b>${fx(x.km, 2, 'km')}</b></div><div>Tiempo en movimiento<b>${hms(x.min * 60)}</b></div><div>${isRide(x.type) ? 'Velocidad' : 'Ritmo'}<b>${paceTxt(x.type, x.km * 1000, x.min * 60)}</b></div>
-      <div>Desnivel +<b>${x.up != null ? fx(x.up, 0, 'm') : '—'}</b></div><div>Pulso medio<b>${x.hr ? fx(x.hr, 0, 'lpm') : '—'}</b></div><div>Esfuerzo (TRIMP)<b>${x.trimp ?? '—'}</b></div>${x.pw ? `<div>Potencia media<b>${fx(x.pw, 0, 'W')}</b></div>` : ''}<div>Carga (min × RPE)<b>${x.load}</b></div></div>
+    <div class="stats s3"><div>Distancia<b>${fx(x.km, 2, 'km')}</b></div><div>Tiempo en movimiento<b>${hms(x.min * 60)}</b></div><div>${isRide(x.type) ? 'Velocidad' : 'Ritmo'}<b>${paceTxt(x.type, x.km * 1000, x.min * 60)}</b></div></div>
+      <dl class="kv"><div>Desnivel +<b>${x.up != null ? fx(x.up, 0, 'm') : '—'}</b></div><div>Pulso medio<b>${x.hr ? fx(x.hr, 0, 'lpm') : '—'}</b></div><div>Esfuerzo (TRIMP)<b>${x.trimp ?? '—'}</b></div>${x.pw ? `<div>Potencia media<b>${fx(x.pw, 0, 'W')}</b></div>` : ''}<div>Carga (min × RPE)<b>${x.load}</b></div></dl>
     ${T ? actCharts(T.P, x, a) : ''}${splitBars(x)}
     ${x.splits?.length ? `<h3 style="margin:12px 0 4px">Parciales cada ${U} km</h3><table><thead><tr><th>Km</th><th>Tiempo</th><th>${isRide(x.type) ? 'Velocidad' : 'Ritmo'}</th><th>Pulso</th></tr></thead><tbody>${x.splits.map(([t, h], i) => `<tr><td>${(i + 1) * U}</td><td>${hms(t)}</td><td>${paceTxt(x.type, U * 1000, t)}</td><td>${h ?? '—'}</td></tr>`).join('')}</tbody></table>` : ''}
     ${x.laps?.length ? `<h3 style="margin:12px 0 4px">Vueltas marcadas</h3><table><thead><tr><th>Vuelta</th><th>Tiempo</th><th>Distancia</th><th>${isRide(x.type) ? 'Velocidad' : 'Ritmo'}</th></tr></thead><tbody>${x.laps.map((q, i, L) => { const t = q[0] - (L[i - 1]?.[0] ?? 0), d = q[1] - (L[i - 1]?.[1] ?? 0); return `<tr><td>${i + 1}</td><td>${hms(t)}</td><td>${fx(d / 1000, 2, 'km')}</td><td>${d > 20 ? paceTxt(x.type, d, t) : '—'}</td></tr>`; }).join('')}</tbody></table>` : ''}
@@ -8085,14 +8094,64 @@ function toolOpen(x, push = true) {
   toolSel = x; if (x && push) history.pushState({ tool: 1 }, '');
   toolView(); scrollTo({ top: 0 });
 }
+const TOOL_D = {   // ícono y para qué sirve cada herramienta (por el comienzo de su título)
+  'Composición corporal': ['atleta', 'IMC y % de grasa con cinta métrica (método de la Marina).'],
+  'Somatotipo': ['atleta', 'Forma del cuerpo: endo, meso y ectomorfia.'],
+  'Bienestar diario': ['corazon', 'Sueño, energía y otras sensaciones, cada mañana.'],
+  'Molestias semanales': ['curita', 'Cuestionario OSTRC de molestias y lesiones.'],
+  'Ciclo menstrual': ['luna', 'Fases del ciclo y síntomas, solo en este teléfono.'],
+  'Suplementos con evidencia': ['matraz', 'Qué funciona, en qué dosis y qué no.'],
+  'Energía y nutrición diaria': ['fuego', 'Calorías y macronutrientes según el entrenamiento.'],
+  'Maduración': ['sube', 'Pico de crecimiento y edad biológica en jóvenes.'],
+  'Tasa de sudoración': ['matraz', 'Cuánto líquido pierde y cuánto beber.'],
+  'Variabilidad de la frecuencia': ['corazon', 'VFC de la mañana para ver la recuperación.'],
+  'Registro de lesiones': ['curita', 'Lesiones, días de baja y vuelta al entrenamiento.'],
+  'Fuerza máxima': ['pesa', '1RM estimado a partir de repeticiones.'],
+  'Fuerza relativa': ['pesa', 'Puntaje DOTS para comparar atletas de distinto peso.'],
+  'Índices de salto': ['rayo', 'Índice de elasticidad: el CMJ frente al SJ.'],
+  'Saltos en un video de partido': ['camara', 'Cuenta y mide los saltos de un partido grabado.'],
+  'Salto horizontal': ['flecha', 'Salto a pies juntos y triple salto, con su asimetría.'],
+  'Prensión manual': ['mano', 'Fuerza de agarre con dinamómetro y batería ALPHA.'],
+  'Calculadora de discos': ['pesa', 'Qué discos poner en la barra.'],
+  'Zonas de frecuencia': ['corazon', 'Zonas de pulso a partir de la máxima y la de reposo.'],
+  'Test de Cooper': ['correr', 'Distancia en 12 minutos y VO₂máx estimado.'],
+  'Ritmo, velocidad': ['reloj', 'Pasa de ritmo a velocidad y predice tiempos.'],
+  'Course Navette': ['correr', 'Test de ida y vuelta de 20 m y VO₂máx.'],
+  '30-15 IFT': ['correr', 'Test intermitente y velocidad para series.'],
+  'Intervalos según velocidad': ['diana', 'Distancias de cada serie según su velocidad.'],
+  'Test RAST': ['rayo', 'Sprints repetidos: potencia y fatiga.'],
+  'Tiempo de reacción': ['toque', 'Toca la pantalla al ver la señal.'],
+  'Valoración del aterrizaje': ['alerta', 'LESS y Tuck Jump: riesgo al caer de un salto.'],
+  'Vuelta al deporte': ['bandera', 'Saltos a una pierna: simetría y criterios para el alta.'],
+  'Y-Balance': ['brujula', 'Equilibrio y alcance en tres direcciones.'],
+  'Movilidad': ['expandir', 'Tobillo y elevación de pierna recta, a cada lado.'],
+  'Calentamiento preventivo': ['fuego', 'Programa basado en el FIFA 11+ para prevenir lesiones.'],
+  'Carga de entrenamiento': ['prog', 'Registra cada sesión con su duración y esfuerzo (RPE).'],
+  'Carga por RPE': ['pesa', 'Peso de cada serie según el RPE y las repeticiones.'],
+  'Planificador semanal': ['cal', 'Sesiones de la semana con su carga prevista.'],
+  'Calendario de temporada': ['cal', 'Fases, partidos y competiciones del año.'],
+  'Plantillas de rutinas': ['nota', 'Ejercicios, series y cargas según el 1RM.'],
+  'Recordatorios': ['reloj', 'Avisos del bienestar, la sesión del día y los tests.'],
+  'Día de competición': ['trofeo', 'Comida, líquidos, cafeína y maleta del día.'],
+  'Importar actividades del reloj': ['descargar', 'Trae actividades .gpx de Strava, Garmin u otras apps.'],
+  'Temporizador de intervalos': ['reloj', 'Trabajo y descanso con avisos de sonido.'],
+  'Pitidos para tests': ['mic', 'Course Navette, Yo-Yo y 30-15 IFT con sus pitidos.'],
+  'Metrónomo': ['reloj', 'Marca el ritmo de pasos o repeticiones.'],
+  'Estadísticas de partido': ['nota', 'Anota saques, recepciones y ataques del partido.'],
+  'Valores de referencia': ['medalla', 'Niveles orientativos para cada prueba.'],
+  'Validación de la cámara': ['camara', 'Compara la cámara con una plataforma u otra referencia.'],
+  'Copia de seguridad': ['descargar', 'Guarda o recupera todos los datos.'],
+  'Importar desde planilla': ['descargar', 'Trae atletas y marcas desde Excel o Google Sheets.'] };
+const toolD = t => Object.entries(TOOL_D).find(([k]) => t.startsWith(k))?.[1] ?? ['engranaje', ''];
+const toolBtn = (i, t) => { const [ic, d] = i === 'sci' ? ['matraz', 'Los estudios en los que se basa cada cálculo.'] : toolD(t); return `<button data-tool="${i}"><span class="ico"><svg class="ic"><use href="#i-${ic}"/></svg></span><span><b>${esc(t)}</b>${d ? `<small>${d}</small>` : ''}</span><svg class="ic chev"><use href="#i-chev"/></svg></button>`; };
 function renderToolHub() {
   const q = nrm($('#toolQ').value.trim()), sk = hubSport = sportOf(athlete()), sp = SPORTS[sk];
   const fo = q ? [] : obTools();
   const rec = q ? [] : [...new Set([...fo, ...(sp ? sp.tools : [])])].map(n => TOOLS.findIndex(x => x.t.startsWith(n))).filter(i => i >= 0);
-  $('#toolCats').innerHTML = (rec.length ? `<h3>${fo.length ? 'Recomendado para ti' : `Recomendado para ${esc(sp.n)}`}</h3>${sp ? `<p class="mut" style="margin:0 0 6px">Pruebas sugeridas: ${esc(sp.tests)}.</p>` : ''}<div class="tgrid">${rec.map(i => `<button data-tool="${i}">${esc(TOOLS[i].t)}</button>`).join('')}</div>` : '') + ([...catOrder(), 'Otras'].map(cat => {
+  $('#toolCats').innerHTML = (rec.length ? `<h3>${fo.length ? 'Recomendado para ti' : `Recomendado para ${esc(sp.n)}`}</h3>${sp ? `<p class="mut" style="margin:0 0 6px">Pruebas sugeridas: ${esc(sp.tests)}.</p>` : ''}<div class="cmpList tl2">${rec.map(i => toolBtn(i, TOOLS[i].t)).join('')}</div>` : '') + ([...catOrder(), 'Otras'].map(cat => {
     const xs = TOOLS.map((x, i) => [x, i]).filter(([x]) => x.cat === cat && (!q || x.q.includes(q)));
     const sci = cat === 'Datos y referencias' && (!q || nrm('ciencia estudios referencias').includes(q));
-    return xs.length || sci ? `<h3>${cat}</h3><div class="tgrid">${xs.map(([x, i]) => `<button data-tool="${i}">${esc(x.t)}</button>`).join('')}${sci ? '<button data-tool="sci">Ciencia: estudios y referencias</button>' : ''}</div>` : '';
+    return xs.length || sci ? `<h3>${cat}</h3><div class="cmpList tl2">${xs.map(([x, i]) => toolBtn(i, x.t)).join('')}${sci ? toolBtn('sci', 'Ciencia: estudios y referencias') : ''}</div>` : '';
   }).join('') || '<p class="mut">No hay herramientas con ese nombre.</p>');
   $$('[data-tool]').forEach(b => b.onclick = () => b.dataset.tool === 'sci' ? (setMode('sci'), scrollTo({ top: 0 })) : toolOpen(TOOLS[+b.dataset.tool]));
 }
