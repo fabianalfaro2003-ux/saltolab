@@ -5683,6 +5683,8 @@ $('#acType').onchange = () => { $('#acPaceL').firstChild.textContent = isRide($(
 $('#acRhr').onchange = $('#acMhr').onchange = () => { const a = athlete(), r = nv('#acRhr'), m = nv('#acMhr'); if (r) a.hrr = r; else delete a.hrr; if (m) a.hrm = m; else delete a.hrm; a.u = Date.now(); persist(); };
 $('#acGo').onclick = async () => {
   if (!BGEO && !navigator.geolocation) return alert('Este teléfono o navegador no da la ubicación.');
+  if (!REC.on && BLE && !(await BLE.isLocationEnabled().catch(() => ({ value: true }))).value) {   // la ubicación del teléfono (no el permiso) está apagada
+    if (confirm('La ubicación del teléfono está apagada. ¿Abrir los ajustes para encenderla?')) BLE.openLocationSettings(); return; }
   if (REC.on) { REC.pause = false; REC.paused += (Date.now() - REC.ps) / 1000; REC.gap = true; $('#acGo').textContent = '▶ Seguir'; $('#acGo').disabled = true; $('#acPause').disabled = false; return; }
   Object.assign(REC, { P: [], on: true, pause: false, paused: 0, t0: Date.now(), type: $('#acType').value, gap: false, mapT: 0 }); $('#acMap').innerHTML = '';
   const onPos = (c, ts) => {
@@ -5694,7 +5696,9 @@ $('#acGo').onclick = async () => {
   };
   if (BGEO) {   // app nativa: sigue grabando con la pantalla apagada (aviso fijo en la barra de notificaciones)
     REC.bg = await BGEO.addWatcher({ backgroundTitle: 'Ímpetu está grabando tu actividad', backgroundMessage: 'Toca para volver a la app.', requestPermissions: true, stale: false, distanceFilter: 0 },
-      (l, e) => { if (e) { $('#acDev').textContent = 'GPS: ' + (e.code === 'NOT_AUTHORIZED' ? 'falta el permiso de ubicación' : e.message); if (e.code === 'NOT_AUTHORIZED' && confirm('Ímpetu necesita el permiso de ubicación. ¿Abrir los ajustes?')) BGEO.openSettings(); return; } if (l) onPos(l, l.time); });
+      (l, e) => { if (e) { const off = /disabled/i.test(e.message);   // el plugin usa NOT_AUTHORIZED también cuando la ubicación del teléfono está apagada
+        $('#acDev').textContent = 'GPS: ' + (off ? 'la ubicación del teléfono está apagada' : e.code === 'NOT_AUTHORIZED' ? 'falta el permiso de ubicación' : e.message);
+        if (off ? confirm('La ubicación del teléfono está apagada. ¿Abrir los ajustes para encenderla?') && BLE : e.code === 'NOT_AUTHORIZED' && confirm('Ímpetu no tiene permiso de ubicación. ¿Abrir los ajustes de la app?')) (off ? BLE.openLocationSettings() : BGEO.openSettings()); return; } if (l) onPos(l, l.time); });
   } else {
     REC.lock = await navigator.wakeLock?.request('screen').catch(() => null);
     REC.w = navigator.geolocation.watchPosition(pos => onPos(pos.coords, pos.timestamp), e => $('#acDev').textContent = 'GPS: ' + e.message, { enableHighAccuracy: true, maximumAge: 0 });
