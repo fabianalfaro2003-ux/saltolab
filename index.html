@@ -650,7 +650,6 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   <section class="card hide" id="remind"><div class="row" style="margin-top:0;justify-content:space-between;align-items:center;flex-wrap:nowrap">
     <div id="remTxt"></div><button id="remOff">Ocultar hoy</button></div></section>
   <div class="hero hide" data-show="fv gps prog cmp tools sci nutri" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="gps">Actividad con GPS</span><span data-show="prog">Tu progreso</span><span data-show="cmp">Compara al equipo</span><span data-show="tools">Herramientas</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="gps">Carrera, bici o caminata: ruta, ritmo, parciales y pulso.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado.</span><span data-show="tools">Para el día a día del entrenamiento, ordenadas por tema.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span></p></div>
-  <div id="progWho" class="hide" data-show="fv gps prog nutri tools" style="grid-column:1/-1;display:flex;align-items:center;gap:12px"></div>
   <div id="subBack" class="hide" data-show="prog cmp nutri" style="grid-column:1/-1"><button id="subBackB"></button></div>
   <nav id="subHub" class="hide cmpList" data-show="prog cmp nutri" style="grid-column:1/-1"></nav>
   <div id="grpFilter" class="hide" data-show="cmp" style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:10px">Equipo a comparar<span id="grpLogo" class="av hide" style="width:32px;height:32px;font-size:12px"></span><select id="grpSel" style="flex:1"></select></label></div>
@@ -1036,7 +1035,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   <!-- ========== CALCULADORAS ========== -->
   <section class="card hide" data-show="home" id="homeCard" style="grid-column:1/-1">
     <button id="hAlert" class="hide"></button>
-    <h2 id="hName"></h2><p class="mut" id="hSub"></p>
+    <h2 id="hName"></h2><div id="hSub"></div>
     <div class="hFig"><img id="hImg" src="cuerpo.webp" alt="" width="600" height="960" decoding="async"><canvas id="h3d" aria-label="Figura 3D: desliza para girarla"></canvas><svg id="hLines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div id="hTags"></div></div>
     <button id="hSoma"></button>
     <button id="hFirst" class="mark set hide"><svg class="ic"><use href="#i-atleta"/></svg>Mide tu salto en 1 minuto con la cámara</button>
@@ -2051,7 +2050,7 @@ function renderAthletes() {
   db.athletes.sort((x, y) => x.name.localeCompare(y.name));
   const opt = a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`, gs = db.groups ?? [], me = selfAth();
   const solo = me && localStorage.getItem('saltolab_perfil') === 'atleta', all = db.athletes.filter(a => a !== me);
-  $('#addAthlete').classList.toggle('hide', !!solo);
+  $('#addAthlete').classList.toggle('hide', !!solo); $('.athrow').classList.toggle('hide', !!solo);
   $('#athlete').innerHTML = solo ? opt(me) : !gs.length && !me ? all.map(opt).join('')
     : [...gs.map(g => [g.name, all.filter(a => a.grp === g.id)]), [gs.length ? 'Sin equipo' : 'Atletas', all.filter(a => !gs.some(g => g.id === a.grp))], ['Tú', me ? [me] : []]]
       .filter(([, as]) => as.length).map(([n, as]) => `<optgroup label="${esc(n)}">${as.map(opt).join('')}</optgroup>`).join('');
@@ -3976,7 +3975,7 @@ $('#gDel').onclick = () => {
 };
 
 function renderWho() {
-  { const a = athlete(); $('#progWho').innerHTML = a ? `<span class="av" style="width:40px;height:40px;font-size:15px;flex:none">${avHtml(a.foto, a.name)}</span><div style="min-width:0;flex:1"><b>${esc(a.name)}</b> <span class="mut">${fx(a.kg, 1, 'kg')} · ${fx(a.cm, 0, 'cm')}</span><div class="chips"><button id="whoSp">${sportOf(a) ? esc(SPORTS[sportOf(a)].n) : '+ Deporte'}</button><button id="whoPos">${a.pos ? esc(a.pos) : '+ Posición'}</button><button id="whoBirth">${a.birth ? `Nació el ${new Date(a.birth + 'T12:00').toLocaleDateString()}` : '+ Fecha de nacimiento'}</button></div></div>` : '';;
+  { const a = athlete(); $('#hSub').innerHTML = a ? `<div class="chips"><button id="whoSp">${sportOf(a) ? esc(SPORTS[sportOf(a)].n) : '+ Deporte'}</button><button id="whoPos">${a.pos ? esc(a.pos) : '+ Posición'}</button><button id="whoBirth">${a.birth ? (a.age ? a.age + ' años' : new Date(a.birth + 'T12:00').toLocaleDateString()) : '+ Fecha de nacimiento'}</button></div>` : '';
     if (a) { $('#whoSp').onclick = () => editSport(a);
       $('#whoPos').onclick = () => { const v = prompt('Posición o categoría (ej.: central, opuesto, punta, armador, líbero; delantero; sub-17)', a.pos ?? ''); if (v == null) return;
         if (v.trim()) a.pos = v.trim().slice(0, 30); else delete a.pos; a.u = Date.now(); persist(); refresh(); };
@@ -5374,7 +5373,7 @@ function renderHome() {
   const dec = v => Number.isInteger(v) ? 0 : 1;
   const V = { cm: [b?.cm ?? a.cm, 0, 'cm'], kg: [b?.kg ?? a.kg, dec(b?.kg ?? a.kg), 'kg'], fat: [fatB?.fat, 1, '%'], cmj: [cmj, 1, 'cm'], spr: [st, 2, 's'] };
   const sp0 = SPORTS[sportOf(a)]?.n;
-  $('#hName').textContent = a.name; $('#hSub').textContent = [sp0, a.age ? `${a.age} años` : ''].filter(Boolean).join(' · ') || 'Tu cuerpo y tus marcas, de un vistazo.';
+  $('#hName').textContent = a.name; renderWho();
   const [src, P] = AVATAR[a.sex] || AVATAR.N; if (!$('#hImg').src.endsWith(src)) $('#hImg').src = src; $('#hImg').classList.toggle('n', src === AVATAR.N[0]);
   $('#hLines').innerHTML = HOME.map(h => `<line x1="${h.s === 'L' ? 31 : 69}" y1="${h.y}" x2="${P[h.k][0]}" y2="${P[h.k][1]}"/>`).join('');
   $('#hTags').innerHTML = HOME.map(h => { const [v, dd, u] = V[h.k], ok = isFinite(v), n = h.k === 'spr' && d ? `Sprint ${d} m` : h.n;
@@ -5444,7 +5443,7 @@ function renderHome() {
     so ? so.soma[1] : H3REF[1],
     isFinite(kgN / cmN) && kgN > 0 ? ectoHC(kgN, cmN) : so ? so.soma[2] : H3REF[2]] : null, cmN);
 }
-function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (['fv', 'gps', 'prog', 'nutri', 'tools'].includes(mode)) renderWho(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
+function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
