@@ -4561,6 +4561,29 @@ function nSearch() {
     nSearch();
   };
 }
+// dictado: en la app de Android, el reconocimiento de voz del sistema (plugin nativo; el visor web no lo trae);
+// en el navegador, el suyo (en Chrome el audio lo procesa Google)
+function dictBtn(sel, cb) {
+  const b = $(sel), NSR = window.Capacitor?.isNativePlatform?.() && Capacitor.Plugins?.SpeechRecognition, WSR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!NSR && !WSR) return;
+  const L = document.documentElement.lang || 'es', lang = navigator.language?.startsWith(L) ? navigator.language : { es: 'es-ES', en: 'en-US', pt: 'pt-BR' }[L] ?? 'es-ES';
+  const mic = on => b.innerHTML = `<svg class="ic t${on ? ' ar' : ''}" aria-hidden="true"><use href="#i-${on ? 'grabar' : 'mic'}"/></svg>`;
+  b.classList.remove('hide');
+  b.onclick = async () => {
+    if (NSR) {
+      try {
+        if ((await NSR.checkPermissions()).speechRecognition !== 'granted' && (await NSR.requestPermissions()).speechRecognition !== 'granted')
+          return alert('Ímpetu necesita permiso de micrófono para dictar. Actívalo en Ajustes → Apps → Ímpetu → Permisos.');
+        if (!(await NSR.available()).available) return alert('Este teléfono no tiene reconocimiento de voz. Instala o activa la app de Google.');
+        mic(1); const t = (await NSR.start({ language: lang, maxResults: 1, partialResults: false, popup: true, prompt: T('Di lo que comiste') }))?.matches?.[0]; if (t) cb(t);
+      } catch (e) { if (!/cancel|no match|didn.t understand|7$/i.test(e?.message ?? '')) alert('No se pudo usar el dictado: ' + (e?.message ?? e)); }
+      return mic(0);
+    }
+    const r = new WSR(); r.lang = lang; r.interimResults = false;
+    r.onresult = e => { const t = [...e.results].map(x => x[0].transcript).join(' ').trim(); if (t) cb(t); };
+    r.onend = r.onerror = () => mic(0); mic(1); r.start();
+  };
+}
 // ---------- registro rápido escribiendo o dictando, racha, «Terminar el día», meta de peso y fotos ----------
 const nRange = T => [T.kcal * 0.9, T.kcal * 1.1];
 function nStreak(id) {   // días seguidos con alguna comida, hasta hoy (o hasta ayer si hoy aún no hay nada)
@@ -4991,11 +5014,7 @@ $('#nCAdd').onclick = () => {
 };
 $('#nTxtGo').onclick = () => { nQuick = nParse($('#nTxt').value); if (!nQuick.length) return $('#nTxt').focus(); renderQuick(); };
 $('#nMeal').addEventListener('change', () => nQuick.length && renderQuick());
-{ const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (SR) { $('#nMic').classList.remove('hide'); $('#nMic').onclick = () => {   // en Chrome, el audio lo procesa Google
-  const r = new SR(), done = () => { $('#nMic').innerHTML = '<svg class="ic t" aria-hidden="true"><use href="#i-mic"/></svg>'; };
-  r.lang = document.documentElement.lang || 'es'; r.interimResults = false;
-  r.onresult = e => { const t = [...e.results].map(x => x[0].transcript).join(' ').trim(); if (t) { $('#nTxt').value = ($('#nTxt').value + ', ' + t).replace(/^,\s*/, '').slice(0, 300); $('#nTxtGo').click(); } };
-  r.onend = r.onerror = done; $('#nMic').innerHTML = '<svg class="ic t ar" aria-hidden="true"><use href="#i-grabar"/></svg>'; r.start(); }; } }
+dictBtn('#nMic', t => { $('#nTxt').value = ($('#nTxt').value + ', ' + t).replace(/^,\s*/, '').slice(0, 300); $('#nTxtGo').click(); });
 $('#nEnd').onclick = nEndDay;
 $('#nKgSave').onclick = () => {
   const a = athlete(), kg = parseFloat($('#nKg').value);
@@ -7297,12 +7316,7 @@ $('#evSave').onclick = () => {
   db.events.push({ id: uid(), u: Date.now(), athlete: 'equipo', date: new Date(a + 'T12:00').toISOString(), end: new Date(b + 'T12:00').toISOString(), type: $('#evType').value, name: $('#evName').value.trim().slice(0, 40) });
   $('#evName').value = $('#evFrom').value = $('#evTo').value = ''; persist(); refresh();
 };
-// dictar la nota con el reconocimiento de voz del navegador (en Chrome, el audio lo procesa Google)
-const SRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (SRec) { $('#noteMic').classList.remove('hide'); $('#noteMic').onclick = () => {
-  const r = new SRec(), done = () => { $('#noteMic').innerHTML = '<svg class="ic t" aria-hidden="true"><use href="#i-mic"/></svg>'; }; r.lang = document.documentElement.lang || 'es'; r.interimResults = false;
-  r.onresult = e => { const t = [...e.results].map(x => x[0].transcript).join(' ').trim(); if (t) $('#noteTxt').value = ($('#noteTxt').value + ' ' + t).trim().slice(0, 300); };
-  r.onend = r.onerror = done; $('#noteMic').innerHTML = '<svg class="ic t ar" aria-hidden="true"><use href="#i-grabar"/></svg>'; r.start(); }; }
+dictBtn('#noteMic', t => $('#noteTxt').value = ($('#noteTxt').value + ' ' + t).trim().slice(0, 300));
 $('#noteSave').onclick = () => {
   const t = $('#noteTxt').value.trim(); if (!t) return;
   db.notes.push({ id: uid(), u: Date.now(), athlete: athlete().id, date: new Date().toISOString(), text: t.slice(0, 300) });
