@@ -247,7 +247,8 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   #recFabs { position:absolute; right:14px; bottom:70px; z-index:2; display:flex; flex-direction:column; gap:10px; }
   .recFab2 { width:48px; height:48px; border-radius:50%; padding:0; display:grid; place-items:center; font-weight:700; font-size:15px; background:rgba(12,16,16,.88); border:0; }
   .recFab2[aria-pressed=true] { background:var(--acc); color:#0c1010; }
-  #recMap .maplibregl-ctrl-attrib { font-size:10px; } #recMap .maplibregl-ctrl-bottom-right { bottom:30px; }
+  #recMap .maplibregl-ctrl-attrib { font-size:10px; }
+  .esriTag { position:absolute; left:8px; bottom:34px; z-index:2; font-size:10px; color:#fff; text-shadow:0 0 3px #000, 0 0 2px #000; pointer-events:none; } #recMap .maplibregl-ctrl-bottom-right { bottom:30px; }
   #recMenu { padding:0 12px calc(8px + env(safe-area-inset-bottom)); }
   #recMenu summary { list-style:none; text-align:center; color:var(--mut); font-size:13px; padding:4px 0 8px; cursor:pointer; }
   #recMenu summary::before { content:''; display:block; width:40px; height:4px; border-radius:2px; background:var(--line); margin:0 auto 6px; }
@@ -5952,11 +5953,11 @@ const GL = { map: null, fail: false, type: localStorage.getItem('saltolab_mapT')
   plan: (() => { try { return JSON.parse(localStorage.getItem('saltolab_plan')); } catch { return null; } })() };
 // Satélite: Esri exige cuenta de ArcGIS Location Platform y una clave (gratis hasta 2 millones de imágenes al mes).
 // Es una clave pública de navegador, limitada al permiso «Static basemap tiles» y a los dominios de la app. Sin clave no se ofrece.
-const ESRI_KEY = '';
-const ESRI = 'https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/imagery/static';
+const ESRI_KEY = 'AAPTaB8RBsAKuPLu9wqeF1d-Xzg..iL0Hk6CZIQKr4ZdVLiOrvdNKszqpOD2s6SWcUtcUiN74PH5nilrLFVlg4M7iSsS_q5rQl4QpOyCoXPRLla88ZPQJf2AElHaWNbmC7wPxDcluz3CgztmvJww2IkVefvePUY3fAUe0oYt2JAjFtFbMHAt7hqqMrLAApyQ2Sc3JhmntXd9_rFmMyQVFXuKKku9BWfUadBehkLEPup9bsxvEQxIk-2mX4RPqAElFANF3EMfODplmq4o3rNCUBs1bAT1_9FdY9aj4';   // caduca el 9/12/2027: crear otra antes en location.arcgis.com
+const ESRI = 'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer';   // World Imagery con clave (el servicio estático no trae la foto)
 const MAP_T = { std: ['Estándar', '#dfe8d8'], dark: ['Oscuro', '#2a302e'], ...(ESRI_KEY && { sat: ['Satélite', '#36513a'], hyb: ['Híbrido', 'linear-gradient(135deg,#36513a 55%,#f4d36b 55%)'] }) };
 if (!MAP_T[GL.type]) GL.type = 'std';
-const SAT = { type: 'raster', tiles: [`${ESRI}/tile/{z}/{y}/{x}?token=${ESRI_KEY}`], tileSize: 512, attribution: 'Powered by Esri' };
+const SAT = { type: 'raster', tiles: [`${ESRI}/tile/{z}/{y}/{x}?token=${ESRI_KEY}`], tileSize: 256, maxzoom: 19, attribution: 'Powered by Esri' };
 const DEM = () => ({ type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 15, attribution: 'Relieve: Mapzen y AWS Open Data' });
 const fcLine = C => ({ type: 'FeatureCollection', features: C.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: C } }] : [] });
 const fcPt = c => ({ type: 'FeatureCollection', features: c ? [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [c[1], c[0]] } }] : [] });
@@ -5966,7 +5967,7 @@ async function glStyle() {
   const n = GL.type === 'dark' ? 'dark' : 'liberty', b = structuredClone(GL.styles[n] ??= await fetch('https://tiles.openfreemap.org/styles/' + n).then(r => r.json()));
   let L = GL.type === 'sat' ? [] : GL.type === 'hyb' ? b.layers.filter(l => l.type === 'line' || l.type === 'symbol') : b.layers;
   if (GL.type === 'sat' || GL.type === 'hyb') {
-    SAT.cp ??= await fetch(`${ESRI}?token=${ESRI_KEY}`).then(r => r.json()).then(d => d.copyrightText || '').catch(() => '');   // atribución que pide Esri
+    SAT.cp ??= await fetch(`${ESRI}?f=json&token=${ESRI_KEY}`).then(r => r.json()).then(d => d.copyrightText || '').catch(() => '');   // atribución que pide Esri
     b.sources.sat = { ...SAT, attribution: 'Powered by Esri' + (SAT.cp ? ' | ' + SAT.cp : '') }; delete b.sources.sat.cp; L.unshift({ id: 'sat', type: 'raster', source: 'sat' }); }
   if (!GL.poi) L = L.filter(l => !/^poi/.test(l.id));
   b.sources.dem = DEM(); b.sources.hill = DEM();
@@ -5988,7 +5989,8 @@ async function glInit() {
     const c = glCur() ?? [4.65, -74.09], box = $('#acMap'); box.innerHTML = '';
     GL.map = new __ml.Map({ container: box, style: await glStyle(), center: [c[1], c[0]], zoom: glCur() ? 16 : 11, pitch: GL.d3 ? 60 : 0, maxPitch: 75, attributionControl: { compact: true } });
     GL.map.on('dragstart', () => GL.follow = false);
-    GL.map.on('styledata', () => box.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show'));   // créditos plegados en el botón «i»
+    const tag = Object.assign(document.createElement('span'), { className: 'esriTag', textContent: 'Powered by Esri' }); box.append(tag);   // Esri pide este crédito siempre visible
+    GL.map.on('styledata', () => { box.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show'); tag.hidden = GL.type !== 'sat' && GL.type !== 'hyb'; });   // el resto de créditos, plegados en el botón «i»
     GL.map.on('error', e => console.warn('mapa', e.error?.message));
     if (GL.heatOn) glHeat();
   } catch (e) { console.warn('mapa', e); GL.fail = true; GL.map = null; } finally { GL.busy = false; }
