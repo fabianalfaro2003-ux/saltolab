@@ -284,7 +284,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   #live .lpanel { padding:10px 12px; background:var(--bg); max-height:40vh; overflow:auto; }
   #live .lpanel .row { margin:0; } #liveList table { margin-top:6px; }
   @media (orientation:landscape) and (max-height:600px) { #live { flex-direction:row; } #live .lpanel { width:320px; max-height:none; } }
-  #cam { position:fixed; inset:0; z-index:50; background:#000; display:flex; flex-direction:column; }
+  #cam { position:fixed; inset:0; z-index:72; background:#000; display:flex; flex-direction:column; }
   #cam .stage { position:relative; flex:1; min-height:0; overflow:hidden; }
   #camV, #camG { position:absolute; inset:0; width:100%; height:100%; max-height:none; border-radius:0; object-fit:cover; }
   #camG[data-kind=sprint] .gj, #camG[data-kind=jump] .gs { display:none; }
@@ -626,13 +626,14 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     <span class="feet">▼ pies sobre la línea ▼</span>
     <div id="camCount"></div>
     <span id="camRecT" class="hide"></span>
+    <button id="camClose" class="recFab" style="right:14px" aria-label="Salir de la cámara" title="Salir">✕</button>
   </div>
   <div class="panel">
     <div class="mut"><b id="camStepN"></b> · <span id="camFps"></span></div>
     <p id="camTxt"></p>
     <div class="row">
       <button id="camPrev">◀ Anterior</button><button id="camNext">Siguiente ▶</button>
-      <button id="camRec" class="mark set" style="flex:1">● Grabar</button><button id="camClose" aria-label="Cerrar cámara">✕</button>
+      <button id="camRec" class="mark set" style="flex:1">● Grabar</button>
     </div>
   </div>
 </div>
@@ -2578,15 +2579,17 @@ $('#camOpen').onclick = async () => {
   $('#camFps').textContent = `cámara a ${camFps} fps` + (camFps < 60 ? ' (para más precisión, graba en cámara lenta con la cámara del teléfono y sube el video)' : '');
   $('#camV').srcObject = camStream; $('#camG').dataset.kind = mode === 'sprint' ? 'sprint' : 'jump';
   $('#camRec').disabled = false; $('#camRec').textContent = '● Grabar';
-  camStep = 0; camShow(); $('#cam').classList.remove('hide');
+  camStep = 0; camShow(); $('#cam').classList.remove('hide'); history.pushState({ cam: 1 }, '');
 };
 function closeCam() {
+  if (history.state?.cam) return history.back();   // vuelve por el historial: el popstate de abajo cierra
   if (camRec?.state === 'recording') { camRec.onstop = null; camRec.stop(); }
   clearInterval(camTick); camRec = null;
   camStream?.getTracks().forEach(t => t.stop()); camStream = null;
   $('#camCount').textContent = ''; $('#camRecT').classList.add('hide'); $('#cam').classList.add('hide');
 }
 $('#camClose').onclick = closeCam;
+addEventListener('popstate', () => { if (!$('#cam').classList.contains('hide')) closeCam(); });
 $('#camRec').onclick = async () => {
   if (camRec?.state === 'recording') return camRec.stop();
   const btn = $('#camRec'); btn.disabled = true;
