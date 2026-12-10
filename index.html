@@ -5677,7 +5677,7 @@ const bleFresh = k => Date.now() - (REC[k + 'T'] ?? 0) < 5000 ? REC[k] : null;
 function acShow() {
   const P = REC.P, ty = REC.type ?? $('#acType').value, h = bleFresh('hr'), w = bleFresh('pw');
   $('#acH').textContent = h ? fx(h, 0, 'lpm') : '—'; $('#acW').textContent = w != null ? `${fx(w, 0, 'W')}${bleFresh('cad') ? ` · ${bleFresh('cad')} rpm` : ''}` : '—';
-  if (!REC.on) return; $('#acT').textContent = hms((Date.now() - REC.t0) / 1000 - REC.paused);
+  if (!REC.on) return; $('#acT').textContent = hms((Date.now() - REC.t0) / 1000 - REC.paused - (REC.pause ? (Date.now() - REC.ps) / 1000 : 0)) + (REC.pause ? ' · en pausa' : '');   // el reloj se detiene en la pausa
   if (P.length < 2) return; const A = actAnalyze(P, ty, athlete()), L = P.filter(q => q[0] > P.at(-1)[0] - 30), i0 = P.indexOf(L[0]);
   $('#acD').textContent = fx(A.km, 2, 'km'); $('#acA').textContent = paceTxt(ty, A.d.at(-1), A.mov); $('#acU').textContent = P.some(q => q[3] != null) ? fx(A.up, 0, 'm') : '—';
   $('#acP').textContent = paceTxt(ty, A.d.at(-1) - A.d[i0], P.at(-1)[0] - L[0][0]);
@@ -5689,7 +5689,7 @@ $('#acGo').onclick = async () => {
   if (!BGEO && !navigator.geolocation) return alert('Este teléfono o navegador no da la ubicación.');
   if (!REC.on && BLE && !(await BLE.isLocationEnabled().catch(() => ({ value: true }))).value) {   // la ubicación del teléfono (no el permiso) está apagada
     if (confirm('La ubicación del teléfono está apagada. ¿Abrir los ajustes para encenderla?')) BLE.openLocationSettings(); return; }
-  if (REC.on) { REC.pause = false; REC.paused += (Date.now() - REC.ps) / 1000; REC.gap = true; $('#acGo').textContent = '▶ Seguir'; $('#acGo').disabled = true; $('#acPause').disabled = false; return; }
+  if (REC.on) { REC.pause = false; REC.paused += (Date.now() - REC.ps) / 1000; REC.gap = true; $('#acGo').textContent = '● Grabando'; $('#acGo').disabled = true; $('#acPause').disabled = false; beep(1320, 150); acShow(); return; }
   Object.assign(REC, { P: [], on: true, pause: false, paused: 0, t0: Date.now(), type: $('#acType').value, gap: false, mapT: 0 }); $('#acMap').innerHTML = '';
   const onPos = (c, ts) => {
     if (REC.pause || c.accuracy > 25) return;
@@ -5708,9 +5708,9 @@ $('#acGo').onclick = async () => {
     REC.w = navigator.geolocation.watchPosition(pos => onPos(pos.coords, pos.timestamp), e => $('#acDev').textContent = 'GPS: ' + e.message, { enableHighAccuracy: true, maximumAge: 0 });
   }
   REC.iv = setInterval(() => { acShow(); if (REC.P.length && Date.now() - (REC.sv ?? 0) > 15000) { REC.sv = Date.now(); try { localStorage.setItem('saltolab_rec', JSON.stringify({ t0: REC.t0, type: REC.type, aid: athlete().id, P: REC.P })); } catch {} } }, 1000);
-  $('#acGo').textContent = '▶ Seguir'; $('#acGo').disabled = true; $('#acPause').disabled = $('#acEnd').disabled = false; beep(1320, 300);
+  $('#acGo').textContent = '● Grabando'; $('#acGo').disabled = true; $('#acPause').disabled = $('#acEnd').disabled = false; beep(1320, 300);
 };
-$('#acPause').onclick = () => { REC.pause = true; REC.ps = Date.now(); $('#acGo').disabled = false; $('#acPause').disabled = true; };
+$('#acPause').onclick = () => { if (!REC.on || REC.pause) return; REC.pause = true; REC.ps = Date.now(); $('#acGo').textContent = '▶ Seguir'; $('#acGo').disabled = false; $('#acPause').disabled = true; beep(660, 250); acShow(); };
 $('#acEnd').onclick = async () => {
   if (!REC.on || !confirm('¿Terminar la actividad?')) return;
   if (REC.bg != null) { BGEO.removeWatcher({ id: REC.bg }); REC.bg = null; } else navigator.geolocation.clearWatch(REC.w); clearInterval(REC.iv); REC.lock?.release?.().catch?.(() => {}); REC.on = false; localStorage.removeItem('saltolab_rec');
