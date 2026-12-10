@@ -5668,7 +5668,7 @@ function mapSvg(P) {
 }
 // ---------- grabación ----------
 const REC = { P: [], on: false, pause: false };
-const NATIVE = !!window.Capacitor?.isNativePlatform?.(), BGEO = NATIVE ? Capacitor.registerPlugin('BackgroundGeolocation') : null;
+const NATIVE = !!window.Capacitor?.isNativePlatform?.(), BGEO = NATIVE ? Capacitor.Plugins?.BackgroundGeolocation ?? null : null;
 const bleFresh = k => Date.now() - (REC[k + 'T'] ?? 0) < 5000 ? REC[k] : null;
 function acShow() {
   const P = REC.P, ty = REC.type ?? $('#acType').value, h = bleFresh('hr'), w = bleFresh('pw');
@@ -5717,7 +5717,7 @@ $('#acEnd').onclick = async () => {
     if (a && confirm(`Hay una actividad de ${a.name} sin guardar (${new Date(v.t0).toLocaleString()}). ¿Guardarla?`)) { await actSave(v.P, v.type, 5, 'gps:' + v.t0, a, v.t0); refresh(); } }, 1500); }
 // ---------- Bluetooth: banda de pulso (servicio 0x180D) y potenciómetro (0x1818, con cadencia si la envía) ----------
 // en la app nativa (Android) el Web Bluetooth no existe: se usa el plugin @capacitor-community/bluetooth-le, que entrega los datos en hexadecimal
-const BLE = NATIVE ? Capacitor.registerPlugin('BluetoothLe') : null, bleU = x => `0000${x}-0000-1000-8000-00805f9b34fb`;
+const BLE = NATIVE ? Capacitor.Plugins?.BluetoothLe ?? null : null, bleU = x => `0000${x}-0000-1000-8000-00805f9b34fb`;
 const hexDV = h => new DataView(new Uint8Array((String(h).match(/[0-9a-f]{2}/gi) ?? []).map(b => parseInt(b, 16))).buffer);
 async function bleConnect(kind) {
   if (!BLE && !navigator.bluetooth) return alert('Este navegador no permite Bluetooth (en iPhone no funciona). Usa Chrome en Android o en el ordenador.');
