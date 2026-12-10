@@ -5950,8 +5950,13 @@ $('#acType').addEventListener('change', () => { $('#recTypeIc').innerHTML = AC_I
 const GL = { map: null, fail: false, type: localStorage.getItem('saltolab_mapT') || 'std', d3: localStorage.getItem('saltolab_map3d') === '1', poi: localStorage.getItem('saltolab_mapPoi') !== '0',
   bike: localStorage.getItem('saltolab_mapBike') === '1', relief: localStorage.getItem('saltolab_mapRel') === '1', heatOn: localStorage.getItem('saltolab_mapHeat') === '1', heat: null, follow: true, styles: {},
   plan: (() => { try { return JSON.parse(localStorage.getItem('saltolab_plan')); } catch { return null; } })() };
-const MAP_T = { std: ['Estándar', '#dfe8d8'], dark: ['Oscuro', '#2a302e'], sat: ['Satélite', '#36513a'], hyb: ['Híbrido', 'linear-gradient(135deg,#36513a 55%,#f4d36b 55%)'] };
-const SAT = { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19, attribution: 'Imágenes © Esri, Maxar, Earthstar Geographics' };
+// Satélite: Esri exige cuenta de ArcGIS Location Platform y una clave (gratis hasta 2 millones de imágenes al mes).
+// Es una clave pública de navegador, limitada al permiso «Static basemap tiles» y a los dominios de la app. Sin clave no se ofrece.
+const ESRI_KEY = '';
+const ESRI = 'https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/imagery/static';
+const MAP_T = { std: ['Estándar', '#dfe8d8'], dark: ['Oscuro', '#2a302e'], ...(ESRI_KEY && { sat: ['Satélite', '#36513a'], hyb: ['Híbrido', 'linear-gradient(135deg,#36513a 55%,#f4d36b 55%)'] }) };
+if (!MAP_T[GL.type]) GL.type = 'std';
+const SAT = { type: 'raster', tiles: [`${ESRI}/tile/{z}/{y}/{x}?token=${ESRI_KEY}`], tileSize: 512, attribution: 'Powered by Esri' };
 const DEM = () => ({ type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 15, attribution: 'Relieve: Mapzen y AWS Open Data' });
 const fcLine = C => ({ type: 'FeatureCollection', features: C.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: C } }] : [] });
 const fcPt = c => ({ type: 'FeatureCollection', features: c ? [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [c[1], c[0]] } }] : [] });
@@ -5960,7 +5965,9 @@ const glRoute = () => fcLine(REC.on ? REC.P.map(q => [q[2], q[1]]) : []);
 async function glStyle() {
   const n = GL.type === 'dark' ? 'dark' : 'liberty', b = structuredClone(GL.styles[n] ??= await fetch('https://tiles.openfreemap.org/styles/' + n).then(r => r.json()));
   let L = GL.type === 'sat' ? [] : GL.type === 'hyb' ? b.layers.filter(l => l.type === 'line' || l.type === 'symbol') : b.layers;
-  if (GL.type === 'sat' || GL.type === 'hyb') { b.sources.sat = SAT; L.unshift({ id: 'sat', type: 'raster', source: 'sat' }); }
+  if (GL.type === 'sat' || GL.type === 'hyb') {
+    SAT.cp ??= await fetch(`${ESRI}?token=${ESRI_KEY}`).then(r => r.json()).then(d => d.copyrightText || '').catch(() => '');   // atribución que pide Esri
+    b.sources.sat = { ...SAT, attribution: 'Powered by Esri' + (SAT.cp ? ' | ' + SAT.cp : '') }; delete b.sources.sat.cp; L.unshift({ id: 'sat', type: 'raster', source: 'sat' }); }
   if (!GL.poi) L = L.filter(l => !/^poi/.test(l.id));
   b.sources.dem = DEM(); b.sources.hill = DEM();
   if (GL.relief) { const k = L.findIndex(l => l.type === 'line' || l.type === 'symbol'); L.splice(k < 0 ? L.length : k, 0, { id: 'hill', type: 'hillshade', source: 'hill', paint: { 'hillshade-exaggeration': 0.45 } }); }
