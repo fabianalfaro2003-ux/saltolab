@@ -218,6 +218,32 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   #hFirst { width:100%; margin:10px 0 0; }
   #hPR { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 0; } #hPR span { border:1px solid var(--line); border-radius:10px; padding:6px 10px; font-size:13px; } #hPR b { color:var(--acc); }
   #live { position:fixed; inset:0; z-index:70; background:#000; display:flex; flex-direction:column; }
+  /* pantalla de grabación con GPS: mapa a pantalla completa, datos grandes y botón redondo */
+  #recScr { position:fixed; inset:0; z-index:75; font-size:16px; background:var(--bg); display:flex; flex-direction:column; }
+  #recScr.hide { display:none; }
+  #recMap { position:relative; flex:1; min-height:0; overflow:hidden; background:#1a2220; }
+  #recMap #acMap, #recMap #acMap svg { width:100%; height:100%; }
+  #recMap #acMap svg { border-radius:0 !important; }
+  #recMap #acMap svg .tiles { filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9); }
+  .recFab { position:absolute; top:calc(12px + env(safe-area-inset-top)); width:48px; height:48px; border-radius:50%; padding:0; font-size:24px; background:rgba(12,16,16,.85); border:0; z-index:2; }
+  #recSet { position:absolute; top:calc(68px + env(safe-area-inset-top)); right:14px; left:14px; max-width:360px; margin-left:auto; z-index:2; display:flex; flex-direction:column; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; }
+  #recSet.hide { display:none; }
+  #recPanel { margin:-28px 12px 0; position:relative; z-index:1; background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  #recGps { display:flex; align-items:center; justify-content:center; gap:8px; padding:10px 44px; position:relative; font-weight:600; color:var(--mut); background:var(--raise); }
+  #recGps.gOk { color:var(--acc); } #recGps.gPau { color:#ffb547; }
+  #recMore { position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none; border:0; font-size:20px; padding:4px 8px; }
+  #recStats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px 6px; padding:12px 8px 14px; text-align:center; font-size:13px; color:var(--mut); }
+  #recStats b { display:block; font-size:24px; color:var(--tx); font-variant-numeric:tabular-nums; line-height:1.15; white-space:nowrap; }
+  #recStats .x { display:none; } #recScr.recX #recStats .x { display:block; }
+  #recBar { display:flex; align-items:center; justify-content:space-around; gap:12px; padding:14px 16px calc(14px + env(safe-area-inset-bottom)); }
+  .recBig { width:78px; height:78px; border-radius:50%; padding:0; font-size:30px; background:var(--acc); color:#0c1010; border:0; }
+  #recType { position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:13px; color:var(--mut); width:84px; }
+  #recType span { width:56px; height:56px; border-radius:50%; display:grid; place-items:center; font-size:26px; background:var(--raise); border:1px solid var(--line); }
+  #recType select { width:84px; padding:4px; font-size:13px; text-align:center; }
+  #recSpacer { width:84px; }
+  #recScr[data-st=idle] #acPause, #recScr[data-st=idle] #acEnd, #recScr[data-st=rec] #acGo, #recScr[data-st=rec] #acEnd, #recScr[data-st=rec] #recType,
+  #recScr[data-st=pause] #acPause, #recScr[data-st=pause] #recType, #recScr[data-st=pause] #recSpacer { display:none; }
+  #recScr[data-st=pause] #acEnd { height:78px; border-radius:39px; padding:0 22px; font-size:17px; }
   #live .stage { position:relative; flex:1; min-height:0; overflow:hidden; }
   #liveV, #liveC { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
   #live.mirror #liveV, #live.mirror #liveC { transform:scaleX(-1); }
@@ -469,6 +495,33 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     <div id="liveList"></div>
   </div>
 </div>
+<div id="recScr" class="hide" data-st="idle" role="dialog" aria-modal="true" aria-label="Grabar actividad">
+  <div id="recMap"><div id="acMap"></div>
+    <button id="recBack" class="recFab" style="left:14px" aria-label="Volver">‹</button>
+    <button id="recSetB" class="recFab" style="right:14px" aria-label="Ajustes de la grabación" aria-expanded="false">⚙</button>
+    <div id="recSet" class="hide">
+      <label class="chk"><input type="checkbox" id="acAuto"> Pausa automática al detenerte</label>
+      <label class="chk"><input type="checkbox" id="acVoz"> Avisos por voz cada km</label>
+      <button id="acHr">💓 Conectar banda de pulso</button><button id="acPw">⚡ Conectar potenciómetro</button>
+      <p class="mut" style="margin:0;font-size:13px"><b id="acScr">Deja la pantalla encendida</b><span id="acScr2">: en la versión web, el teléfono para el GPS si apagas la pantalla o cambias de app.</span></p>
+    </div>
+  </div>
+  <div id="recPanel">
+    <div id="recGps"><span id="recGpsT">Buscando señal GPS…</span><button id="recMore" aria-label="Ver más datos" aria-expanded="false">⤢</button></div>
+    <p id="acDev" class="mut" style="margin:0;padding:0 14px;font-size:13px;text-align:center"></p>
+    <div id="recStats">
+      <div><b id="acT">0:00</b>Duración</div><div id="acPaceL"><b id="acP">—</b>Ritmo actual</div><div><b id="acD">—</b>Distancia</div>
+      <div class="x"><b id="acA">—</b>Ritmo medio</div><div class="x"><b id="acH">—</b>Pulso</div><div class="x"><b id="acU">—</b>Desnivel +</div><div class="x"><b id="acW">—</b>Potencia</div>
+    </div>
+  </div>
+  <div id="recBar">
+    <label id="recType"><span id="recTypeIc" aria-hidden="true">🏃</span><select id="acType" aria-label="Tipo de actividad"><option>Carrera</option><option>Ciclismo</option><option>Caminata</option></select></label>
+    <button id="acGo" class="recBig" aria-label="Empezar">▶</button>
+    <button id="acPause" class="recBig" aria-label="Pausar" disabled>⏸</button>
+    <button id="acEnd" disabled>⏹ Terminar</button>
+    <span id="recSpacer"></span>
+  </div>
+</div>
 <dialog id="lvDlg" style="background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;max-width:560px;width:calc(100% - 24px)"><div id="lvBody"></div><div class="row"><button id="lvClose" style="flex:1">Cerrar</button></div></dialog>
 <div id="cam" class="hide">
   <div class="stage">
@@ -713,14 +766,8 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     <section class="card hide" data-show="gps" style="grid-column:1/-1">
       <h2>Grabar actividad con GPS</h2>
       <p class="mut" style="margin:0 0 8px">Carrera, bici o caminata: ruta, ritmo, parciales, desnivel y pulso. <b id="acScr">Deja la pantalla encendida</b><span id="acScr2">: en la versión web, el teléfono para el GPS si apagas la pantalla o cambias de app.</span> El desnivel del GPS es aproximado (±10–20 m).</p>
-      <div class="row" style="margin-top:0"><label>Tipo<select id="acType"><option>Carrera</option><option>Ciclismo</option><option>Caminata</option></select></label>
-        <label>FC en reposo<input type="number" id="acRhr" step="1" inputmode="numeric" style="width:70px" placeholder="60"></label><label>FC máx<input type="number" id="acMhr" step="1" inputmode="numeric" style="width:70px" placeholder="por edad"></label></div>
-      <div class="row"><button id="acHr">💓 Conectar banda de pulso</button><button id="acPw">⚡ Conectar potenciómetro</button></div>
-      <p id="acDev" class="mut" style="margin:4px 0 0"></p>
-      <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))"><div>Tiempo<b id="acT">0:00</b></div><div>Distancia<b id="acD">—</b></div><div id="acPaceL">Ritmo<b id="acP">—</b></div><div>Media<b id="acA">—</b></div><div>Pulso<b id="acH">—</b></div><div>Desnivel +<b id="acU">—</b></div><div>Potencia<b id="acW">—</b></div></div>
-      <div id="acMap" style="margin-top:8px"></div>
-      <div class="row" style="gap:14px"><label class="chk"><input type="checkbox" id="acAuto"> Pausa automática al detenerte</label><label class="chk"><input type="checkbox" id="acVoz"> Avisos por voz cada km</label></div>
-      <div class="row"><button id="acGo" class="mark set" style="flex:1">▶ Empezar</button><button id="acPause" disabled>⏸ Pausa</button><button id="acEnd" disabled>⏹ Terminar y guardar</button></div>
+      <button id="recOpen" class="mark set" style="width:100%;padding:14px;font-size:17px">▶ Grabar actividad</button>
+      <div class="row"><label>FC en reposo<input type="number" id="acRhr" step="1" inputmode="numeric" style="width:70px" placeholder="60"></label><label>FC máx<input type="number" id="acMhr" step="1" inputmode="numeric" style="width:70px" placeholder="por edad"></label></div>
       <h3 style="margin:14px 0 4px">Actividades</h3>
       <div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Actividad</th><th>Distancia</th><th>Tiempo</th><th>Ritmo</th><th>Pulso</th></tr></thead><tbody id="acList"></tbody></table></div>
     </section>
@@ -5688,16 +5735,17 @@ async function actSave(P, type, rpe, src, a, t0) {
   const x = { id, u: Date.now(), athlete: a.id, date: new Date(t0).toISOString(), min, rpe, load: min * rpe, type, km: A.km, up: A.up, hr: A.hr, hrMax: A.hrMax, trimp: A.trimp, pw: A.pw, splits: A.splits, be: A.be, pb: A.pb, seg, src };
   db.sessions.push(x); persist(); await IDB.put(id, { t0, P }).catch(() => {}); return x;
 }
-function mapSvg(P) {
-  const W = 600, H = 340, L = P.filter((_, i) => i % Math.ceil(P.length / 1500) === 0 || i === P.length - 1).map(ll), la = L.map(q => q[0]), lo = L.map(q => q[1]);
+function mapSvg(P, H = 340, live) {
+  const W = 600, L = P.filter((_, i) => i % Math.ceil(P.length / 1500) === 0 || i === P.length - 1).map(ll), la = L.map(q => q[0]), lo = L.map(q => q[1]);
   const mx = (v, z) => (v + 180) / 360 * 256 * 2 ** z, my = (v, z) => { const r = v * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 256 * 2 ** z; };
   const [a0, a1, o0, o1] = [Math.min(...la), Math.max(...la), Math.min(...lo), Math.max(...lo)]; let z = 17;
   while (z > 2 && (mx(o1, z) - mx(o0, z) > W - 40 || my(a0, z) - my(a1, z) > H - 40)) z--;
   const ox = (mx(o1, z) + mx(o0, z) - W) / 2, oy = (my(a0, z) + my(a1, z) - H) / 2, N = 2 ** z; let T = '';
   for (let x = Math.floor(ox / 256); x <= Math.floor((ox + W) / 256); x++) for (let y = Math.max(0, Math.floor(oy / 256)); y <= Math.min(N - 1, Math.floor((oy + H) / 256)); y++)
-    T += `<image href="https://tile.openstreetmap.org/${z}/${(x % N + N) % N}/${y}.png" x="${x * 256 - ox}" y="${y * 256 - oy}" width="256" height="256"/>`;
+    T += `<image href="https://tile.openstreetmap.org/${z}/${(x % N + N) % N}/${y}.png" x="${x * 256 - ox}" y="${y * 256 - oy}" width="256.6" height="256.6"/>`;
   const pts = L.map(([a, b]) => `${(mx(b, z) - ox).toFixed(1)},${(my(a, z) - oy).toFixed(1)}`), [s0, s1] = [pts[0].split(','), pts.at(-1).split(',')];
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block;border-radius:10px;background:#dfe7e3" role="img" aria-label="Mapa de la ruta">${T}
+  if (live && L.length === 1) return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" style="display:block;background:#dfe7e3" role="img" aria-label="Tu posición"><g class="tiles">${T}</g><circle cx="${pts[0].split(',')[0]}" cy="${pts[0].split(',')[1]}" r="22" fill="#73e2a7" opacity=".3"/><circle cx="${pts[0].split(',')[0]}" cy="${pts[0].split(',')[1]}" r="9" fill="#73e2a7" stroke="#fff" stroke-width="3"/></svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}"${live ? ' preserveAspectRatio="xMidYMid slice"' : ''} style="width:100%;display:block;border-radius:10px;background:#dfe7e3" role="img" aria-label="Mapa de la ruta"><g class="tiles">${T}</g>
     <polyline points="${pts.join(' ')}" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${pts.join(' ')}" fill="none" stroke="#178a56" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
     <circle cx="${s0[0]}" cy="${s0[1]}" r="7" fill="#178a56" stroke="#fff" stroke-width="2"/><circle cx="${s1[0]}" cy="${s1[1]}" r="7" fill="#0c1010" stroke="#fff" stroke-width="2"/>
     <rect x="${W - 170}" y="${H - 18}" width="170" height="18" fill="#fff" opacity=".8"/><text x="${W - 6}" y="${H - 5}" font-size="11" text-anchor="end" fill="#333">© OpenStreetMap contributors</text></svg>`;
@@ -5709,24 +5757,24 @@ const bleFresh = k => Date.now() - (REC[k + 'T'] ?? 0) < 5000 ? REC[k] : null;
 function acShow() {
   const P = REC.P, ty = REC.type ?? $('#acType').value, h = bleFresh('hr'), w = bleFresh('pw');
   $('#acH').textContent = h ? fx(h, 0, 'lpm') : '—'; $('#acW').textContent = w != null ? `${fx(w, 0, 'W')}${bleFresh('cad') ? ` · ${bleFresh('cad')} rpm` : ''}` : '—';
-  if (!REC.on) return; $('#acT').textContent = hms((Date.now() - REC.t0) / 1000 - REC.paused - (REC.pause ? (Date.now() - REC.ps) / 1000 : 0)) + (REC.pause ? ' · en pausa' : '');   // el reloj se detiene en la pausa
+  if (!REC.on) return; $('#acT').textContent = hms((Date.now() - REC.t0) / 1000 - REC.paused - (REC.pause ? (Date.now() - REC.ps) / 1000 : 0));   // el reloj se detiene en la pausa (la barra de arriba dice «En pausa»)
   if (P.length < 2) return; const A = actAnalyze(P, ty, athlete()), L = P.filter(q => q[0] > P.at(-1)[0] - 30), i0 = P.indexOf(L[0]);
   $('#acD').textContent = fx(A.km, 2, 'km'); $('#acA').textContent = paceTxt(ty, A.d.at(-1), A.mov); $('#acU').textContent = P.some(q => q[3] != null) ? fx(A.up, 0, 'm') : '—';
   $('#acP').textContent = paceTxt(ty, A.d.at(-1) - A.d[i0], P.at(-1)[0] - L[0][0]);
-  if (!REC.mapT || Date.now() - REC.mapT > 15000) { REC.mapT = Date.now(); $('#acMap').innerHTML = mapSvg(P); }
+  if (!REC.mapT || Date.now() - REC.mapT > (recOpenNow() ? 5000 : 15000)) { REC.mapT = Date.now(); $('#acMap').innerHTML = mapSvg(P, recMapH(), true); }
 }
-$('#acType').onchange = () => { $('#acPaceL').firstChild.textContent = isRide($('#acType').value) ? 'Velocidad' : 'Ritmo'; };
 $('#acRhr').onchange = $('#acMhr').onchange = () => { const a = athlete(), r = nv('#acRhr'), m = nv('#acMhr'); if (r) a.hrr = r; else delete a.hrr; if (m) a.hrm = m; else delete a.hrm; a.u = Date.now(); persist(); };
 $('#acGo').onclick = async () => {
   if (!BGEO && !navigator.geolocation) return alert('Este teléfono o navegador no da la ubicación.');
   if (!REC.on && BLE && !(await BLE.isLocationEnabled().catch(() => ({ value: true }))).value) {   // la ubicación del teléfono (no el permiso) está apagada
     if (confirm('La ubicación del teléfono está apagada. ¿Abrir los ajustes para encenderla?')) BLE.openLocationSettings(); return; }
   if (REC.on) return acResume(false);
-  Object.assign(REC, { P: [], on: true, pause: false, paused: 0, t0: Date.now(), type: $('#acType').value, gap: false, mapT: 0, dist: 0, kmN: 0, kT: 0, auto: $('#acAuto').checked, autoP: false, anc: null }); $('#acMap').innerHTML = '';
+  preStop(); Object.assign(REC, { P: [], on: true, pause: false, paused: 0, t0: Date.now(), type: $('#acType').value, gap: false, mapT: 0, dist: 0, kmN: 0, kT: 0, auto: $('#acAuto').checked, autoP: false, anc: null }); $('#acMap').innerHTML = '';
   const onPos = (c, ts) => {
     if (REC.auto && c.accuracy <= 20) { const p = [c.latitude, c.longitude];   // pausa automática: sin avanzar 8 m en 10 s se pausa; al alejarse 20 m sigue sola
       if (!REC.anc || hav(REC.anc, p) > (REC.pause ? 20 : 8)) { REC.anc = p; REC.ancT = ts; if (REC.pause && REC.autoP) acResume(true); }
       else if (!REC.pause && ts - REC.ancT > 10000) acPauseNow(true); }
+    if (!REC.pause) recGps(c.accuracy);
     if (REC.pause || c.accuracy > 25) return;
     const q = [(ts - REC.t0) / 1000, +c.latitude.toFixed(6), +c.longitude.toFixed(6), c.altitude == null ? null : Math.round(c.altitude * 10) / 10, bleFresh('hr'), bleFresh('pw'), bleFresh('cad')], L = REC.P.at(-1);
     if (L && !REC.gap) { const s = hav(ll(L), ll(q)), dt = q[0] - L[0]; if (dt <= 0 || s / dt > 25 || (s < 3 && dt < 10)) return; }   // quieto (menos de 3 m) o salto del GPS
@@ -5747,11 +5795,34 @@ $('#acGo').onclick = async () => {
     REC.w = navigator.geolocation.watchPosition(pos => onPos(pos.coords, pos.timestamp), e => $('#acDev').textContent = 'GPS: ' + e.message, { enableHighAccuracy: true, maximumAge: 0 });
   }
   REC.iv = setInterval(() => { acShow(); if (REC.P.length && Date.now() - (REC.sv ?? 0) > 15000) { REC.sv = Date.now(); try { localStorage.setItem('saltolab_rec', JSON.stringify({ t0: REC.t0, type: REC.type, aid: athlete().id, P: REC.P })); } catch {} } }, 1000);
-  $('#acGo').textContent = '● Grabando'; $('#acGo').disabled = true; $('#acPause').disabled = $('#acEnd').disabled = false; beep(1320, 300);
+  $('#acGo').textContent = '● Grabando'; $('#acGo').disabled = true; $('#acPause').disabled = $('#acEnd').disabled = false; beep(1320, 300); recSt('rec');
 };
-function acPauseNow(auto) { if (!REC.on || REC.pause) return; REC.pause = true; REC.autoP = auto; REC.ps = Date.now(); $('#acGo').textContent = '▶ Seguir'; $('#acGo').disabled = false; $('#acPause').disabled = true; beep(660, 250); if (auto) acSay('Pausa automática'); acShow(); }
-function acResume(auto) { if (!REC.on || !REC.pause) return; REC.pause = false; REC.autoP = false; REC.paused += (Date.now() - REC.ps) / 1000; REC.gap = true; REC.anc = null; $('#acGo').textContent = '● Grabando'; $('#acGo').disabled = true; $('#acPause').disabled = false; beep(1320, 150); if (auto) acSay('Seguimos'); acShow(); }
+function acPauseNow(auto) { if (!REC.on || REC.pause) return; REC.pause = true; REC.autoP = auto; REC.ps = Date.now(); recSt('pause', auto ? 'Pausa automática' : 'En pausa'); $('#acGo').textContent = '▶'; $('#acGo').disabled = false; $('#acPause').disabled = true; beep(660, 250); if (auto) acSay('Pausa automática'); acShow(); }
+function acResume(auto) { if (!REC.on || !REC.pause) return; REC.pause = false; recSt('rec'); REC.autoP = false; REC.paused += (Date.now() - REC.ps) / 1000; REC.gap = true; REC.anc = null; $('#acGo').textContent = '● Grabando'; $('#acGo').disabled = true; $('#acPause').disabled = false; beep(1320, 150); if (auto) acSay('Seguimos'); acShow(); }
 $('#acPause').onclick = () => acPauseNow(false);
+// pantalla de grabación: se abre desde la tarjeta; antes de empezar muestra dónde estás y la calidad de la señal
+const recOpenNow = () => !$('#recScr').classList.contains('hide'), recMapH = () => Math.round(600 * Math.max(0.6, $('#recMap').clientHeight / Math.max(1, $('#recMap').clientWidth)));
+const AC_IC = { Carrera: '🏃', Ciclismo: '🚴', Caminata: '🚶' }, PRE = { w: null, last: null, t: 0 };
+function recSt(st, msg) { $('#recScr').dataset.st = st; $('#acGo').setAttribute('aria-label', st === 'pause' ? 'Seguir' : 'Empezar'); $('#acGo').textContent = '▶';
+  if (msg) { $('#recGpsT').textContent = msg; $('#recGps').className = 'gPau'; }
+  $('#recOpen').textContent = st === 'idle' ? '▶ Grabar actividad' : st === 'pause' ? '⏸ Actividad en pausa: volver' : '● Grabando: volver a la pantalla'; }
+function recGps(acc) { const ok = acc <= 25; $('#recGps').className = ok ? 'gOk' : ''; $('#recGpsT').textContent = ok ? `GPS listo · ±${Math.round(acc)} m` : `Señal GPS débil · ±${Math.round(acc)} m`; }
+function preStop() { if (PRE.w != null) navigator.geolocation?.clearWatch(PRE.w); PRE.w = null; }
+function recShow() {
+  $('#recScr').classList.remove('hide'); document.body.style.overflow = 'hidden'; $('#recTypeIc').textContent = AC_IC[$('#acType').value];
+  if (REC.on) { REC.mapT = 0; acShow(); return; }
+  recSt('idle'); $('#recGps').className = ''; $('#recGpsT').textContent = 'Buscando señal GPS…'; $('#acT').textContent = '0:00'; ['acD', 'acP', 'acA', 'acU'].forEach(k => $('#' + k).textContent = '—'); acShow();
+  $('#acMap').innerHTML = PRE.last ? mapSvg([[0, ...PRE.last]], recMapH(), true) : '';
+  if (navigator.geolocation && PRE.w == null) PRE.w = navigator.geolocation.watchPosition(p => { if (REC.on) return preStop(); recGps(p.coords.accuracy); const q = [+p.coords.latitude.toFixed(6), +p.coords.longitude.toFixed(6)];
+      if (!PRE.last || Date.now() - PRE.t > 4000) { PRE.last = q; PRE.t = Date.now(); $('#acMap').innerHTML = mapSvg([[0, ...q]], recMapH(), true); } },
+    e => { $('#recGpsT').textContent = e.code === 1 ? 'Sin permiso de ubicación' : 'Buscando señal GPS…'; }, { enableHighAccuracy: true, maximumAge: 0 });
+}
+function recClose() { preStop(); $('#recScr').classList.add('hide'); $('#recSet').classList.add('hide'); document.body.style.overflow = ''; }
+$('#recOpen').onclick = recShow;
+$('#recBack').onclick = recClose;   // si está grabando, sigue grabando: se vuelve con el botón de la tarjeta
+$('#recSetB').onclick = () => { const h = $('#recSet').classList.toggle('hide'); $('#recSetB').setAttribute('aria-expanded', !h); };
+$('#recMore').onclick = () => { const b = $('#recScr').classList.toggle('recX'); $('#recMore').setAttribute('aria-expanded', b); };
+$('#acType').addEventListener('change', () => { $('#recTypeIc').textContent = AC_IC[$('#acType').value]; $('#acPaceL').lastChild.textContent = isRide($('#acType').value) ? 'Velocidad' : 'Ritmo actual'; });
 // avisos por voz de la grabación (independientes de la voz de las pruebas)
 const hmsVoz = x => { x = Math.round(x); const h = Math.floor(x / 3600), m = Math.floor(x % 3600 / 60), s = x % 60; return [h && `${h} ${h === 1 ? 'hora' : 'horas'}`, m && `${m} ${m === 1 ? 'minuto' : 'minutos'}`, (s || !(h || m)) && `${s} segundos`].filter(Boolean).join(' '); };
 function acSay(t) { if (!$('#acVoz').checked) return;
@@ -5761,7 +5832,7 @@ function acSay(t) { if (!$('#acVoz').checked) return;
 $('#acEnd').onclick = async () => {
   if (!REC.on || !confirm('¿Terminar la actividad?')) return;
   if (REC.bg != null) { BGEO.removeWatcher({ id: REC.bg }); REC.bg = null; } else navigator.geolocation.clearWatch(REC.w); clearInterval(REC.iv); REC.lock?.release?.().catch?.(() => {}); REC.on = false; localStorage.removeItem('saltolab_rec');
-  $('#acGo').textContent = '▶ Empezar'; $('#acGo').disabled = false; $('#acPause').disabled = $('#acEnd').disabled = true;
+  $('#acGo').textContent = '▶ Empezar'; $('#acGo').disabled = false; $('#acPause').disabled = $('#acEnd').disabled = true; recSt('idle'); recClose();
   if (REC.P.length < 5) return alert('La actividad es demasiado corta o no hubo señal de GPS: no se guardó.');
   const r = Math.max(0, Math.min(10, Math.round(+prompt('¿Qué tan dura fue? RPE de 0 (reposo) a 10 (máximo)', '5') || 5)));
   const x = await actSave(REC.P, REC.type, r, 'gps:' + REC.t0, athlete(), REC.t0); refresh(); actOpen(x.id);
