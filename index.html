@@ -224,7 +224,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   #recMap { position:relative; flex:1; min-height:0; overflow:hidden; background:#1a2220; }
   #recMap #acMap, #recMap #acMap svg { width:100%; height:100%; }
   #recMap #acMap svg { border-radius:0 !important; }
-  #recMap #acMap svg .tiles { filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9); }
+  #recMap #acMap svg .tiles { filter:grayscale(1) invert(1) brightness(.9) contrast(.9); }
   .recFab { position:absolute; top:calc(12px + env(safe-area-inset-top)); width:48px; height:48px; border-radius:50%; padding:0; font-size:24px; background:rgba(12,16,16,.85); border:0; z-index:2; }
   #recSet { position:absolute; top:calc(68px + env(safe-area-inset-top)); right:14px; left:14px; max-width:360px; margin-left:auto; z-index:2; display:flex; flex-direction:column; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; }
   #recSet.hide { display:none; }
@@ -5744,11 +5744,21 @@ function mapSvg(P, H = 340, live) {
   for (let x = Math.floor(ox / 256); x <= Math.floor((ox + W) / 256); x++) for (let y = Math.max(0, Math.floor(oy / 256)); y <= Math.min(N - 1, Math.floor((oy + H) / 256)); y++)
     T += `<image href="https://tile.openstreetmap.org/${z}/${(x % N + N) % N}/${y}.png" x="${x * 256 - ox}" y="${y * 256 - oy}" width="256.6" height="256.6"/>`;
   const pts = L.map(([a, b]) => `${(mx(b, z) - ox).toFixed(1)},${(my(a, z) - oy).toFixed(1)}`), [s0, s1] = [pts[0].split(','), pts.at(-1).split(',')];
-  if (live && L.length === 1) return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" style="display:block;background:#dfe7e3" role="img" aria-label="Tu posición"><g class="tiles">${T}</g><circle cx="${pts[0].split(',')[0]}" cy="${pts[0].split(',')[1]}" r="22" fill="#73e2a7" opacity=".3"/><circle cx="${pts[0].split(',')[0]}" cy="${pts[0].split(',')[1]}" r="9" fill="#73e2a7" stroke="#fff" stroke-width="3"/></svg>`;
-  return `<svg viewBox="0 0 ${W} ${H}"${live ? ' preserveAspectRatio="xMidYMid slice"' : ''} style="width:100%;display:block;border-radius:10px;background:#dfe7e3" role="img" aria-label="Mapa de la ruta"><g class="tiles">${T}</g>
+  const OSM = `<rect x="${W - 170}" y="${H - 18}" width="170" height="18" fill="#fff" opacity=".8"/><text x="${W - 6}" y="${H - 5}" font-size="11" text-anchor="end" fill="#333">© OpenStreetMap contributors</text>`;
+  if (live) {   // pantalla de grabación: mapa gris oscuro, ruta menta y tu posición al final
+    const [cx, cy] = pts.at(-1).split(','), R = L.length > 1 ? `<polyline points="${pts.join(' ')}" fill="none" stroke="#0c1010" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" opacity=".7"/><polyline points="${pts.join(' ')}" fill="none" stroke="#73e2a7" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${s0[0]}" cy="${s0[1]}" r="6" fill="#0c1010" stroke="#73e2a7" stroke-width="3"/>` : '';
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" style="display:block;background:#202624" role="img" aria-label="${L.length > 1 ? 'Tu ruta' : 'Tu posición'}"><g class="tiles">${T}</g>${R}<circle cx="${cx}" cy="${cy}" r="22" fill="#73e2a7" opacity=".25"/><circle cx="${cx}" cy="${cy}" r="9" fill="#73e2a7" stroke="#fff" stroke-width="3"/>${OSM}</svg>`; }
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block;border-radius:10px;background:#dfe7e3" role="img" aria-label="Mapa de la ruta"><g class="tiles">${T}</g>
     <polyline points="${pts.join(' ')}" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${pts.join(' ')}" fill="none" stroke="#178a56" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
     <circle cx="${s0[0]}" cy="${s0[1]}" r="7" fill="#178a56" stroke="#fff" stroke-width="2"/><circle cx="${s1[0]}" cy="${s1[1]}" r="7" fill="#0c1010" stroke="#fff" stroke-width="2"/>
-    <rect x="${W - 170}" y="${H - 18}" width="170" height="18" fill="#fff" opacity=".8"/><text x="${W - 6}" y="${H - 5}" font-size="11" text-anchor="end" fill="#333">© OpenStreetMap contributors</text></svg>`;
+    ${OSM}</svg>`;
+}
+// redibuja el mapa en vivo sin parpadeo: las teselas que ya estaban se mueven en vez de volver a cargarse
+function mapLive(html) {
+  const box = $('#acMap'), old = box.querySelector('svg'); if (!old) return box.innerHTML = html;
+  const t = document.createElement('div'); t.innerHTML = html; const nw = t.firstElementChild, keep = new Map([...old.querySelectorAll('image')].map(i => [i.getAttribute('href'), i]));
+  nw.querySelectorAll('image').forEach(i => { const o = keep.get(i.getAttribute('href')); if (o) { o.setAttribute('x', i.getAttribute('x')); o.setAttribute('y', i.getAttribute('y')); i.replaceWith(o); } });
+  box.replaceChildren(nw);
 }
 // ---------- grabación ----------
 const REC = { P: [], on: false, pause: false };
@@ -5758,11 +5768,11 @@ function acShow() {
   const P = REC.P, ty = REC.type ?? $('#acType').value, h = bleFresh('hr'), w = bleFresh('pw');
   $('#acH').textContent = h ? fx(h, 0, 'lpm') : '—'; $('#acW').textContent = w != null ? `${fx(w, 0, 'W')}${bleFresh('cad') ? ` · ${bleFresh('cad')} rpm` : ''}` : '—';
   if (!REC.on) return; $('#acT').textContent = hms((Date.now() - REC.t0) / 1000 - REC.paused - (REC.pause ? (Date.now() - REC.ps) / 1000 : 0));   // el reloj se detiene en la pausa (la barra de arriba dice «En pausa»)
-  if (P.length < 2) { if (REC.cur && (!REC.mapT || Date.now() - REC.mapT > 4000)) { REC.mapT = Date.now(); $('#acMap').innerHTML = mapSvg([[0, ...REC.cur]], recMapH(), true); } return; }
+  if (P.length < 2) { if (REC.cur && (!REC.mapT || Date.now() - REC.mapT > 4000)) { REC.mapT = Date.now(); mapLive(mapSvg([[0, ...REC.cur]], recMapH(), true)); } return; }
   const A = actAnalyze(P, ty, athlete()), L = P.filter(q => q[0] > P.at(-1)[0] - 30), i0 = P.indexOf(L[0]);
   $('#acD').textContent = fx(A.km, 2, 'km'); $('#acA').textContent = paceTxt(ty, A.d.at(-1), A.mov); $('#acU').textContent = P.some(q => q[3] != null) ? fx(A.up, 0, 'm') : '—';
   $('#acP').textContent = paceTxt(ty, A.d.at(-1) - A.d[i0], P.at(-1)[0] - L[0][0]);
-  if (!REC.mapT || Date.now() - REC.mapT > (recOpenNow() ? 5000 : 15000)) { REC.mapT = Date.now(); $('#acMap').innerHTML = mapSvg(P, recMapH(), true); }
+  if (!REC.mapT || Date.now() - REC.mapT > (recOpenNow() ? 5000 : 15000)) { REC.mapT = Date.now(); mapLive(mapSvg(P, recMapH(), true)); }
 }
 $('#acRhr').onchange = $('#acMhr').onchange = () => { const a = athlete(), r = nv('#acRhr'), m = nv('#acMhr'); if (r) a.hrr = r; else delete a.hrr; if (m) a.hrm = m; else delete a.hrm; a.u = Date.now(); persist(); };
 $('#acGo').onclick = async () => {
@@ -5814,9 +5824,9 @@ function recShow() {
   $('#recScr').classList.remove('hide'); document.body.style.overflow = 'hidden'; $('#recTypeIc').textContent = AC_IC[$('#acType').value];
   if (REC.on) { REC.mapT = 0; acShow(); return; }
   recSt('idle'); $('#recGps').className = ''; $('#recGpsT').textContent = 'Buscando señal GPS…'; $('#acT').textContent = '0:00'; ['acD', 'acP', 'acA', 'acU'].forEach(k => $('#' + k).textContent = '—'); acShow();
-  $('#acMap').innerHTML = PRE.last ? mapSvg([[0, ...PRE.last]], recMapH(), true) : '';
+  if (PRE.last) mapLive(mapSvg([[0, ...PRE.last]], recMapH(), true)); else $('#acMap').innerHTML = '';
   const preFix = c => { if (REC.on) return preStop(); recGps(c.accuracy); const q = [+c.latitude.toFixed(6), +c.longitude.toFixed(6)];
-    if (!PRE.last || Date.now() - PRE.t > 4000) { PRE.last = q; PRE.t = Date.now(); $('#acMap').innerHTML = mapSvg([[0, ...q]], recMapH(), true); } };
+    if (!PRE.last || Date.now() - PRE.t > 4000) { PRE.last = q; PRE.t = Date.now(); mapLive(mapSvg([[0, ...q]], recMapH(), true)); } };
   if (PRE.w != null) return;
   if (BGEO) PRE.w = Promise.resolve(BGEO.addWatcher({ requestPermissions: false, stale: false, distanceFilter: 0 }, (l, e) => l ? preFix(l) : $('#recGpsT').textContent = 'Buscando señal GPS…')).catch(() => null);   // app de Android: GPS del sistema (sin aviso fijo: solo con la pantalla abierta)
   else if (navigator.geolocation) PRE.w = navigator.geolocation.watchPosition(p => preFix(p.coords), e => { $('#recGpsT').textContent = e.code === 1 ? 'Sin permiso de ubicación' : 'Buscando señal GPS…'; }, { enableHighAccuracy: true, maximumAge: 0 });
