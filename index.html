@@ -109,6 +109,7 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   .ytb { width:100%; margin:4px 0 6px; font-size:14px; }
   .guide ol { margin:0 0 8px; padding-left:20px; } .guide li { margin:4px 0; } .guide p { margin:6px 0 10px; font-size:14px; }
   #subBack.hide ~ #nTop { top:0; }
+  .backToast { position:fixed; left:50%; bottom:calc(84px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:100; background:var(--card); color:var(--tx); border:1px solid var(--line); border-radius:20px; padding:10px 16px; font-size:14px; box-shadow:0 4px 12px rgba(0,0,0,.4); white-space:nowrap; }
   #nTop { position:sticky; top:44px; z-index:15; background:var(--bg); padding:6px 0 8px; margin:-6px 0 -6px; }
   .nstrip { display:grid; grid-template-columns:repeat(7,1fr) auto; gap:4px; align-items:stretch; }
   .nstrip button { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 0; border-radius:12px; background:transparent; border:1px solid transparent; min-height:56px; }
@@ -2170,11 +2171,25 @@ function setMode(m) {
   refresh();
   toolView(); subView(); renderCoachCard();
 }
+const tabHist = [];   // pestañas visitadas, para que el botón «atrás» del teléfono vuelva a la anterior
 $$('nav button').forEach(b => b.onclick = () => {
-  const was = mode; setMode(b.dataset.mode);
+  const was = mode; setMode(b.dataset.mode); if (mode !== was) { tabHist.push(was); tabHist.splice(0, tabHist.length - 30); }
   if (b.closest('#tabbar')) { if (b.dataset.mode === 'tools' && was === 'tools' && toolSel) toolOpen(null); scrollTo({ top: 0 }); }
   if (b.dataset.mode === was && subSel != null) subOpen(null);
 });
+
+// botón «atrás» de Android: cierra la ventana abierta, vuelve a la pantalla anterior y, al llegar al principio, sale con dos toques seguidos
+if (window.Capacitor?.isNativePlatform?.() && Capacitor.Plugins?.App) { let last = 0;
+  Capacitor.Plugins.App.addListener('backButton', () => {
+    const d = [...$$('dialog[open]')].at(-1);
+    if (d) { const e = new Event('cancel', { cancelable: true }); d.dispatchEvent(e); if (!e.defaultPrevented) return d.close(); }   // las que hay que responder la primera vez no se cierran
+    else if (history.state?.cam || history.state?.tool || history.state?.sub) return history.back();
+    else if (tabHist.length) { setMode(tabHist.pop()); return scrollTo({ top: 0 }); }
+    if (Date.now() - last < 2000) return Capacitor.Plugins.App.exitApp();
+    last = Date.now();
+    const t = Object.assign(document.createElement('div'), { className: 'backToast', role: 'status', textContent: T('Vuelve a pulsar atrás para salir') });
+    document.body.append(t); setTimeout(() => t.remove(), 2000);
+  }); }
 
 // ---------- video ----------
 const v = $('#v'), seek = $('#seek');
