@@ -368,6 +368,10 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     <div class="row hide" id="accCodeRow"><input id="accCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Código del correo" style="flex:1 1 140px;min-width:0"><button id="accOk" class="mark set" style="flex:0 0 auto">Entrar</button></div>
   </div>
   <p class="mut" id="accMsg" style="margin:6px 0 0"></p>
+  <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
+    <button id="accSkip" style="width:100%">Usar sin cuenta</button>
+    <p class="mut" style="margin:6px 0 0;font-size:13px">Tus datos se quedan solo en este teléfono. Puedes crear la cuenta cuando quieras desde tu perfil.</p>
+  </div>
 </dialog>
 <dialog id="sportDlg" style="background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;max-width:420px;width:calc(100% - 32px)">
   <h2 id="sportTtl" style="margin-top:4px">Deporte</h2>
@@ -8034,6 +8038,7 @@ $('#perfBtn').onclick = () => { $$('[data-perf]').forEach(b => b.classList.toggl
     if (!perf) { localStorage.setItem('saltolab_perfil', 'atleta'); perf = 'atleta'; }
     setTimeout(() => { $('#teamErr').textContent = ''; showTeam(); showCoach(); $('#teamDlg').showModal(); $('#cCode').value = m[1]; coachJoin(m[1]); }, 300); } }
 // ---------- cuenta con correo (Supabase Auth): guarda las «llaves» de los datos para recuperarlos en otro teléfono ----------
+const noAcc = () => localStorage.getItem('saltolab_noacc') === '1';   // eligió usar la app sin cuenta (datos solo en el teléfono)
 function auth() { try { return JSON.parse(localStorage.getItem('saltolab_auth')); } catch { return null; } }
 async function authPost(path, body) {
   const r = await fetch(`${SB_URL}/auth/v1/${path}`, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -8082,7 +8087,7 @@ async function accEnter(j) {
 }
 function showAcc() {
   const a = auth(), g = $('#loginDlg'); $('#accOff').classList.toggle('hide', !!a); $('#accOn').classList.toggle('hide', !a);
-  if (!a && !g.open && !document.body.classList.contains('ath')) { $('#perfDlg').close(); $('#obDlg').close(); g.showModal(); }
+  if (!a && !noAcc() && !g.open && !document.body.classList.contains('ath')) { $('#perfDlg').close(); $('#obDlg').close(); g.showModal(); }
   if (a && g.open) { g.close(); if (!perf) startOb(); }
   if (a) { $('#accWho').textContent = a.email; showMe(); } $('#perfCloseRow').classList.toggle('hide', !localStorage.getItem('saltolab_perfil'));
 }
@@ -8096,7 +8101,8 @@ $('#accSend').onclick = async () => {
   } catch (e) { $('#accMsg').textContent = /rate|seconds|limit/i.test(e.message) ? 'Se enviaron muchos correos seguidos. Espera unos minutos y vuelve a intentarlo.' : 'No se pudo enviar: ' + e.message; }
   finally { $('#accSend').disabled = false; }
 };
-$('#loginDlg').addEventListener('cancel', e => e.preventDefault());   // sin cuenta no se entra
+$('#loginDlg').addEventListener('cancel', e => { if (!noAcc()) e.preventDefault(); });   // la primera vez hay que elegir: cuenta o sin cuenta
+$('#accSkip').onclick = () => { localStorage.setItem('saltolab_noacc', '1'); $('#accMsg').textContent = ''; $('#loginDlg').close(); if (!perf) startOb(); };
 fetch(`${SB_URL}/auth/v1/settings`, { headers: { apikey: SB_KEY } }).then(r => r.json()).then(j => $('#accGoogleRow').classList.toggle('hide', !j.external?.google)).catch(() => {});
 $('#accGoogle').onclick = () => { $('#accMsg').textContent = 'Abriendo Google…';
   location.href = `${SB_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin + location.pathname)}`; };
@@ -8133,6 +8139,7 @@ $('#meMenu').addEventListener('beforetoggle', e => {
   if (e.newState !== 'open') return;
   const r = $('#meBtn').getBoundingClientRect(); Object.assign($('#meMenu').style, { top: r.bottom + 8 + 'px', right: Math.max(12, innerWidth - r.right) + 'px' });
   const sp = SPORTS[sportOf(sportTarget())]?.n; $('#meMSport').textContent = perf === 'atleta' ? (sp ? `Mi deporte: ${sp}` : 'Mi deporte') : (sp ? `Deporte del atleta: ${sp}` : 'Deporte del atleta');
+  $('#meMOut').textContent = auth() ? 'Salir de la cuenta' : 'Entrar o crear cuenta'; $('#meMDel').classList.toggle('hide', !auth());
   const o = perf === 'coach' ? 'atleta' : 'coach'; $('#meMRole').textContent = `Usar como ${PERF[o].n.toLowerCase()}`; $('#meMRole').dataset.to = o;
 });
 const meClose = () => $('#meMenu').hidePopover();
@@ -8140,7 +8147,7 @@ function sportTarget() { const c = perf === 'atleta' && coach(); return (c && db
 $('#meMSport').onclick = () => { meClose(); editSport(sportTarget()); };
 $('#meMEdit').onclick = () => { meClose(); $('#perfBtn').click(); };
 $('#meMRole').onclick = e => { meClose(); pickPerf(e.target.dataset.to); };
-$('#meMOut').onclick = () => { meClose(); $('#accOut').click(); };
+$('#meMOut').onclick = () => { meClose(); if (auth()) $('#accOut').click(); else $('#loginDlg').showModal(); };
 $('#meMDel').onclick = async () => { meClose();
   const c = coach();
   const t = 'Se borrarán tu cuenta y tus datos en la nube y en este teléfono: atletas, registros, perfil y avisos. No se puede deshacer.'
@@ -8233,7 +8240,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pushS
 showPush(); pushSave().catch(() => {});
 
 if (perf) applyPerf(perf);
-else { renderToolHub(); $('nav button.on').click(); if (auth()) startOb(); }
+else { renderToolHub(); $('nav button.on').click(); if (auth() || noAcc()) startOb(); }
 sync();
 </script>
 </body>

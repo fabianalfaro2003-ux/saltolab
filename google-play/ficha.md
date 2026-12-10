@@ -60,9 +60,9 @@ Tus videos se analizan en el teléfono y no se suben a ningún servidor. Sin pub
 ## Formularios de «Contenido de la app»
 
 ### Acceso a la app
-Ímpetu pide entrar con una cuenta antes de usarla, así que Google necesita una forma de entrar. **Falta decidirlo:** el código llega a un correo, que el revisor no puede leer. Hay dos opciones:
-1. Crear una cuenta de prueba con un correo tuyo y darle a Google instrucciones para que te pida el código. Es poco práctico.
-2. Que la app se pueda usar sin cuenta (los datos quedan solo en el teléfono). Es lo más sencillo para la revisión y para los usuarios nuevos.
+Elige **«Toda la funcionalidad está disponible sin acceso especial»**. Desde la v115 la pantalla de entrada tiene el botón **«Usar sin cuenta»**: el revisor entra sin correo ni código, y los datos quedan solo en el teléfono. Si Google pregunta, explica:
+
+> La cuenta es opcional. En la primera pantalla toque «Usar sin cuenta» para usar todas las funciones. La cuenta solo sirve para guardar una copia en la nube y recuperarla en otro teléfono.
 
 ### Anuncios
 No contiene anuncios.
