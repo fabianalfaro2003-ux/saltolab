@@ -110,6 +110,8 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
   .guide ol { margin:0 0 8px; padding-left:20px; } .guide li { margin:4px 0; } .guide p { margin:6px 0 10px; font-size:14px; }
   #subBack.hide ~ #nTop { top:0; }
   .backToast { position:fixed; left:50%; bottom:calc(84px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:100; background:var(--card); color:var(--tx); border:1px solid var(--line); border-radius:20px; padding:10px 16px; font-size:14px; box-shadow:0 4px 12px rgba(0,0,0,.4); white-space:nowrap; }
+  .fring { display:flex; align-items:center; gap:16px; margin:8px 0; } .fring svg { width:120px; height:120px; flex:none; transform:rotate(-90deg); }
+  .fring circle { fill:none; stroke-width:10; } .fring b { font-size:28px; font-weight:600; display:block; }
   #nTop { position:sticky; top:44px; z-index:15; background:var(--bg); padding:6px 0 8px; margin:-6px 0 -6px; }
   .nstrip { display:grid; grid-template-columns:repeat(7,1fr) auto; gap:4px; align-items:stretch; }
   .nstrip button { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 0; border-radius:12px; background:transparent; border:1px solid transparent; min-height:56px; }
@@ -687,6 +689,16 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     <div id="ccToday"></div>
     <div id="ccNext"></div>
     <div id="ccMsgs"></div>
+  </section>
+  <section class="card hide" id="wallCard" style="grid-column:1/-1;order:9">
+    <h2>Tu equipo</h2>
+    <p class="mut" style="margin-top:0">Lo que publiques aquí lo ven solo tu entrenador y los atletas de tu equipo.</p>
+    <textarea id="wTxt" maxlength="500" rows="2" placeholder="Comparte algo con tu equipo" style="width:100%"></textarea>
+    <div class="row" style="margin-top:6px"><button id="wGo" class="mark set" style="flex:1">Publicar</button></div>
+    <div id="wList"></div>
+    <h2 style="margin-top:18px">Ranking del equipo</h2>
+    <label class="wide">Métrica<select id="wMetric" style="width:100%"></select></label>
+    <div id="wRank"></div>
   </section>
   <!-- ========== VIDEO (salto + sprint) ========== -->
   <section class="flow" data-show="jump sprint">
@@ -1737,6 +1749,9 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     <h2 style="margin-top:18px">Agua</h2>
     <div id="nWater"></div>
     <div class="row"><button data-nw="250">+ Vaso 250 ml</button><button data-nw="500">+ Botella 500 ml</button><button data-nw="-250">− 250 ml</button></div>
+    <h2 style="margin-top:18px">Pasos</h2>
+    <div id="nSteps"></div>
+    <div class="row"><label>Pasos de hoy<input type="number" id="nStepIn" min="0" max="100000" step="1" inputmode="numeric"></label><label>Meta diaria<input type="number" id="nStepGoal" min="1000" max="40000" step="500" inputmode="numeric"></label><button id="nStepSync" class="hide" style="align-self:flex-end">Sincronizar con Health Connect</button></div>
     <h2 style="margin-top:18px">Peso y meta</h2>
     <div class="row" style="margin-top:0">
       <label>Peso de hoy (kg)<input type="number" id="nKg" step="0.1" min="20" max="250" inputmode="decimal"></label><button id="nKgSave" style="align-self:flex-end">Guardar peso</button>
@@ -1757,6 +1772,9 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     </div>
     <label class="wide" style="display:block;margin-top:10px">Escribe o dicta lo que comiste<textarea id="nTxt" rows="2" maxlength="300" placeholder="2 huevos, 1 arepa, 150 g de arroz y café" style="width:100%"></textarea></label>
     <div class="row"><button id="nTxtGo" class="mark set" style="flex:1">Reconocer alimentos</button><button id="nMic" class="hide" aria-label="Dictar"><svg class="ic t" aria-hidden="true"><use href="#i-mic"/></svg></button></div>
+    <div class="row"><button id="iaPh" style="flex:1"><svg class="ic t" aria-hidden="true"><use href="#i-camara"/></svg>Foto del plato (IA)</button></div>
+    <input type="file" id="iaPhFile" accept="image/*" capture="environment" class="hide">
+    <p id="iaPhMsg" class="mut" style="margin:4px 0 0"></p>
     <div id="nTxtOut" class="nres" style="max-height:none"></div><div id="nTxtAdd" class="row"></div>
     <div class="row"><label class="wide" style="flex:1">Buscar alimento<input type="search" id="nQ" placeholder="arroz, huevo, pollo…" autocomplete="off"></label></div>
     <div class="row"><button id="scanBtn" class="mark set" style="flex:1">Escanear código de barras</button></div>
@@ -1797,9 +1815,22 @@ if (LANG !== 'es') document.documentElement.style.visibility = 'hidden';</script
     <div id="nLog" class="nlog"></div>
     <div class="row"><button id="nEnd" class="mark set" style="flex:1">Terminar el día</button></div>
     <div id="nEndOut"></div>
+    <h2 style="margin-top:18px">Pregunta al coach (IA)</h2>
+    <textarea id="iaQ" rows="2" maxlength="500" placeholder="¿Qué como antes del partido de mañana?" style="width:100%"></textarea>
+    <div class="row" style="margin-top:6px"><button id="iaQGo" class="mark set" style="flex:1">Preguntar</button></div>
+    <p id="iaA" style="white-space:pre-wrap"></p>
+    <p class="mut" style="margin:4px 0 0">Respuestas generadas por IA (Claude): orientativas, no sustituyen a un nutricionista. Necesita cuenta; 20 usos al mes entre fotos y preguntas.</p>
     <h2 style="margin-top:18px">Últimos 7 días</h2>
     <div id="nWeek" class="nweek"></div>
     <p class="mut" style="margin:8px 0 0">Barra naranja: más del 110 % de las calorías objetivo. Los valores de la lista son aproximados (tablas de composición de alimentos); para productos envasados, la búsqueda en línea usa Open Food Facts.</p>
+  </section>
+  <section class="card hide subS" data-show="nutri" style="grid-column:1/-1">
+    <h2><i class="n">5</i>Ayuno</h2>
+    <div id="fNow"></div>
+    <div class="row"><label>Duración<select id="fGoal"><option value="12">12 horas</option><option value="14">14 horas</option><option value="16">16 horas</option></select></label><button id="fGo" class="mark set" style="align-self:flex-end;flex:1"></button></div>
+    <div id="fWarn"></div>
+    <h2 style="margin-top:18px">Últimos ayunos</h2>
+    <div id="fHist" class="nlog"></div>
   </section>
   <section class="card hide" data-show="sci" style="grid-column:1/-1">
     <div class="row" style="margin-top:0"><button id="sciBack">‹ Herramientas</button></div>
@@ -2073,7 +2104,7 @@ db.routines ??= [];
 db.rms ??= [];
 db.events ??= [];
 db.notes ??= [];
-db.atts ??= []; db.segs ??= []; db.kudos ??= []; db.cmts ??= []; db.chals ??= [];
+db.atts ??= []; db.segs ??= []; db.kudos ??= []; db.cmts ??= []; db.posts ??= []; db.chals ??= [];
 db.foods ??= [];
 db.waters ??= [];
 db.mplans ??= [];
@@ -2169,7 +2200,7 @@ function setMode(m) {
   $$('[data-show]').forEach(el => el.classList.toggle('hide', !el.dataset.show.split(' ').includes(mode)));
   if (localStorage.getItem('saltolab_perfil') === 'atleta') $('#progSeg').classList.add('hide');   // un atleta no compara equipos
   refresh();
-  toolView(); subView(); renderCoachCard();
+  toolView(); subView(); renderCoachCard(); renderWall();
 }
 const tabHist = [];   // pestañas visitadas, para que el botón «atrás» del teléfono vuelva a la anterior
 $$('nav button').forEach(b => b.onclick = () => {
@@ -4517,6 +4548,7 @@ function nPush(name, g, per100, meal) {   // per100: [kcal, p, f, c] por 100 g
 }
 function nAdd(name, g, per100) { nPush(name, g, per100, $('#nMeal').value); persist(); renderNutri(); }
 function renderNutri() {
+  renderFast();
   renderExcl(); renderPlanN();
   const a = athlete(), day = nDay(), T = nTarget(a), S = nSum(nFoods(a.id, day));
   [['#nAct', a.act || 1.55], ['#nGoal', a.obj || 1]].forEach(([id, v]) => { if (document.activeElement !== $(id)) $(id).value = v; });
@@ -4534,7 +4566,7 @@ function renderNutri() {
   const mini = (l, got, need, u, z) => `<div><small>${l}</small><b>${fx(got, 0)}<span> / ${fx(need, 0)}${u}</span></b><div class="nbar"><i class="${z}" style="width:${Math.min(100, need > 0 ? got / need * 100 : 0)}%"></i></div></div>`;
   $('#nMini').innerHTML = isFinite(T.kcal) ? mini('Calorías', S.kcal, T.kcal, '', zone === 'alto' ? 'over' : zone === 'bajo' ? 'bajo' : '') + mini('Proteína', S.p, T.prot, ' g', S.p > T.prot * 1.1 ? 'over' : '')
     + mini('Carbos', S.c, T.cho, ' g', S.c > T.cho * 1.1 ? 'over' : '') + mini('Grasas', S.f, T.fatG, ' g', S.f > T.fatG * 1.1 ? 'over' : '') : '';
-  renderGoalKg(a);
+  renderGoalKg(a); renderSteps(a, day);
   $('#nSum').innerHTML = (isFinite(T.kcal) ? `<div class="stats" style="grid-template-columns:1fr 1fr 1fr"><div>Objetivo<b>${fx(T.kcal, 0)}</b></div><div>Consumido<b>${fx(S.kcal, 0)}</b></div><div>${left >= 0 ? 'Te quedan' : 'Te pasaste'}<b>${fx(Math.abs(left), 0)}</b></div></div>` : '')
     + kbar + bar('Proteína', S.p, T.prot, 'g') + bar('Carbohidratos', S.c, T.cho, 'g') + bar('Grasas', S.f, T.fatG, 'g')
     + (() => { const k = sportOf(a), c = CHO[SPORTS[k]?.t]; return c && a.kg ? `<p class="mut" style="margin:8px 0 0">${SPORTS[k].n} (deporte ${c[4]}): carbohidratos de ${c[0]}–${c[1]} g/kg en un día de entreno normal y de ${c[2]}–${c[3]} g/kg en días de mucha carga (Burke 2011). Tu objetivo de hoy: ${fx(T.cho / a.kg, 1)} g/kg.</p>` : ''; })()
@@ -4676,6 +4708,91 @@ async function renderPhotos() {
     + (L.length ? `<div class="nph">${L.map(fig).join('')}</div>` : '<p class="mut">Todavía no hay fotos.</p>');
   $$('[data-nphx]').forEach(b => b.onclick = async () => { if (!confirm('¿Borrar esta foto? No se puede recuperar.')) return; L.splice(+b.dataset.nphx, 1); await IDB.put(nPhKey(), L); renderPhotos(); });
 }
+// ---------- pasos: a mano o desde Health Connect (app de Android); solo en este teléfono ----------
+const HC = window.Capacitor?.isNativePlatform?.() && Capacitor.Plugins?.Health;
+const sGet = () => JSON.parse(localStorage.getItem('saltolab_pasos') || '{}'), sSet = o => localStorage.setItem('saltolab_pasos', JSON.stringify(o));
+function renderSteps(a, day) {
+  const S = sGet(), me = S[a.id] ??= { d: {}, goal: 8000 }, n = me.d[day] ?? 0, g = me.goal;
+  $('#nSteps').innerHTML = `<div class="nm"><span>Pasos</span><b>${fx(n, 0)} / ${fx(g, 0)}</b></div><div class="nbar"><i style="width:${Math.min(100, n / g * 100)}%"></i></div>
+    <p class="mut" style="margin:2px 0 0">Entre 6000 y 10 000 pasos al día se asocian con menos mortalidad en adultos; el beneficio se estabiliza hacia los 8000–10 000 en menores de 60 años (Paluch y cols. 2022). En deportistas cuentan sobre todo como actividad fuera del entrenamiento.</p>`;
+  if (document.activeElement !== $('#nStepIn')) $('#nStepIn').value = me.d[day] ?? '';
+  if (document.activeElement !== $('#nStepGoal')) $('#nStepGoal').value = g;
+  $('#nStepSync').classList.toggle('hide', !HC); sSet(S);
+}
+$('#nStepIn').addEventListener('change', () => { const S = sGet(), me = S[athlete().id] ??= { d: {}, goal: 8000 }, v = Math.round(+$('#nStepIn').value);
+  if (v >= 0 && v <= 100000) me.d[nDay()] = v; else delete me.d[nDay()]; sSet(S); renderNutri(); });
+$('#nStepGoal').addEventListener('change', () => { const S = sGet(), me = S[athlete().id] ??= { d: {}, goal: 8000 }, v = Math.round(+$('#nStepGoal').value);
+  if (v >= 1000 && v <= 40000) me.goal = v; sSet(S); renderNutri(); });
+async function hcSync(ask) {   // los últimos 7 días, sumados por día; ask = abrir la pantalla de permisos si hace falta
+  if (!HC) return;
+  try {
+    if (!(await HC.isAvailable()).available) { if (ask && confirm(T('Health Connect no está instalado o está desactivado. ¿Abrir sus ajustes?'))) await HC.openHealthConnectSettings(); return; }
+    if (ask) await HC.requestAuthorization({ read: ['steps'] });
+    const end = new Date(), start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - 6);
+    const r = await HC.queryAggregated({ dataType: 'steps', startDate: start.toISOString(), endDate: end.toISOString(), bucket: 'day', aggregation: 'sum' });
+    const S = sGet(), me = S[athlete().id] ??= { d: {}, goal: 8000 };
+    (r?.samples ?? []).forEach(x => { if (x.value >= 0) me.d[dayKey(new Date(x.startDate))] = Math.round(x.value); });
+    sSet(S); localStorage.setItem('saltolab_hc', '1'); renderNutri();
+  } catch (e) { if (ask) alert(T('No se pudieron leer los pasos de Health Connect: {}').replace('{}', e?.message ?? e)); }
+}
+$('#nStepSync').onclick = () => hcSync(true);
+if (HC && localStorage.getItem('saltolab_hc')) hcSync(false);   // ya dio permiso antes: se actualiza al abrir la app
+// ---------- IA (Claude) a través de la función «ia» de Supabase: la clave vive en el servidor ----------
+async function ia(body) {
+  const tok = await authTok().catch(() => null); if (!tok) throw new Error(T('Entra con tu cuenta para usar la IA.'));
+  const r = await fetch(`${SB_URL}/functions/v1/ia`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, lang: LANG }) });
+  const j = await r.json().catch(() => ({ error: 'Sin conexión.' })); if (j.error) throw new Error(T(j.error));
+  return j;
+}
+const iaLeft = j => j.left != null ? ' ' + T('Te quedan {} usos este mes.').replace('{}', j.left) : '';
+$('#iaPh').onclick = () => $('#iaPhFile').click();
+$('#iaPhFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const msg = $('#iaPhMsg'); msg.textContent = T('Analizando la foto…'); $('#iaPh').disabled = true;
+  try {
+    const bm = await createImageBitmap(f), k = Math.min(1, 1024 / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+    c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+    const j = await ia({ mode: 'foto', img: c.toDataURL('image/jpeg', 0.8).split(',')[1] });
+    if (!j.items.length) { msg.textContent = T('No se reconoció comida en la foto.') + iaLeft(j); return; }
+    // la IA solo estima qué hay y cuántos gramos; calorías y macros salen de la base de alimentos de la app
+    $('#nTxt').value = j.items.map(x => `${x.gramos} g ${x.nombre}`).join(', '); $('#nTxtGo').click();
+    msg.textContent = T('Revisa las cantidades: la IA las estima a ojo.') + iaLeft(j);
+  } catch (err) { msg.textContent = err.message; }
+  finally { $('#iaPh').disabled = false; }
+};
+$('#iaQGo').onclick = async () => {
+  const q = $('#iaQ').value.trim(); if (!q) return; const a = athlete();
+  $('#iaA').textContent = T('Pensando…'); $('#iaQGo').disabled = true;
+  try { const j = await ia({ mode: 'coach', q, ctx: { peso_kg: a.kg, edad: a.age, sexo: a.sex, deporte: a.sport, posicion: a.pos, hoy: $('#nMini').innerText.replace(/\s+/g, ' ') } });
+    $('#iaA').textContent = j.txt + '\n\n' + iaLeft(j).trim(); }
+  catch (err) { $('#iaA').textContent = err.message; }
+  finally { $('#iaQGo').disabled = false; }
+};
+// ---------- ayuno: solo en este teléfono (localStorage), por atleta ----------
+const fGet = () => JSON.parse(localStorage.getItem('saltolab_ayuno') || '{}'), fSet = o => localStorage.setItem('saltolab_ayuno', JSON.stringify(o));
+const hhmm = ms => { const m = Math.max(0, Math.round(ms / 6e4)); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`; };
+function renderFast() {
+  const a = athlete(); if (!a) return;
+  const F = fGet(), me = F[a.id] ??= { hist: [] }, cur = me.start, minor = a.age > 0 && a.age < 18;
+  $('#fWarn').innerHTML = minor ? '<p><b>No se recomienda ayunar a menores de 18 años:</b> necesitan energía y proteína repartidas a lo largo del día para crecer y recuperarse.</p>'
+    : '<p class="mut" style="margin-top:0">El ayuno no mejora el rendimiento. Para perder grasa funciona igual que comer algo menos cada día (Aragon y cols. 2017, ISSN), así que úsalo solo si te resulta más cómodo. No ayunes en días de entrenamiento intenso o doble sesión, reparte la proteína en 3–4 comidas de unos 0,4 g/kg (Schoenfeld y Aragon 2018) y no lo hagas si estás embarazada o has tenido un trastorno de la alimentación.</p>';
+  $('#fGo').classList.toggle('hide', minor && !cur); $('#fGoal').closest('label').classList.toggle('hide', minor || !!cur);
+  if (cur) { const g = me.goal * 36e5, el = Date.now() - cur, p = Math.min(1, el / g), C = 2 * Math.PI * 52;
+    $('#fNow').innerHTML = `<div class="fring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" stroke="var(--line)"/><circle cx="60" cy="60" r="52" stroke="var(--acc)" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - p)}"/></svg>
+      <div><small class="mut">${p >= 1 ? 'Meta cumplida' : 'En ayuno'}</small><b>${hhmm(el)}</b><span class="mut">${p >= 1 ? `de ${me.goal} h` : `Termina a las ${new Date(cur + g).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}`}</span></div></div>`;
+    $('#fGo').textContent = T('Terminar el ayuno'); }
+  else { $('#fNow').innerHTML = ''; $('#fGo').textContent = T('Empezar el ayuno'); $('#fGoal').value = me.goal ?? 14; }
+  $('#fHist').innerHTML = me.hist.slice(-7).reverse().map(h => `<div><span>${new Date(h.s).toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' })}<small>Meta ${h.goal} h</small></span><b>${hhmm(h.e - h.s)}</b></div>`).join('')
+    || '<p class="mut" style="margin:2px 0">Todavía no hay ayunos.</p>';
+  fSet(F);
+}
+$('#fGo').onclick = () => {
+  const F = fGet(), me = F[athlete().id] ??= { hist: [] };
+  if (me.start) { me.hist.push({ s: me.start, e: Date.now(), goal: me.goal }); me.hist = me.hist.slice(-60); delete me.start; }
+  else Object.assign(me, { start: Date.now(), goal: +$('#fGoal').value });
+  fSet(F); renderFast();
+};
+setInterval(() => { if (!$('#fNow').closest('section').classList.contains('hide')) renderFast(); }, 30000);
 // ---------- plan de comidas ----------
 // Cada comida: huecos con alimentos posibles. x = ración fija (fruta, verdura), p = cubre la proteína, f = cubre la grasa, c = completa las calorías.
 const FRUTA = ['Plátano / banano', 'Manzana', 'Naranja', 'Mandarina', 'Fresas', 'Piña', 'Papaya', 'Mango', 'Pera', 'Kiwi', 'Arándanos', 'Guayaba', 'Mora', 'Lulo'];
@@ -5645,7 +5762,7 @@ function renderHome() {
     so ? so.soma[1] : H3REF[1],
     isFinite(kgN / cmN) && kgN > 0 ? ectoHC(kgN, cmN) : so ? so.soma[2] : H3REF[2]] : null, cmN);
 }
-function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); }
+function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); renderWall(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -5683,7 +5800,7 @@ const okId = x => typeof x === 'string' && /^[\w-]{1,64}$/.test(x) ? x : null;
 const okFoto = x => typeof x === 'string' && x.length <= 30000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x);
 const okDate = x => isNaN(Date.parse(x)) ? null : new Date(x).toISOString();
 const NUMS = { test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', 'len', 'dist', 'left', 'right', 'loss', 'ct', 'ft'], event: [], note: [], att: [], food: ['g', 'kcal', 'p', 'f', 'c'], group: [], water: ['ml'], mplan: [], injury: ['sev', 'days'], plan: ['min', 'rpe'], routine: [], rm: ['kg'],
-  athlete: ['kg', 'cm', 'hpo', 'age', 'act', 'obj', 'goalKg', 'reach', 'reachT', 'wkm', 'mkm'], seg: ['len'], kudo: [], cmt: [], chal: ['goal'], body: ['kg', 'cm', 'bmi', 'waist', 'neck', 'hip', 'fat', 'ffm'], session: ['min', 'rpe', 'load', 'km', 'up', 'hr', 'hrMax', 'trimp', 'pw'], wellness: ['sleep', 'fatigue', 'soreness', 'stress', 'mood', 'score'], jump: ['load', 'fps', 'h', 'ft', 'pw', 'ct', 'rsi', 'n', 'dur', 'fatigue', 'pwkg', 'stiff', 'reach', 'reachJ', 'hipRise', 'vapp', 'knee', 'ref', 'refR'], goal: ['target', 'start'],
+  athlete: ['kg', 'cm', 'hpo', 'age', 'act', 'obj', 'goalKg', 'reach', 'reachT', 'wkm', 'mkm'], seg: ['len'], kudo: [], cmt: [], post: [], chal: ['goal'], body: ['kg', 'cm', 'bmi', 'waist', 'neck', 'hip', 'fat', 'ffm'], session: ['min', 'rpe', 'load', 'km', 'up', 'hr', 'hrMax', 'trimp', 'pw'], wellness: ['sleep', 'fatigue', 'soreness', 'stress', 'mood', 'score'], jump: ['load', 'fps', 'h', 'ft', 'pw', 'ct', 'rsi', 'n', 'dur', 'fatigue', 'pwkg', 'stiff', 'reach', 'reachJ', 'hipRise', 'vapp', 'knee', 'ref', 'refR'], goal: ['target', 'start'],
   sprint: ['fps', 'vmax', 'tau', 'err', 'F0', 'V0', 'Pmax', 'km', 'Sfv', 'd', 'tModel', 'ratio', 'FVimb'] };
 function clean(kind, d, id, u) {
   if (!d || typeof d !== 'object' || !okId(id)) return null;
@@ -5704,6 +5821,7 @@ function clean(kind, d, id, u) {
   // segmentos, aplausos, comentarios y retos: sin atleta propio
   if (kind === 'seg') { const p = v => Array.isArray(v) && v.length === 2 && v.every(z => Math.abs(num(z)) <= 180) ? v.map(num) : null;
     o.name = String(d.name ?? '').slice(0, 40) || 'Segmento'; o.a = p(d.a); o.b = p(d.b); o.type = AC_T.includes(d.type) ? d.type : 'Carrera'; return o.a && o.b && o.len > 0 ? o : null; }
+  if (kind === 'post') { o.dev = okId(d.dev); o.by = String(d.by ?? '').slice(0, 40) || 'Alguien'; o.date = okDate(d.date); o.txt = String(d.txt ?? '').slice(0, 500).trim(); return o.date && o.txt ? o : null; }
   if (kind === 'kudo' || kind === 'cmt') { o.act = okId(d.act); o.dev = okId(d.dev); o.by = String(d.by ?? '').slice(0, 40) || 'Alguien'; o.date = okDate(d.date);
     if (kind === 'cmt') o.txt = String(d.txt ?? '').slice(0, 280).trim(); return o.act && o.date && (kind === 'kudo' || o.txt) ? o : null; }
   if (kind === 'chal') { o.name = String(d.name ?? '').slice(0, 40); o.m = CH_M[d.m] ? d.m : 'km'; o.type = AC_T.includes(d.type) ? d.type : ''; o.from = okDate(d.from); o.to = okDate(d.to); return o.name && o.from && o.to ? o : null; }
@@ -5773,7 +5891,7 @@ const SESS_TYPES = ['Fuerza', 'Velocidad', 'Pliometría', 'Resistencia', 'Técni
 const CH_M = { km: ['Distancia', 'km'], min: ['Tiempo', 'min'], n: ['Actividades', ''], up: ['Desnivel', 'm'] };
 const LISTS = { athlete: () => db.athletes, jump: () => db.jumps, sprint: () => db.sprints, body: () => db.bodies, session: () => db.sessions, wellness: () => db.wellness, goal: () => db.goals, test: () => db.tests,
   injury: () => db.injuries, plan: () => db.plans, routine: () => db.routines, rm: () => db.rms, event: () => db.events, note: () => db.notes, att: () => db.atts, food: () => db.foods, water: () => db.waters, mplan: () => db.mplans, group: () => db.groups,
-  seg: () => db.segs, kudo: () => db.kudos, cmt: () => db.cmts, chal: () => db.chals };
+  seg: () => db.segs, kudo: () => db.kudos, cmt: () => db.cmts, chal: () => db.chals, post: () => db.posts };
 function merge(rows) {
   let changed = false;
   for (const r of rows) {
@@ -6397,6 +6515,56 @@ function renderFeed() {
   $$('[data-cmtdel]').forEach(b => b.onclick = () => { const i = db.cmts.findIndex(c => c.id === b.dataset.cmtdel); if (i < 0 || !confirm('¿Borrar tu comentario?')) return; db.cmts.splice(i, 1); db.deleted.push({ id: b.dataset.cmtdel, kind: 'cmt', u: Date.now() }); persist(); renderFeed(); });
   $('#feedMore') && ($('#feedMore').onclick = () => { FEED.n += 10; renderFeed(); });
 }
+// ---------- muro y ranking del equipo: solo entre el entrenador y sus atletas ----------
+// Con código de equipo todo va en db (se sincroniza con sl_push/sl_pull); el atleta enlazado lo recibe con sl_athlete_team.
+let TW = null;
+async function loadTW() {
+  const c = coach(); if (!c || db.team) return;
+  try {
+    const rows = await rpc('sl_athlete_team', { token: c.tok }), W = { posts: [], kudos: [], cmts: [], jumps: [], sprints: [], bodies: [], wellness: [], tests: [], names: new Map() };
+    const L = { post: 'posts', kudo: 'kudos', cmt: 'cmts', jump: 'jumps', sprint: 'sprints' };
+    rows.forEach(r => { if (r.kind === 'athlete') return W.names.set(r.id, String(r.data?.name ?? 'Atleta').slice(0, 60)); const x = L[r.kind] && clean(r.kind, r.data, r.id, +r.u); if (x) W[L[r.kind]].push(x); });
+    TW = W; renderWall();
+  } catch {}
+}
+function renderWall() {
+  const on = mode === 'home' && !!(db.team || coach()); $('#wallCard').classList.toggle('hide', !on); if (!on) return;
+  const W = db.team ? db : TW; if (!W) return $('#wList').innerHTML = '<p class="mut">Cargando…</p>';
+  const boss = localStorage.getItem('saltolab_perfil') === 'coach', P = [...W.posts].sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 30);
+  $('#wList').innerHTML = P.map(p => { const K = W.kudos.filter(k => k.act === p.id), C = W.cmts.filter(c => c.act === p.id).sort((x, y) => x.date < y.date ? -1 : 1), mine = K.some(k => k.dev === devId());
+    return `<article style="border-top:1px solid var(--line);padding:10px 0;margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(p.by)}</b><span class="mut" style="font-size:13px">${new Date(p.date).toLocaleString(LOC, { dateStyle: 'medium', timeStyle: 'short' })}</span></div>
+      <p style="margin:4px 0;white-space:pre-wrap">${esc(p.txt)}</p>
+      <div class="row" style="margin-top:4px"><button data-wk="${p.id}" aria-pressed="${mine}"${mine ? ' class="mark set"' : ''}><svg class="ic t" aria-hidden="true"><use href="#i-mano"/></svg>${K.length || 'Aplaudir'}</button>${p.dev === devId() || boss ? `<button data-wdel="${p.id}">Borrar</button>` : ''}</div>
+      ${K.length ? `<p class="mut" style="margin:4px 0 0;font-size:13px">Aplaudieron: ${K.map(k => esc(k.by)).join(', ')}</p>` : ''}
+      ${C.map(c => `<p style="margin:4px 0"><b>${esc(c.by)}:</b> ${esc(c.txt)}</p>`).join('')}
+      <div class="row" style="margin-top:4px"><input data-wcin="${p.id}" maxlength="280" placeholder="Escribe un comentario" style="flex:1;min-width:0"><button data-wc="${p.id}">Enviar</button></div></article>`; }).join('')
+    || '<p class="mut">Todavía no hay publicaciones. Escribe la primera.</p>';
+  // ranking: la mejor marca de cada atleta del equipo en la métrica elegida (sin medidas corporales ni bienestar)
+  const ids = db.team ? crew().map(a => [a.id, a.name]) : [...W.names], per = ids.map(([id, name]) => ({ id, name, ms: metrics(id, W).filter(m => !m.last && m.up !== null && m.items.length) }));
+  const labels = [...new Set(per.flatMap(p => p.ms.map(m => m.label)))], sel = $('#wMetric'), prev = sel.value, me = coach()?.aid ?? selfAth()?.id;
+  sel.innerHTML = labels.map(l => `<option>${esc(l)}</option>`).join(''); if (labels.includes(prev)) sel.value = prev;
+  const rows = per.map(p => { const m = p.ms.find(x => x.label === sel.value), v = m ? m.items.map(m.get).filter(Number.isFinite) : [];
+    return v.length ? { ...p, m, v: (m.up ? Math.max : Math.min)(...v) } : null; }).filter(Boolean).sort((a, b) => a.m.up ? b.v - a.v : a.v - b.v);
+  $('#wRank').innerHTML = rows.length ? `<table style="margin-top:8px"><tbody>${rows.map((r, i) => `<tr${r.id === me ? ' style="background:var(--raise)"' : ''}><td>${i + 1}</td><td>${esc(r.name)}</td><td><b>${fx(r.v, r.m.dec, r.m.unit)}</b></td></tr>`).join('')}</tbody></table>`
+    : '<p class="mut">Todavía no hay marcas de salto o sprint en el equipo.</p>';
+}
+async function wallPut(kind, o, del) {
+  if (db.team) { const L = LISTS[kind](), i = L.findIndex(x => x.id === o.id); if (i >= 0) L.splice(i, 1);
+    if (del) db.deleted.push({ id: o.id, kind, u: Date.now() }); else { db.deleted = db.deleted.filter(d => d.id !== o.id); L.push(o); }
+    persist(); return renderWall(); }
+  try { await rpc('sl_athlete_push_rows', { token: coach().tok, rows: [{ id: o.id, kind, data: o, u: Date.now(), deleted: !!del }] }); await loadTW(); }
+  catch { alert(T('No se pudo enviar. Revisa la conexión a internet.')); }
+}
+$('#wallCard').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const meta = () => ({ u: Date.now(), dev: devId(), by: myName(), date: new Date().toISOString() });
+  if (b.id === 'wGo') { const t = $('#wTxt').value.trim().slice(0, 500); if (!t) return; $('#wTxt').value = ''; wallPut('post', { id: uid(), ...meta(), txt: t }); }
+  else if (b.dataset.wk) { const id = `k-${b.dataset.wk.slice(0, 28)}-${devId().slice(0, 28)}`; wallPut('kudo', { id, ...meta(), act: b.dataset.wk }, (db.team ? db : TW).kudos.some(k => k.id === id)); navigator.vibrate?.(15); }
+  else if (b.dataset.wc) { const t = $(`[data-wcin="${b.dataset.wc}"]`).value.trim().slice(0, 280); if (t) wallPut('cmt', { id: uid(), ...meta(), act: b.dataset.wc, txt: t }); }
+  else if (b.dataset.wdel && confirm(T('¿Borrar esta publicación?'))) wallPut('post', { id: b.dataset.wdel }, true);
+};
+$('#wallCard').onkeydown = e => { if (e.key === 'Enter' && e.target.dataset.wcin) $(`[data-wc="${e.target.dataset.wcin}"]`).click(); };
+$('#wMetric').onchange = renderWall;
 // ---------- metas (semana y mes) y retos del equipo ----------
 const weekStart = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; };
 const bar = (v, g) => `<div style="height:10px;background:var(--raise);border-radius:6px;overflow:hidden;margin:4px 0"><div style="height:100%;width:${Math.min(100, v / g * 100).toFixed(1)}%;background:var(--acc)"></div></div>`;
@@ -8368,7 +8536,8 @@ const SUB = {
     ['diana', 'Calorías y macros de hoy, agua, peso y meta.'],
     ['buscar', 'Escríbelo, díctalo, búscalo o escanea su código.'],
     ['nota', 'Menú del día o de la semana, alergias y lista de la compra.'],
-    ['cal', 'Lo que comió hoy y los últimos 7 días.']] } };
+    ['cal', 'Lo que comió hoy y los últimos 7 días.'],
+    ['reloj', 'Ventana de ayuno con temporizador y avisos para deportistas.']] } };
 const subCards = m => [...$$(`.subS[data-show="${m}"]`)];
 function subView() {
   if (!['prog', 'cmp', 'nutri'].includes(mode)) return;
@@ -8517,7 +8686,7 @@ async function coachSync() {
     const g = got.find(r => r.kind === 'group')?.data;
     setCoach({ ...coach(), from: ids, ...(g ? { name: String(g.name || coach().name).slice(0, 40), gfoto: okFoto(g.foto) ? g.foto : undefined } : {}) }); showCoach();
     if (ch) { persistLocal(); refresh(); }
-    renderCoachCard();
+    renderCoachCard(); loadTW();
     syncState('Sincronizado'); accSave().catch(() => {}); pushSave().catch(() => {});
   } catch (e) {
     if (/no válido/.test(e.message)) { setCoach(null); showCoach(); alert('Tu entrenador te quitó del equipo o renovó tu acceso. Pídele una nueva invitación.'); }
