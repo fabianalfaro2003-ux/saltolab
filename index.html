@@ -8645,7 +8645,11 @@ $('#invClose').onclick = () => $('#invDlg').close();
 // ---------- atleta unido al equipo de su entrenador ----------
 const C_KINDS = ['jump', 'sprint', 'test', 'body', 'wellness', 'session'], C_FROM = ['plan', 'routine', 'rm', 'note'];   // C_FROM: solo los escribe el entrenador
 function coach() { return JSON.parse(localStorage.getItem('saltolab_coach') || 'null'); }   // declaradas como función: scheduleSync las usa desde el arranque
-function setCoach(c) { c ? localStorage.setItem('saltolab_coach', JSON.stringify(c)) : localStorage.removeItem('saltolab_coach'); }
+function setCoach(c) {
+  // al salir guarda el último enlace: con él este teléfono puede volver a unirse con el mismo atleta
+  if (!c) { const o = coach(); if (o?.tok) localStorage.setItem('saltolab_coach_prev', o.tok); }
+  c ? localStorage.setItem('saltolab_coach', JSON.stringify(c)) : localStorage.removeItem('saltolab_coach');
+}
 function showCoach() {
   const c = coach(), ath = perf === 'atleta';
   $('#teamAth').classList.toggle('hide', !ath); if (ath) { $('#teamOff').classList.add('hide'); $('#teamOn').classList.add('hide'); }
@@ -8664,8 +8668,10 @@ async function coachJoin(raw) {
   if (!confirm(`¿Unirte al equipo «${name}» como ${a.name}?\n\nTus mediciones de ${a.name} se enviarán a tu entrenador.`)) return;
   if (a.name === 'Atleta 1') { const b = askAthlete(a); if (!b) return; Object.assign(a, b, { u: Date.now() }); persist(); renderAthletes(); }
   const tok = [...crypto.getRandomValues(new Uint8Array(24))].map(x => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join('');
-  try { await rpc('sl_join', { invite: code, athlete: a.id, token: tok, data: { name: a.name, kg: a.kg, cm: a.cm, ...(a.sex ? { sex: a.sex } : {}) } }); }
-  catch (e) { return $('#teamErr').textContent = 'No se pudo unir: ' + e.message; }
+  const prev = coach()?.tok || localStorage.getItem('saltolab_coach_prev');
+  try { await rpc('sl_join', { invite: code, athlete: a.id, token: tok, prev_token: prev, data: { name: a.name, kg: a.kg, cm: a.cm, ...(a.sex ? { sex: a.sex } : {}) } }); }
+  catch (e) { return $('#teamErr').textContent = /ya registrado/.test(e.message) ? `${a.name} ya está en ese equipo desde otro teléfono. Pide a tu entrenador que te envíe tu enlace de atleta.` : 'No se pudo unir: ' + e.message; }
+  localStorage.removeItem('saltolab_coach_prev');
   setCoach({ tok, name, aid: a.id, pushedAt: 0 }); showCoach(); $('#teamErr').textContent = `¡Listo! Ya estás en «${name}». Enviando tus mediciones…`;
   await coachSync(); $('#teamErr').textContent = `¡Listo! Ya estás en «${name}».`;
 }
