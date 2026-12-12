@@ -12,8 +12,8 @@ const SPORTS = {
   baloncesto: { n: "Baloncesto", t: 'eq', jump: 'CMJ', sprint: 'T', dists: '5,10,15,20', tests: "CMJ, Drop Jump (RSI), sprint de 20 m, Test T y 30-15 IFT", tools: ["Índices de salto", "30-15 IFT", "Valoración del aterrizaje", "Carga por RPE", "Bienestar diario"] },
   voleibol: { n: "Voleibol", t: 'eq', jump: 'CMJ', sprint: 'T', dists: '5,10,15,20', tests: "CMJ, Drop Jump (RSI), saltos a una pierna y Test T", tools: ["Índices de salto", "Valoración del aterrizaje", "Vuelta al deporte", "Carga por RPE", "Bienestar diario"] },
   balonmano: { n: "Balonmano", t: 'eq', jump: 'CMJ', sprint: 'sprint', dists: '5,10,20,30', tests: "CMJ, sprint de 30 m con parciales, 5-0-5 y 30-15 IFT", tools: ["30-15 IFT", "Test RAST", "Prensión manual", "Carga por RPE", "Bienestar diario"] },
-  rugby: { n: "Rugby", t: 'eq', jump: 'CMJ', sprint: 'sprint', dists: '5,10,20,30,40', tests: "CMJ, sprint de 40 m con parciales, fuerza máxima y 30-15 IFT", tools: ["Fuerza máxima", "Fuerza relativa", "Composición corporal", "30-15 IFT", "Carga por RPE"] },
-  ultimate: { n: "Ultimate frisbee", t: 'eq', jump: 'CMJ', sprint: 'sprint', dists: '5,10,20,30', tests: "CMJ, sprint de 30 m con parciales, 5-0-5 y Yo-Yo IR1", tools: ["30-15 IFT", "Test RAST", "Carga por RPE", "Bienestar diario", "Valoración del aterrizaje", "Registro de lesiones"] },
+  rugby: { n: "Rugby", t: 'eq', jump: 'CMJ', sprint: 'sprint', dists: '5,10,20,30,40', tests: "CMJ, sprint de 40 m con parciales, fuerza máxima y 30-15 IFT", tools: ["Fuerza máxima", "Fuerza relativa", "Composición corporal", "30-15 IFT", "Test Bronco", "Carga por RPE"] },
+  ultimate: { n: "Ultimate frisbee", t: 'eq', jump: 'CMJ', sprint: 'sprint', dists: '5,10,20,30', tests: "CMJ, sprint de 30 m con parciales, 5-0-5, 5-10-5, lanzamiento de disco y Yo-Yo IR1", tools: ["Lanzamiento de disco", "Copenhagen y puente", "30-15 IFT", "Test RAST", "Carga por RPE", "Bienestar diario", "Valoración del aterrizaje", "Registro de lesiones"] },
   raqueta: { n: "Tenis y deportes de raqueta", t: 'eq', jump: 'CMJ', sprint: '505', dists: '5,10,15,20', tests: "5-0-5, Test T, CMJ y tiempo de reacción", tools: ["Tiempo de reacción", "Tasa de sudoración", "Movilidad", "Carga por RPE", "Bienestar diario"] },
   velocidad: { n: "Atletismo: velocidad y vallas", t: 'pot', jump: 'DJ', sprint: 'sprint', dists: '10,20,30,40,60', tests: "Sprint de 60 m con parciales, sprint lanzado, Drop Jump (RSI) y zancada", tools: ["Índices de salto", "Fuerza relativa", "Fuerza máxima", "Tiempo de reacción", "Intervalos según velocidad"] },
   saltos: { n: "Atletismo: saltos", t: 'pot', jump: 'DJ', sprint: 'flying', dists: '5,10,20,30', tests: "Drop Jump (RSI), CMJ, salto horizontal y sprint lanzado", tools: ["Índices de salto", "Salto horizontal", "Fuerza relativa", "Fuerza máxima", "Valoración del aterrizaje"] },
@@ -650,6 +650,8 @@ const TESTS = {
     help: 'Carrera de impulso de 20–30 m. Graba de lado los dos conos separados 10 m. Marca cuando la cadera cruza cada cono.' },
   '505': { name: '5-0-5', a: 'Cruza la línea', b: 'Vuelve a cruzar', d: 10,
     help: 'Sale 10 m antes de la línea de cronometraje, corre 5 m más, gira 180° en la línea de giro y vuelve. Marca cuando la cadera cruza la línea al ir y al volver.' },
+  pro: { name: '5-10-5 (pro-agility)', a: 'Salida', b: 'Llegada', d: 20,
+    help: 'Tres conos en línea, a 5 m uno del otro. Sale desde el cono central, corre 5 m hacia un lado y toca la línea con la mano, corre 10 m hasta el otro lado y toca, y vuelve 5 m al centro. Graba con los tres conos a la vista. Marca el primer movimiento y cuando la cadera cruza la línea central al volver.' },
   T: { name: 'Test T', a: 'Salida', b: 'Llegada', d: 40,
     help: 'Corre 10 m al frente, 5 m lateral a la izquierda, 10 m lateral a la derecha, 5 m a la izquierda y 10 m de espaldas. Marca el primer movimiento y la llegada.' },
   vbt: { name: 'Velocidad de barra', a: 'Inicio subida', b: 'Final subida',
@@ -664,7 +666,7 @@ const TESTS = {
     help: 'Circuito de 10 × 5 m con 4 conos centrales en zigzag; sale tumbado boca abajo. Marca el primer movimiento y cuando cruza la llegada.' },
 };
 const sTest = () => $('#sTest').value;
-const EXTRA_TESTS = { broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance', grip: 'Prensión manual', nav: 'Course Navette', ift: '30-15 IFT', hrv: 'VFC (rMSSD)', less: 'LESS (aterrizaje)', tuck: 'Tuck jump', chrono: 'Cronómetro', ostrc: 'Molestias semanales (OSTRC)', warm: 'Calentamiento preventivo', vstat: 'Estadísticas de voleibol', mat: 'Maduración', mjump: 'Saltos en un partido', sway: 'Equilibrio a una pierna', mbt: 'Lanzamiento de balón medicinal' };
+const EXTRA_TESTS = { broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance', grip: 'Prensión manual', nav: 'Course Navette', ift: '30-15 IFT', hrv: 'VFC (rMSSD)', less: 'LESS (aterrizaje)', tuck: 'Tuck jump', chrono: 'Cronómetro', ostrc: 'Molestias semanales (OSTRC)', warm: 'Calentamiento preventivo', vstat: 'Estadísticas de voleibol', mat: 'Maduración', mjump: 'Saltos en un partido', sway: 'Equilibrio a una pierna', mbt: 'Lanzamiento de balón medicinal', disc: 'Lanzamiento de disco', cop: 'Copenhagen (aductores)', slb: 'Puente a una pierna', bronco: 'Test Bronco' };
 const HOPS = { single: { name: 'Salto simple a una pierna', unit: 'cm' }, cmj1: { name: 'CMJ a una pierna', unit: 'cm' }, cross: { name: 'Triple salto cruzado', unit: 'cm' }, timed: { name: 'Salto 6 m cronometrado', unit: 's', time: true } };
 const MOB = { lunge: { name: 'Rodilla a la pared', unit: 'cm' }, lungeA: { name: 'Inclinación de la tibia', unit: '°' }, slr: { name: 'Elevación de pierna recta', unit: '°' } };
 const testName = x => x.test === 'vbt' ? `VBT ${esc(x.ex ?? '')}` : x.test === 'vbtset' ? `Serie ${esc(x.ex ?? '')}` : x.test === 'mob' ? MOB[x.ex]?.name ?? 'Movilidad' : x.test === 'hop' ? HOPS[x.ex]?.name ?? 'Salto a una pierna' : TESTS[x.test]?.name ?? EXTRA_TESTS[x.test] ?? x.test;
@@ -691,7 +693,20 @@ function testCells(x) {
   if (x.test === 'mjump') return `<td><b>${x.n} saltos</b></td><td>media ${fx(x.h, 1, 'cm')} · máx. ${fx(x.max, 1, 'cm')}</td>`;
   if (x.test === 'mbt') return `<td><b>${fx(x.v, 1, 'm/s')}</b></td><td>${fx(x.kg, 1, 'kg')}</td>`;
   if (x.test === 'triple') return `<td><b>I ${fx(x.left, 0)} · D ${fx(x.right, 0)} cm</b></td><td></td>`;
-  return `<td><b>${x.t.toFixed(2)} s</b></td><td>${x.test === 'flying' ? (36 / x.t).toFixed(1) + ' km/h' : ((TESTS[x.test]?.d ?? 0) / x.t).toFixed(2) + ' m/s'}</td>`;
+  if (x.test === 'disc') return `<td><b>Revés ${fx(x.left, 0)} · derecho ${fx(x.right, 0)} m</b></td><td>${x.pb != null || x.pf != null ? `precisión ${x.pb ?? '—'}/10 y ${x.pf ?? '—'}/10${x.d ? ' a ' + fx(x.d, 0, 'm') : ''}` : ''}</td>`;
+  if (x.test === 'cop' || x.test === 'slb') { const p = asymPct(x.left, x.right);
+    return `<td><b>I ${fx(x.left, 0)} · D ${fx(x.right, 0)} ${x.test === 'cop' ? 's' : 'rep.'}</b></td><td>${x.test === 'cop' ? `palanca ${x.n === 2 ? 'larga' : 'corta'} · ` : ''}asimetría ${fx(p, 0, '%')}${p > 15 ? ' <svg class="ic t aw" aria-hidden="true"><use href="#i-alerta"/></svg>' : ''}</td>`; }
+  if (x.test === 'bronco') return `<td><b>${mmss(Math.round(x.t))}</b></td><td>${fx(4320 / x.t, 1, 'km/h')}</td>`;
+  const cd = x.test === '505' ? codDef(x) : NaN;
+  return `<td><b>${x.t.toFixed(2)} s</b></td><td>${x.test === 'flying' ? (36 / x.t).toFixed(1) + ' km/h' : ((TESTS[x.test]?.d ?? 0) / x.t).toFixed(2) + ' m/s'}${isFinite(cd) ? ` · déficit ${fx(cd, 2, 's')}` : ''}</td>`;
+}
+// asimetría entre lados: diferencia ÷ el lado más fuerte
+const asymPct = (l, r) => Math.abs(l - r) / Math.max(l, r) * 100;
+// déficit de cambio de dirección (Nimphius 2016): 5-0-5 menos el mejor 10 m en línea recta del atleta en los 30 días anteriores (hasta ese mismo día)
+function codDef(x, S = db.sprints) {
+  const end = new Date(dayKey(x.date) + 'T00:00').getTime() + 864e5, ini = end - 31 * 864e5;
+  const t10 = S.filter(s => s.athlete === x.athlete && Date.parse(s.date) >= ini && Date.parse(s.date) < end).flatMap(s => s.splits.filter(p => p[0] === 10).map(p => p[1])).filter(t => t > 0);
+  return t10.length ? x.t - Math.min(...t10) : NaN;
 }
 // muestra u oculta los campos que dependen del test o del tipo de salto (también al cambiar de pestaña)
 function syncTestUI() {
@@ -1924,7 +1939,7 @@ $$('.csv').forEach(b => b.onclick = () => {
     ...db.wellness.map(x => ['bienestar', name(x.athlete), who(x.athlete).kg, x.date, 'bienestar', ...none(22), x.sleep, x.fatigue, x.soreness, x.stress, x.mood, x.score].join(',')),
     ...db.tests.map(x => ['test', name(x.athlete), who(x.athlete).kg, x.date, `"${x.test === 'vbt' ? 'VBT ' + (x.ex ?? '') : TESTS[x.test]?.name ?? EXTRA_TESTS[x.test] ?? x.test}"`,
       x.kg ?? '', ...none(5), x.test === 'broad' ? f(x.dist / 100, 2) : x.d ?? TESTS[x.test]?.d ?? '', f(x.t, 2),
-      x.test === 'vbt' ? `v=${f(x.v, 2)}m/s rom=${x.rom}cm` : x.test === 'stride' ? `frecuencia=${f(x.freq, 2)} amplitud=${f(x.len, 2)}` : x.test === 'vbtset' ? `pérdida=${f(x.loss, 1)}% reps=${x.n}` : x.test === 'gct' ? `contacto=${f(x.ct * 1000, 0)}ms vuelo=${f((x.ft ?? 0) * 1000, 0)}ms` : x.test === 'hrv' || x.test === 'ift' ? `v=${f(x.v, 1)}` : x.test === 'nav' ? `etapa=${x.n}` : x.test === 'triple' || x.test === 'ybal' || x.test === 'mob' || x.test === 'grip' ? `${x.test === 'mob' ? MOB[x.ex]?.name + ' ' : ''}izq=${f(x.left, 1)} der=${f(x.right, 1)}` : x.test === 'hop' ? `${HOPS[x.ex]?.name} izq=${f(x.left, 2)} der=${f(x.right, 2)}` : x.n != null ? `n=${x.n}` : '',
+      x.test === 'vbt' ? `v=${f(x.v, 2)}m/s rom=${x.rom}cm` : x.test === 'stride' ? `frecuencia=${f(x.freq, 2)} amplitud=${f(x.len, 2)}` : x.test === 'vbtset' ? `pérdida=${f(x.loss, 1)}% reps=${x.n}` : x.test === 'gct' ? `contacto=${f(x.ct * 1000, 0)}ms vuelo=${f((x.ft ?? 0) * 1000, 0)}ms` : x.test === 'hrv' || x.test === 'ift' ? `v=${f(x.v, 1)}` : x.test === 'nav' ? `etapa=${x.n}` : x.test === 'disc' ? `reves=${f(x.left, 1)} derecho=${f(x.right, 1)}${x.pb != null ? ' precision_reves=' + x.pb : ''}${x.pf != null ? ' precision_derecho=' + x.pf : ''}` : x.test === 'triple' || x.test === 'ybal' || x.test === 'mob' || x.test === 'grip' || x.test === 'cop' || x.test === 'slb' ? `${x.test === 'mob' ? MOB[x.ex]?.name + ' ' : ''}izq=${f(x.left, 1)} der=${f(x.right, 1)}` : x.test === 'hop' ? `${HOPS[x.ex]?.name} izq=${f(x.left, 2)} der=${f(x.right, 2)}` : x.n != null ? `n=${x.n}` : '',
       ...none(3), ...none(7), ...none(3), ...none(6)].join(','))];
   const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
   Object.assign(document.createElement('a'), { href: url, download: 'saltolab.csv' }).click();
@@ -1956,7 +1971,15 @@ function metrics(id = athlete().id, D = db) {
     { label: 'Bienestar (sobre 25)', items: D.wellness.filter(w => w.athlete === id), get: w => w.score, up: true, unit: '', dec: 0, last: true });
   const T = D.tests.filter(x => x.athlete === id);
   list.push({ label: 'Sprint lanzado 10 m (velocidad)', items: T.filter(x => x.test === 'flying'), get: x => 36 / x.t, up: true, unit: 'km/h', dec: 1 },
-    ...['505', 'T', 'illinois'].map(k => ({ label: TESTS[k].name, items: T.filter(x => x.test === k), get: x => x.t, up: false, unit: 's', dec: 2 })),
+    ...['505', 'pro', 'T', 'illinois'].map(k => ({ label: TESTS[k].name, items: T.filter(x => x.test === k), get: x => x.t, up: false, unit: 's', dec: 2 })),
+    { label: 'Déficit de cambio de dirección (5-0-5)', items: T.filter(x => x.test === '505' && isFinite(codDef(x, D.sprints))), get: x => codDef(x, D.sprints), up: false, unit: 's', dec: 2 },
+    { label: 'Lanzamiento de disco: revés', items: T.filter(x => x.test === 'disc'), get: x => x.left, up: true, unit: 'm', dec: 0 },
+    { label: 'Lanzamiento de disco: derecho', items: T.filter(x => x.test === 'disc'), get: x => x.right, up: true, unit: 'm', dec: 0 },
+    { label: 'Precisión de revés (de 10)', items: T.filter(x => x.test === 'disc' && x.pb != null), get: x => x.pb, up: true, unit: '', dec: 0 },
+    { label: 'Precisión de derecho (de 10)', items: T.filter(x => x.test === 'disc' && x.pf != null), get: x => x.pf, up: true, unit: '', dec: 0 },
+    ...[1, 2].flatMap(lv => [['left', 'izq.'], ['right', 'der.']].map(([sd, n]) => ({ label: `Copenhagen palanca ${lv === 2 ? 'larga' : 'corta'} ${n}`, items: T.filter(x => x.test === 'cop' && (x.n === 2 ? 2 : 1) === lv), get: x => x[sd], up: true, unit: 's', dec: 0 }))),
+    ...[['left', 'izq.'], ['right', 'der.']].map(([sd, n]) => ({ label: `Puente a una pierna ${n}`, items: T.filter(x => x.test === 'slb'), get: x => x[sd], up: true, unit: 'rep.', dec: 0 })),
+    { label: 'Test Bronco (1200 m)', items: T.filter(x => x.test === 'bronco'), get: x => x.t, up: false, unit: 's', dec: 0 },
     { label: 'Rigidez de piernas (saltitos)', items: J.filter(j => j.type === 'HOP' && j.stiff != null), get: j => j.stiff, up: true, unit: 'kN/m', dec: 1 },
     { label: 'Frecuencia de zancada', items: T.filter(x => x.test === 'stride'), get: x => x.freq, up: true, unit: 'pasos/s', dec: 2 },
     { label: 'Amplitud de zancada', items: T.filter(x => x.test === 'stride'), get: x => x.len, up: true, unit: 'm', dec: 2 },
@@ -3912,7 +3935,7 @@ function renderHome() {
     so ? so.soma[1] : H3REF[1],
     isFinite(kgN / cmN) && kgN > 0 ? ectoHC(kgN, cmN) : so ? so.soma[2] : H3REF[2]] : null, cmN);
 }
-function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); renderWall(); }
+function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); renderWall(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -3949,7 +3972,7 @@ const num = x => Number.isFinite(+x) ? +x : undefined;
 const okId = x => typeof x === 'string' && /^[\w-]{1,64}$/.test(x) ? x : null;
 const okFoto = x => typeof x === 'string' && x.length <= 30000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x);
 const okDate = x => isNaN(Date.parse(x)) ? null : new Date(x).toISOString();
-const NUMS = { test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', 'len', 'dist', 'left', 'right', 'loss', 'ct', 'ft'], event: [], note: [], att: [], food: ['g', 'kcal', 'p', 'f', 'c'], group: [], water: ['ml'], mplan: [], injury: ['sev', 'days'], plan: ['min', 'rpe'], routine: [], rm: ['kg'],
+const NUMS = { test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', 'len', 'dist', 'left', 'right', 'loss', 'ct', 'ft', 'pb', 'pf'], event: [], note: [], att: [], food: ['g', 'kcal', 'p', 'f', 'c'], group: [], water: ['ml'], mplan: [], injury: ['sev', 'days'], plan: ['min', 'rpe'], routine: [], rm: ['kg'],
   athlete: ['kg', 'cm', 'hpo', 'age', 'act', 'obj', 'goalKg', 'reach', 'reachT', 'wkm', 'mkm'], seg: ['len'], kudo: [], cmt: [], post: [], chal: ['goal'], body: ['kg', 'cm', 'bmi', 'waist', 'neck', 'hip', 'fat', 'ffm'], session: ['min', 'rpe', 'load', 'km', 'up', 'hr', 'hrMax', 'trimp', 'pw'], wellness: ['sleep', 'fatigue', 'soreness', 'stress', 'mood', 'score'], jump: ['load', 'fps', 'h', 'ft', 'pw', 'ct', 'rsi', 'n', 'dur', 'fatigue', 'pwkg', 'stiff', 'reach', 'reachJ', 'hipRise', 'vapp', 'knee', 'ref', 'refR'], goal: ['target', 'start'],
   sprint: ['fps', 'vmax', 'tau', 'err', 'F0', 'V0', 'Pmax', 'km', 'Sfv', 'd', 'tModel', 'ratio', 'FVimb'] };
 function clean(kind, d, id, u) {
@@ -3984,7 +4007,9 @@ function clean(kind, d, id, u) {
       : k === 'triple' ? o.left > 0 && o.right > 0 : k === 'ybal' ? o.left > 0 && o.right > 0 && o.d >= 0
       : k === 'mob' ? o.left > 0 && o.right > 0 && Object.hasOwn(MOB, d.ex) : k === 'grip' ? o.left > 0 && o.right > 0
       : k === 'nav' ? o.n > 0 : k === 'ift' || k === 'hrv' ? o.v > 0 : k === 'gct' ? o.ct > 0 && o.n >= 1 : k === 'chrono' ? o.t > 0 && o.n >= 1 : k === 'less' ? o.n >= 0 && o.n <= 19 : k === 'tuck' ? o.n >= 0 && o.n <= 10
-      : k === 'kasr' ? o.v > 0 && o.v < 3 : k === 'sway' ? o.left > 0 && o.right > 0 && o.n >= 0 : k === 'mbt' ? o.v > 0 && o.v < 30 && o.kg > 0 : k === 'hop' ? o.left > 0 && o.right > 0 && Object.hasOwn(HOPS, d.ex) : TESTS[k] && o.t > 0;
+      : k === 'kasr' ? o.v > 0 && o.v < 3 : k === 'sway' ? o.left > 0 && o.right > 0 && o.n >= 0 : k === 'mbt' ? o.v > 0 && o.v < 30 && o.kg > 0 : k === 'hop' ? o.left > 0 && o.right > 0 && Object.hasOwn(HOPS, d.ex)
+      : k === 'disc' ? o.left > 0 && o.right > 0 && [o.pb, o.pf].every(p => p === undefined || p >= 0 && p <= 10)
+      : k === 'cop' || k === 'slb' ? o.left >= 0 && o.right >= 0 && o.left + o.right > 0 : k === 'bronco' ? o.t > 0 : TESTS[k] && o.t > 0;
     if (k === 'mob' || k === 'hop') o.ex = d.ex;
     if (k === 'vbt' || k === 'vbtset') o.ex = Object.keys(MVT).includes(d.ex) ? d.ex : 'Otro';
     return ok ? (o.test = k, o) : null;
@@ -4175,6 +4200,9 @@ function renderExtraHist(a, del) {
     .map(x => `<tr><td>${new Date(x.date).toLocaleDateString()}</td><td>${testName(x)}</td>${testCells(x)}<td>${del('tests', x.i)}</td></tr>`).join('')
     || '<tr><td colspan="5" class="mut">Sin saltos guardados</td></tr>';
   const row = x => `<tr><td>${new Date(x.date).toLocaleDateString()}</td><td>${testName(x)}</td>${testCells(x)}<td>${del('tests', x.i)}</td></tr>`;
+  $('#dcHist').innerHTML = withI(db.tests).filter(x => x.test === 'disc').slice(0, 10).map(row).join('') || '<tr><td colspan="5" class="mut">Sin registros</td></tr>';
+  $('#cpHist').innerHTML = withI(db.tests).filter(x => x.test === 'cop' || x.test === 'slb').slice(0, 10).map(row).join('') || '<tr><td colspan="5" class="mut">Sin registros</td></tr>';
+  $('#brHist').innerHTML = withI(db.tests).filter(x => x.test === 'bronco').slice(0, 10).map(row).join('') || '<tr><td colspan="5" class="mut">Sin registros</td></tr>';
   $('#yHist').innerHTML = withI(db.tests).filter(x => x.test === 'ybal').slice(0, 8).map(row).join('') || '<tr><td colspan="5" class="mut">Sin registros</td></tr>';
   $('#mobHist').innerHTML = withI(db.tests).filter(x => x.test === 'mob').slice(0, 10).map(row).join('') || '<tr><td colspan="5" class="mut">Sin registros</td></tr>';
   $('#gpHist').innerHTML = withI(db.tests).filter(x => ['grip', 'nav', 'ift'].includes(x.test)).slice(0, 10).map(row).join('') || '<tr><td colspan="5" class="mut">Sin registros</td></tr>';
@@ -4193,6 +4221,43 @@ const pushTest = o => { db.tests.push({ id: uid(), u: Date.now(), athlete: athle
 $('#hBroadSave').onclick = () => { const v = nv('#hBroad'); if (!v) return $('#hTxt').textContent = 'Escribe la distancia.'; $('#hBroad').value = ''; pushTest({ test: 'broad', dist: v }); };
 $('#hTriSave').onclick = () => { const l = nv('#hTriL'), r = nv('#hTriR'); if (!l || !r) return $('#hTxt').textContent = 'Escribe las dos piernas.';
   $('#hTriL').value = $('#hTriR').value = ''; pushTest({ test: 'triple', left: l, right: r }); };
+
+// --- pruebas de campo: lanzamiento de disco, Copenhagen, puente a una pierna y Test Bronco ---
+const vIn = id => { const s = $(id).value.trim(); return s === '' ? NaN : +s; };   // acepta 0 (p. ej. 0 aciertos)
+$('#dcSave').onclick = () => {
+  const b = nv('#dcB'), f = nv('#dcF'), pb = vIn('#dcPB'), pf = vIn('#dcPF'), pd = nv('#dcPD');
+  if (!b || !f) return $('#dcTxt').textContent = 'Escribe la mejor distancia de revés y de derecho.';
+  if ([pb, pf].some(p => !isNaN(p) && !(Number.isInteger(p) && p >= 0 && p <= 10))) return $('#dcTxt').textContent = 'La precisión va de 0 a 10 aciertos.';
+  const o = { test: 'disc', left: b, right: f };
+  if (!isNaN(pb)) o.pb = pb; if (!isNaN(pf)) o.pf = pf; if ((o.pb ?? o.pf) != null && pd) o.d = pd;
+  ['#dcB', '#dcF', '#dcPB', '#dcPF'].forEach(id => $(id).value = ''); $('#dcTxt').textContent = ''; pushTest(o);
+};
+const sidesSave = (test, l, r, msg, extra = {}) => {
+  const L = vIn(l), R = vIn(r);
+  if (!(L >= 0 && R >= 0 && L + R > 0)) return $('#cpTxt').textContent = msg;
+  $(l).value = $(r).value = ''; $('#cpTxt').textContent = ''; pushTest({ test, left: L, right: R, ...extra });
+};
+$('#cpSave').onclick = () => sidesSave('cop', '#cpL', '#cpR', 'Escribe los segundos de cada lado.', { n: +$('#cpLev').value === 2 ? 2 : 1 });
+$('#sbSave').onclick = () => sidesSave('slb', '#sbL', '#sbR', 'Escribe las repeticiones de cada pierna.');
+$('#brSave').onclick = () => {
+  const m = vIn('#brM'), s = vIn('#brS'), t = (m || 0) * 60 + (s || 0);
+  if (!(m >= 0) || (s && !(s >= 0 && s < 60)) || !(t >= 120 && t <= 1800)) return $('#brTxt').textContent = 'Escribe el tiempo total en minutos y segundos (entre 2 y 30 minutos).';
+  $('#brM').value = $('#brS').value = ''; $('#brTxt').textContent = ''; pushTest({ test: 'bronco', t });
+};
+function calcField() {
+  const a = athlete(), T = db.tests.filter(x => x.athlete === a.id);
+  const dc = lastOf(T, x => x.test === 'disc'), cp = lastOf(T, x => x.test === 'cop'), sb = lastOf(T, x => x.test === 'slb'), br = T.filter(x => x.test === 'bronco').sort(SORT_DESC);
+  const asym = (l, r) => { const p = asymPct(l, r); return fx(p, 1, '%') + (p < 10 ? ' · aceptable' : p <= 15 ? ' · moderada' : ' · alta') + (l === r ? '' : ` · más débil la ${l < r ? 'izquierda' : 'derecha'}`); };
+  $('#oDcB').textContent = dc ? fx(dc.left, 0, 'm') + (dc.pb != null ? ` · ${dc.pb}/10` : '') : '—';
+  $('#oDcF').textContent = dc ? fx(dc.right, 0, 'm') + (dc.pf != null ? ` · ${dc.pf}/10` : '') : '—';
+  $('#oDcAs').textContent = dc ? `${fx(dc.right / dc.left * 100, 0, '%')} del revés` : '—';
+  $('#oCpAs').textContent = cp ? asym(cp.left, cp.right) : '—';
+  $('#oSbAs').textContent = sb ? asym(sb.left, sb.right) : '—';
+  $('#oBrT').textContent = br[0] ? mmss(Math.round(br[0].t)) : '—';
+  $('#oBrV').textContent = br[0] ? fx(4320 / br[0].t, 1, 'km/h') : '—';
+  const dt = br[1] ? Math.round(br[0].t - br[1].t) : NaN;
+  $('#oBrD').textContent = !isFinite(dt) ? '—' : dt === 0 ? 'igual' : `${dt < 0 ? '−' : '+'}${mmss(Math.abs(dt))} · ${dt < 0 ? 'mejor' : 'peor'}`;
+}
 
 // --- suplementos con evidencia (consenso del COI, Maughan 2018): dosis según el peso del atleta ---
 function renderSup(a) {
@@ -5443,6 +5508,11 @@ const SCI = [
     'Turner A, Brazier J, Bishop C, Chavda S, Cree J, Read P (2015). Data analysis for strength and conditioning coaches: using Excel to analyze reliability, differences, and relationships. Strength and Conditioning Journal, 37(1), 76–83.']],
   ['Perfil radar frente al equipo', 'z = (mejor marca del atleta − media del equipo) ÷ desviación estándar del equipo; signo invertido cuando menos es mejor.', [
     'Turner A, Brazier J, Bishop C, Chavda S, Cree J, Read P (2015). Data analysis for strength and conditioning coaches: using Excel to analyze reliability, differences, and relationships. Strength and Conditioning Journal, 37(1), 76–83.']],
+  ['Déficit de cambio de dirección', 'Déficit = tiempo del 5-0-5 − mejor tiempo de 10 m en línea recta de los 30 días anteriores. Separa la habilidad de girar de la velocidad lineal: cuanto menor, mejor.', [
+    'Nimphius S, Callaghan SJ, Spiteri T, Lockie RG (2016). Change of direction deficit: a more isolated measure of change of direction performance than total 505 time. Journal of Strength and Conditioning Research, 30(11), 3024–3032.']],
+  ['Copenhagen y puente a una pierna', 'Segundos sostenidos (Copenhagen) y repeticiones hasta no poder seguir (puente) de cada lado; asimetría = diferencia ÷ el lado más fuerte.', [
+    'Freckleton G, Cook J, Pizzari T (2014). The predictive validity of a single leg bridge test for hamstring injuries in Australian Rules Football Players. British Journal of Sports Medicine, 48(8), 713–717.',
+    'Harøy J, Clarsen B, Wiger EG, et al. (2019). The Adductor Strengthening Programme prevents groin problems among male football players: a cluster-randomised controlled trial. British Journal of Sports Medicine, 53(3), 150–157.']],
   ['Registro de lesiones', 'Zona, gravedad y días de baja según los consensos de registro de lesiones.', [
     'Fuller CW, Ekstrand J, Junge A, et al. (2006). Consensus statement on injury definitions and data collection procedures in studies of football (soccer) injuries. British Journal of Sports Medicine, 40(3), 193–201.',
     'Bahr R, Clarsen B, Derman W, et al. (2020). International Olympic Committee consensus statement: methods for recording and reporting of epidemiological data on injury and illness in sport 2020. British Journal of Sports Medicine, 54(7), 372–389.']],
@@ -6063,7 +6133,7 @@ $('#atDel').onclick = () => {
 };
 
 // --- importar desde planilla (CSV de Excel o Google Sheets) ---
-const CSV_K = { cmj: 'CMJ', sj: 'SJ', peso: 'peso', 'salto horizontal': 'broad', horizontal: 'broad', '505': '505', '5-0-5': '505', t: 'T', 'test t': 'T', illinois: 'illinois',
+const CSV_K = { cmj: 'CMJ', sj: 'SJ', peso: 'peso', 'salto horizontal': 'broad', horizontal: 'broad', '505': '505', '5-0-5': '505', t: 'T', 'test t': 'T', illinois: 'illinois', '5-10-5': 'pro', 'pro agility': 'pro', 'pro-agility': 'pro', bronco: 'bronco', 'test bronco': 'bronco',
   'sprint lanzado': 'flying', lanzado: 'flying', navette: 'nav', 'course navette': 'nav', ift: 'ift', '30-15 ift': 'ift', vfc: 'hrv', rmssd: 'hrv' };
 const normTxt = x => String(x ?? '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const numTxt = x => parseFloat(String(x ?? '').trim().replace(',', '.'));
@@ -6179,6 +6249,22 @@ const GUIDE = {
     pasos: ['Sale desde 10 m antes de la línea de cronometraje.', 'Corre, cruza esa línea, llega a la línea de giro, la pisa con un pie, gira 180° y vuelve.', 'El tiempo es solo el de los 10 m: 5 m de ida y 5 m de vuelta desde la línea de cronometraje.', 'Haz 2 intentos girando con cada pierna.'],
     app: 'Elige «5-0-5». Graba de lado con el teléfono justo frente a la línea de cronometraje (así no hay paralaje) y marca cuando la cadera la cruza al ir y al volver (o usa «Detectar cruces»).',
     ojo: 'Si no pisa la línea de giro, el intento no vale.' },
+  pro: { mat: 'Tres conos o líneas en fila, a 5 m uno del otro (10 m de punta a punta).',
+    pasos: ['Se coloca de lado, con los pies a ambos lados del cono central.', 'Corre 5 m hacia un lado y toca la línea con la mano.', 'Corre 10 m hasta la línea del otro lado y la toca con la otra mano.', 'Vuelve 5 m y cruza la línea central: ahí para el tiempo.', 'Haz 2 intentos saliendo hacia cada lado y guarda el mejor.'],
+    app: 'Elige «5-10-5 (pro-agility)». Graba de frente con los tres conos a la vista y marca el primer movimiento y cuando la cadera cruza la línea central al volver. Para cronometrar a varios a la vez usa el Cronómetro de grupo.',
+    ojo: 'Si no toca la línea con la mano, el intento no vale.' },
+  disc: { mat: 'Disco de 175 g, cinta métrica o conos cada 5 m y, para la precisión, un aro o una zona marcada de 2 × 2 m.',
+    pasos: ['Calienta los lanzamientos unos minutos.', 'Distancia: 3 lanzamientos de revés y 3 de derecho con el mismo impulso (por ejemplo, un paso de pivote). Mide hasta donde el disco toca el suelo por primera vez y anota el mejor de cada tipo.', 'Precisión: 10 lanzamientos de cada tipo a un compañero quieto o a la zona marcada, siempre a la misma distancia (por ejemplo, 20 m). Cuenta los que caen dentro o se atrapan sin salir de la zona.'],
+    app: 'Escribe la mejor distancia de cada lanzamiento y, si la hiciste, la precisión y su distancia. La app compara el derecho con el revés y guarda la evolución.',
+    ojo: 'El viento cambia mucho el resultado: mide en días tranquilos o anota el viento en una nota.' },
+  cop: { mat: 'Un banco o una caja a la altura de la rodilla, un cajón de unos 60 cm y un cronómetro.',
+    pasos: ['Copenhagen: de lado, con la pierna de arriba apoyada en el banco por la rodilla (palanca corta) o por el tobillo (palanca larga).', 'Sube la cadera hasta que el cuerpo quede recto y aguanta; el tiempo se para cuando la cadera baja.', 'Puente a una pierna: boca arriba, el talón de la pierna evaluada sobre el cajón con la rodilla un poco doblada, la otra pierna vertical y los brazos cruzados.', 'Sube la cadera hasta tocar la mano de quien evalúa y baja hasta rozar el suelo, sin pausas, hasta que no pueda seguir con buena técnica.', 'Evalúa siempre los dos lados.'],
+    app: 'Escribe los segundos de cada lado del Copenhagen (y qué palanca usaste) y las repeticiones de cada pierna del puente. La app calcula la asimetría.',
+    ojo: 'Compara siempre con el mismo protocolo: el tiempo con palanca larga es mucho menor que con palanca corta.' },
+  bronco: { mat: '4 conos o líneas a 0, 20, 40 y 60 m y un cronómetro.',
+    pasos: ['Una serie es ir y volver a los 20 m, a los 40 m y a los 60 m (240 m).', 'Se hacen 5 series seguidas sin descanso: 1200 m en total.', 'Hay que pisar o cruzar cada línea antes de girar.', 'El tiempo se para al terminar la quinta serie.'],
+    app: 'Escribe el tiempo total en minutos y segundos, o cronometra a todo el grupo con el Cronómetro de grupo y guárdalo como «Test Bronco».',
+    ojo: 'No hay una fórmula de VO₂máx validada para este test: sirve para comparar al mismo atleta a lo largo de la temporada.' },
   T: { mat: '4 conos: A (salida), B a 10 m al frente, C y D a 5 m a izquierda y derecha de B.',
     pasos: ['Sale desde A y corre al frente hasta B; toca la base del cono.', 'Se desplaza de lado (sin cruzar los pies) 5 m a la izquierda hasta C y lo toca.', 'Lateral 10 m a la derecha hasta D y lo toca.', 'Lateral 5 m a la izquierda, de vuelta a B, y lo toca.', 'Vuelve a A corriendo de espaldas.', '2 intentos con 3 min de descanso.'],
     app: 'Elige «Test T». Graba desde atrás o de lado con todo el circuito a la vista y marca el primer movimiento y la llegada a A.',
@@ -6266,7 +6352,7 @@ const GUIDE = {
 // búsqueda de vídeos de ejemplo en YouTube (enlaces de búsqueda: no se rompen si borran un vídeo)
 const GQ = { CMJ: 'salto con contramovimiento CMJ test protocolo', SJ: 'squat jump test protocolo', DJ: 'drop jump RSI test protocolo', BOSCO: 'test de Bosco saltos repetidos',
   HOP: 'pogo jumps ankle hops test', sprint: 'test sprint 30 metros parciales', flying: 'flying 10 m sprint test', '505': 'test 505 agilidad cambio de dirección', T: 'T test agilidad protocolo',
-  illinois: 'test de agilidad Illinois', stride: 'longitud y frecuencia de zancada sprint análisis vídeo', vbt: 'velocity based training velocidad de barra', vbtset: 'pérdida de velocidad en la serie VBT',
+  illinois: 'test de agilidad Illinois', pro: 'pro agility 5-10-5 test', disc: 'ultimate frisbee throwing distance accuracy test', cop: 'Copenhagen adductor hold test', bronco: 'bronco test 1200 m', stride: 'longitud y frecuencia de zancada sprint análisis vídeo', vbt: 'velocity based training velocidad de barra', vbtset: 'pérdida de velocidad en la serie VBT',
   gct: 'tiempo de contacto en carrera sprint', fv: 'perfil fuerza velocidad Samozino salto', body: 'medir circunferencia cintura cuello método Navy', rm: 'test 1RM estimación por repeticiones',
   hr: 'cómo medir frecuencia cardíaca en reposo', cooper: 'test de Cooper 12 minutos', nav: 'test Course Navette 20 m protocolo', ift: '30-15 intermittent fitness test protocolo',
   rast: 'RAST test running anaerobic sprint test', react: 'test tiempo de reacción', broad: 'salto horizontal a pies juntos test', less: 'Landing Error Scoring System LESS test',
@@ -6281,7 +6367,7 @@ const GUIDE_CARD = { 'Composición corporal': 'body', 'Fuerza máxima (1RM)': 'r
   'Salto horizontal y triple salto': 'broad', 'Valoración del aterrizaje (LESS y Tuck Jump)': 'less', 'Vuelta al deporte: saltos a una pierna': 'rts',
   'Maduración (pico de crecimiento)': 'mat', 'Y-Balance (equilibrio dinámico)': 'ybal', 'Movilidad': 'mob', 'Prensión manual y batería ALPHA': 'grip',
   'Variabilidad de la frecuencia cardíaca (VFC)': 'hrv', 'Tasa de sudoración': 'sweat', 'Bienestar diario': 'wellness', 'Carga de entrenamiento (RPE de sesión)': 'rpe',
-  'Índices de salto': 'asym', 'Saltos con carga (método Samozino)': 'fv' };
+  'Índices de salto': 'asym', 'Lanzamiento de disco (ultimate)': 'disc', 'Copenhagen y puente a una pierna': 'cop', 'Test Bronco (1200 m)': 'bronco', 'Saltos con carga (método Samozino)': 'fv' };
 // ---------- animaciones propias de cada test (se dibujan en la app: funcionan sin internet) ----------
 const { ANIM, animStart } = (() => {
 const AW = 640, AH = 360, GY = 300, FONT = 'Inter, system-ui, sans-serif';
@@ -6578,9 +6664,9 @@ $$('nav button').forEach(b => b.addEventListener('click', showGuideV));
 // ---------- índice de herramientas: una a la vez, por categorías y con buscador ----------
 const TOOL_CATS = [
   ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Molestias semanales', 'Ciclo menstrual', 'Suplementos con evidencia', 'Energía y nutrición diaria', 'Maduración', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Registro de lesiones']],
-  ['Fuerza y potencia', ['Fuerza máxima', 'Fuerza relativa', 'Índices de salto', 'Saltos en un video de partido', 'Salto horizontal', 'Prensión manual', 'Calculadora de discos']],
-  ['Velocidad y resistencia', ['Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Tiempo de reacción']],
-  ['Movimiento y vuelta al deporte', ['Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad', 'Calentamiento preventivo']],
+  ['Fuerza y potencia', ['Fuerza máxima', 'Fuerza relativa', 'Índices de salto', 'Saltos en un video de partido', 'Salto horizontal', 'Lanzamiento de disco', 'Prensión manual', 'Calculadora de discos']],
+  ['Velocidad y resistencia', ['Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Test Bronco', 'Tiempo de reacción']],
+  ['Movimiento y vuelta al deporte', ['Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad', 'Copenhagen y puente', 'Calentamiento preventivo']],
   ['Planificación y carga', ['Carga de entrenamiento', 'Carga por RPE', 'Planificador semanal', 'Calendario de temporada', 'Plantillas de rutinas', 'Recordatorios', 'Día de competición', 'Importar actividades del reloj']],
   ['Durante la sesión', ['Temporizador de intervalos', 'Pitidos para tests', 'Metrónomo', 'Estadísticas de partido']],
   ['Datos y referencias', ['Valores de referencia', 'Validación de la cámara', 'Copia de seguridad', 'Importar desde planilla']]];
@@ -6617,6 +6703,7 @@ const TOOL_D = {   // ícono y para qué sirve cada herramienta (por el comienzo
   'Índices de salto': ['rayo', 'Índice de elasticidad: el CMJ frente al SJ.'],
   'Saltos en un video de partido': ['camara', 'Cuenta y mide los saltos de un partido grabado.'],
   'Salto horizontal': ['flecha', 'Salto a pies juntos y triple salto, con su asimetría.'],
+  'Lanzamiento de disco': ['diana', 'Distancia y precisión de revés y de derecho.'],
   'Prensión manual': ['mano', 'Fuerza de agarre con dinamómetro y batería ALPHA.'],
   'Calculadora de discos': ['pesa', 'Qué discos poner en la barra.'],
   'Zonas de frecuencia': ['corazon', 'Zonas de pulso a partir de la máxima y la de reposo.'],
@@ -6626,11 +6713,13 @@ const TOOL_D = {   // ícono y para qué sirve cada herramienta (por el comienzo
   '30-15 IFT': ['correr', 'Test intermitente y velocidad para series.'],
   'Intervalos según velocidad': ['diana', 'Distancias de cada serie según su velocidad.'],
   'Test RAST': ['rayo', 'Sprints repetidos: potencia y fatiga.'],
+  'Test Bronco': ['correr', '1200 m de ida y vuelta: resistencia intermitente.'],
   'Tiempo de reacción': ['toque', 'Toca la pantalla al ver la señal.'],
   'Valoración del aterrizaje': ['alerta', 'LESS y Tuck Jump: riesgo al caer de un salto.'],
   'Vuelta al deporte': ['bandera', 'Saltos a una pierna: simetría y criterios para el alta.'],
   'Y-Balance': ['brujula', 'Equilibrio y alcance en tres direcciones.'],
   'Movilidad': ['expandir', 'Tobillo y elevación de pierna recta, a cada lado.'],
+  'Copenhagen y puente': ['curita', 'Aductores e isquios de cada lado, para prevenir lesiones.'],
   'Calentamiento preventivo': ['fuego', 'Programa basado en el FIFA 11+ para prevenir lesiones.'],
   'Carga de entrenamiento': ['prog', 'Registra cada sesión con su duración y esfuerzo (RPE).'],
   'Carga por RPE': ['pesa', 'Peso de cada serie según el RPE y las repeticiones.'],

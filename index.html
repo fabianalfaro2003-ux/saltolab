@@ -726,6 +726,7 @@
           <option value="sprint">Sprint con parciales</option>
           <option value="flying">Sprint lanzado (10 m)</option>
           <option value="505">5-0-5 (cambio de dirección)</option>
+          <option value="pro">5-10-5 (pro-agility)</option>
           <option value="T">Test T (agilidad)</option>
           <option value="illinois">Test de Illinois</option>
           <option value="stride">Zancada (frecuencia y amplitud)</option>
@@ -1014,7 +1015,7 @@
     <div class="row" style="margin-top:0"><button id="gcGo" class="mark set">▶ Salida</button><button id="gcUndo">↶ Deshacer</button><b id="gcClock" style="font:700 28px/1 ui-monospace,monospace;margin-left:8px">0,0</b></div>
     <div id="gcBtns" class="gcgrid"></div>
     <div class="row">
-      <label>Guardar como<select id="gcAs"><option value="chrono">Cronómetro (tiempo y vueltas)</option><option value="505">5-0-5</option><option value="T">Test T</option><option value="illinois">Illinois</option></select></label>
+      <label>Guardar como<select id="gcAs"><option value="chrono">Cronómetro (tiempo y vueltas)</option><option value="505">5-0-5</option><option value="pro">5-10-5</option><option value="T">Test T</option><option value="illinois">Illinois</option><option value="bronco">Test Bronco</option></select></label>
       <label>Metros por vuelta (opcional)<input type="number" id="gcD" min="0" step="any" inputmode="decimal" style="width:110px"></label>
       <button id="gcSave" class="mark">Guardar todo</button><span class="mut" id="gcMsg"></span>
     </div>
@@ -1490,6 +1491,14 @@
       <p class="mut" style="margin:8px 0 0">6 sprints de 35 m al máximo con 10 s de pausa entre cada uno. Potencia = peso × 35² / tiempo³. Usa el peso del atleta. Caída de rendimiento: menos de 5 % excelente, más de 10 % baja capacidad de repetir sprints.</p>
     </section>
     <section class="card">
+      <h2>Test Bronco (1200 m)</h2>
+      <div class="row" style="margin-top:0"><label>Tiempo total: minutos<input type="number" id="brM" min="0" step="1" inputmode="numeric" style="width:70px"></label><label>Segundos<input type="number" id="brS" min="0" max="59" step="1" inputmode="numeric" style="width:70px"></label><button id="brSave">Guardar</button></div>
+      <div class="stats"><div>Último tiempo<b id="oBrT">—</b></div><div>Velocidad media<b id="oBrV">—</b></div><div>Frente al anterior<b id="oBrD">—</b></div></div>
+      <p class="mut" id="brTxt"></p>
+      <table><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="brHist"></tbody></table>
+      <p class="mut" style="margin:8px 0 0">Conos a 0, 20, 40 y 60 m. Cada serie es ir y volver a los 20, 40 y 60 m (240 m); se hacen 5 series seguidas, 1200 m en total. Mide la resistencia intermitente con cambios de dirección. Para cronometrar a varios a la vez usa el Cronómetro de grupo y guárdalo como «Test Bronco».</p>
+    </section>
+    <section class="card">
       <h2>Fuerza relativa (puntaje DOTS)</h2>
       <div class="row" style="margin-top:0">
         <label>Kilos levantados<input type="number" id="dTotal" step="0.5" inputmode="decimal" placeholder="total o 1RM"></label>
@@ -1536,6 +1545,24 @@
       <div class="stats"><div>Horizontal / CMJ<b id="oHRatio">—</b></div><div>Asimetría triple salto<b id="oHAsym">—</b></div></div>
       <p class="mut" id="hTxt"></p>
       <table><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="hHist"></tbody></table>
+    </section>
+    <section class="card">
+      <h2>Lanzamiento de disco (ultimate)</h2>
+      <div class="row" style="margin-top:0"><label>Revés: mejor distancia (m)<input type="number" id="dcB" step="0.5" inputmode="decimal" style="width:90px"></label><label>Derecho: mejor distancia (m)<input type="number" id="dcF" step="0.5" inputmode="decimal" style="width:90px"></label></div>
+      <div class="row"><label>Precisión de revés (aciertos de 10)<input type="number" id="dcPB" min="0" max="10" step="1" inputmode="numeric" style="width:70px"></label><label>Precisión de derecho (aciertos de 10)<input type="number" id="dcPF" min="0" max="10" step="1" inputmode="numeric" style="width:70px"></label><label>Distancia de la precisión (m)<input type="number" id="dcPD" step="1" inputmode="numeric" style="width:70px" placeholder="ej. 20"></label><button id="dcSave">Guardar</button></div>
+      <div class="stats"><div>Revés<b id="oDcB">—</b></div><div>Derecho<b id="oDcF">—</b></div><div>Distancia del derecho<b id="oDcAs">—</b></div></div>
+      <p class="mut" id="dcTxt"></p>
+      <table><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="dcHist"></tbody></table>
+      <p class="mut" style="margin:8px 0 0">Disco de 175 g. Distancia: el mejor de 3 lanzamientos de cada tipo, medido hasta donde el disco toca el suelo por primera vez. Precisión: aciertos en 10 lanzamientos de cada tipo, siempre a la misma distancia. Mide en días sin viento fuerte para poder comparar.</p>
+    </section>
+    <section class="card">
+      <h2>Copenhagen y puente a una pierna</h2>
+      <div class="row" style="margin-top:0"><label>Copenhagen izq. (s)<input type="number" id="cpL" min="0" step="1" inputmode="numeric" style="width:80px"></label><label>Der. (s)<input type="number" id="cpR" min="0" step="1" inputmode="numeric" style="width:80px"></label><label>Palanca<select id="cpLev"><option value="1">Corta (rodilla en el banco)</option><option value="2">Larga (tobillo en el banco)</option></select></label><button id="cpSave">Guardar</button></div>
+      <div class="row"><label>Puente a una pierna izq. (repeticiones)<input type="number" id="sbL" min="0" step="1" inputmode="numeric" style="width:80px"></label><label>Der. (repeticiones)<input type="number" id="sbR" min="0" step="1" inputmode="numeric" style="width:80px"></label><button id="sbSave">Guardar</button></div>
+      <div class="stats"><div>Asimetría Copenhagen<b id="oCpAs">—</b></div><div>Asimetría del puente<b id="oSbAs">—</b></div></div>
+      <p class="mut" id="cpTxt"></p>
+      <table><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="cpHist"></tbody></table>
+      <p class="mut" style="margin:8px 0 0">Copenhagen: fuerza y resistencia de los aductores, importantes para prevenir molestias de ingle en deportes con cambios de dirección. Puente a una pierna: resistencia de los isquiotibiales; en fútbol australiano, quienes hacían menos repeticiones se lesionaron más de isquios (Freckleton 2014). Compara siempre con el mismo atleta y el mismo protocolo; una asimetría de más del 15 % merece revisarse.</p>
     </section>
     <section class="card">
       <h2>Registro de lesiones</h2>
