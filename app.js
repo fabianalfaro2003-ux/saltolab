@@ -499,8 +499,8 @@ function detStart(mode) {
   $('#angOut').textContent = mode === 'line' && sTest() === 'sprint' ? `Toca la línea del cono de ${sd[0]} m, donde la cruza el atleta (a la altura de la cadera).`
     : mode === 'line' ? (det.need === 2 ? 'Ve a un frame en que el atleta todavía no llegó al cono 1 y toca la línea del cono 1, donde la cruza el atleta.'
     : 'Ve a un frame en que el atleta todavía no llegó a la línea y toca la línea de cronometraje.') : mode === 'bar' ? 'Ve al inicio de la serie y toca el centro del disco más grande (el extremo de la barra).'
-    : 'Si el atleta no está quieto en este frame, avanza hasta uno en que esté de pie antes del salto y toca sus pies.';
-  if (mode === 'jump') { $('#liveJump').innerHTML = '<svg class="ic t" aria-hidden="true"><use href="#i-toque"/></svg>Toca los pies del atleta en el video para medir el salto'; v.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    : 'Si el atleta no está quieto en este frame, avanza hasta uno en que esté de pie antes del salto. Luego toca justo donde sus pies tocan el suelo.';
+  if (mode === 'jump') { $('#liveJump').innerHTML = '<svg class="ic t" aria-hidden="true"><use href="#i-toque"/></svg>Toca donde los pies del atleta tocan el suelo'; v.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 }
 $('#detBtn').onclick = () => detStart('jump');
 async function detTap(e) {
@@ -800,7 +800,7 @@ function clearMarks() {
 $$('.clear').forEach(b => b.onclick = clearMarks);
 // ---------- grabar con la cámara, con guía paso a paso ----------
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const JUMP_SETUP = 'Pon el teléfono fijo (trípode o apoyado) a 2–3 m del atleta, a la altura de los tobillos. No lo muevas al grabar.';
+const JUMP_SETUP = 'Pon el teléfono fijo (trípode o apoyado) de lado al atleta, no de frente, a 2–3 m y a la altura de los tobillos. No lo muevas al grabar.';
 const JUMP_LAND = 'Cae en el mismo sitio con las piernas estiradas y en punta de pies: si caes con las rodillas dobladas el vuelo dura más y la altura sale inflada.';
 const JUMP_FRAME = 'Encuadra: los pies del atleta sobre la línea verde y todo el cuerpo dentro del recuadro, con espacio arriba para el salto.';
 const GUIDES = {
