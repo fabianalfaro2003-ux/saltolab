@@ -75,5 +75,21 @@
     "sports",
     "health",
     "fitness"
+  ],
+  "screenshots": [
+    {
+      "src": "captura-hoy.webp",
+      "sizes": "500x900",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Ficha del atleta con el cuerpo en 3D"
+    },
+    {
+      "src": "captura-medir.webp",
+      "sizes": "500x900",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Medir el salto con el vídeo"
+    }
   ]
 }
