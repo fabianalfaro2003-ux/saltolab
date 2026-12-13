@@ -1,3 +1,10 @@
+// SOLO VISTA PREVIA (rama de prueba, nunca se publica): datos de ejemplo con ?semilla
+(() => { const q = new URLSearchParams(location.search); if (!q.has('semilla') || localStorage.getItem('saltolab_demo2')) return;
+  const id = 'demo-fab', now = Date.now();
+  const J = [38.2, 39.5, 40.1, 41.0, 40.6, 42.3].map((h, i) => ({ id: 'j' + i, u: now, athlete: id, date: new Date(now - (30 - i * 5) * 864e5).toISOString(), type: 'CMJ', h }));
+  localStorage.setItem('saltolab', JSON.stringify({ athletes: [{ id, name: 'Fabián', sex: 'M', kg: 72, cm: 178, u: now }], jumps: J, sprints: [], tests: [], sessions: [], wellness: [], bodies: [], plans: [], goals: [], deleted: [] }));
+  localStorage.setItem('saltolab_perfil', 'coach'); localStorage.setItem('saltolab_tourI', 'done'); localStorage.setItem('saltolab_demo2', '1');
+})();
 const G = 9.81;
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
@@ -7624,3 +7631,20 @@ function particulas() {   // puntos de luz que flotan detrás de Hoy: pocos, a 3
 }
 document.addEventListener('visibilitychange', particulas);
 setTimeout(() => { if (mode === 'home') escanea(); particulas(); }, sinMov() ? 0 : 900);
+
+// SOLO VISTA PREVIA: ?escanea=s congela el escaneo en el segundo s; ?celebra; ?analiza
+(() => { const q = new URLSearchParams(location.search), st = document.createElement('style'); document.head.append(st);
+  if (q.has('escanea')) { const t = +q.get('escanea') || .7;
+    st.textContent += `.hFig.escanea :is(.hEscaneo,.hTag,.hDot,line){animation-delay:calc(var(--sd,0s) - ${t}s)!important;animation-play-state:paused!important}`;
+    setTimeout(() => { setMode('home'); escanea(); clearTimeout(escanea.t); }, 2500); }
+  if (q.has('celebra')) { st.textContent += '.celebra,.celebra *{animation-delay:-.55s!important;animation-play-state:paused!important}';
+    setTimeout(() => { celebra('¡Objetivo cumplido!', ['Altura CMJ', '45,0 cm']); setInterval(() => celebra('¡Objetivo cumplido!', ['Altura CMJ', '45,0 cm']), 3000); }, 2500); }
+  if (q.has('analiza')) setTimeout(() => { setMode('jump'); $('.vbox').style.minHeight = '420px'; $('.vbox').style.background = '#0b1416'; det.busy = true;
+    const c = $('#anaC'); anaLienzo = () => { const r = c.getBoundingClientRect(); c.width = r.width; c.height = r.height; const g = c.getContext('2d'); g.clearRect(0, 0, r.width, r.height); return { g, X: x => x, Y: y => y, vw: 1, vh: 1 }; };
+    let k = 0; const base = { 0: [0, -150], 11: [-22, -120], 12: [22, -120], 13: [-34, -80], 14: [34, -80], 15: [-30, -40], 16: [30, -40], 23: [-15, -40], 24: [15, -40], 25: [-18, 10], 26: [18, 10], 27: [-18, 60], 28: [18, 60], 31: [-6, 66], 32: [30, 66] };
+    setInterval(() => { k++; const r = c.getBoundingClientRect(), up = Math.max(0, Math.sin(k / 9)) * 40, P = [];
+      for (let i = 0; i < 33; i++) { const b = base[i] || base[0]; P[i] = [r.width / 2 + b[0] * 1.3, r.height / 2 + 30 + b[1] * 1.3 - up]; }
+      anaPose(P); anaPct(k * 0.8 % 100); }, 60);
+    if (q.has('fijo')) setTimeout(() => location.hash = 'x', 0);
+  }, 2500);
+})();
