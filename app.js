@@ -375,6 +375,8 @@ if (window.Capacitor?.isNativePlatform?.() && Capacitor.Plugins?.App) { let last
 // ---------- video ----------
 const v = $('#v'), seek = $('#seek');
 const fps = () => +$('#fps').value;
+// cámara lenta exportada a velocidad normal: cada segundo del archivo es 1/x segundos reales, así que los fps reales son fps × x
+const slowX = () => +$('#slow')?.value || 1, fpsJ = () => fps() * slowX();
 // El navegador muestra el frame f mientras f/fps ≤ t < (f+1)/fps: se busca el centro del frame (sin errores de redondeo
 // que muestren el anterior) y el número de frame es el que se ve en pantalla.
 const frame = () => Math.floor(v.currentTime * fps() + 1e-6);
@@ -389,7 +391,7 @@ function useVideo(blob) {
     if (v.duration === Infinity) { v.currentTime = 1e101; v.addEventListener('durationchange', () => { v.currentTime = 0; }, { once: true }); }
   }, { once: true });
   v.play().then(() => { v.pause(); v.currentTime = 0; }).catch(() => {});
-  clearMarks();
+  clearMarks(); $('#slow').value = '1';
   $('#vEmpty').classList.add('hide'); $('#flowM').classList.remove('noVid'); $('#vPair').classList.remove('hide'); $('#pbHint').classList.add('hide'); $('#vState').textContent = 'Vídeo cargado';
   v.addEventListener('loadeddata', () => setTimeout(async () => {
     await detectFps();
@@ -481,6 +483,7 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') { e.preventDefault(); step(e.shiftKey ? -10 : -1); }
 });
 $('#fps').onchange = refresh;
+$('#slow').onchange = refresh;
 
 // --- detección automática de despegue y aterrizaje (CMJ/SJ) ---
 // Compara una franja alrededor de los pies con el frame de referencia (atleta quieto): en el aire los pies desaparecen
@@ -913,7 +916,7 @@ function boscoStats(pairs, fpsv) {
 };
 function calcBosco() {
   const pairs = []; for (let i = 0; i + 1 < bMarks.length; i += 2) pairs.push([bMarks[i], bMarks[i + 1]]);
-  const r = pairs.length >= 2 ? boscoStats(pairs, fps()) : null, kg = athlete().kg, hop = $('#type').value === 'HOP';
+  const r = pairs.length >= 2 ? boscoStats(pairs, fpsJ()) : null, kg = athlete().kg, hop = $('#type').value === 'HOP';
   if (r && hop && r.ct) r.stiff = CALC.stiffness(kg, r.ft / 1000, r.ct / 1000) / 1000;
   current = r ? { ...r, pw: r.pwkg * kg } : null;
   $('#height').textContent = r ? fx(r.h, 1, 'cm') : '— cm';
@@ -967,6 +970,7 @@ function resCtx(el, o) {   // o: { v, dec, unit, up, prev: marcas guardadas de l
 const refLv = (k, x, lbl) => { try { const r = REF[k][athlete().sex === 'F' ? 'F' : 'M']; return isFinite(x) ? [CALC.refLevel(x, r, REF[k].up), lbl] : null; } catch { return null; } };
 const byDate = (x, y) => x.date < y.date ? -1 : 1;
 function jumpCtx() {
+  if (current?.bad) return resCtx($('#jCtx'), { v: NaN });
   const a = athlete(), ty = $('#type').value, ld = ['BOSCO', 'HOP'].includes(ty) ? 0 : +$('#load').value || 0;
   const P = db.jumps.filter(j => j.athlete === a.id && j.type === ty && Math.abs((j.load || 0) - ld) < 0.01 && !(j.id === resSavedId && current && Math.abs(j.h - current.h) < 1e-6)).sort(byDate).map(j => j.h);
   const lv = !current || ld ? null : ty === 'CMJ' ? refLv('cmj', current.h, 'Nivel') : ty === 'DJ' ? refLv('rsi', current.rsi, 'Nivel (RSI)') : null;
@@ -981,18 +985,28 @@ function sprintCtx(ds, ts) {
   const rd = ds.includes(30) ? 30 : ds.includes(10) ? 10 : 0;
   resCtx($('#sCtx'), { v: tl, dec: 2, unit: 's', up: false, prev: P, lv: rd ? refLv(rd === 30 ? 's30' : 's10', ts[ds.indexOf(rd)], `Nivel (${rd} m)`) : null });
 }
+const JMAX = 120;   // cm: el récord de salto vertical ronda los 120 cm (≈ 1 s en el aire)
+// botones para corregir un vídeo en cámara lenta: cada uno muestra la altura que quedaría
+function slowFix() {
+  const el = $('#slowFix'); if (!el) return;
+  const x0 = slowX(), op = current?.bad ? [2, 4, 8].filter(x => x > x0 && current.h * (x0 / x) ** 2 <= JMAX) : [];
+  el.classList.toggle('hide', !op.length);
+  el.innerHTML = op.map(x => `<button data-slow="${x}">Cámara lenta ×${x}<small>${fx(current.h * (x0 / x) ** 2, 1, 'cm')}</small></button>`).join('');
+  el.querySelectorAll('[data-slow]').forEach(b => b.onclick = () => { $('#slow').value = b.dataset.slow; refresh(); });
+}
 function calcJump() {
   current = null;
   if (['BOSCO', 'HOP'].includes($('#type').value)) return calcBosco();
   const out = { h: '— cm', ft: '—', pw: '—', ct: '—', rsi: '—' };
   if (marks.takeoff != null && marks.landing > marks.takeoff + 1) {
-    const t = flightT(marks.takeoff, marks.landing, fps());
+    const t = flightT(marks.takeoff, marks.landing, fpsJ());
     const h = heightFromFlight(t) * 100;
     const pw = 60.7 * h + 45.3 * athlete().kg - 2055;   // Sayers et al. (1999)
     current = { h, ft: t * 1000, pw };
     Object.assign(out, { h: fx(h, 1, 'cm'), ft: (t * 1000).toFixed(0) + ' ms', pw: pw.toFixed(0) + ' W' });
+    if (h > JMAX) { current.bad = true; Object.assign(out, { h: '— cm', pw: '—' }); }   // más de ~1 s en el aire: no es un salto real
     if ($('#type').value === 'DJ' && marks.contact != null && marks.takeoff > marks.contact) {
-      const tc = contactT(marks.contact, marks.takeoff, fps());
+      const tc = contactT(marks.contact, marks.takeoff, fpsJ());
       current.ct = tc * 1000; current.rsi = (h / 100) / tc;
       Object.assign(out, { ct: (tc * 1000).toFixed(0) + ' ms', rsi: current.rsi.toFixed(2) });
     }
@@ -1010,16 +1024,18 @@ function calcJump() {
     : to == null ? 'Falta marcar el despegue.'
     : ld == null ? 'Falta marcar el aterrizaje.'
     : ld <= to + 1 ? `El aterrizaje (f${ld}) debe estar después del despegue (f${to}). Avanza el video entre una marca y otra.`
-    : current.h > 120 ? 'Altura imposible: el video está ralentizado (cámara lenta exportada a velocidad normal) o los fps no son los del video. Sube el video original de cámara lenta.'
-    : `Margen por la resolución del video (${fps()} fps): ± ${heightErr(current.ft / 1000, fps()).toFixed(1)} cm. Promedia 3 saltos para reducir el error.`;
+    : current.bad ? `Esto no es un salto real: ${out.ft} en el aire darían ${fx(current.h, 0, 'cm')}. Casi siempre es un vídeo en cámara lenta guardado a velocidad normal. Elige abajo cuánto está ralentizado o sube el vídeo original.`
+    : `${slowX() > 1 ? `Cámara lenta ×${slowX()}: se cuenta a ${fpsJ()} fps reales. ` : ''}Margen por la resolución del video (${fpsJ()} fps): ± ${heightErr(current.ft / 1000, fpsJ()).toFixed(1)} cm. Promedia 3 saltos para reducir el error.`;
+  slowFix();
   jumpCtx(); stripShow();
-  $('#liveJump').textContent = current ? `Altura: ${out.h} · vuelo ${out.ft}${current.reach ? ` · alcance ${fx(current.reach / 100, 2, 'm')}` : ''}` : '';
+  $('#liveJump').textContent = current?.bad ? 'Revisa el vídeo: parece cámara lenta' : current ? `Altura: ${out.h} · vuelo ${out.ft}${current.reach ? ` · alcance ${fx(current.reach / 100, 2, 'm')}` : ''}` : '';
 }
 $('#save').onclick = () => {
   if (!current) return alert('Marca despegue y aterrizaje primero');
+  if (current.bad || current.h > JMAX) return alert('Ese salto no se puede guardar: más de 1 segundo en el aire no es posible. Si el vídeo es cámara lenta, elige cuánto en «Más ajustes → Cámara lenta».');
   if ($('#type').value === 'DJ' && current.rsi == null) return alert('En Drop Jump marca también el contacto');
   const j = { id: uid(), u: Date.now(), athlete: athlete().id, date: new Date().toISOString(), type: $('#type').value,
-    load: ['BOSCO', 'HOP'].includes($('#type').value) ? 0 : +$('#load').value || 0, fps: fps(), ...current };
+    load: ['BOSCO', 'HOP'].includes($('#type').value) ? 0 : +$('#load').value || 0, fps: fpsJ(), ...(slowX() > 1 ? { slow: slowX() } : {}), ...current };
   resSavedId = j.id; db.jumps.push(j);
   persist(); refresh();
 };

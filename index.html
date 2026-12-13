@@ -476,6 +476,10 @@
   @keyframes late { 40% { scale:1.06; text-shadow:0 0 40px color-mix(in srgb, var(--acc) 70%, transparent); } }
   @keyframes barre { from { left:0; } to { left:calc(100% - 3px); } }
 
+  /* botones para corregir un vídeo en cámara lenta */
+  #slowFix button { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  #slowFix small { font-family:var(--num); font-size:15px; opacity:.85; }
+
   /* tira de cuadros del vídeo en el resultado del salto */
   #jStrip { display:flex; align-items:center; gap:8px; margin:12px 0 6px; }
   #jStrip figure { margin:0; flex:1; min-width:0; }
@@ -914,11 +918,14 @@
       <label data-show="sprint" id="distsL">Distancias (m)
         <input id="dists" value="5,10,15,20,30" style="width:150px">
       </label>
-      <details class="how" id="cfgMore" style="flex-basis:100%;grid-column:1/-1;margin-top:0"><summary>Más ajustes: FPS<span data-show="jump"> y carga extra</span></summary>
+      <details class="how" id="cfgMore" style="flex-basis:100%;grid-column:1/-1;margin-top:0"><summary>Más ajustes: FPS<span data-show="jump">, cámara lenta y carga extra</span></summary>
         <p class="mut" style="margin:6px 0">Los FPS se detectan solos al cargar el vídeo; cámbialos solo si el resultado no cuadra.</p>
         <div class="row" style="margin-top:0">
           <label>FPS del vídeo
         <select id="fps"><option>30</option><option>60</option><option>120</option><option selected>240</option></select>
+      </label>
+          <label data-show="jump">Cámara lenta
+        <select id="slow"><option value="1">No, velocidad real</option><option value="2">×2</option><option value="4">×4 (120 fps)</option><option value="8">×8 (240 fps)</option></select>
       </label>
           <label data-show="jump">Carga extra (kg)
         <input type="number" id="load" value="0" min="0" step="0.5" style="width:90px">
@@ -1005,6 +1012,7 @@
     <div id="jStrip" class="hide"></div>
     <div id="jCtx" class="rCtx hide"></div>
     <p class="mut" id="jumpHint" style="color:var(--warn);margin:4px 0 0"></p>
+    <div class="row hide" id="slowFix" style="margin:6px 0 0"></div>
     <div class="stats">
       <div>Tiempo de vuelo<b id="ft">—</b></div>
       <div>Potencia (Sayers)<b id="pw">—</b></div>
