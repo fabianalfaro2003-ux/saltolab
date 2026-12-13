@@ -390,7 +390,7 @@ function useVideo(blob) {
   }, { once: true });
   v.play().then(() => { v.pause(); v.currentTime = 0; }).catch(() => {});
   clearMarks();
-  $('#vEmpty').classList.add('hide'); $('#vPair').classList.remove('hide'); $('#pbHint').classList.add('hide'); $('#vState').textContent = 'Vídeo cargado';
+  $('#vEmpty').classList.add('hide'); $('#flowM').classList.remove('noVid'); $('#vPair').classList.remove('hide'); $('#pbHint').classList.add('hide'); $('#vState').textContent = 'Vídeo cargado';
   v.addEventListener('loadeddata', () => setTimeout(async () => {
     await detectFps();
     if (mode === 'jump' && ['CMJ', 'SJ'].includes($('#type').value)) detStart('jump');

@@ -464,6 +464,13 @@
   @keyframes aparece { from { opacity:0; translate:0 8px; } }
   @keyframes sube { from { opacity:0; translate:0 10px; scale:.98; } }
   @media (prefers-reduced-motion:reduce) { *, *::before, *::after { transition-duration:.01ms !important; } }
+
+  /* Medir compacto: un solo paso para prueba, vídeo y marcas; las herramientas del vídeo aparecen al cargarlo */
+  #flowM.noVid .tl, #flowM.noVid .pb, #flowM.noVid #seekRow, #flowM.noVid #markBox { display:none; }
+  #flowM #vEmpty { margin-top:14px; }
+  #markBox { margin-top:16px; padding-top:14px; border-top:1px solid var(--line); }
+  #markBox .mh { margin:0 0 4px; font-size:13px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--mut); }
+  #markBox > .row:first-of-type { margin-top:6px; }
 </style>
 </head>
 <body>
@@ -811,10 +818,10 @@
     <div id="wRank"></div>
   </section>
   <!-- ========== VIDEO (salto + sprint) ========== -->
-  <section class="flow" data-show="jump sprint">
+  <section class="flow noVid" id="flowM" data-show="jump sprint">
    <div class="hero"><p class="ht"><span data-show="jump">Medir el salto</span><span data-show="sprint">Medir el sprint</span></p><p>Graba o sube un vídeo y la app calcula el resultado.</p></div>
    <div class="card">
-    <h2><i class="n">1</i>Elige la prueba</h2>
+    <h2><i class="n">1</i>Prueba y vídeo<span class="st" id="vState">Sin vídeo</span></h2>
     <div id="guideV"></div>
     <div class="cfg">
       <label data-show="jump">Tipo de salto
@@ -879,9 +886,6 @@
         </div>
       </details>
     </div>
-   </div>
-   <div class="card">
-    <h2><i class="n">2</i>Añade tu vídeo<span class="st" id="vState">Sin vídeo</span></h2>
     <div id="vEmpty">
       <div class="tile"><svg class="ic"><use href="#i-video"/></svg></div>
       <b>Tu próximo <span data-show="jump">salto</span><span data-show="sprint">sprint</span> empieza aquí</b>
@@ -913,10 +917,9 @@
       <input type="range" id="seek" min="0" max="1" step="0.0001" value="0">
       <span class="mut" id="frameInfo">frame 0</span>
     </div>
-    <p class="mut" id="pbHint" style="text-align:center;margin:8px 0 0">Los controles se activarán al cargar un vídeo.</p>
-   </div>
-   <div class="card">
-    <h2><i class="n">3</i>Marca los frames</h2>
+    <p class="mut hide" id="pbHint" style="text-align:center;margin:8px 0 0">Los controles se activarán al cargar un vídeo.</p>
+    <div id="markBox">
+    <h3 class="mh">Marca los frames</h3>
     <div class="row" data-show="jump">
       <button class="mark hide" data-mark="contact">Contacto (caída)</button>
       <button class="mark" data-mark="takeoff">Despegue</button>
@@ -935,12 +938,13 @@
     <div id="vbOut" class="stats hide" style="margin-top:8px"></div>
     <p class="mut" data-show="jump">Usa ◀ −1 / +1 ▶ (o ←/→) para avanzar frame a frame. Despegue = último frame con los pies en el suelo; aterrizaje = primer frame que toca el suelo.</p>
     <p class="mut" data-show="sprint" id="sHelp">Graba de lado. Marca «Salida» en el primer movimiento y cada distancia cuando la cadera cruza el cono (o usa «Detectar cruces»). Usa 4–5 distancias.</p>
+    </div>
    </div>
   </section>
 
   <!-- ========== RESULTADO SALTO ========== -->
   <aside class="card" data-show="jump">
-    <h2><i class="n">4</i>Resultado</h2>
+    <h2><i class="n">2</i>Resultado</h2>
     <div class="big" id="height">— cm</div>
     <div id="jCtx" class="rCtx hide"></div>
     <p class="mut" id="jumpHint" style="color:var(--warn);margin:4px 0 0"></p>
@@ -962,7 +966,7 @@
 
   <!-- ========== RESULTADO SPRINT ========== -->
   <aside class="card hide" data-show="sprint">
-    <h2><i class="n">4</i>Resultado del sprint</h2>
+    <h2><i class="n">2</i>Resultado del sprint</h2>
     <div class="big hide" id="sBig"></div>
     <div id="sCtx" class="rCtx hide"></div>
     <table><thead><tr><th>Distancia</th><th>Tiempo</th><th>Parcial</th><th>Vel. media</th></tr></thead><tbody id="splits"></tbody></table>
