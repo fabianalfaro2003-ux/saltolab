@@ -427,6 +427,26 @@
   }
   #toolSecs { margin-bottom:6px; }
 
+  /* pantalla de resultado: número grande, frente a la anterior, mejor marca, nivel y últimas mediciones */
+  #height, #sBig { font-size:clamp(54px, 15vw, 72px); line-height:1.05; letter-spacing:-.03em; margin:6px 0 4px; }
+  #sBig small { font-size:15px; font-weight:500; color:var(--mut); letter-spacing:0; margin-left:10px; text-shadow:none; }
+  .rCtx { margin:12px 0 6px; }
+  .rcs { display:grid; grid-template-columns:repeat(auto-fit, minmax(100px, 1fr)); gap:8px; }
+  .rc { display:flex; flex-direction:column; gap:4px; min-width:0; padding:10px 12px; border-radius:var(--r-s); background:var(--raise); border:1px solid var(--line); }
+  .rc small, .rSpark small { font-size:11px; color:var(--mut); text-transform:uppercase; letter-spacing:.06em; }
+  .rc b { display:flex; align-items:center; gap:5px; font-family:var(--num); font-size:19px; font-weight:600; color:var(--tx); }
+  .rc b .ic { width:17px; height:17px; flex:none; }
+  .rc.ok b { color:var(--acc); } .rc.bad b { color:var(--bad); }
+  .rc.pr { border-color:color-mix(in srgb, var(--gold) 60%, transparent); background:color-mix(in srgb, var(--gold) 9%, var(--raise)); } .rc.pr b { color:var(--gold); }
+  .rc .badge { font-family:inherit; font-size:13px; }
+  .rSpark { margin-top:12px; }
+  .rSpark svg { display:block; width:100%; height:50px; margin-top:6px; overflow:visible; }
+  .rSpark polyline { fill:none; stroke:var(--acc); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; vector-effect:non-scaling-stroke; opacity:.85; }
+  .rSpark line { stroke:var(--acc); stroke-width:5; stroke-linecap:round; vector-effect:non-scaling-stroke; opacity:.55; }
+  .rSpark line.dn { stroke-width:10; opacity:1; filter:drop-shadow(0 0 4px var(--acc)); }
+  #liveRes span.up { color:var(--acc); font-weight:700; } #liveRes span.dn { color:var(--warn); font-weight:700; }
+  @media (max-width:860px) { #sBig { text-align:center; } }
+
   /* ventanas */
   dialog { background:var(--card); color:var(--tx); border:1px solid var(--line2); box-shadow:0 24px 64px rgba(0,0,0,.6); }
   dialog::backdrop { background:rgba(2,6,6,.7); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
@@ -922,6 +942,7 @@
   <aside class="card" data-show="jump">
     <h2><i class="n">4</i>Resultado</h2>
     <div class="big" id="height">— cm</div>
+    <div id="jCtx" class="rCtx hide"></div>
     <p class="mut" id="jumpHint" style="color:var(--warn);margin:4px 0 0"></p>
     <div class="stats">
       <div>Tiempo de vuelo<b id="ft">—</b></div>
@@ -942,6 +963,8 @@
   <!-- ========== RESULTADO SPRINT ========== -->
   <aside class="card hide" data-show="sprint">
     <h2><i class="n">4</i>Resultado del sprint</h2>
+    <div class="big hide" id="sBig"></div>
+    <div id="sCtx" class="rCtx hide"></div>
     <table><thead><tr><th>Distancia</th><th>Tiempo</th><th>Parcial</th><th>Vel. media</th></tr></thead><tbody id="splits"></tbody></table>
     <div id="sfvBox">
     <div class="stats">

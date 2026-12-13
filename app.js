@@ -912,7 +912,7 @@ function calcBosco() {
   const r = pairs.length >= 2 ? boscoStats(pairs, fps()) : null, kg = athlete().kg, hop = $('#type').value === 'HOP';
   if (r && hop && r.ct) r.stiff = CALC.stiffness(kg, r.ft / 1000, r.ct / 1000) / 1000;
   current = r ? { ...r, pw: r.pwkg * kg } : null;
-  $('#height').textContent = r ? r.h.toFixed(1) + ' cm' : '— cm';
+  $('#height').textContent = r ? fx(r.h, 1, 'cm') : '— cm';
   $('#ft').textContent = r ? r.ft.toFixed(0) + ' ms' : '—';
   $('#pw').textContent = r ? (r.pwkg * kg).toFixed(0) + ' W' : '—';
   $('#ct').textContent = r?.ct ? r.ct.toFixed(0) + ' ms' : '—'; $('#rsi').textContent = r?.rsi ? r.rsi.toFixed(2) : '—';
@@ -922,6 +922,7 @@ function calcBosco() {
   $('#bP').textContent = !r ? '—' : hop ? fx(r.stiff, 1, 'kN/m') : r.pwkg.toFixed(1) + ' W/kg';
   $('#jumpHint').textContent = r ? '' : 'Marca despegue y aterrizaje de cada salto (mínimo 2 saltos). El botón alterna solo.';
   $('#liveJump').textContent = r ? `${r.n} saltos · altura media ${r.h.toFixed(1)} cm` : '';
+  jumpCtx();
 }
 
 $('#type').onchange = () => {
@@ -936,6 +937,46 @@ $('#type').onchange = () => {
 
 // ---------- salto ----------
 let current = null;
+
+// ---------- pantalla de resultado: el número grande, frente a la medición anterior, la mejor marca y el nivel ----------
+let resSavedId = null;   // la marca recién guardada no se compara consigo misma
+function spark(S, up) {   // línea de las últimas mediciones; arriba siempre es mejor
+  const W = 240, H = 44, k = up ? 1 : -1, lo = Math.min(...S.map(v => v * k)), r = Math.max(...S.map(v => v * k)) - lo || 1;
+  const X = i => (6 + i * (W - 12) / (S.length - 1)).toFixed(1), Y = v => (H - 6 - (v * k - lo) / r * (H - 12)).toFixed(1);
+  const dot = (i, c) => `<line class="${c}" x1="${X(i)}" y1="${Y(S[i])}" x2="${X(i)}" y2="${Y(S[i])}"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${S.map((v, i) => X(i) + ',' + Y(v)).join(' ')}"/>${S.map((_, i) => dot(i, i === S.length - 1 ? 'dn' : 'd')).join('')}</svg>`;
+}
+function resCtx(el, o) {   // o: { v, dec, unit, up, prev: marcas guardadas de la más vieja a la más nueva, lv: [nivel, etiqueta] o null }
+  if (!el) return;
+  el.classList.toggle('hide', !isFinite(o.v)); if (!isFinite(o.v)) return void (el.innerHTML = '');
+  const P = o.prev.filter(isFinite), last = P.at(-1), best = P.length ? (o.up ? Math.max : Math.min)(...P) : NaN;
+  const d = o.v - last, eq = Math.abs(d) < 0.5 * 10 ** -o.dec, good = o.up ? d > 0 : d < 0, pr = P.length > 0 && (o.up ? o.v > best : o.v < best);
+  const cell = (l, b, c = '') => `<div class="rc${c}"><small>${l}</small><b>${b}</b></div>`;
+  const cs = P.length ? [
+    cell('Frente a la anterior', eq ? 'Igual' : `<svg class="ic" aria-hidden="true"><use href="#i-${d > 0 ? 'sube' : 'baja'}"/></svg><span>${d > 0 ? '+' : '−'}${fx(Math.abs(d), o.dec, o.unit)}</span>`, eq ? '' : good ? ' ok' : ' bad'),
+    pr ? cell('Marca personal', '<svg class="ic" aria-hidden="true"><use href="#i-trofeo"/></svg>¡Nueva!', ' pr') : cell('Tu mejor marca', `<span>${fx(best, o.dec, o.unit)}</span>`)]
+    : [cell('Primera medición', 'de esta prueba')];
+  if (o.lv && o.lv[0] >= 0) cs.push(cell(o.lv[1], `<span class="badge lv${o.lv[0]}">${LV[o.lv[0]]}</span>`));
+  const S = [...P.slice(-9), o.v];
+  el.innerHTML = `<div class="rcs">${cs.join('')}</div>` + (S.length >= 3 ? `<div class="rSpark"><small>Últimas mediciones</small>${spark(S, o.up)}</div>` : '');
+}
+const refLv = (k, x, lbl) => { try { const r = REF[k][athlete().sex === 'F' ? 'F' : 'M']; return isFinite(x) ? [CALC.refLevel(x, r, REF[k].up), lbl] : null; } catch { return null; } };
+const byDate = (x, y) => x.date < y.date ? -1 : 1;
+function jumpCtx() {
+  const a = athlete(), ty = $('#type').value, ld = ['BOSCO', 'HOP'].includes(ty) ? 0 : +$('#load').value || 0;
+  const P = db.jumps.filter(j => j.athlete === a.id && j.type === ty && Math.abs((j.load || 0) - ld) < 0.01 && !(j.id === resSavedId && current && Math.abs(j.h - current.h) < 1e-6)).sort(byDate).map(j => j.h);
+  const lv = !current || ld ? null : ty === 'CMJ' ? refLv('cmj', current.h, 'Nivel') : ty === 'DJ' ? refLv('rsi', current.rsi, 'Nivel (RSI)') : null;
+  resCtx($('#jCtx'), { v: current?.h, dec: 1, unit: 'cm', up: true, prev: P, lv });
+}
+function sprintCtx(ds, ts) {
+  const on = ds.length > 0; $('#sBig').classList.toggle('hide', !on);
+  if (!on) return resCtx($('#sCtx'), { v: NaN });
+  const dl = ds.at(-1), tl = ts.at(-1), a = athlete(), at = (sp, d) => sp.splits?.find(p => p[0] === d)?.[1];
+  $('#sBig').innerHTML = `${fx(tl, 2, 's')}<small>${dl} m</small>`;
+  const P = db.sprints.filter(x => x.athlete === a.id && !(x.id === resSavedId && Math.abs(at(x, dl) - tl) < 1e-6)).sort(byDate).map(x => at(x, dl)).filter(isFinite);
+  const rd = ds.includes(30) ? 30 : ds.includes(10) ? 10 : 0;
+  resCtx($('#sCtx'), { v: tl, dec: 2, unit: 's', up: false, prev: P, lv: rd ? refLv(rd === 30 ? 's30' : 's10', ts[ds.indexOf(rd)], `Nivel (${rd} m)`) : null });
+}
 function calcJump() {
   current = null;
   if (['BOSCO', 'HOP'].includes($('#type').value)) return calcBosco();
@@ -945,7 +986,7 @@ function calcJump() {
     const h = heightFromFlight(t) * 100;
     const pw = 60.7 * h + 45.3 * athlete().kg - 2055;   // Sayers et al. (1999)
     current = { h, ft: t * 1000, pw };
-    Object.assign(out, { h: h.toFixed(1) + ' cm', ft: (t * 1000).toFixed(0) + ' ms', pw: pw.toFixed(0) + ' W' });
+    Object.assign(out, { h: fx(h, 1, 'cm'), ft: (t * 1000).toFixed(0) + ' ms', pw: pw.toFixed(0) + ' W' });
     if ($('#type').value === 'DJ' && marks.contact != null && marks.takeoff > marks.contact) {
       const tc = contactT(marks.contact, marks.takeoff, fps());
       current.ct = tc * 1000; current.rsi = (h / 100) / tc;
@@ -967,13 +1008,15 @@ function calcJump() {
     : ld <= to + 1 ? `El aterrizaje (f${ld}) debe estar después del despegue (f${to}). Avanza el video entre una marca y otra.`
     : current.h > 120 ? 'Altura imposible: el video está ralentizado (cámara lenta exportada a velocidad normal) o los fps no son los del video. Sube el video original de cámara lenta.'
     : `Margen por la resolución del video (${fps()} fps): ± ${heightErr(current.ft / 1000, fps()).toFixed(1)} cm. Promedia 3 saltos para reducir el error.`;
+  jumpCtx();
   $('#liveJump').textContent = current ? `Altura: ${out.h} · vuelo ${out.ft}${current.reach ? ` · alcance ${fx(current.reach / 100, 2, 'm')}` : ''}` : '';
 }
 $('#save').onclick = () => {
   if (!current) return alert('Marca despegue y aterrizaje primero');
   if ($('#type').value === 'DJ' && current.rsi == null) return alert('En Drop Jump marca también el contacto');
-  db.jumps.push({ id: uid(), u: Date.now(), athlete: athlete().id, date: new Date().toISOString(), type: $('#type').value,
-    load: ['BOSCO', 'HOP'].includes($('#type').value) ? 0 : +$('#load').value || 0, fps: fps(), ...current });
+  const j = { id: uid(), u: Date.now(), athlete: athlete().id, date: new Date().toISOString(), type: $('#type').value,
+    load: ['BOSCO', 'HOP'].includes($('#type').value) ? 0 : +$('#load').value || 0, fps: fps(), ...current };
+  resSavedId = j.id; db.jumps.push(j);
   persist(); refresh();
 };
 
@@ -1308,13 +1351,15 @@ function liveJump(B, A) {
   if (front || cmj) delete j.vapp;   // de frente no se ve la velocidad de la carrera
   if (cmj) delete j.hipRise;
   const pr = isPR(db.jumps.filter(x => x.athlete === a.id && x.type === ty && !(x.load > 0)).map(x => x.h), j.h, true);
+  const pvH = db.jumps.filter(x => x.athlete === a.id && x.type === ty && !(x.load > 0)).sort(byDate).at(-1)?.h, dH = r.h - pvH;
+  const vsPrev = !pr && isFinite(dH) ? `<span class="${dH >= 0 ? 'up' : 'dn'}">${dH >= 0 ? '+' : '−'}${fx(Math.abs(dH), 1, 'cm')}</span> frente al anterior` : '';
   db.jumps.push(j); persist(); liveKeep({ k: 'jump', id: j.id }); liveList(); navigator.vibrate?.(pr ? [80, 60, 80, 60, 200] : [80, 60, 80]);
   // aporte de los brazos: Abalakov frente al mejor CMJ de los últimos 60 días (suele ser ~10 % más; Harman et al., 1990)
   const cB = Math.max(...db.jumps.filter(x => x.athlete === a.id && x.type === 'CMJ' && !(x.load > 0) && Date.now() - Date.parse(x.date) < 60 * 864e5).map(x => x.h));
   const why = ty === 'ABK' ? (isFinite(cB) ? `Los brazos suman ${fx((r.h - cB) / cB * 100, 0, '%')} sobre tu mejor CMJ (${fx(cB, 1, 'cm')})` : 'Mide también el CMJ con las manos en la cintura para ver cuánto suman los brazos') : ty === 'CMJ' ? '' : out ? 'Las manos salieron del cuadro: aleja la cámara para medir el alcance.' : far ? `Cambiaste tu distancia a la cámara (${Math.round(dk * 100)} %): ponla de lado a la carrera para medir el alcance.` : '';
   const warn = front && !cmj ? '<br>Cámara de frente: el salto puede salir unos cm más bajo. Ponla de lado a la carrera.' : (LIVE.fr?.length ?? 0) < 25 ? '<br>Cámara lenta: menos precisión' : '';
   LIVE.share = { t: { ATQ: 'Salto en el remate', BLQ: 'Salto en el bloqueo', ABK: 'Salto Abalakov' }[ty] ?? 'Salto CMJ', v: fx(r.h, 1, 'cm'), s: [pr ? 'Marca personal' : '', j.reach ? `Alcance ${fx(r.reach / 100, 2, 'm')}` : ''].filter(Boolean).join(' · ') };
-  liveRes(`${pr ? '<svg class="ic t au" aria-hidden="true"><use href="#i-trofeo"/></svg>¡Marca personal!' : 'Salto'}<b>${fx(r.h, 1, 'cm')}</b>${why || (j.reach ? `Alcance ${fx(r.reach / 100, 2, 'm')}${r.reachJ ? ` · ${fx(r.reachJ, 0, 'cm')} sobre tu alcance de pie` : ''}` : '')}${warn}${SHARE_BTN}`);
+  liveRes(`${pr ? '<svg class="ic t au" aria-hidden="true"><use href="#i-trofeo"/></svg>¡Marca personal!' : 'Salto'}<b>${fx(r.h, 1, 'cm')}</b>${why || (j.reach ? `Alcance ${fx(r.reach / 100, 2, 'm')}${r.reachJ ? ` · ${fx(r.reachJ, 0, 'cm')} sobre tu alcance de pie` : ''}` : vsPrev)}${warn}${SHARE_BTN}`);
 }
 // ---------- Drop Jump: caída de un cajón, contacto y rebote (de lado) ----------
 // RSI = altura del rebote (m) / tiempo de contacto (s). Los cruces del umbral se corrigen por el tiempo que el pie tarda en
@@ -1763,7 +1808,7 @@ function calcTest(tt) {
 }
 function calcSprint() {
   currentSprint = null;
-  const tt = TESTS[sTest()]; if (tt) return calcTest(tt);
+  const tt = TESTS[sTest()]; if (tt) { $('#sBig').classList.add('hide'); resCtx($('#sCtx'), { v: NaN }); return calcTest(tt); }
   const ds = Object.keys(sMarks).map(Number).filter(d => d > 0 && sMarks[0] != null && sMarks[d] > sMarks[0]).sort((a, b) => a - b);
   const tm = ds.map(d => (sMarks[d] - sMarks[0]) / fps());   // tiempos medidos al alinearse con cada cono
   const e = +$('#parE').value || 0, D = +$('#parD').value || 0, C = $('#parC').value === '' ? (ds.at(-1) ?? 0) / 2 : +$('#parC').value;
@@ -1793,6 +1838,7 @@ function calcSprint() {
     r.ratio = r.Sfv / r.opt.Sfv; r.FVimb = 100 * Math.abs(1 - r.ratio);
     currentSprint = { ...r, opt: undefined, splits: ds.map((d, i) => [d, ts[i]]) };
   }
+  sprintCtx(ds, ts);
   showSprint(r);
 }
 function showSprint(r) {
@@ -1817,7 +1863,8 @@ $('#saveSprint').onclick = () => {
     return persist(), refresh();
   }
   if (!currentSprint) return alert('Marca la salida y al menos 2 distancias');
-  db.sprints.push({ id: uid(), u: Date.now(), athlete: athlete().id, date: new Date().toISOString(), fps: fps(), ...currentSprint });
+  const sp = { id: uid(), u: Date.now(), athlete: athlete().id, date: new Date().toISOString(), fps: fps(), ...currentSprint };
+  resSavedId = sp.id; db.sprints.push(sp);
   persist(); refresh();
 };
 
