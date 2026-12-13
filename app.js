@@ -346,7 +346,7 @@ function setMode(m) {
   mode = m;
   $$('nav.seg button').forEach(x => x.classList.toggle('on', x.dataset.mode === m));
   $$('#tabbar button').forEach(x => { const t = x.dataset.mode;
-    x.classList.toggle('on', t === m || t === 'measure' && MEASURE.includes(m) || t === 'tools' && m === 'sci' || t === 'prog' && m === 'cmp'); });
+    x.classList.toggle('on', t === m || t === 'measure' && MEASURE.includes(m) || t === 'tools' && (m === 'sci' || m === 'nutri' && $('#tabbar [data-mode="nutri"]').classList.contains('hide'))); });
   $$('[data-show]').forEach(el => el.classList.toggle('hide', !el.dataset.show.split(' ').includes(mode)));
   if (localStorage.getItem('saltolab_perfil') === 'atleta') $('#progSeg').classList.add('hide');   // un atleta no compara equipos
   refresh();
@@ -6743,11 +6743,13 @@ function renderToolHub() {
   const q = nrm($('#toolQ').value.trim()), sk = hubSport = sportOf(athlete()), sp = SPORTS[sk];
   const fo = q ? [] : obTools();
   const rec = q ? [] : [...new Set([...fo, ...(sp ? sp.tools : [])])].map(n => TOOLS.findIndex(x => x.t.startsWith(n))).filter(i => i >= 0);
-  $('#toolCats').innerHTML = (rec.length ? `<h3>${fo.length ? 'Recomendado para ti' : `Recomendado para ${esc(sp.n)}`}</h3>${sp ? `<p class="mut" style="margin:0 0 6px">Pruebas sugeridas: ${esc(sp.tests)}.</p>` : ''}<div class="cmpList tl2">${rec.map(i => toolBtn(i, TOOLS[i].t)).join('')}</div>` : '') + ([...catOrder(), 'Otras'].map(cat => {
+  const sec = $('#tabbar [data-mode="nutri"]').classList.contains('hide') && (!q || nrm('nutricion comida calorias dieta menu ayuno agua').includes(q) || nrm('nutricion comida calorias dieta menu ayuno agua').split(' ').some(w => w.startsWith(q)));
+  $('#toolCats').innerHTML = (sec ? `<div class="cmpList tl2" id="toolSecs"><button data-go="nutri"><span class="ico"><svg class="ic"><use href="#i-nutri"/></svg></span><span><b>Nutrición</b><small>Calorías, comidas, menú, agua y ayuno.</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button></div>` : '') + (rec.length ? `<h3>${fo.length ? 'Recomendado para ti' : `Recomendado para ${esc(sp.n)}`}</h3>${sp ? `<p class="mut" style="margin:0 0 6px">Pruebas sugeridas: ${esc(sp.tests)}.</p>` : ''}<div class="cmpList tl2">${rec.map(i => toolBtn(i, TOOLS[i].t)).join('')}</div>` : '') + ([...catOrder(), 'Otras'].map(cat => {
     const xs = TOOLS.map((x, i) => [x, i]).filter(([x]) => x.cat === cat && (!q || x.q.includes(q)));
     const sci = cat === 'Datos y referencias' && (!q || nrm('ciencia estudios referencias').includes(q));
     return xs.length || sci ? `<h3>${cat}</h3><div class="cmpList tl2">${xs.map(([x, i]) => toolBtn(i, x.t)).join('')}${sci ? toolBtn('sci', 'Ciencia: estudios y referencias') : ''}</div>` : '';
   }).join('') || '<p class="mut">No hay herramientas con ese nombre.</p>');
+  $$('[data-go]').forEach(b => b.onclick = () => { const was = mode; setMode(b.dataset.go); tabHist.push(was); scrollTo({ top: 0 }); });
   $$('[data-tool]').forEach(b => b.onclick = () => b.dataset.tool === 'sci' ? (setMode('sci'), scrollTo({ top: 0 })) : toolOpen(TOOLS[+b.dataset.tool]));
 }
 $('#toolQ').addEventListener('input', renderToolHub);   // se dibuja al aplicar el perfil
@@ -6977,9 +6979,9 @@ $('#cScan').onclick = () => { $('#teamDlg').close(); scanStart(['qr_code'], raw 
 // ---------- perfiles: cada uno abre su sección y ordena las herramientas según lo que busca ----------
 const PERF = {
   coach: { n: 'Entrenador', d: 'Mide y sigue a varios atletas, compara al equipo y planifica la temporada.', ic: 'i-equipo',
-    tabs: ['home', 'measure', 'prog', 'tools', 'nutri'], cats: [] },
+    tabs: ['home', 'prog', 'measure', 'cmp', 'tools'], cats: [] },
   atleta: { n: 'Atleta', d: 'Mide tus saltos y sprints, sigue tu progreso, tu recuperación y tu alimentación.', ic: 'i-atleta',
-    tabs: ['home', 'measure', 'prog', 'tools', 'nutri'], cats: ['Durante la sesión', 'Fuerza y potencia', 'Velocidad y resistencia', 'Atleta y salud'] } };
+    tabs: ['home', 'prog', 'measure', 'nutri', 'tools'], cats: ['Durante la sesión', 'Fuerza y potencia', 'Velocidad y resistencia', 'Atleta y salud'] } };
 let perf = PERF[localStorage.getItem('saltolab_perfil')] ? localStorage.getItem('saltolab_perfil') : null;
 const catOrder = () => { const gs = obGet()?.goals || [], c = gs.length ? [...new Set(gs.flatMap(g => OB_CATS[g] || PERF.atleta.cats))] : PERF[perf]?.cats || []; return [...c, ...TOOL_CATS.map(([x]) => x).filter(x => !c.includes(x))]; };
 function applyPerf(k) {
@@ -7018,7 +7020,7 @@ const OB_TOOLS = {
 const OB_CATS = { gym: ['Fuerza y potencia', 'Planificación y carga', 'Atleta y salud', 'Durante la sesión'],
   fit: ['Velocidad y resistencia', 'Durante la sesión', 'Atleta y salud', 'Fuerza y potencia'],
   health: ['Atleta y salud', 'Movimiento y vuelta al deporte', 'Planificación y carga'] };
-const OB_TABS = { gym: ['home', 'tools', 'prog', 'nutri', 'measure'], fit: ['home', 'tools', 'prog', 'nutri', 'measure'], health: ['home', 'tools', 'nutri', 'prog', 'measure'] };
+const OB_TABS = {};   // la barra es la misma para todos: Hoy, Progreso, Medir en el centro, Equipo (entrenador) o Nutrición (atleta) y Más
 function obGet() {
   let o; try { o = JSON.parse(localStorage.getItem('saltolab_obj')); } catch {} if (!o) return null;
   return o.goals ? o : { ...o, goals: o.goal ? [o.goal] : [], focus: o.goal && o.focus ? { [o.goal]: o.focus } : {} };
@@ -7134,7 +7136,7 @@ const TOUR = {
     ['Mide el primer salto', 'Con el teléfono fijo y de lado, la app mide un CMJ sola en 1 minuto.', firstCmj],
     ['Mira el progreso', 'En Progreso ves cada marca en el tiempo, los objetivos y el estado de cada día.', () => setMode('prog')],
     ['Invita a tu equipo', 'En «Equipos» creas el equipo y compartes el código: cada atleta ve sus datos y su plan en su teléfono.', () => $('#teamBtn').click()],
-    ['Planifica la semana', 'En el Planificador semanal pones el tipo de sesión de cada día; Inicio te dice qué toca hoy.', () => { setMode('tools'); toolOpen(TOOLS.find(t => t.t.startsWith('Planificador semanal'))); }]],
+    ['Planifica la semana', 'En el Planificador semanal pones el tipo de sesión de cada día; la pantalla Hoy te dice qué toca cada día.', () => { setMode('tools'); toolOpen(TOOLS.find(t => t.t.startsWith('Planificador semanal'))); }]],
   atleta: [['Completa tu perfil', 'Revisa tu peso y tu estatura: la cámara la usa para medir.', () => $('#editAthlete').click()],
     ['Mide tu primer salto', 'Con el teléfono fijo y de lado, la app mide tu CMJ sola en 1 minuto.', firstCmj],
     ['Mira tu progreso', 'En Progreso ves tus marcas en el tiempo y cómo llegas a cada día.', () => setMode('prog')],

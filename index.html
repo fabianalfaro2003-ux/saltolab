@@ -415,6 +415,18 @@
     #tabbar button.on::before { content:''; position:absolute; top:-5px; left:32%; right:32%; height:2px; border-radius:2px; background:var(--acc); box-shadow:0 0 10px var(--acc); }
   }
 
+  /* navegación: Medir en el centro, destacado */
+  #tabbar .tabOrb { display:contents; }
+  @media (max-width:860px) {
+    #tabbar button.tabMain { overflow:visible; }
+    #tabbar .tabOrb { display:grid; place-items:center; width:50px; height:50px; margin:-24px auto 1px; border-radius:50%; color:var(--onacc); background:linear-gradient(145deg, var(--acc), var(--cyan)); box-shadow:0 8px 22px color-mix(in srgb, var(--acc) 38%, transparent), 0 0 0 4px var(--bg); transition:transform .2s var(--ease); }
+    #tabbar .tabOrb .ic { width:24px; height:24px; }
+    #tabbar button.tabMain.on { background:none; color:var(--acc); }
+    #tabbar button.tabMain.on::before { display:none; }
+    #tabbar button.tabMain.on .tabOrb { transform:scale(1.06); box-shadow:0 8px 26px color-mix(in srgb, var(--acc) 55%, transparent), 0 0 0 4px var(--bg); }
+  }
+  #toolSecs { margin-bottom:6px; }
+
   /* ventanas */
   dialog { background:var(--card); color:var(--tx); border:1px solid var(--line2); box-shadow:0 24px 64px rgba(0,0,0,.6); }
   dialog::backdrop { background:rgba(2,6,6,.7); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
@@ -457,6 +469,7 @@
   <symbol id="i-calc" viewBox="0 0 20 20"><rect x="4.17" y="2.5" width="11.67" height="15" rx="1.67"/><path d="M6.67 5.83h6.66M6.67 9.17h.83M12.5 9.17h.83M6.67 12.5h.83M12.5 12.5h.83M6.67 15h.83M12.5 15h.83"/></symbol>
   <symbol id="i-nutri" viewBox="0 0 20 20"><path d="M5.83 2.5v5a2.5 2.5 0 0 0 5 0v-5M8.33 2.5v15M14.17 17.5V2.5c-1.84 0-3.34 2.24-3.34 5s1.5 4.17 3.34 4.17"/></symbol>
   <symbol id="i-ciencia" viewBox="0 0 20 20"><path d="M7.5 2.5h5M8.33 2.5v5.83l-5 8.34h13.34l-5-8.34V2.5M6.67 12.5h6.66"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></symbol>
   <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-trofeo" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"/></symbol>
   <symbol id="i-alerta" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3ZM12 9v4M12 17h.01"/></symbol>
@@ -534,18 +547,18 @@
     <button data-mode="fv">Perfil F-V</button>
     <button data-mode="gps">GPS</button>
   </nav>
-  <nav class="seg hide" id="progSeg" data-show="prog cmp" aria-label="Progreso">
+  <nav class="seg hide" id="progSeg" aria-label="Progreso">
     <button data-mode="prog">Un atleta</button>
     <button data-mode="cmp">Todo el equipo</button>
   </nav>
 </header>
 <nav id="tabbar" aria-label="Secciones">
-  <button data-mode="home"><svg class="ic"><use href="#i-inicio"/></svg>Inicio</button>
-  <button data-mode="measure" class="on"><svg class="ic"><use href="#i-medir"/></svg>Medir</button>
+  <button data-mode="home"><svg class="ic"><use href="#i-inicio"/></svg>Hoy</button>
   <button data-mode="prog"><svg class="ic"><use href="#i-prog"/></svg>Progreso</button>
-  <button data-mode="cmp"><svg class="ic"><use href="#i-comparar"/></svg>Comparar</button>
-  <button data-mode="tools"><svg class="ic"><use href="#i-calc"/></svg>Herramientas</button>
-  <button data-mode="nutri"><svg class="ic"><use href="#i-nutri"/></svg>Nutrición</button>
+  <button data-mode="measure" class="on tabMain"><span class="tabOrb"><svg class="ic"><use href="#i-medir"/></svg></span>Medir</button>
+  <button data-mode="cmp"><svg class="ic"><use href="#i-equipo"/></svg>Equipo</button>
+  <button data-mode="nutri" class="hide"><svg class="ic"><use href="#i-nutri"/></svg>Nutrición</button>
+  <button data-mode="tools"><svg class="ic"><use href="#i-menu"/></svg>Más</button>
 </nav>
 
 <section id="athMode" class="card hide" style="max-width:520px;margin:16px auto">
@@ -756,7 +769,7 @@
 <main>
   <section class="card hide" id="remind"><div class="row" style="margin-top:0;justify-content:space-between;align-items:center;flex-wrap:nowrap">
     <div id="remTxt"></div><button id="remOff">Ocultar hoy</button></div></section>
-  <div class="hero hide" data-show="fv gps prog cmp tools sci nutri" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="gps">Actividad con GPS</span><span data-show="prog">Progreso</span><span data-show="cmp">Todo el equipo</span><span data-show="tools">Herramientas</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="gps">Carrera, bici o caminata: ruta, ritmo, parciales y pulso.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado, y las herramientas del equipo.</span><span data-show="tools">Calculadoras, tests y registros, ordenados por tema.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span></p></div>
+  <div class="hero hide" data-show="fv gps prog cmp tools sci nutri" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="gps">Actividad con GPS</span><span data-show="prog">Progreso</span><span data-show="cmp">Todo el equipo</span><span data-show="tools">Herramientas</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="gps">Carrera, bici o caminata: ruta, ritmo, parciales y pulso.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado, y las herramientas del equipo.</span><span data-show="tools">Nutrición, calculadoras, tests y registros, ordenados por tema.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span></p></div>
   <div id="subBack" class="hide" data-show="prog cmp nutri" style="grid-column:1/-1"><button id="subBackB"></button></div>
   <div id="nTop" class="hide" data-show="nutri" style="grid-column:1/-1"><div id="nStrip" class="nstrip"></div><div id="nMini" class="nmini"></div></div>
   <nav id="subHub" class="hide cmpList" data-show="prog cmp nutri" style="grid-column:1/-1"></nav>
