@@ -7611,7 +7611,7 @@ function anaPies(box, a, ref, w) {   // «Detectar salto» mira la franja de los
 }
 function particulas() {   // puntos de luz que flotan detrás de Hoy: pocos, a 30 por segundo y parados fuera de Hoy o con la app oculta
   const c = $('#hPart'); if (!c) return;
-  const P = particulas, ok = () => mode === 'home' && !document.hidden && !sinMov() && !LOWEND && c.offsetWidth > 0;
+  const P = particulas, ok = () => mode === 'home' && !document.hidden && !sinMov() && (!LOWEND || /part/.test(location.search)) && c.offsetWidth > 0;
   if (!ok()) { c.classList.remove('on'); return; }
   c.classList.add('on'); if (P.raf) return;
   const g = c.getContext('2d'); let last = 0;
