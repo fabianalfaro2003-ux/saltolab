@@ -341,6 +341,7 @@ const MEASURE = ['jump', 'sprint', 'fv', 'gps'];
 let lastMeasure = 'jump';
 function setMode(m) {
   if (m === 'measure') m = lastMeasure;
+  if (m !== mode) lineChart.vistas?.clear();   // al volver a Progreso las líneas se dibujan otra vez
   if (m !== mode) subSel = null;
   if (MEASURE.includes(m)) lastMeasure = m;
   mode = m;
@@ -1898,6 +1899,7 @@ $('#saveSprint').onclick = () => {
   const sp = { id: uid(), u: Date.now(), athlete: athlete().id, date: new Date().toISOString(), fps: fps(), ...currentSprint };
   resSavedId = sp.id; db.sprints.push(sp);
   persist(); refresh();
+  if ($('#sCtx .rc.pr')) { navigator.vibrate?.([40, 50, 40, 50, 160]); destello($('#sBig')); }
 };
 
 // ---------- perfil F-V vertical ----------
@@ -2439,7 +2441,7 @@ $('#reportBtn').onclick = () => {
   addEventListener('afterprint', () => { document.title = t; }, { once: true });
   window.print();
 };
-addEventListener('resize', () => { if (mode === 'prog') renderProgress(); if (mode === 'cmp') renderCompare(); });
+addEventListener('resize', () => { lineChart.quieto = true; try { if (mode === 'prog') renderProgress(); if (mode === 'cmp') renderCompare(); } finally { lineChart.quieto = false; } });
 
 function niceTicks(lo, hi, n = 4) {
   if (lo === hi) { lo -= 1; hi += 1; }
@@ -2464,6 +2466,9 @@ function chartScales(pts) {   // CH.goal: si hay objetivo, también entra en la 
 }
 function lineChart(pts, best, fmt) {
   const { X, Y, ticks, ts } = chartScales(pts);
+  // la línea se dibuja de izquierda a derecha la primera vez que se ve con estos datos (no al girar el teléfono ni al refrescar)
+  const vistas = lineChart.vistas ??= new Set(), clave = pts.map(p => p.day + ':' + p.v).join('|') + '#' + CH.goal, dib = !lineChart.quieto && !vistas.has(clave);
+  vistas.add(clave);
   const xy = pts.map((p, i) => [X(ts[i]), Y(p.v)]);
   const dm = d => d.slice(8, 10) + '/' + d.slice(5, 7);
   const xLabels = pts.length <= 6 ? pts.map((p, i) => i) : [0, Math.floor((pts.length - 1) / 2), pts.length - 1];
@@ -2475,8 +2480,8 @@ function lineChart(pts, best, fmt) {
     ${xLabels.map(i => `<text x="${xy[i][0]}" y="${CH.H - 8}" text-anchor="${i === 0 && pts.length > 1 ? 'start' : i === li && pts.length > 1 ? 'end' : 'middle'}">${dm(pts[i].day)}</text>`).join('')}
     ${CH.goal != null ? `<line x1="${CH.l}" x2="${CH.W - CH.r}" y1="${Y(CH.goal)}" y2="${Y(CH.goal)}" stroke="#ffb547" stroke-width="1.5" stroke-dasharray="6 4"/>
       <text x="${CH.W - CH.r}" y="${Y(CH.goal) - 5}" text-anchor="end" style="fill:#ffb547;font-size:11px;font-weight:600">Objetivo ${fmt(CH.goal)}</text>` : ''}
-    <polyline points="${xy.map(p => p.join(',')).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-    ${xy.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/>`).join('')}
+    <polyline${dib ? ' class="traza" pathLength="1"' : ''} points="${xy.map(p => p.join(',')).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <g${dib ? ' class="trazaPts"' : ''}>${xy.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/>`).join('')}</g>
     ${label(li, fmt(pts[li].v))}${bi !== li ? label(bi, 'Mejor ' + fmt(best)) : ''}
     <line id="pCross" y1="${CH.t}" y2="${CH.H - CH.b}" stroke="var(--mut)" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>
     <circle id="pDot" r="6" fill="var(--acc)" stroke="var(--tx)" stroke-width="2" visibility="hidden"/>
@@ -4751,7 +4756,7 @@ async function actOpen(id) {
   });
 }
 // gráficas de la actividad: ritmo (o velocidad), pulso y altura a lo largo de la distancia, y tiempo en cada zona de pulso
-function lineChart(X, Y, col, lbl, fmt) {
+function actChart(X, Y, col, lbl, fmt) {
   const pts = X.map((x, i) => [x, Y[i]]).filter(p => p[1] != null && isFinite(p[1])); if (pts.length < 5) return '';
   const ys = pts.map(p => p[1]).sort((a, b) => a - b), lo = ys[Math.floor(ys.length * 0.02)], hi = ys[Math.ceil(ys.length * 0.98) - 1], r = hi - lo || 1;   // sin los extremos del GPS
   const W = 600, H = 130, x0 = pts[0][0], x1 = pts.at(-1)[0], px = x => 4 + (x - x0) / (x1 - x0 || 1) * (W - 8), py = y => 8 + (1 - (Math.min(hi, Math.max(lo, y)) - lo) / r) * (H - 28);
@@ -4763,7 +4768,7 @@ function actCharts(P, x, a) {
   for (let i = 0; i < n; i++) { while (P[i][0] - P[j][0] > 20) j++; const dt = P[i][0] - P[j][0]; V.push(dt >= 5 && P[i][0] - P[Math.max(0, i - 1)][0] <= 30 ? (A.d[i] - A.d[j]) / dt : null); }   // velocidad en ventanas de 20 s
   const ride = isRide(x.type), sp = v => ride ? fx(v * 3.6, 1, 'km/h') : hms(1000 / v) + ' /km';
   const E = P.map((q, i) => { const W = P.slice(Math.max(0, i - 5), i + 6).map(z => z[3]).filter(v => v != null); return W.length ? mean(W) : null; });
-  let h = lineChart(D, V.map(v => v > 0.3 ? v : null), '#73e2a7', ride ? 'Velocidad' : 'Ritmo', sp) + lineChart(D, P.map(q => q[4] > 0 ? q[4] : null), '#ff6b6b', 'Pulso', v => fx(v, 0, 'lpm')) + lineChart(D, E, '#9aa6a2', 'Altura', v => fx(v, 0, 'm'));
+  let h = actChart(D, V.map(v => v > 0.3 ? v : null), '#73e2a7', ride ? 'Velocidad' : 'Ritmo', sp) + actChart(D, P.map(q => q[4] > 0 ? q[4] : null), '#ff6b6b', 'Pulso', v => fx(v, 0, 'lpm')) + actChart(D, E, '#9aa6a2', 'Altura', v => fx(v, 0, 'm'));
   const mhr = a?.hrm || CALC.hrMax(a?.age || 25), Z = [0, 0, 0, 0, 0];
   for (let i = 1; i < n; i++) { const hr = P[i][4], dt = Math.min(P[i][0] - P[i - 1][0], 10); if (hr > 0) Z[Math.max(0, Math.min(4, Math.floor((hr / mhr * 100 - 50) / 10)))] += dt; }
   const tot = Z.reduce((s, v) => s + v, 0), ZN = ['Z1 suave', 'Z2 base', 'Z3 tempo', 'Z4 umbral', 'Z5 máximo'], ZC = ['#9aa6a2', '#73e2a7', '#ffd166', '#ffb547', '#ff6b6b'];
@@ -7480,7 +7485,7 @@ function cuenta(el, x, dec, unit) {
 }
 $('#save').addEventListener('click', () => { if (!current || resSavedId == null) return;
   const j = db.jumps.find(x => x.id === resSavedId); if (!j || Math.abs(j.h - current.h) > 1e-6) return;
-  cuenta($('#height'), j.h, 1, 'cm'); navigator.vibrate?.($('#jCtx .rc.pr') ? [40, 50, 40, 50, 160] : [40, 50, 90]); });
+  cuenta($('#height'), j.h, 1, 'cm'); navigator.vibrate?.($('#jCtx .rc.pr') ? [40, 50, 40, 50, 160] : [40, 50, 90]); if ($('#jCtx .rc.pr')) destello($('#height')); });
 // tira de cuadros: los cuadros marcados de despegue y aterrizaje, para ver de dónde sale la medida
 function stripShot(k) {
   if (!['contact', 'takeoff', 'landing'].includes(k) || !v.videoWidth) return;
@@ -7498,3 +7503,22 @@ function stripShow() {
 }
 // pantalla de carga: se va en cuanto la app está lista
 setTimeout(() => { const s = $('#splash'); if (!s) return; s.classList.add('fuera'); setTimeout(() => s.remove(), 400); }, calma() ? 0 : 450);
+
+// ---------- animaciones: destello de récord y toque de luz (nada de esto corre con «reducir movimiento») ----------
+const quieta = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function destello(el) {   // ondas de luz y chispas que salen del número al guardar una marca nueva
+  if (!el || quieta()) return;
+  const r = el.getBoundingClientRect(); if (!r.width) return;
+  const d = document.createElement('div'); d.className = 'destello'; d.setAttribute('aria-hidden', 'true');
+  d.style.left = r.left + r.width / 2 + 'px'; d.style.top = r.top + r.height / 2 + 'px';
+  for (let i = 0; i < 3; i++) d.append(document.createElement('i'));
+  for (let i = 0; i < 12; i++) { const b = document.createElement('b'); b.style.setProperty('--a', i * 30 + 'deg'); d.append(b); }
+  document.body.append(d); setTimeout(() => d.remove(), 1400);
+}
+addEventListener('pointerdown', e => {   // un brillo verde donde se toca un botón
+  const b = e.target.closest?.('button, [role="button"], .tgrid a, summary');
+  if (!b || b.disabled || e.button > 0 || quieta()) return;
+  const t = document.createElement('span'); t.className = 'toqueLuz'; t.setAttribute('aria-hidden', 'true');
+  t.style.left = e.clientX + 'px'; t.style.top = e.clientY + 'px';
+  document.body.append(t); setTimeout(() => t.remove(), 600);
+}, { passive: true });

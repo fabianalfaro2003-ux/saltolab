@@ -567,6 +567,41 @@
   .lesP .ico { flex:none; display:grid; place-items:center; width:36px; height:36px; border-radius:10px; background:rgba(115,226,167,.12); color:var(--acc); }
   .lesP p { margin:4px 0 6px; line-height:1.45; } .lesP button { font-size:13px; padding:6px 10px; }
   .lesSos { border-color:var(--bad); } .lesSos h2 { display:flex; align-items:center; gap:8px; color:var(--bad); }
+
+  /* animaciones: récord con destello, toque de luz, gráficas que se dibujan, botón Medir que late, anillo bajo la figura */
+  .hAnillo { position:absolute; left:50%; bottom:2.5%; width:64%; aspect-ratio:1; translate:-50% 50%; transform:rotateX(76deg); pointer-events:none; mix-blend-mode:screen;
+    background:radial-gradient(circle, color-mix(in srgb, var(--acc) 26%, transparent) 0, color-mix(in srgb, var(--cyan) 10%, transparent) 45%, transparent 68%); border-radius:50%; }
+  .hAnillo::before, .hAnillo::after { content:''; position:absolute; border-radius:50%; }
+  .hAnillo::before { inset:0; background:conic-gradient(from 0deg, transparent 0 12%, var(--acc) 30%, var(--cyan) 42%, transparent 58%, transparent 66%, color-mix(in srgb, var(--acc) 70%, transparent) 84%, transparent 96%);
+    -webkit-mask:radial-gradient(circle, transparent 63%, #000 65%, #000 69%, transparent 71%); mask:radial-gradient(circle, transparent 63%, #000 65%, #000 69%, transparent 71%); }
+  .hAnillo::after { inset:17%; border:1.5px dashed color-mix(in srgb, var(--cyan) 55%, transparent); }
+  @media (prefers-reduced-motion:no-preference) {
+    .hAnillo::before { animation:gira 9s linear infinite; }
+    .hAnillo::after { animation:gira 16s linear infinite reverse; }
+    .traza { stroke-dasharray:1; stroke-dashoffset:1; animation:traza .9s cubic-bezier(.4,.1,.2,1) .1s forwards; }
+    .trazaPts { animation:aparecePts .35s ease-out .85s backwards; }
+    .toqueLuz { position:fixed; z-index:9999; width:70px; height:70px; margin:-35px 0 0 -35px; border-radius:50%; pointer-events:none;
+      background:radial-gradient(circle, color-mix(in srgb, var(--acc) 60%, transparent) 0, color-mix(in srgb, var(--acc) 20%, transparent) 38%, transparent 68%); animation:toqueLuz .5s ease-out forwards; }
+    .destello { position:fixed; z-index:9999; width:0; height:0; pointer-events:none; }
+    .destello i { position:absolute; left:-60px; top:-60px; width:120px; height:120px; border-radius:50%; border:2px solid var(--acc); opacity:0;
+      box-shadow:0 0 18px var(--acc), inset 0 0 14px color-mix(in srgb, var(--acc) 45%, transparent); animation:onda 1.1s cubic-bezier(.2,.7,.3,1) forwards; }
+    .destello i:nth-child(2) { border-color:var(--cyan); box-shadow:0 0 18px var(--cyan); animation-delay:.14s; }
+    .destello i:nth-child(3) { border-color:var(--gold); box-shadow:0 0 18px var(--gold); animation-delay:.28s; }
+    .destello b { position:absolute; left:-2px; top:-7px; width:4px; height:14px; border-radius:2px; background:var(--gold); box-shadow:0 0 8px var(--gold); opacity:0; animation:chispa .85s ease-out .05s forwards; }
+    .destello b:nth-of-type(even) { background:var(--acc); box-shadow:0 0 8px var(--acc); }
+  }
+  @media (prefers-reduced-motion:no-preference) and (max-width:860px) {
+    #tabbar .tabOrb { position:relative; }
+    #tabbar .tabOrb::after { content:''; position:absolute; inset:0; border-radius:50%; pointer-events:none; opacity:0;
+      box-shadow:0 0 0 2px color-mix(in srgb, var(--acc) 80%, transparent), 0 0 16px var(--acc); animation:respira 2.8s ease-out infinite; }
+  }
+  @keyframes gira { to { rotate:360deg; } }
+  @keyframes traza { to { stroke-dashoffset:0; } }
+  @keyframes aparecePts { from { opacity:0; } }
+  @keyframes toqueLuz { from { scale:.3; opacity:1; } to { scale:1.5; opacity:0; } }
+  @keyframes onda { from { scale:.25; opacity:.95; } to { scale:2.6; opacity:0; } }
+  @keyframes chispa { from { opacity:1; transform:rotate(var(--a)) translateY(-24px); } to { opacity:0; transform:rotate(var(--a)) translateY(-120px) scaleY(.4); } }
+  @keyframes respira { 0% { opacity:.6; scale:1; } 70%, 100% { opacity:0; scale:1.55; } }
 </style>
 </head>
 <body>
@@ -1310,7 +1345,7 @@
   <section class="card hide" data-show="home" id="homeCard" style="grid-column:1/-1">
     <button id="hAlert" class="hide"></button>
     <h2 id="hName"></h2><div id="hSub"></div>
-    <div class="hFig"><img id="hImg" src="cuerpo.webp" alt="" width="600" height="960" decoding="async"><canvas id="h3d" aria-label="Figura 3D: desliza para girarla"></canvas><svg id="hLines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div id="hTags"></div></div>
+    <div class="hFig"><img id="hImg" src="cuerpo.webp" alt="" width="600" height="960" decoding="async"><canvas id="h3d" aria-label="Figura 3D: desliza para girarla"></canvas><svg id="hLines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div id="hTags"></div><div class="hAnillo" aria-hidden="true"></div></div>
     <button id="hSoma"></button>
     <button id="hFirst" class="mark set hide"><svg class="ic"><use href="#i-atleta"/></svg>Mide tu salto en 1 minuto con la cámara</button>
     <div id="hToday"></div>
