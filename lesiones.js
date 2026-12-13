@@ -273,7 +273,7 @@ function lesRender() {
   const G = [...new Set(LES_CAT.map(x => x.g))];
   $('#lesTipos').innerHTML = G.map(g => `<h3>${esc(g)}</h3>` + LES_CAT.filter(x => x.g === g).map(lesFicha).join('')).join('');
   $('#lesVend').innerHTML = Object.keys(LES_MAT).map(k => `<h3>${esc(LES_MAT[k])}</h3>` + LES_TAPE.filter(x => x.mat === k).map(lesGuia).join('')).join('');
-  $('#lesPrev').innerHTML = LES_PREV.map(([ic, n, t, tool]) => `<div class="lesP"><span class="ico"><svg class="ic"><use href="#i-${ic}"/></svg></span><div><b>${esc(n)}</b><p>${esc(t)}</p>${tool ? `<button data-lestool="${esc(tool)}"><span>Abrir</span> <b>${tool === 'nutri' ? 'Nutrición' : esc(tool)}</b> ›</button>` : ''}</div></div>`).join('');
+  $('#lesPrev').innerHTML = LES_PREV.map(([ic, n, t, tool]) => `<div class="lesP"><span class="ico"><svg class="ic"><use href="#i-${ic}"/></svg></span><div><b>${esc(n)}</b><p>${esc(t)}</p>${n === 'Técnica de aterrizaje' ? $('.aterr')?.outerHTML || '' : ''}${tool ? `<button data-lestool="${esc(tool)}"><span>Abrir</span> <b>${tool === 'nutri' ? 'Nutrición' : esc(tool)}</b> ›</button>` : ''}</div></div>`).join('');
   $('#lesZone').innerHTML = LES_ZONES.map(([k, n]) => `<button data-z="${k}" aria-pressed="false">${esc(n)}</button>`).join('');
   $('#lesMech').innerHTML = LES_MECH.map(([k, n]) => `<button data-m="${k}" aria-pressed="false">${esc(n)}</button>`).join('');
   $('#lesWhen').innerHTML = LES_WHEN.map(([k, n]) => `<button data-w="${k}" aria-pressed="${k === 'hoy'}">${esc(n)}</button>`).join('');

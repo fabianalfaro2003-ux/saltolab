@@ -565,6 +565,9 @@
   .lesFoto { width:100%; max-width:420px; height:auto; aspect-ratio:4/3; object-fit:cover; display:block; margin:6px auto 10px; border-radius:12px; background:var(--raise); }
   .lesP { display:flex; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); } .lesP:last-child { border-bottom:0; }
   .lesP .ico { flex:none; display:grid; place-items:center; width:36px; height:36px; border-radius:10px; background:rgba(115,226,167,.12); color:var(--acc); }
+  .aterr { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0; } .aterr figure { margin:0; }
+  .aterr img { width:100%; height:auto; aspect-ratio:4/3; object-fit:cover; display:block; border-radius:10px; background:var(--raise); }
+  .aterr figcaption { font-size:12.5px; line-height:1.35; margin-top:4px; font-weight:600; } .aterr .ok { color:var(--acc); } .aterr .bad { color:var(--bad); }
   .lesP p { margin:4px 0 6px; line-height:1.45; } .lesP button { font-size:13px; padding:6px 10px; }
   .lesSos { border-color:var(--bad); } .lesSos h2 { display:flex; align-items:center; gap:8px; color:var(--bad); }
 
@@ -1842,6 +1845,7 @@
       <h2>Valoración del aterrizaje (LESS y Tuck Jump)</h2>
       <div class="row" style="margin-top:0"><label>Prueba<select id="lsKind"><option value="less">LESS: caída desde cajón de 30 cm</option><option value="tuck">Tuck jump: 10 s seguidos</option></select></label></div>
       <p class="mut" id="lsHelp"></p>
+      <div class="aterr"><figure><img src="aterrizaje-bien.webp" alt="Aterrizaje bien hecho: pies al ancho de los hombros y rodillas encima de la punta de los pies" aria-label="Aterrizaje bien hecho: pies al ancho de los hombros y rodillas encima de la punta de los pies" width="800" height="600" loading="lazy" decoding="async"><figcaption class="ok">Bien: rodillas encima de la punta de los pies</figcaption></figure><figure><img src="aterrizaje-mal.webp" alt="Aterrizaje mal hecho: las rodillas se juntan hacia dentro" aria-label="Aterrizaje mal hecho: las rodillas se juntan hacia dentro" width="800" height="600" loading="lazy" decoding="async"><figcaption class="bad">Mal: rodillas hacia dentro</figcaption></figure></div>
       <div id="lsItems"></div>
       <div class="stats"><div>Puntuación<b id="oLs">—</b></div></div>
       <p id="oLsTxt" style="margin:8px 0 0;font-weight:600"></p>
