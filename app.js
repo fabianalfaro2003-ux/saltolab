@@ -2468,13 +2468,13 @@ function lineChart(pts, best, fmt) {
   const { X, Y, ticks, ts } = chartScales(pts);
   // la línea se dibuja de izquierda a derecha la primera vez que se ve con estos datos (no al girar el teléfono ni al refrescar)
   const vistas = lineChart.vistas ??= new Set(), clave = pts.map(p => p.day + ':' + p.v).join('|') + '#' + CH.goal, dib = !lineChart.quieto && !vistas.has(clave);
-  vistas.add(clave);
+  vistas.add(clave); if (dib) requestAnimationFrame(trazas);
   const xy = pts.map((p, i) => [X(ts[i]), Y(p.v)]);
   const dm = d => d.slice(8, 10) + '/' + d.slice(5, 7);
   const xLabels = pts.length <= 6 ? pts.map((p, i) => i) : [0, Math.floor((pts.length - 1) / 2), pts.length - 1];
   const bi = pts.findIndex(p => p.v === best), li = pts.length - 1;
   const label = (i, txt) => `<text x="${xy[i][0]}" y="${xy[i][1] - 12}" text-anchor="${i === 0 ? 'start' : i === li ? 'end' : 'middle'}" style="fill:var(--tx);font-size:12px;font-weight:600">${txt}</text>`;
-  return `<svg viewBox="0 0 ${CH.W} ${CH.H}" style="width:100%;display:block;margin-top:8px" role="img" aria-label="Progreso">
+  return `<svg${dib ? ' class="trazaEsp"' : ''} viewBox="0 0 ${CH.W} ${CH.H}" style="width:100%;display:block;margin-top:8px" role="img" aria-label="Progreso">
     ${ticks.map(t => `<line x1="${CH.l}" x2="${CH.W - CH.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="#2b3834" stroke-width="1"/>
       <text x="${CH.l - 8}" y="${Y(t) + 4}" text-anchor="end">${+t.toFixed(2)}</text>`).join('')}
     ${xLabels.map(i => `<text x="${xy[i][0]}" y="${CH.H - 8}" text-anchor="${i === 0 && pts.length > 1 ? 'start' : i === li && pts.length > 1 ? 'end' : 'middle'}">${dm(pts[i].day)}</text>`).join('')}
@@ -6887,7 +6887,7 @@ function subView() {
 }
 function subOpen(i, push = true) {
   subSel = i < 0 ? null : i; if (subSel != null && push) history.pushState({ sub: 1 }, '');
-  subView(); if (subSel != null) refresh(); scrollTo({ top: 0 });
+  subView(); if (subSel != null) { lineChart.vistas?.clear(); refresh(); } scrollTo({ top: 0 });
 }
 $('#subBackB').onclick = () => history.state?.sub ? history.back() : subOpen(null);
 addEventListener('popstate', () => { if (subSel != null) { subSel = null; subView(); scrollTo({ top: 0 }); } });
@@ -7522,3 +7522,9 @@ addEventListener('pointerdown', e => {   // un brillo verde donde se toca un bot
   t.style.left = e.clientX + 'px'; t.style.top = e.clientY + 'px';
   document.body.append(t); setTimeout(() => t.remove(), 600);
 }, { passive: true });
+function trazas() {   // la línea espera a que la gráfica se vea en pantalla para dibujarse
+  const sv = [...document.querySelectorAll('svg.trazaEsp:not(.vigilada)')]; if (!sv.length) return;
+  if (!window.IntersectionObserver) return sv.forEach(x => x.classList.remove('trazaEsp'));
+  const io = trazas.io ??= new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.remove('trazaEsp'); io.unobserve(e.target); } }), { threshold: 0.4 });
+  sv.forEach(x => { x.classList.add('vigilada'); io.observe(x); });
+}
