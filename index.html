@@ -471,6 +471,14 @@
   #markBox { margin-top:16px; padding-top:14px; border-top:1px solid var(--line); }
   #markBox .mh { margin:0 0 4px; font-size:13px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--mut); }
   #markBox > .row:first-of-type { margin-top:6px; }
+
+  /* Cabecera limpia: el atleta es una sola tarjeta (foto + nombre) y tu perfil es un botón de ajustes */
+  .athSel select { padding-left:56px; min-height:52px; font-weight:600; font-size:16px; }
+  .athSel #athPic { position:absolute; left:7px; top:50%; transform:translateY(-50%); width:38px; height:38px; font-size:14px; z-index:1; }
+  .athSel #athPic .ic { width:18px; height:18px; color:var(--mut); }
+  .athrow > button { min-height:52px; min-width:52px; }
+  #meBtn.av { background:var(--card); color:var(--mut); border-radius:12px; } #meBtn.av:has(img) { border-radius:50%; }
+  #meBtn .ic { width:20px; height:20px; }
 </style>
 </head>
 <body>
@@ -545,7 +553,7 @@
     <div class="brand"><h1><svg class="logo" role="img" aria-label="Ímpetu" xmlns="http://www.w3.org/2000/svg" viewBox="-20 14 880 246"><g fill="#73e2a7" transform="translate(-25.7 -0.5) scale(.95)"><rect x="27" y="123" width="26" height="88" rx="13"/><rect x="71" y="65" width="26" height="88" rx="13"/><rect x="115" y="46" width="26" height="88" rx="13"/><rect x="159" y="65" width="26" height="88" rx="13"/><rect x="203" y="123" width="26" height="88" rx="13"/></g><g transform="translate(244 0)"><g fill="none" stroke="#f3f7f5" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M20 111V189"/><path d="M15 75L35 47" stroke-width="19"/><path d="M68 111V189M68 140a25 25 0 0 1 50 0V189M118 140a25 25 0 0 1 50 0V189"/><path d="M216 111V238"/><circle cx="255" cy="150" r="39"/><path d="M338 150H416A39 39 0 1 0 406 176"/><path d="M464 74V172a18 18 0 0 0 18 18H494M446 111H492"/><path d="M536 111V164a25 25 0 0 0 50 0M586 111V189"/></g></g></svg>
 </h1><button id="perfBtn" class="hide" title="Cambiar de perfil"><svg class="ic"><use href="#i-atleta"/></svg><span id="perfName">Elige perfil</span><svg class="ic chev"><use href="#i-chev"/></svg></button></div>
     <button id="teamBtn" title="Equipos e invitaciones"><svg class="ic"><use href="#i-equipo"/></svg><span id="teamLbl">Equipos</span></button>
-    <button id="meBtn" class="av" popovertarget="meMenu" aria-label="Mi perfil" title="Mi perfil"></button>
+    <button id="meBtn" class="av" popovertarget="meMenu" aria-label="Mi perfil" title="Mi perfil"><svg class="ic"><use href="#i-engranaje"/></svg></button>
     <div id="meMenu" popover role="menu" aria-label="Mi perfil">
       <div class="mhead"><span class="av" id="meMAv"></span><div style="min-width:0"><b id="meMName"></b><span id="meMMail"></span></div></div>
       <button role="menuitem" id="meMEdit">Mi perfil</button>
@@ -563,8 +571,7 @@
     </div>
   </div>
   <div class="athrow">
-    <button id="athPic" class="av" title="Foto del atleta" aria-label="Foto del atleta"></button>
-    <div class="selw"><svg class="ic"><use href="#i-atleta"/></svg><select id="athlete" aria-label="Atleta"></select><svg class="ic chev"><use href="#i-chev"/></svg></div>
+    <div class="selw athSel"><select id="athlete" aria-label="Atleta"></select><button id="athPic" class="av" title="Foto del atleta" aria-label="Foto del atleta"></button><svg class="ic chev"><use href="#i-chev"/></svg></div>
     <button id="addAthlete" aria-label="Añadir atleta" title="Añadir atleta"><svg class="ic"><use href="#i-mas"/></svg></button>
     <button id="editAthlete" aria-label="Editar atleta" title="Editar atleta"><svg class="ic"><use href="#i-editar"/></svg></button>
   </div>

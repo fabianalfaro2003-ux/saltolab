@@ -327,7 +327,7 @@ function pickPhoto(logo = false) {
     f.click();
   });
 }
-function showAthPic() { const a = athlete(); $('#athPic').innerHTML = a ? avHtml(a.foto, a.name) : ''; }
+function showAthPic() { const a = athlete(); $('#athPic').innerHTML = a ? avHtml(a.foto, a.name) : '<svg class="ic"><use href="#i-atleta"/></svg>'; }
 $('#athPic').onclick = async () => {
   const a = athlete(); if (!a) return;
   if (a.foto && !confirm(`¿Cambiar la foto de ${a.name}?`)) { if (confirm(`¿Quitar la foto de ${a.name}?`)) { delete a.foto; a.u = Date.now(); persist(); showAthPic(); } return; }
@@ -7290,7 +7290,8 @@ function showMe() {
   $('#meFoto').innerHTML = foto ? `<img src="${esc(foto)}" alt="" referrerpolicy="no-referrer">` : esc(initials(name || a.email));
   if (document.activeElement !== $('#meName')) $('#meName').value = name;
   $('#meRole').textContent = PERF[perf]?.n ?? ''; $('#meFotoOff').classList.toggle('hide', !m.foto);
-  $('#meBtn').innerHTML = $('#meMAv').innerHTML = $('#meFoto').innerHTML;
+  $('#meMAv').innerHTML = $('#meFoto').innerHTML;
+  $('#meBtn').innerHTML = foto ? $('#meFoto').innerHTML : '<svg class="ic"><use href="#i-engranaje"/></svg>';   // sin foto: ajustes, para no confundirlo con el atleta
   $('#meMName').textContent = name || a.email || ''; $('#meMMail').textContent = [a.email, PERF[perf]?.n].filter(Boolean).join(' · ');
   const ic = $('#perfBtn .ic:not(.chev)'), av = $('#perfBtn .av');
   if (foto && a.email) { (av || ic.insertAdjacentElement('afterend', Object.assign(document.createElement('span'), { className: 'av' }))).innerHTML = `<img src="${esc(foto)}" alt="" referrerpolicy="no-referrer">`; ic.classList.add('hide'); }
