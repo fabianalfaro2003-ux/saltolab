@@ -465,6 +465,54 @@
   @keyframes sube { from { opacity:0; translate:0 10px; scale:.98; } }
   @media (prefers-reduced-motion:reduce) { *, *::before, *::after { transition-duration:.01ms !important; } }
 
+  /* pulido: movimiento corto al cambiar de pestaña y al guardar; línea que recorre el vídeo mientras se analiza */
+  @media (prefers-reduced-motion:no-preference) {
+    main.desliza { animation:desliza .22s var(--ease); }
+    #height.late { animation:late .5s var(--ease); }
+    body.analiza .vbox::after { content:''; position:absolute; top:0; bottom:0; width:3px; left:0; border-radius:2px; pointer-events:none;
+      background:var(--acc); box-shadow:0 0 14px var(--acc), 0 0 2px var(--acc); animation:barre 1.4s ease-in-out infinite alternate; }
+  }
+  @keyframes desliza { from { opacity:.35; translate:var(--dx, 0) 0; } }
+  @keyframes late { 40% { scale:1.06; text-shadow:0 0 40px color-mix(in srgb, var(--acc) 70%, transparent); } }
+  @keyframes barre { from { left:0; } to { left:calc(100% - 3px); } }
+
+  /* tira de cuadros del vídeo en el resultado del salto */
+  #jStrip { display:flex; align-items:center; gap:8px; margin:12px 0 6px; }
+  #jStrip figure { margin:0; flex:1; min-width:0; }
+  #jStrip img { display:block; width:100%; height:118px; object-fit:cover; border-radius:12px; border:1px solid var(--line2); background:#000; }
+  #jStrip figcaption { display:flex; justify-content:space-between; gap:6px; margin-top:5px; font-size:12px; color:var(--mut); }
+  #jStrip figcaption small { font-family:var(--num); }
+  #jStrip > i { flex:none; font-style:normal; text-align:center; font-family:var(--num); font-weight:600; font-size:15px; color:var(--acc); }
+  #jStrip > i small { display:block; font-family:Inter, system-ui, sans-serif; font-weight:400; font-size:11px; color:var(--mut); }
+
+  /* selectores de la prueba a lo ancho, para que no se corte el nombre */
+  #flowM .cfg > label:has(> #type), #flowM .cfg > label:has(> #sTest) { grid-column:1/-1; }
+
+  /* en el teléfono, las ventanas son hojas que suben desde abajo */
+  @media (max-width:640px) {
+    dialog:not(#mapDlg):not(#loginDlg)[open] { margin:auto 0 0 !important; width:100% !important; max-width:none !important; max-height:90dvh;
+      border-radius:24px 24px 0 0 !important; border-width:1px 0 0 !important; padding-bottom:calc(20px + env(safe-area-inset-bottom)) !important; }
+    dialog:not(#mapDlg):not(#loginDlg)[open]::before { content:''; display:block; width:40px; height:4px; border-radius:2px; background:var(--line2); margin:-6px auto 14px; }
+    #mapDlg { border-radius:24px 24px 0 0; }
+  }
+  @media (max-width:640px) and (prefers-reduced-motion:no-preference) {
+    dialog:not(#loginDlg)[open] { animation:hoja .28s var(--ease) backwards; }
+  }
+  @keyframes hoja { from { translate:0 100%; } }
+
+  /* pantalla de carga: las tres cápsulas suben como un salto */
+  #splash { position:fixed; inset:0; z-index:9999; display:grid; place-items:center; background:#070b0b; transition:opacity .35s ease, visibility .35s;
+    animation:chao .3s 3s forwards; }
+  #splash.fuera { opacity:0; visibility:hidden; pointer-events:none; }
+  #splash svg { width:88px; height:88px; overflow:visible; }
+  #splash rect { fill:#73e2a7; filter:drop-shadow(0 0 10px rgba(115,226,167,.45)); }
+  @media (prefers-reduced-motion:no-preference) {
+    #splash rect { animation:capsula .9s cubic-bezier(.3,.7,.3,1) infinite alternate; }
+    #splash rect:nth-child(2) { animation-delay:.12s; } #splash rect:nth-child(3) { animation-delay:.24s; }
+  }
+  @keyframes capsula { from { translate:0 22px; opacity:.45; } }
+  @keyframes chao { to { opacity:0; visibility:hidden; pointer-events:none; } }
+
   /* Medir compacto: un solo paso para prueba, vídeo y marcas; las herramientas del vídeo aparecen al cargarlo */
   #flowM.noVid .tl, #flowM.noVid .pb, #flowM.noVid #seekRow, #flowM.noVid #markBox { display:none; }
   #flowM #vEmpty { margin-top:14px; }
@@ -482,6 +530,7 @@
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><svg viewBox="0 0 256 256"><rect x="30" y="112" width="48" height="112" rx="24"/><rect x="104" y="32" width="48" height="112" rx="24"/><rect x="178" y="112" width="48" height="112" rx="24"/></svg></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-equipo" viewBox="0 0 18 18"><path d="M9 6a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0ZM2.25 15v-1.5a4.5 4.5 0 0 1 9 0V15M12 3.75a2.25 2.25 0 0 1 0 4.5M13.5 10.5a3.75 3.75 0 0 1 2.25 3V15"/></symbol>
   <symbol id="i-atleta" viewBox="0 0 18 18"><path d="M11.25 6a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0ZM3.75 15.75v-1.5a5.25 5.25 0 0 1 10.5 0v1.5"/></symbol>
@@ -953,6 +1002,7 @@
   <aside class="card" data-show="jump">
     <h2><i class="n">2</i>Resultado</h2>
     <div class="big" id="height">— cm</div>
+    <div id="jStrip" class="hide"></div>
     <div id="jCtx" class="rCtx hide"></div>
     <p class="mut" id="jumpHint" style="color:var(--warn);margin:4px 0 0"></p>
     <div class="stats">

@@ -25,6 +25,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    },
+    {
+      "src": "monochrome-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "monochrome"
     }
   ],
   "shortcuts": [
@@ -34,7 +40,7 @@
       "url": "./?go=cmj",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "sc-cmj.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -46,7 +52,7 @@
       "url": "./?go=lista",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "sc-lista.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -58,11 +64,16 @@
       "url": "./?go=hoy",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "sc-hoy.png",
           "sizes": "192x192",
           "type": "image/png"
         }
       ]
     }
+  ],
+  "categories": [
+    "sports",
+    "health",
+    "fitness"
   ]
 }

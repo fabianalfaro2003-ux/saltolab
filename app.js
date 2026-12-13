@@ -485,7 +485,7 @@ $('#fps').onchange = refresh;
 // --- detección automática de despegue y aterrizaje (CMJ/SJ) ---
 // Compara una franja alrededor de los pies con el frame de referencia (atleta quieto): en el aire los pies desaparecen
 // de la franja y la diferencia se dispara. ponytail: diferencia de píxeles simple; falla con cámara movida o sombras fuertes.
-const det = { wait: false, busy: false };
+const det = { wait: false, _b: false, get busy() { return this._b; }, set busy(x) { this._b = x; document.body.classList.toggle('analiza', !!x); } };   // mientras analiza, una línea recorre el vídeo
 function detStart(mode) {
   if (!v.src) return alert('Primero carga un video');
   if (det.busy) return;
@@ -640,6 +640,8 @@ function bindMark(b, store) {
     if (!v.src) return alert('Primero carga un video');
     store[b.dataset.mark] = frame(); b.classList.add('set');
     b.textContent = b.textContent.replace(/ · f[\d.]+$/, '') + ' · f' + store[b.dataset.mark];
+    if (store === marks) stripShot(b.dataset.mark);   // cuadro del vídeo para la tira del resultado
+    navigator.vibrate?.(25);
     refresh();
   };
 }
@@ -771,10 +773,12 @@ function buildSprintMarks() {
 $('#dists').onchange = buildSprintMarks;
 // voleibol (remate y bloqueo): esqueleto de cada frame, guardado para dibujarlo encima del video
 const VB = { on: false, res: null, F: new Map() };
+const SHOTS = {};   // cuadros del vídeo en despegue, aterrizaje y contacto, para la tira del resultado
 const isVB = () => ['ATQ', 'BLQ'].includes($('#type').value);
 function clearMarks() {
   bMarks.length = 0; bLabel(); VB.on = false; VB.res = null; VB.F = new Map(); $('#vbOut')?.classList.add('hide');
   for (const k in marks) delete marks[k];   // vaciar en el mismo objeto: los botones guardan una referencia a él
+  for (const k in SHOTS) delete SHOTS[k];
   $$('[data-show~=jump] [data-mark]').forEach(b => { b.classList.remove('set'); b.textContent = b.textContent.replace(/ · f\d+$/, ''); });
   buildSprintMarks();
 }
@@ -1008,7 +1012,7 @@ function calcJump() {
     : ld <= to + 1 ? `El aterrizaje (f${ld}) debe estar después del despegue (f${to}). Avanza el video entre una marca y otra.`
     : current.h > 120 ? 'Altura imposible: el video está ralentizado (cámara lenta exportada a velocidad normal) o los fps no son los del video. Sube el video original de cámara lenta.'
     : `Margen por la resolución del video (${fps()} fps): ± ${heightErr(current.ft / 1000, fps()).toFixed(1)} cm. Promedia 3 saltos para reducir el error.`;
-  jumpCtx();
+  jumpCtx(); stripShow();
   $('#liveJump').textContent = current ? `Altura: ${out.h} · vuelo ${out.ft}${current.reach ? ` · alcance ${fx(current.reach / 100, 2, 'm')}` : ''}` : '';
 }
 $('#save').onclick = () => {
@@ -7413,3 +7417,42 @@ showPush(); pushSave().catch(() => {});
 if (perf) applyPerf(perf);
 else { renderToolHub(); $('nav button.on').click(); if (auth() || noAcc()) startOb(); }
 sync();
+
+// ---------- pulido: movimiento corto, tira de cuadros y pantalla de carga ----------
+const calma = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// cambio de pestaña: la pantalla entra deslizándose desde el lado de la pestaña tocada (unos 200 ms)
+$$('#tabbar button').forEach(b => b.addEventListener('pointerdown', () => {
+  const bs = [...$$('#tabbar button:not(.hide)')], a = bs.findIndex(x => x.classList.contains('on')), n = bs.indexOf(b);
+  if (calma() || a < 0 || a === n) return;
+  const m = $('main'); m.style.setProperty('--dx', (n > a ? 18 : -18) + 'px');
+  m.classList.remove('desliza'); void m.offsetWidth; m.classList.add('desliza');
+}));
+// al guardar: el número sube contando hasta el resultado y el teléfono vibra
+function cuenta(el, x, dec, unit) {
+  if (!el || !isFinite(x) || calma()) return;
+  const t0 = performance.now(), D = 650, txt = el.innerHTML;
+  const paso = t => { const k = Math.min(1, (t - t0) / D), e = 1 - (1 - k) ** 3;
+    el.textContent = fx(x * e, dec, unit); if (k < 1) requestAnimationFrame(paso); else el.innerHTML = txt; };
+  requestAnimationFrame(paso);
+  el.classList.remove('late'); void el.offsetWidth; el.classList.add('late');
+}
+$('#save').addEventListener('click', () => { if (!current || resSavedId == null) return;
+  const j = db.jumps.find(x => x.id === resSavedId); if (!j || Math.abs(j.h - current.h) > 1e-6) return;
+  cuenta($('#height'), j.h, 1, 'cm'); navigator.vibrate?.($('#jCtx .rc.pr') ? [40, 50, 40, 50, 160] : [40, 50, 90]); });
+// tira de cuadros: los cuadros marcados de despegue y aterrizaje, para ver de dónde sale la medida
+function stripShot(k) {
+  if (!['contact', 'takeoff', 'landing'].includes(k) || !v.videoWidth) return;
+  try { const c = document.createElement('canvas'), w = 240; c.width = w; c.height = Math.round(w * v.videoHeight / v.videoWidth);
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); SHOTS[k] = { src: c.toDataURL('image/jpeg', 0.7), f: marks[k] }; } catch {}
+}
+function stripShow() {
+  const el = $('#jStrip'); if (!el) return;
+  const to = SHOTS.takeoff?.f === marks.takeoff ? SHOTS.takeoff : null, ld = SHOTS.landing?.f === marks.landing ? SHOTS.landing : null;
+  const ct = $('#type').value === 'DJ' && SHOTS.contact?.f === marks.contact ? SHOTS.contact : null;
+  if (!current || !to || !ld) return void (el.classList.add('hide'), el.innerHTML = '');
+  const fr = (s, l) => `<figure><img src="${s.src}" alt=""><figcaption>${l}<small>f${s.f}</small></figcaption></figure>`;
+  el.innerHTML = (ct ? fr(ct, 'Contacto') + `<i>${Math.round(current.ct)} ms</i>` : '') + fr(to, 'Despegue') + `<i>${Math.round(current.ft)} ms<small>en el aire</small></i>` + fr(ld, 'Aterrizaje');
+  el.classList.remove('hide');
+}
+// pantalla de carga: se va en cuanto la app está lista
+setTimeout(() => { const s = $('#splash'); if (!s) return; s.classList.add('fuera'); setTimeout(() => s.remove(), 400); }, calma() ? 0 : 450);
