@@ -7637,7 +7637,7 @@ var TRK = { on: localStorage.getItem('saltolab_trk') ? localStorage.getItem('sal
 const TRK_LINES = [...POSE_LINES, [0, 11], [0, 12], [15, 19], [16, 20], [27, 29], [29, 31], [28, 30], [30, 32]];
 const TRK_DOTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32];
 function trkActivo() {
-  return TRK.on && !!v.src && !pose.on && !ang.on && !det.busy && !det.wait && !TRK.skip && !document.hidden && v.offsetWidth > 0 && v.videoWidth > 0;
+  return TRK.on && !!v.src && !pose.on && !ang.on && !det.busy && !TRK.skip && !document.hidden && v.offsetWidth > 0 && v.videoWidth > 0;
 }
 function trkVid() {   // detector en modo vídeo (completo o ligero); con GPU si se puede
   if (TRK.vid && TRK.vidLite === TRK.lite) return Promise.resolve(TRK.vid);
@@ -7699,7 +7699,9 @@ async function trkPaused() {   // parado o frame a frame: el frame exacto, sin s
   if (TRK.F.has(f)) return trkDraw(TRK.F.get(f));
   TRK.busy = true;
   try {
-    const msg = $('#angOut').textContent, lm = await poseLoad();
+    const msg = $('#angOut').textContent, st = $('#vState'), carga = !pose.lm && st.textContent === 'Vídeo cargado';
+    if (carga) st.textContent = 'Preparando el esqueleto…';   // la primera vez baja el detector: que se vea que algo pasa
+    const lm = await poseLoad().finally(() => { if (carga && st.textContent === 'Preparando el esqueleto…') st.textContent = 'Vídeo cargado'; });
     if ($('#angOut').textContent.startsWith('Descargando el detector')) $('#angOut').textContent = msg.startsWith('Descargando el detector') ? '' : msg;
     if (!trkActivo() || !v.paused || frame() !== f) return;
     const P = trkPts(lm.detect(v).landmarks?.[0]); TRK.F.set(f, P); trkDraw(P);
