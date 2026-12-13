@@ -387,6 +387,7 @@ const frameT = f => (Math.floor(f) + 0.5) / fps();
 // En celulares (sobre todo iPhone) el video no carga su duración hasta reproducirse:
 // forzamos la carga con play→pause y no limitamos el avance mientras la duración sea desconocida.
 function useVideo(blob) {
+  trkReset();
   if (v.src) URL.revokeObjectURL(v.src);
   v.src = URL.createObjectURL(blob); v.preload = 'auto'; v.load();
   // los WebM grabados en el navegador no traen duración: se fuerza a calcularla saltando al final
@@ -397,7 +398,7 @@ function useVideo(blob) {
   clearMarks(); $('#slow').value = '1';
   $('#vEmpty').classList.add('hide'); $('#flowM').classList.remove('noVid'); $('#vPair').classList.remove('hide'); $('#pbHint').classList.add('hide'); $('#vState').textContent = 'Vídeo cargado';
   v.addEventListener('loadeddata', () => setTimeout(async () => {
-    await detectFps();
+    trkSkip(true); await detectFps(); trkSkip(false);
     if (mode === 'jump' && ['CMJ', 'SJ'].includes($('#type').value)) detStart('jump');
     if (mode === 'jump' && isVB()) vbAnalyze();
   }, 400), { once: true });
@@ -491,7 +492,7 @@ $('#slow').onchange = refresh;
 // --- detección automática de despegue y aterrizaje (CMJ/SJ) ---
 // Compara una franja alrededor de los pies con el frame de referencia (atleta quieto): en el aire los pies desaparecen
 // de la franja y la diferencia se dispara. ponytail: diferencia de píxeles simple; falla con cámara movida o sombras fuertes.
-const det = { wait: false, _b: false, get busy() { return this._b; }, set busy(x) { this._b = x; document.body.classList.toggle('analiza', !!x); anaPct(x ? 0 : null); } };   // mientras analiza, una línea recorre el vídeo
+const det = { wait: false, _b: false, get busy() { return this._b; }, set busy(x) { this._b = x; document.body.classList.toggle('analiza', !!x); anaPct(x ? 0 : null); if (!x) setTimeout(() => trkPaused(), 0); } };   // mientras analiza, una línea recorre el vídeo
 function detStart(mode) {
   if (!v.src) return alert('Primero carga un video');
   if (det.busy) return;
@@ -1747,7 +1748,7 @@ function vbDraw() {
   g.strokeStyle = '#ffb547'; g.beginPath(); g.moveTo(X(0), Y(R.top)); g.lineTo(X(vw), Y(R.top)); g.stroke(); g.setLineDash([]);
   g.font = 'bold 15px system-ui'; g.lineWidth = 4; g.strokeStyle = '#000'; g.fillStyle = '#ffb547';
   const lab = `Alcance ${fx(R.reach / 100, 2, 'm')}`; g.strokeText(lab, X(8), Y(R.top) - 6); g.fillText(lab, X(8), Y(R.top) - 6);
-  const P = k0 != null && VB.F.get(k0); if (!P) return;
+  const P = k0 != null && VB.F.get(k0); if (!P || TRK.on) return;   // con el seguimiento encendido, el esqueleto lo dibuja él en el frame exacto
   g.lineWidth = 4; g.strokeStyle = '#73e2a7'; g.lineCap = 'round';
   [...POSE_LINES, [0, 11], [0, 12]].forEach(([a, b]) => { g.beginPath(); g.moveTo(X(P[a][0]), Y(P[a][1])); g.lineTo(X(P[b][0]), Y(P[b][1])); g.stroke(); });
   g.fillStyle = '#ffb547'; [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].forEach(i => { g.beginPath(); g.arc(X(P[i][0]), Y(P[i][1]), 4, 0, 7); g.fill(); });
@@ -6065,7 +6066,7 @@ async function poseLoad() {
   const { FilesetResolver, PoseLandmarker } = await import(POSE_V + '/vision_bundle.mjs');
   const files = await FilesetResolver.forVisionTasks(POSE_V + '/wasm');
   return pose.lm = await PoseLandmarker.createFromOptions(files, { runningMode: 'IMAGE', numPoses: 1,
-    baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task' } });
+    baseOptions: { modelAssetPath: `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${LOWEND ? 'lite' : 'full'}/float16/latest/pose_landmarker_${LOWEND ? 'lite' : 'full'}.task` } });
 }
 async function poseRun() {
   if (pose.busy) return; pose.busy = true;
@@ -7625,3 +7626,100 @@ function particulas() {   // puntos de luz que flotan detrás de Hoy: pocos, a 3
 }
 document.addEventListener('visibilitychange', particulas);
 setTimeout(() => { if (mode === 'home') escanea(); particulas(); }, sinMov() ? 0 : 1000);   // después de la portada
+
+// ---------- esqueleto que sigue a la persona en el vídeo ----------
+// Al reproducir: detector en modo vídeo, que sigue a la persona de un frame al siguiente y la vuelve a buscar si la pierde
+// (por ejemplo en un movimiento muy rápido). Parado o frame a frame: detector de imagen sobre ese frame exacto, sin suavizado,
+// y se guarda para redibujarlo al momento si se vuelve a él. Se apaga mientras la app analiza o se mide un ángulo a mano.
+// ponytail: el detector completo pide un teléfono decente; si tarda más de ~45 ms por frame se pasa al ligero.
+var TRK = { on: localStorage.getItem('saltolab_trk') ? localStorage.getItem('saltolab_trk') === '1' : !LOWEND, lite: LOWEND,
+  vid: null, vidLite: null, carga: null, ts: 0, base: 0, F: new Map(), skip: false, busy: false, dt: null, n: 0, loop: false, raf: 0 };
+const TRK_LINES = [...POSE_LINES, [0, 11], [0, 12], [15, 19], [16, 20], [27, 29], [29, 31], [28, 30], [30, 32]];
+const TRK_DOTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32];
+function trkActivo() {
+  return TRK.on && !!v.src && !pose.on && !ang.on && !det.busy && !det.wait && !TRK.skip && !document.hidden && v.offsetWidth > 0 && v.videoWidth > 0;
+}
+function trkVid() {   // detector en modo vídeo (completo o ligero); con GPU si se puede
+  if (TRK.vid && TRK.vidLite === TRK.lite) return Promise.resolve(TRK.vid);
+  if (TRK.carga) return TRK.carga;
+  const n = TRK.lite ? 'lite' : 'full';
+  return TRK.carga = (async () => {
+    const { FilesetResolver, PoseLandmarker } = await import(POSE_V + '/vision_bundle.mjs'), files = await FilesetResolver.forVisionTasks(POSE_V + '/wasm');
+    const mk = delegate => PoseLandmarker.createFromOptions(files, { runningMode: 'VIDEO', numPoses: 1,
+      minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.6,   // con poca confianza vuelve a buscar a la persona
+      baseOptions: { delegate, modelAssetPath: `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${n}/float16/latest/pose_landmarker_${n}.task` } });
+    const m = await mk('GPU').catch(() => mk('CPU'));
+    try { TRK.vid?.close?.(); } catch {}
+    Object.assign(TRK, { vid: m, vidLite: TRK.lite, ts: 0, base: 0, n: 0, dt: null });
+    return m;
+  })().finally(() => { TRK.carga = null; });
+}
+function trkStamp(t) {   // el detector pide tiempos crecientes: al volver atrás o repetir, se sigue contando hacia delante
+  let ms = TRK.base + t * 1000;
+  if (ms <= TRK.ts) { TRK.base += TRK.ts - ms + 1000; ms = TRK.base + t * 1000; }
+  return TRK.ts = ms;
+}
+const trkPts = L => L ? L.map(q => [q.x * v.videoWidth, q.y * v.videoHeight, q.visibility ?? 1]) : null;
+function trkDraw(P) {
+  const c = $('#trkC'); if (!c) return;
+  const r = c.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+  if (!P || !trkActivo()) return;
+  const vr = v.getBoundingClientRect(), vw = v.videoWidth, vh = v.videoHeight, k = Math.min(vr.width / vw, vr.height / vh);
+  const ox = vr.left - r.left + (vr.width - vw * k) / 2, oy = vr.top - r.top + (vr.height - vh * k) / 2;
+  g.scale(dpr, dpr); const X = i => ox + P[i][0] * k, Y = i => oy + P[i][1] * k, lw = Math.max(2.5, Math.min(4, vr.width / 140));
+  g.lineCap = 'round'; g.lineWidth = lw; g.strokeStyle = '#73e2a7'; g.shadowColor = 'rgba(115,226,167,.75)'; g.shadowBlur = 8;
+  TRK_LINES.forEach(([a, b]) => { g.globalAlpha = Math.min(P[a][2], P[b][2]) < 0.35 ? 0.3 : 1; g.beginPath(); g.moveTo(X(a), Y(a)); g.lineTo(X(b), Y(b)); g.stroke(); });
+  g.fillStyle = '#ffb547'; g.shadowColor = 'rgba(255,181,71,.8)';
+  TRK_DOTS.forEach(i => { g.globalAlpha = P[i][2] < 0.35 ? 0.3 : 1; g.beginPath(); g.arc(X(i), Y(i), lw * 1.15, 0, 7); g.fill(); });
+  g.globalAlpha = 1; g.shadowBlur = 0;
+}
+function trkLoop() {
+  if (TRK.loop) return; TRK.loop = true;
+  if ('requestVideoFrameCallback' in v) v.requestVideoFrameCallback(trkTick);
+  else TRK.raf = requestAnimationFrame(now => trkTick(now, { mediaTime: v.currentTime }));
+}
+function trkTick(now, md) {   // un frame nuevo en pantalla mientras se reproduce
+  TRK.loop = false;
+  if (v.paused || v.ended) return;
+  trkLoop();
+  if (!trkActivo()) return trkDraw(null);
+  if (!TRK.vid || TRK.vidLite !== TRK.lite) { trkVid().catch(() => {}); return; }
+  const t = md?.mediaTime ?? v.currentTime, d0 = performance.now(); let L;
+  try { L = TRK.vid.detectForVideo(v, trkStamp(t)).landmarks?.[0]; } catch { return; }
+  const dt = performance.now() - d0; TRK.dt = TRK.dt == null ? dt : TRK.dt * 0.9 + dt * 0.1;
+  trkDraw(trkPts(L));
+  if (!TRK.lite && ++TRK.n > 30 && TRK.dt > 45) { TRK.lite = true; trkVid().catch(() => {}); }   // teléfono lento: detector ligero
+}
+async function trkPaused() {   // parado o frame a frame: el frame exacto, sin suavizado
+  if (!trkActivo()) return trkDraw(null);
+  if (!v.paused || TRK.busy) return;
+  const f = frame();
+  if (TRK.F.has(f)) return trkDraw(TRK.F.get(f));
+  TRK.busy = true;
+  try {
+    const msg = $('#angOut').textContent, lm = await poseLoad();
+    if ($('#angOut').textContent.startsWith('Descargando el detector')) $('#angOut').textContent = msg.startsWith('Descargando el detector') ? '' : msg;
+    if (!trkActivo() || !v.paused || frame() !== f) return;
+    const P = trkPts(lm.detect(v).landmarks?.[0]); TRK.F.set(f, P); trkDraw(P);
+  } catch { trkDraw(null); }
+  finally { TRK.busy = false; if (v.paused && trkActivo() && frame() !== f) trkPaused(); }
+}
+function trkReset() { TRK.F.clear(); trkDraw(null); }
+function trkSkip(x) { TRK.skip = x; if (!x) { trkReset(); trkPaused(); } }
+function trkBtn() { $('#trkBtn')?.classList.toggle('set', TRK.on); }
+$('#trkBtn').onclick = () => {
+  TRK.on = !TRK.on; localStorage.setItem('saltolab_trk', TRK.on ? '1' : '0'); trkBtn();
+  if (!TRK.on) return trkDraw(null);
+  if (!v.src) return;
+  if (pose.on) $('#poseBtn').click(); if (ang.on) $('#angBtn').click();
+  trkVid().catch(() => {}); v.paused ? trkPaused() : trkLoop();
+};
+trkBtn();
+v.addEventListener('play', () => { if (TRK.on) { trkVid().catch(() => {}); trkLoop(); } });
+['pause', 'seeked', 'loadeddata'].forEach(ev => v.addEventListener(ev, () => requestAnimationFrame(() => trkPaused())));
+$('#fps').addEventListener('change', trkReset);
+['#poseBtn', '#angBtn'].forEach(s => $(s).addEventListener('click', () => setTimeout(() => v.paused ? trkPaused() : trkDraw(null), 0)));
+addEventListener('resize', () => { if (v.paused) { const P = TRK.F.get(frame()); if (P !== undefined) trkDraw(P); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && v.paused) trkPaused(); });
