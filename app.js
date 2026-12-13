@@ -354,7 +354,7 @@ function setMode(m) {
 }
 const tabHist = [];   // pestañas visitadas, para que el botón «atrás» del teléfono vuelva a la anterior
 $$('nav button').forEach(b => b.onclick = () => {
-  const was = mode; setMode(b.dataset.mode); if (mode !== was) { tabHist.push(was); tabHist.splice(0, tabHist.length - 30); }
+  const was = mode, pa = navPos(); setMode(b.dataset.mode); if (mode !== was) { tabHist.push(was); tabHist.splice(0, tabHist.length - 30); desliza(pa, navPos()); }
   if (b.closest('#tabbar')) { if (b.dataset.mode === 'tools' && was === 'tools' && toolSel) toolOpen(null); scrollTo({ top: 0 }); }
   if (b.dataset.mode === was && subSel != null) subOpen(null);
 });
@@ -7457,13 +7457,18 @@ sync();
 
 // ---------- pulido: movimiento corto, tira de cuadros y pantalla de carga ----------
 const calma = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-// cambio de pestaña: la pantalla entra deslizándose desde el lado de la pestaña tocada (unos 200 ms)
-$$('#tabbar button').forEach(b => b.addEventListener('pointerdown', () => {
-  const bs = [...$$('#tabbar button:not(.hide)')], a = bs.findIndex(x => x.classList.contains('on')), n = bs.indexOf(b);
-  if (calma() || a < 0 || a === n) return;
-  const m = $('main'); m.style.setProperty('--dx', (n > a ? 18 : -18) + 'px');
+// cambio de pantalla: cuando la pantalla nueva ya está puesta, entra deslizándose un poco desde el lado de la pestaña tocada
+function navPos() {   // posición de la pestaña activa: barra de abajo y, dentro de Medir, la sub-pestaña
+  const on = l => l.findIndex(x => x.classList.contains('on'));
+  return [on([...$$('#tabbar button:not(.hide)')]), on([...$$('nav.seg button')])];
+}
+function desliza(pa, pb) {   // se llama también al arrancar, antes de que exista «calma»
+  const m = $('main'); if (!m || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const d = pb[0] !== pa[0] ? pb[0] - pa[0] : pb[1] - pa[1];
+  m.style.setProperty('--dx', (d > 0 ? 14 : d < 0 ? -14 : 0) + 'px');
   m.classList.remove('desliza'); void m.offsetWidth; m.classList.add('desliza');
-}));
+  clearTimeout(m._fin); m._fin = setTimeout(() => m.classList.remove('desliza'), 260);
+}
 // al guardar: el número sube contando hasta el resultado y el teléfono vibra
 function cuenta(el, x, dec, unit) {
   if (!el || !isFinite(x) || calma()) return;
