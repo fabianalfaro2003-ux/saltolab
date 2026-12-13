@@ -515,11 +515,13 @@ async function detTap(e) {
   catch (err) { $('#angOut').textContent = 'No se pudo analizar el video: ' + err.message; }
   det.busy = false; $('#detBtn').disabled = false;
 }
+// Salto: compara una franja a la altura de los pies con el primer frame (de pie antes) y con el último (de pie después).
+// En el aire difiere de los dos; así un aterrizaje unos centímetros más adelante ya no alarga el vuelo hasta el final del vídeo.
 async function detectJump(px, py) {
   const W = 320, H = Math.max(2, Math.round(W * v.videoHeight / v.videoWidth)), c = document.createElement('canvas');
   c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true });
   const x0 = Math.max(0, Math.round((px - 0.12) * W)), x1 = Math.min(W, Math.round((px + 0.12) * W));
-  const y0 = Math.max(0, Math.round((py - 0.05) * H)), y1 = Math.min(H, Math.round((py + 0.02) * H) + 1);
+  const y0 = Math.max(0, Math.round((py - 0.02) * H)), y1 = Math.min(H, Math.round((py + 0.02) * H) + 1);
   const fp = fps(), f0 = frame(), fEnd = Math.min(f0 + 10 * fp, Math.floor(duration() * fp) - 1), cs = Math.max(1, Math.round(fp / 60));
   const grab = async f => {
     await new Promise(res => { const t = setTimeout(res, 1500); v.addEventListener('seeked', () => { clearTimeout(t); res(); }, { once: true }); v.currentTime = (f + 0.5) / fp; });
@@ -527,11 +529,13 @@ async function detectJump(px, py) {
     for (let i = 0; i < out.length; i++) out[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
     return out;
   };
-  const ref = await grab(f0), D = {};
-  const diff = async f => { if (D[f] == null) { const a = await grab(f); let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - ref[i]); D[f] = s / a.length; } return D[f]; };
+  if (fEnd - f0 < 10 * cs) return null;
+  const md = (a, r) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - r[i]); return s / a.length; };
+  const ref = await grab(f0), fin = await grab(fEnd), A = {}, B = {};
+  const diff = async f => { if (A[f] == null) { const a = await grab(f); A[f] = md(a, ref); B[f] = md(a, fin); } return Math.min(A[f], B[f]); };
   const fs = []; for (let f = f0 + cs; f <= fEnd; f += cs) fs.push(f);
   for (let i = 0; i < fs.length; i++) { await diff(fs[i]); if (i % 10 === 0) $('#angOut').textContent = `Analizando… ${Math.round(i / fs.length * 100)} %`; }
-  const vals = fs.map(f => D[f]), sorted = [...vals].sort((a, b) => a - b), base = sorted[Math.floor(sorted.length * 0.2)] ?? 0, max = sorted.at(-1) ?? 0;
+  const vals = fs.map(f => Math.min(A[f], B[f])), sorted = [...vals].sort((a, b) => a - b), base = sorted[Math.floor(sorted.length * 0.2)] ?? 0, max = sorted.at(-1) ?? 0;
   if (fs.length < 10 || max - base < 5) return null;
   const thr = base + 0.5 * (max - base);
   let best = null, start = -1;   // la racha más larga de muestras «en el aire»
@@ -540,10 +544,18 @@ async function detectJump(px, py) {
     if (x <= thr && start >= 0) { if (!best || i - start > best[1] - best[0]) best = [start, i]; start = -1; }
   });
   if (!best) return null;
-  let first = fs[best[0]], last = fs[best[1] - 1];
-  for (let f = first - cs + 1; f < first; f++) if (f > f0 && await diff(f) > thr) { first = f; break; }   // afinar frame a frame
-  for (let f = last + cs - 1; f > last; f--) if (f <= fEnd && await diff(f) > thr) { last = f; break; }
-  return (last - first + 1) / fp < 0.1 ? null : { takeoff: first - 1, landing: last + 1 };
+  // Afinar: el despegue es el mayor salto de la diferencia en la primera mitad, el aterrizaje la mayor caída en la segunda.
+  const P = [f0, ...fs], m = Math.floor((best[0] + best[1] - 1) / 2) + 1;
+  const step = async (p, q, sgn) => { await diff(p); await diff(q); return Math.max(sgn * (A[q] - A[p]), sgn * (B[q] - B[p])); };
+  const edge = async (j0, j1, sgn) => {
+    let bj = j0, bv = -Infinity;
+    for (let j = j0; j <= j1; j++) { const s = await step(P[j - 1], P[j], sgn); if (s > bv) { bv = s; bj = j; } }
+    let bf = P[bj]; bv = -Infinity;
+    for (let f = P[bj - 1] + 1; f <= P[bj]; f++) { const s = await step(f - 1, f, sgn); if (s > bv) { bv = s; bf = f; } }   // frame a frame
+    return bf;
+  };
+  const takeoff = await edge(Math.max(1, best[0] - 2), m, 1) - 1, landing = await edge(m + 1, Math.min(P.length - 1, best[1] + 3), -1);
+  return (landing - takeoff - 1) / fp < 0.2 ? null : { takeoff, landing };
 }
 function detShow(r) {
   if (!r) $('#liveJump').textContent = '';
