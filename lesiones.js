@@ -116,47 +116,27 @@ const LES_CAT = [
     doc: ['Herida profunda, abierta, en la cara o que sangra tras 10 minutos de presión: puede necesitar puntos', 'Enrojecimiento que se extiende, calor, pus o fiebre', 'Herida sucia o por mordedura y no sabes si tienes al día la vacuna del tétanos'] }];
 const lesCat = id => LES_CAT.find(x => x.id === id);
 
-// --- vendajes: dibujo esquemático con tiras numeradas ---
-const SV = {   // siluetas
-  tob: '<path class="lb" d="M72 6 L72 92 Q62 112 66 128 Q70 142 88 142 L178 142 Q192 140 190 128 Q188 118 172 113 L132 103 Q114 97 112 84 L112 6 Z"/><circle class="lh" cx="98" cy="98" r="7"/>',
-  mano: '<path class="lb" d="M70 154 L70 118 Q62 106 58 92 L44 66 Q40 56 48 54 Q56 52 62 62 L72 80 L72 40 Q72 32 80 32 Q87 32 87 40 L88 74 L90 26 Q90 18 98 18 Q106 18 106 26 L106 74 L108 32 Q108 24 116 24 Q123 24 123 32 L123 78 L126 46 Q127 38 134 39 Q140 40 140 48 L138 110 Q136 124 126 130 L126 154 Z"/>',
-  planta: '<path class="lb" d="M100 150 Q76 150 74 126 Q72 104 78 84 Q80 66 74 46 Q70 22 92 12 Q112 6 126 18 Q134 30 128 52 Q122 76 124 100 Q128 126 120 142 Q114 150 100 150 Z"/>',
-  rod: '<path class="lb" d="M74 4 L126 4 L124 62 Q130 76 124 92 L120 156 L82 156 L78 92 Q70 76 76 62 Z"/><ellipse class="lh" cx="100" cy="76" rx="14" ry="17"/>',
-  pant: '<path class="lb" d="M78 4 L122 4 Q134 40 128 70 Q122 100 112 126 L114 146 Q114 156 100 156 Q86 156 86 146 L88 126 Q78 100 72 70 Q66 40 78 4 Z"/>',
-  esp: '<path class="lb" d="M52 8 L148 8 Q150 60 142 96 Q138 116 150 150 L50 150 Q62 116 58 96 Q50 60 52 8 Z"/><path class="lh2" d="M100 10 L100 148"/>',
-  homb: '<path class="lb" d="M40 30 Q70 12 110 18 Q140 22 150 40 Q160 60 150 90 L138 156 L104 156 L106 92 Q90 72 70 60 L40 58 Z"/>' };
-const strip = (d, c = 'rg', n, x, y) => `<path class="ts ${c}" d="${d}"/>` + (n ? `<g class="tn"><circle cx="${x}" cy="${y}" r="8"/><text x="${x}" y="${y + 4}">${n}</text></g>` : '');
+// --- vendajes: foto realista (vendajes/<id>.webp) y pasos ---
 const LES_TAPE = [
   { id: 'tobillo', mat: 'rig', n: 'Tobillo con esparadrapo', use: 'Prevenir torceduras o volver a entrenar tras un esguince leve. Tras un esguince fuerte, consulta antes.', need: 'Esparadrapo de 38 mm y, si quieres, prevenda.',
-    svg: SV.tob + strip('M72 24 L112 24', 'rg', 1, 124, 24) + strip('M130 106 L150 140', 'rg', 1, 160, 122) + strip('M86 24 L86 140', 'rg', 2, 74, 112) + strip('M96 24 L96 140', 'rg', '', 0, 0)
-      + strip('M66 118 Q92 126 116 104', 'rg', 3, 56, 106) + strip('M68 128 Q94 136 124 108', 'rg', '', 0, 0) + strip('M112 70 Q140 100 150 140 M104 92 Q122 120 150 140', 'rg', 4, 138, 86) + strip('M72 60 L112 60 M72 48 L112 48', 'rg', 5, 124, 54),
     steps: ['Sentado con el pie fuera de la camilla y el tobillo a 90°, como si estuviera de pie.', 'Anclas: una tira alrededor de la pierna, 10–15 cm por encima del tobillo, y otra alrededor del medio del pie, sin apretar.', 'Estribos: 3 tiras en «U» desde el ancla de arriba por dentro, bajo el talón y hacia arriba por fuera, tirando un poco hacia arriba. Cada una tapa la mitad de la anterior.', 'Herraduras: 3 tiras horizontales en «U» alrededor del talón, de un lado al otro, de abajo hacia arriba, alternadas con los estribos.', 'Ocho y cierres de talón: desde el empeine baja por dentro, pasa bajo el pie, sube por fuera y cruza el empeine; después una tira que rodea el talón por fuera y otra por dentro.', 'Cierra los huecos con tiras alrededor de la pierna, de abajo arriba, sin tensión.', 'Comprueba que camina bien, los dedos tienen buen color y no hay hormigueo.'] },
   { id: 'compresion', mat: 'ela', n: 'Venda elástica compresiva', use: 'Las primeras 48–72 horas tras un esguince o un golpe, para limitar la hinchazón.', need: 'Venda elástica de 7,5–10 cm y un poco de algodón o gasa.',
-    svg: SV.tob + [0, 1, 2, 3, 4].map(i => strip(`M${150 - i * 14} ${142 - i * 2} L${162 - i * 14} ${106 - i * 4}`, 'el')).join('') + strip('M66 120 Q90 104 120 100 M68 130 Q96 116 128 104', 'el') + strip('M72 86 L112 74 M72 72 L112 60 M72 58 L112 46', 'el', '', 0, 0),
     steps: ['Pie a 90°. Empieza en la base de los dedos.', 'Da vueltas en espiral hacia arriba y en ocho alrededor del tobillo, tapando la mitad de la vuelta anterior.', 'Aprieta más abajo que arriba y sube hasta media pierna.', 'Revisa los dedos cada pocas horas: si están fríos, azulados o con hormigueo, aflójala.', 'Para dormir, aflójala o quítala y deja el pie en alto.'] },
   { id: 'dedos', mat: 'rig', n: 'Dedos juntos (sindactilia)', use: 'Esguince leve de un dedo de la mano o del pie: el dedo sano hace de férula.', need: 'Esparadrapo de 12–19 mm (o uno de 38 mm cortado) y un trozo de gasa.',
-    svg: SV.mano + strip('M86 60 L108 60', 'rg', 1, 74, 52) + strip('M87 42 L107 42', 'rg', 2, 116, 14),
     steps: ['Pon un trozo de gasa entre los dos dedos para que no rocen.', 'Una tira alrededor de los dos dedos entre el nudillo y la articulación del medio.', 'Otra entre la articulación del medio y la de la punta, dejando libres las articulaciones para que se doblen.', 'Comprueba que se doblan juntos y que las puntas tienen buen color.'] },
   { id: 'pulgar', mat: 'rig', n: 'Pulgar en espiga', use: 'Esguince leve del pulgar, típico al recibir el balón o caer con la mano.', need: 'Esparadrapo de 25 mm (o uno de 38 mm cortado).',
-    svg: SV.mano + strip('M70 140 L126 140', 'rg', 1, 138, 140) + strip('M74 130 Q52 96 58 76 Q66 70 74 92 L96 132', 'rg', 2, 44, 88) + strip('M80 132 Q58 100 64 82', 'rg', '', 0, 0),
     steps: ['Mano relajada y pulgar en posición de agarre, como sujetando una lata.', 'Ancla: una vuelta suave alrededor de la muñeca.', 'Desde la muñeca, rodea la base del pulgar y vuelve a la muñeca formando un ocho.', 'Repite 2–3 veces, cada tira un poco más hacia la punta, tapando la mitad de la anterior.', 'Cierra con otra vuelta en la muñeca y comprueba el color del pulgar.'] },
   { id: 'muneca', mat: 'rig', n: 'Muñeca', use: 'Muñecas que duelen al apoyar (gimnasia, porteros, pesas) o tras un esguince leve.', need: 'Esparadrapo de 38 mm.',
-    svg: SV.mano + strip('M70 138 L126 138', 'rg', 1, 138, 138) + strip('M70 148 L126 148', 'rg', '', 0, 0) + strip('M74 104 L120 136 M120 104 L74 136', 'rg', 2, 140, 106),
     steps: ['Abre la mano y separa los dedos: así no apretará al cerrar el puño.', '2–3 vueltas alrededor de la muñeca, tapando la mitad de la anterior.', 'Para que no se doble tanto hacia atrás: ancla en la mano y en el antebrazo y únelas por la palma con 2–3 tiras en «X» antes de las vueltas.', 'Comprueba que cierra el puño sin hormigueo.'] },
   { id: 'arco', mat: 'rig', n: 'Arco del pie (low-dye)', use: 'Fascitis plantar o dolor en el arco: alivia unos días.', need: 'Esparadrapo de 25–38 mm.',
-    svg: SV.planta + strip('M80 40 Q70 110 82 140 Q100 156 118 140 Q128 110 122 34', 'rg', 1, 62, 96) + strip('M80 120 L122 120 M80 104 L124 104 M78 88 L124 88 M78 72 L126 72', 'rg', 2, 140, 88),
     steps: ['Pie relajado a 90°, con la persona tumbada boca abajo o sentada.', 'Desde la base del dedo pequeño, rodea el talón por detrás y llega a la base del dedo gordo, por el borde del pie, sin apretar.', 'Repite 2–3 veces tapando la mitad de la anterior.', 'Pon tiras cortas de lado a lado por la planta, del talón hacia los dedos, sin cerrarlas por encima del pie.', 'Cierra con una tira a lo largo de cada borde del pie.'] },
   { id: 'ktRodilla', mat: 'kt', n: 'Rodilla: dolor delante (kinesiotape)', use: 'Dolor delante de la rodilla, en la rótula o el tendón rotuliano.', need: 'Kinesiotape de 5 cm: una tira en «Y» y una tira corta.',
-    svg: SV.rod + strip('M100 14 L100 52 Q80 60 82 86 Q86 104 100 106 M100 52 Q120 60 118 86 Q114 104 100 106', 'kt', 1, 140, 30) + strip('M80 104 L120 104', 'kt2', 2, 140, 104),
     steps: ['Sentado con la rodilla doblada.', 'Tira en «Y»: base sin tensión en el muslo, unos 10 cm por encima de la rótula; rodea la rótula con cada brazo, uno por dentro y otro por fuera, con poca tensión (10–20 %).', 'Tira corta: el centro, con tensión media (40–50 %), justo debajo de la rótula sobre el tendón; los extremos sin tensión a los lados.', 'Frota para que pegue con el calor.'] },
   { id: 'ktGemelo', mat: 'kt', n: 'Gemelo y Aquiles (kinesiotape)', use: 'Sobrecarga del gemelo o molestias del Aquiles.', need: 'Kinesiotape de 5 cm: una tira en «Y».',
-    svg: SV.pant + strip('M100 152 L100 104 Q76 76 82 20 M100 104 Q124 76 118 20', 'kt', 1, 132, 120),
     steps: ['Boca abajo, con el pie fuera de la camilla y llevado hacia arriba para estirar el gemelo.', 'Base sin tensión en la planta, bajo el talón.', 'Sube por el Aquiles con poca tensión (15–25 %).', 'Abre la «Y»: un brazo por cada lado del gemelo hasta debajo de la rodilla, con el final sin tensión.'] },
   { id: 'ktLumbar', mat: 'kt', n: 'Espalda baja (kinesiotape)', use: 'Molestias de la espalda baja: da sensación de sujeción.', need: 'Kinesiotape de 5 cm: dos tiras rectas.',
-    svg: SV.esp + strip('M84 140 L84 60', 'kt', 1, 66, 100) + strip('M116 140 L116 60', 'kt', 1, 134, 100) + strip('M74 118 L126 118', 'kt2', 2, 140, 132),
     steps: ['De pie, inclinado hacia delante como para tocarse las rodillas.', 'Base sin tensión a la altura de las nalgas, a cada lado de la columna.', 'Sube cada tira paralela a la columna, sobre los músculos, con poca tensión (10–15 %).', 'Si quieres, añade una tira horizontal con tensión media sobre el punto de más dolor.'] },
   { id: 'ktHombro', mat: 'kt', n: 'Hombro (kinesiotape)', use: 'Molestias de hombro por sobrecarga: lanzar, nadar o sacar.', need: 'Kinesiotape de 5 cm: una tira en «Y».',
-    svg: SV.homb + strip('M122 116 L118 80 Q96 56 70 40 M118 80 Q136 56 128 26', 'kt', 1, 150, 116),
     steps: ['Sentado con el brazo relajado.', 'Base sin tensión en la cara externa del brazo, a media altura.', 'Brazo de delante: con el brazo llevado hacia atrás, pégalo por la parte delantera del hombro hasta la clavícula, con poca tensión.', 'Brazo de atrás: con el brazo cruzado por delante del pecho, pégalo por detrás del hombro hasta arriba.', 'Frota para que pegue.'] }];
 const LES_MAT = { rig: 'Esparadrapo', ela: 'Venda elástica', kt: 'Kinesiotape' };
 
@@ -264,7 +244,7 @@ const lesFicha = x => `<details class="lesD" id="lesC-${x.id}"><summary><b>${esc
   <p>${esc(x.what)}</p><h3>Cómo se reconoce</h3>${lesUl(x.signs)}<h3>Qué hacer</h3>${lesUl(x.first)}<h3>Tiempo orientativo</h3><p>${esc(x.time)}</p>
   <h3>Consulta a un profesional si</h3>${lesUl(x.doc)}${x.tape ? `<div class="row">${x.tape.map(t => `<button data-tape="${t}"><svg class="ic"><use href="#i-mano"/></svg>${esc(LES_TAPE.find(y => y.id === t).n)}</button>`).join('')}</div>` : ''}</details>`;
 const lesGuia = x => `<details class="lesD" id="lesT-${x.id}"><summary><b>${esc(x.n)}</b><span class="badge lesM ${x.mat}">${esc(LES_MAT[x.mat])}</span></summary>
-  <svg class="lesSvg" viewBox="0 0 200 160" role="img" aria-label="${esc(x.n)}">${x.svg}</svg>
+  <img class="lesFoto" src="vendajes/${x.id}.webp" alt="${esc(T(x.n))}" width="800" height="600" loading="lazy" decoding="async">
   <p><b>Para qué:</b> ${esc(x.use)}</p><p><b>Necesitas:</b> ${esc(x.need)}</p><ol class="lesUl">${x.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>`;
 const LES_PREV = [
   ['pesa', 'Fuerza, lo primero', 'El entrenamiento de fuerza es lo que más reduce lesiones: en un metaanálisis las bajó a menos de un tercio, y las de sobrecarga casi a la mitad. Los estiramientos solos no las redujeron (Lauersen 2014).', null],
