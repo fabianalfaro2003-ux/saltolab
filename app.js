@@ -2182,7 +2182,7 @@ function barChart(rows, val, fmt) {
         <text x="${nameW + w + 6}" y="${y + bh / 2 + 4}" style="fill:var(--tx);font-size:12px">${fmt(val(r))}</text>
       </g>`;
     }).join('')}
-  </svg><div id="cTip" style="position:absolute;pointer-events:none;background:#202a28;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13px;display:none;white-space:nowrap"></div>`;
+  </svg><div id="cTip" style="position:absolute;pointer-events:none;background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13px;display:none;white-space:nowrap"></div>`;
 }
 
 // ---------- objetivos ----------
@@ -2402,7 +2402,7 @@ function lineChart(pts, best, fmt) {
     <line id="pCross" y1="${CH.t}" y2="${CH.H - CH.b}" stroke="var(--mut)" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>
     <circle id="pDot" r="6" fill="var(--acc)" stroke="var(--tx)" stroke-width="2" visibility="hidden"/>
     <rect id="pHit" x="${CH.l}" y="0" width="${CH.W - CH.l - CH.r}" height="${CH.H}" fill="transparent" style="touch-action:pan-y"/>
-  </svg><div id="pTip" style="position:absolute;pointer-events:none;background:#202a28;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13px;display:none;white-space:nowrap"></div>`;
+  </svg><div id="pTip" style="position:absolute;pointer-events:none;background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13px;display:none;white-space:nowrap"></div>`;
 }
 // crosshair + tooltip: el punto más cercano en x al dedo/cursor
 function bindHover(pts, fmt) {
