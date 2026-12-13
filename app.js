@@ -1,3 +1,9 @@
+if (location.search.includes('semilla') && !localStorage.getItem('saltolab')) {   // SOLO para capturas de prueba
+  const d = Date.now(), day = n => new Date(d - n * 864e5).toISOString();
+  const J = [[40, 30.1], [33, 31.4], [26, 30.8], [19, 32.9], [12, 33.6], [5, 35.2]].map(([n, h], i) => ({ id: 'j' + i, u: 1, athlete: 1, date: day(n), type: 'CMJ', load: 0, fps: 240, h, ft: 2 * Math.sqrt(2 * h / 100 / 9.81) * 1000 }));
+  localStorage.setItem('saltolab', JSON.stringify({ athletes: [{ id: 1, name: 'Fabián', kg: 72, cm: 176, sex: 'M' }], jumps: J }));
+  localStorage.setItem('saltolab_perfil', 'coach'); localStorage.setItem('saltolab_tourI', 'done');
+}
 const G = 9.81;
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
