@@ -346,7 +346,7 @@ function setMode(m) {
   mode = m;
   $$('nav.seg button').forEach(x => x.classList.toggle('on', x.dataset.mode === m));
   $$('#tabbar button').forEach(x => { const t = x.dataset.mode;
-    x.classList.toggle('on', t === m || t === 'measure' && MEASURE.includes(m) || t === 'tools' && (m === 'sci' || m === 'nutri' && $('#tabbar [data-mode="nutri"]').classList.contains('hide'))); });
+    x.classList.toggle('on', t === m || t === 'measure' && MEASURE.includes(m) || t === 'tools' && (m === 'sci' || m === 'lesion' || m === 'nutri' && $('#tabbar [data-mode="nutri"]').classList.contains('hide'))); });
   $$('[data-show]').forEach(el => el.classList.toggle('hide', !el.dataset.show.split(' ').includes(mode)));
   if (localStorage.getItem('saltolab_perfil') === 'atleta') $('#progSeg').classList.add('hide');   // un atleta no compara equipos
   refresh();
@@ -6822,8 +6822,10 @@ function renderToolHub() {
   const q = nrm($('#toolQ').value.trim()), sk = hubSport = sportOf(athlete()), sp = SPORTS[sk];
   const fo = q ? [] : obTools();
   const rec = q ? [] : [...new Set([...fo, ...(sp ? sp.tools : [])])].map(n => TOOLS.findIndex(x => x.t.startsWith(n))).filter(i => i >= 0);
-  const sec = $('#tabbar [data-mode="nutri"]').classList.contains('hide') && (!q || nrm('nutricion comida calorias dieta menu ayuno agua').includes(q) || nrm('nutricion comida calorias dieta menu ayuno agua').split(' ').some(w => w.startsWith(q)));
-  $('#toolCats').innerHTML = (sec ? `<div class="cmpList tl2" id="toolSecs"><button data-go="nutri"><span class="ico"><svg class="ic"><use href="#i-nutri"/></svg></span><span><b>Nutrición</b><small>Calorías, comidas, menú, agua y ayuno.</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button></div>` : '') + (rec.length ? `<h3>${fo.length ? 'Recomendado para ti' : `Recomendado para ${esc(sp.n)}`}</h3>${sp ? `<p class="mut" style="margin:0 0 6px">Pruebas sugeridas: ${esc(sp.tests)}.</p>` : ''}<div class="cmpList tl2">${rec.map(i => toolBtn(i, TOOLS[i].t)).join('')}</div>` : '') + ([...catOrder(), 'Otras'].map(cat => {
+  const hit = w => !q || nrm(w).includes(q) || nrm(w).split(' ').some(x => x.startsWith(q));
+  const secs = [$('#tabbar [data-mode="nutri"]').classList.contains('hide') && hit('nutricion comida calorias dieta menu ayuno agua') && ['nutri', 'nutri', 'Nutrición', 'Calorías, comidas, menú, agua y ayuno.'],
+    hit('lesiones lesion prevencion prevenir dolor esguince torcedura golpe vendaje vendar esparadrapo kinesiotape tape primeros auxilios conmocion foto') && ['lesion', 'curita', 'Lesiones', 'Qué hacer, tipos, prevención, vendajes y orientación con foto.']].filter(Boolean);
+  $('#toolCats').innerHTML = (secs.length ? `<div class="cmpList tl2" id="toolSecs">${secs.map(([m, ic, n, d]) => `<button data-go="${m}"><span class="ico"><svg class="ic"><use href="#i-${ic}"/></svg></span><span><b>${n}</b><small>${d}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>`).join('')}</div>` : '') + (rec.length ? `<h3>${fo.length ? 'Recomendado para ti' : `Recomendado para ${esc(sp.n)}`}</h3>${sp ? `<p class="mut" style="margin:0 0 6px">Pruebas sugeridas: ${esc(sp.tests)}.</p>` : ''}<div class="cmpList tl2">${rec.map(i => toolBtn(i, TOOLS[i].t)).join('')}</div>` : '') + ([...catOrder(), 'Otras'].map(cat => {
     const xs = TOOLS.map((x, i) => [x, i]).filter(([x]) => x.cat === cat && (!q || x.q.includes(q)));
     const sci = cat === 'Datos y referencias' && (!q || nrm('ciencia estudios referencias').includes(q));
     return xs.length || sci ? `<h3>${cat}</h3><div class="cmpList tl2">${xs.map(([x, i]) => toolBtn(i, x.t)).join('')}${sci ? toolBtn('sci', 'Ciencia: estudios y referencias') : ''}</div>` : '';
@@ -6857,10 +6859,17 @@ const SUB = {
     ['buscar', 'Escríbelo, díctalo, búscalo o escanea su código.'],
     ['nota', 'Menú del día o de la semana, alergias y lista de la compra.'],
     ['cal', 'Lo que comió hoy y los últimos 7 días.'],
-    ['reloj', 'Ventana de ayuno con temporizador y avisos para deportistas.']] } };
+    ['reloj', 'Ventana de ayuno con temporizador y avisos para deportistas.']] },
+  lesion: { n: 'Lesiones', d: [
+    ['camara', 'Responde unas preguntas y, si quieres, añade una foto.'],
+    ['curita', 'Qué hacer en los primeros días y cómo volver.'],
+    ['nota', 'Esguinces, roturas, tendones, fracturas y más.'],
+    ['fuego', 'Lo que de verdad reduce las lesiones, con estudios.'],
+    ['mano', 'Esparadrapo, venda elástica y kinesiotape.'],
+    ['prog', 'Registro de lesiones, molestias y vuelta al deporte.']] } };
 const subCards = m => [...$$(`.subS[data-show="${m}"]`)];
 function subView() {
-  if (!['prog', 'cmp', 'nutri'].includes(mode)) return;
+  if (!['prog', 'cmp', 'nutri', 'lesion'].includes(mode)) return;
   const S = SUB[mode];
   const cs = subCards(mode), open = subSel != null;
   $('#subHub').classList.toggle('hide', open); $('#subBack').classList.toggle('hide', !open);
