@@ -7640,7 +7640,7 @@ setTimeout(() => { if (mode === 'home') escanea(); particulas(); }, sinMov() ? 0
     setTimeout(() => { setMode('home'); escanea(); clearTimeout(escanea.t); }, 2500); }
   if (q.has('celebra')) { st.textContent += '.celebra,.celebra *{animation-delay:-.55s!important;animation-play-state:paused!important}';
     setTimeout(() => { celebra('¡Objetivo cumplido!', ['Altura CMJ', '45,0 cm']); setInterval(() => celebra('¡Objetivo cumplido!', ['Altura CMJ', '45,0 cm']), 3000); }, 2500); }
-  if (q.has('analiza')) setTimeout(() => { setMode('jump'); document.querySelectorAll('.noVid').forEach(e => e.classList.remove('noVid')); $('.vbox').style.minHeight = '420px'; setTimeout(() => $('.vbox').scrollIntoView({ block: 'center' }), 50); $('.vbox').style.background = '#0b1416'; det.busy = true;
+  if (q.has('analiza')) setTimeout(() => { setMode('jump'); $('#vPair').classList.remove('hide'); document.querySelectorAll('.noVid').forEach(e => e.classList.remove('noVid')); $('.vbox').style.minHeight = '420px'; setTimeout(() => $('.vbox').scrollIntoView({ block: 'center' }), 50); $('.vbox').style.background = '#0b1416'; det.busy = true;
     const c = $('#anaC'); anaLienzo = () => { const r = c.getBoundingClientRect(); c.width = r.width; c.height = r.height; const g = c.getContext('2d'); g.clearRect(0, 0, r.width, r.height); return { g, X: x => x, Y: y => y, vw: 1, vh: 1 }; };
     let k = 0; const base = { 0: [0, -150], 11: [-22, -120], 12: [22, -120], 13: [-34, -80], 14: [34, -80], 15: [-30, -40], 16: [30, -40], 23: [-15, -40], 24: [15, -40], 25: [-18, 10], 26: [18, 10], 27: [-18, 60], 28: [18, 60], 31: [-6, 66], 32: [30, 66] };
     setInterval(() => { k++; const r = c.getBoundingClientRect(), up = Math.max(0, Math.sin(k / 9)) * 40, P = [];
