@@ -7534,3 +7534,5 @@ function trazas() {   // la línea espera a que la gráfica se vea en pantalla p
   const io = trazas.io ??= new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.remove('trazaEsp'); io.unobserve(e.target); } }), { threshold: 0.4 });
   sv.forEach(x => { x.classList.add('vigilada'); io.observe(x); });
 }
+
+if (location.search.includes('destello')) setInterval(() => destello(document.querySelector('#homeCard h2')), 1600);   // SOLO prueba
