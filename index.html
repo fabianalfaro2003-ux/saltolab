@@ -522,7 +522,7 @@
   #flowM #vEmpty { margin-top:14px; }
   #howRec { margin-top:14px; border:1px solid var(--line); border-radius:14px; padding:14px; background:var(--raise); }
   #howRec .hrT { margin:0 0 6px; font-weight:600; font-size:15px; }
-  #howRec svg { width:100%; height:auto; display:block; max-width:420px; margin:0 auto; }
+  #howRec img { width:100%; height:auto; aspect-ratio:16/9; object-fit:cover; display:block; max-width:480px; margin:4px auto 0; border-radius:12px; background:var(--raise); }
   #howRec ol { margin:10px 0 0; padding-left:20px; display:grid; gap:6px; font-size:14px; color:var(--mut); }
   #howRec ol b { color:var(--tx); font-weight:600; }
   #flowM:not(.noVid) #howRec { display:none; }
@@ -991,21 +991,7 @@
     </div>
     <div id="howRec" data-show="jump">
       <p class="hrT">Cómo grabar el salto</p>
-      <svg viewBox="0 0 320 138" role="img" aria-label="El teléfono fijo, de lado, a la altura de los tobillos y a 2 o 3 metros del atleta">
-        <line x1="8" y1="112" x2="312" y2="112" stroke="var(--line2)" stroke-width="2"/>
-        <path d="M222 34 q0 -22 0 -26" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="3 4" fill="none"/>
-        <g stroke="var(--tx)" stroke-width="3.2" stroke-linecap="round" fill="none">
-          <circle cx="222" cy="44" r="8"/><path d="M222 53 v30 M222 83 l-7 28 M222 83 l7 28 M222 60 l-12 16 M222 60 l12 16"/>
-        </g>
-        <path d="M210 111 h12 M222 111 h12" stroke="var(--tx)" stroke-width="3.2" stroke-linecap="round"/>
-        <g stroke="var(--mut)" stroke-width="2" fill="none"><path d="M58 112 l10 -22 l10 22 M68 90 v22"/></g>
-        <rect x="61" y="80" width="14" height="22" rx="3" fill="var(--acc)"/><circle cx="68" cy="84.5" r="2" fill="var(--onacc)"/>
-        <path d="M76 98 L208 104" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="4 4"/>
-        <path d="M80 121 H212 M80 117 v8 M212 117 v8" stroke="var(--mut)" stroke-width="1.5"/>
-        <text x="146" y="135" text-anchor="middle" fill="var(--mut)" font-size="11">2–3 m</text>
-        <text x="68" y="70" text-anchor="middle" fill="var(--acc)" font-size="11" font-weight="600">De lado</text>
-        <text x="214" y="16" text-anchor="end" fill="var(--mut)" font-size="11">Cae aquí mismo</text>
-      </svg>
+      <img src="guia-salto.webp" alt="El teléfono fijo, de lado, a la altura de los tobillos y a 2 o 3 metros del atleta" aria-label="El teléfono fijo, de lado, a la altura de los tobillos y a 2 o 3 metros del atleta" width="960" height="540" loading="lazy" decoding="async">
       <ol>
         <li><b>De lado, no de frente.</b> De frente la app no ve bien cuándo despegas ni cuándo aterrizas.</li>
         <li><b>Fijo, a la altura de los tobillos.</b> Apóyalo o usa un trípode, a 2–3 m del atleta.</li>
