@@ -7155,7 +7155,7 @@ function obDone() {
   accSave().catch(() => {}); renderToolHub();
   const fn = o.goals.flatMap(g => obArr(o.focus[g]).map(f => OB_FOCUS[g].find(([v]) => v === f)?.[1])).filter(Boolean), ts = obTools().filter(n => TOOLS.some(x => x.t.startsWith(n))).slice(0, 5);
   $('#obBox').innerHTML = `<h2 style="margin-top:4px">¡Listo!</h2><p>Ímpetu quedó ajustada para ${fn.map(x => `«${esc(x)}»`).join(', ')}. En Herramientas verás primero: ${ts.map(esc).join(', ')}.</p>
-    <p class="mut">Todas las demás herramientas siguen disponibles. Puedes cambiar estas respuestas cuando quieras desde tu foto, en «Mi perfil» → «Cambiar mis objetivos».</p>
+    <p class="mut">Todas las demás herramientas siguen disponibles. Puedes cambiar estas respuestas cuando quieras desde el botón de arriba a la derecha, en «Mi perfil» → «Cambiar mis objetivos».</p>
     <button id="obEnd" style="width:100%;background:var(--acc);color:#0c1010;border-color:var(--acc)">Empezar</button>`;
   $('#obEnd').onclick = () => { $('#obDlg').close(); if (!localStorage.getItem('saltolab_tourI')) tourGo(0); };
 }
@@ -7163,7 +7163,7 @@ function obDone() {
 function pickPerf(k, data) {
   if (k === 'atleta' && !perf && localStorage.getItem('saltolab_simple') == null) localStorage.setItem('saltolab_simple', '1');   // atleta nuevo: empieza sencillo
   if (k === 'atleta' && !selfAth() && (db.groups?.length || db.athletes.length > 1)) {
-    if (!confirm('Vas a usar Ímpetu como atleta. Se creará tu ficha personal, aparte de tus atletas: no se mezcla con sus datos ni sale en las comparaciones del equipo. Puedes volver a entrenador cuando quieras desde tu foto.')) return;
+    if (!confirm('Vas a usar Ímpetu como atleta. Se creará tu ficha personal, aparte de tus atletas: no se mezcla con sus datos ni sale en las comparaciones del equipo. Puedes volver a entrenador cuando quieras desde el botón de arriba a la derecha.')) return;
     const m = me(), a = data || askAthlete({ name: m.name || auth()?.name || '' }); if (!a) return;
     const x = { ...a, id: uid(), u: Date.now(), ...(m.foto ? { foto: m.foto } : {}) };
     db.athletes.push(x); localStorage.setItem('saltolab_self', x.id); persist(); accSave().catch(() => {});
