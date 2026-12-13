@@ -7536,7 +7536,8 @@ function trazas() {   // la línea espera a que la gráfica se vea en pantalla p
 // Son declaraciones de función (no const) porque setMode y det las llaman antes de llegar a esta parte del archivo.
 function sinMov() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
 function escanea() {   // una línea de luz sube por la figura y los datos aparecen a su paso
-  const f = $('.hFig'); if (!f || sinMov() || document.hidden) return;
+  const f = $('.hFig'); if (!f || sinMov() || document.hidden || $('#splash') || Date.now() - (escanea.at || 0) < 1600) return;
+  escanea.at = Date.now();
   const dl = y => ((1 - y / 100) * 1.25).toFixed(2) + 's';
   $$('#hTags .hTag, #hTags .hDot').forEach(e => e.style.setProperty('--sd', dl(parseFloat(e.style.top) || 50)));
   [...$('#hLines').children].forEach(l => l.style.setProperty('--sd', dl(+l.getAttribute('y1') || 50)));
@@ -7623,4 +7624,4 @@ function particulas() {   // puntos de luz que flotan detrás de Hoy: pocos, a 3
   P.raf = requestAnimationFrame(paso);
 }
 document.addEventListener('visibilitychange', particulas);
-setTimeout(() => { if (mode === 'home') escanea(); particulas(); }, sinMov() ? 0 : 900);
+setTimeout(() => { if (mode === 'home') escanea(); particulas(); }, sinMov() ? 0 : 1000);   // después de la portada
