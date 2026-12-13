@@ -580,6 +580,7 @@
     .hAnillo::after { animation:gira 16s linear infinite reverse; }
     .traza { stroke-dasharray:1; stroke-dashoffset:1; animation:traza .9s cubic-bezier(.4,.1,.2,1) .1s forwards; }
     .trazaPts { animation:aparecePts .35s ease-out .85s backwards; }
+    .trazaEsp :is(.traza, .trazaPts) { animation-play-state:paused; }
     .toqueLuz { position:fixed; z-index:9999; width:70px; height:70px; margin:-35px 0 0 -35px; border-radius:50%; pointer-events:none;
       background:radial-gradient(circle, color-mix(in srgb, var(--acc) 60%, transparent) 0, color-mix(in srgb, var(--acc) 20%, transparent) 38%, transparent 68%); animation:toqueLuz .5s ease-out forwards; }
     .destello { position:fixed; z-index:9999; width:0; height:0; pointer-events:none; }
