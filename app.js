@@ -269,7 +269,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const persistLocal = () => localStorage.setItem('saltolab', JSON.stringify(db));
 const persist = () => {   // en modo solo lectura no se guarda nada: se recarga para descartar el cambio
   if (db.ro) { alert('Modo solo lectura: este cambio no se guarda.'); return location.reload(); }
-  persistLocal(); scheduleSync(); };
+  persistLocal(); scheduleSync(); clearTimeout(logros.t); logros.t = setTimeout(logros, 500); };
 // nunca queda sin atleta: si la lista está vacía (datos borrados o recién sincronizados) se crea «Atleta 1»
 const athDefault = () => { if (!db.athletes.length) db.athletes.push({ id: uid(), name: 'Atleta 1', kg: 75, cm: 175, u: Date.now() }); return db.athletes[0]; };
 const athlete = () => db.athletes.find(a => a.id === $('#athlete').value) ?? athDefault();
@@ -344,7 +344,7 @@ function setMode(m) {
   if (m !== mode) lineChart.vistas?.clear();   // al volver a Progreso las líneas se dibujan otra vez
   if (m !== mode) subSel = null;
   if (MEASURE.includes(m)) lastMeasure = m;
-  mode = m;
+  const prev = mode; mode = m;
   $$('nav.seg button').forEach(x => x.classList.toggle('on', x.dataset.mode === m));
   $$('#tabbar button').forEach(x => { const t = x.dataset.mode;
     x.classList.toggle('on', t === m || t === 'measure' && MEASURE.includes(m) || t === 'tools' && (m === 'sci' || m === 'lesion' || m === 'nutri' && $('#tabbar [data-mode="nutri"]').classList.contains('hide'))); });
@@ -352,6 +352,8 @@ function setMode(m) {
   if (localStorage.getItem('saltolab_perfil') === 'atleta') $('#progSeg').classList.add('hide');   // un atleta no compara equipos
   refresh();
   toolView(); subView(); renderCoachCard(); renderWall();
+  if (m === 'home' && prev !== 'home') requestAnimationFrame(escanea);
+  particulas();
 }
 const tabHist = [];   // pestañas visitadas, para que el botón «atrás» del teléfono vuelva a la anterior
 $$('nav button').forEach(b => b.onclick = () => {
@@ -489,7 +491,7 @@ $('#slow').onchange = refresh;
 // --- detección automática de despegue y aterrizaje (CMJ/SJ) ---
 // Compara una franja alrededor de los pies con el frame de referencia (atleta quieto): en el aire los pies desaparecen
 // de la franja y la diferencia se dispara. ponytail: diferencia de píxeles simple; falla con cámara movida o sombras fuertes.
-const det = { wait: false, _b: false, get busy() { return this._b; }, set busy(x) { this._b = x; document.body.classList.toggle('analiza', !!x); } };   // mientras analiza, una línea recorre el vídeo
+const det = { wait: false, _b: false, get busy() { return this._b; }, set busy(x) { this._b = x; document.body.classList.toggle('analiza', !!x); anaPct(x ? 0 : null); } };   // mientras analiza, una línea recorre el vídeo
 function detStart(mode) {
   if (!v.src) return alert('Primero carga un video');
   if (det.busy) return;
@@ -533,9 +535,9 @@ async function detectJump(px, py) {
   if (fEnd - f0 < 10 * cs) return null;
   const md = (a, r) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - r[i]); return s / a.length; };
   const ref = await grab(f0), fin = await grab(fEnd), A = {}, B = {};
-  const diff = async f => { if (A[f] == null) { const a = await grab(f); A[f] = md(a, ref); B[f] = md(a, fin); } return Math.min(A[f], B[f]); };
+  const diff = async f => { if (A[f] == null) { const a = await grab(f); A[f] = md(a, ref); B[f] = md(a, fin); anaPies([x0 / W, y0 / H, x1 / W, y1 / H], a, ref, x1 - x0); } return Math.min(A[f], B[f]); };
   const fs = []; for (let f = f0 + cs; f <= fEnd; f += cs) fs.push(f);
-  for (let i = 0; i < fs.length; i++) { await diff(fs[i]); if (i % 10 === 0) $('#angOut').textContent = `Analizando… ${Math.round(i / fs.length * 100)} %`; }
+  for (let i = 0; i < fs.length; i++) { await diff(fs[i]); anaPct(i / fs.length * 100); if (i % 10 === 0) $('#angOut').textContent = `Analizando… ${Math.round(i / fs.length * 100)} %`; }
   const vals = fs.map(f => Math.min(A[f], B[f])), sorted = [...vals].sort((a, b) => a - b), base = sorted[Math.floor(sorted.length * 0.2)] ?? 0, max = sorted.at(-1) ?? 0;
   if (fs.length < 10 || max - base < 5) return null;
   const thr = base + 0.5 * (max - base);
@@ -587,7 +589,7 @@ async function trackBar(px, py, edge) {
   const sx = Math.round(W * 0.04), sy = Math.round(H * 0.12), Y = { [f0]: cy }, XS = { [f0]: cx }, fs = [f0];
   for (let f = f0 + cs, n = 0; f <= fEnd; f += cs, n++) {
     [cx, cy] = match(await gray(f), cx, cy, sx, sy); Y[f] = cy; XS[f] = cx; fs.push(f);
-    if (n % 10 === 0) $('#angOut').textContent = `Siguiendo la barra… ${Math.round((f - f0) / (fEnd - f0) * 100)} %`;
+    anaPct((f - f0) / (fEnd - f0) * 100); if (n % 10 === 0) $('#angOut').textContent = `Siguiendo la barra… ${Math.round((f - f0) / (fEnd - f0) * 100)} %`;
   }
   const hs = fs.map(f => -Y[f]), R = Math.max(...hs) - Math.min(...hs);
   if (fs.length < 10 || R < 4) return null;
@@ -1075,10 +1077,10 @@ async function vbAnalyze() {
   try {
     const lm = await poseLoad(), fp = fps(), vw = v.videoWidth, vh = v.videoHeight, F = new Map();
     const f0 = frame(), last = isFinite(duration()) ? Math.floor(duration() * fp) - 1 : f0 + 8 * fp, fEnd = Math.min(f0 + 8 * fp, last);
-    const get = async f => { if (!F.has(f)) { await seekTo(f); const L = lm.detect(v).landmarks?.[0]; F.set(f, L ? L.map(q => [q.x * vw, q.y * vh]) : null); } return F.get(f); };
+    const get = async f => { if (!F.has(f)) { await seekTo(f); const L = lm.detect(v).landmarks?.[0]; F.set(f, L ? L.map(q => [q.x * vw, q.y * vh]) : null); anaPose(F.get(f)); } return F.get(f); };
     const cs = Math.max(1, Math.round(fp / 30)), fs = [];
     for (let f = f0; f <= fEnd; f += cs) fs.push(f);
-    for (let i = 0; i < fs.length; i++) { await get(fs[i]); if (i % 5 === 0) out(`Buscando el esqueleto en cada frame… ${Math.round(i / fs.length * 100)} %`); }
+    for (let i = 0; i < fs.length; i++) { await get(fs[i]); anaPct(i / fs.length * 100); if (i % 5 === 0) out(`Buscando el esqueleto en cada frame… ${Math.round(i / fs.length * 100)} %`); }
     const mid = vbMid, foot = vbFoot, pct = vbPct, hipY = P => mid(P, 23, 24)[1];
     const ok = fs.filter(f => F.get(f));
     if (ok.length < 10) return out('No se encontró al atleta en el video. Graba de lado, con todo el cuerpo dentro del cuadro.');
@@ -3941,6 +3943,7 @@ function todaySug(a) {
 }
 function renderHome() {
   const a = athlete(); if (!a) return;
+  clearTimeout(logros.t); logros.t = setTimeout(logros, 500);   // reto u objetivo recién cumplido: celebración
   const mine = r => r.athlete === a.id, last = L => L.filter(mine).reduce((x, y) => !x || y.date > x.date ? y : x, null);
   const b = last(db.bodies), fatB = db.bodies.filter(x => mine(x) && isFinite(x.fat)).reduce((x, y) => !x || y.date > x.date ? y : x, null);
   const cmj = Math.max(...db.jumps.filter(j => mine(j) && j.type === 'CMJ' && !j.load).map(j => j.h));
@@ -6020,7 +6023,7 @@ async function detectLines(xs) {
   const ref = await grab(f0), fs = [], D = strips.map(() => []);
   for (let f = f0 + cs, n = 0; f <= fEnd; f += cs, n++) {
     (await grab(f)).forEach((a, k) => { let sum = 0; for (let i = 0; i < a.length; i++) sum += Math.abs(a[i] - ref[k][i]); D[k].push(sum / a.length); });
-    fs.push(f); if (n % 10 === 0) $('#angOut').textContent = `Buscando los cruces… ${Math.round((f - f0) / (fEnd - f0) * 100)} %`;
+    fs.push(f); anaPct((f - f0) / (fEnd - f0) * 100); if (n % 10 === 0) $('#angOut').textContent = `Buscando los cruces… ${Math.round((f - f0) / (fEnd - f0) * 100)} %`;
   }
   const passes = vals => {   // rachas por encima del umbral, de la más larga a la más corta, con su frame central
     const so = [...vals].sort((a, b) => a - b), base = so[Math.floor(so.length * 0.2)] ?? 0, max = so.at(-1) ?? 0;
@@ -7528,3 +7531,96 @@ function trazas() {   // la línea espera a que la gráfica se vea en pantalla p
   const io = trazas.io ??= new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.remove('trazaEsp'); io.unobserve(e.target); } }), { threshold: 0.4 });
   sv.forEach(x => { x.classList.add('vigilada'); io.observe(x); });
 }
+
+// ---------- animaciones 2: escaneo de la figura, celebración, esqueleto del análisis y partículas de Hoy ----------
+// Son declaraciones de función (no const) porque setMode y det las llaman antes de llegar a esta parte del archivo.
+function sinMov() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
+function escanea() {   // una línea de luz sube por la figura y los datos aparecen a su paso
+  const f = $('.hFig'); if (!f || sinMov() || document.hidden) return;
+  const dl = y => ((1 - y / 100) * 1.25).toFixed(2) + 's';
+  $$('#hTags .hTag, #hTags .hDot').forEach(e => e.style.setProperty('--sd', dl(parseFloat(e.style.top) || 50)));
+  [...$('#hLines').children].forEach(l => l.style.setProperty('--sd', dl(+l.getAttribute('y1') || 50)));
+  f.classList.remove('escanea'); void f.offsetWidth; f.classList.add('escanea');
+  clearTimeout(escanea.t); escanea.t = setTimeout(() => f.classList.remove('escanea'), 2200);
+}
+function celebra(tit, partes) {   // lluvia de luz y una tarjeta con el logro; con «reducir movimiento» solo la tarjeta
+  $('.celebra')?.remove();
+  const d = document.createElement('div'), q = sinMov(), C = ['var(--acc)', 'var(--cyan)', 'var(--gold)', '#fff'];
+  d.className = 'celebra'; d.setAttribute('role', 'status');
+  d.innerHTML = (q ? '' : '<i></i><i></i><i></i>' + Array.from({ length: 40 }, (_, i) => `<b style="--a:${i * 9 + Math.round(Math.random() * 8)}deg;--r:${120 + Math.round(Math.random() * 140)}px;--t:${(1 + Math.random() * .8).toFixed(2)}s;--c:${C[i % 4]}"></b>`).join(''))
+    + `<div class="celTxt"><svg class="ic" aria-hidden="true"><use href="#i-trofeo"/></svg><small>${esc(tit)}</small><strong>${partes.map(x => `<span>${esc(x)}</span>`).join(' ')}</strong></div>`;
+  document.body.append(d); navigator.vibrate?.([60, 60, 60, 60, 220]);
+  setTimeout(() => d.remove(), 3200);
+}
+function logros() {   // compara los retos y objetivos cumplidos con los ya celebrados (por atleta, en este teléfono)
+  const a = athlete(); if (!a || db.ro) return;
+  const mine = r => r.athlete === a.id, wk = t => Math.floor((Date.parse(t) / 864e5 + 3) / 7), w0 = wk(new Date().toISOString()), got = [];
+  const plN = db.plans.filter(x => mine(x) && wk(x.date) === w0 && x.type !== 'Descanso').length, goalS = plN || 3;
+  if (new Set(db.sessions.filter(x => mine(x) && wk(x.date) === w0).map(x => dayKey(x.date))).size >= goalS) got.push(['s' + w0, '¡Reto cumplido!', [`${goalS} sesiones esta semana`]]);
+  const cj = db.jumps.filter(j => mine(j) && j.type === 'CMJ' && !(j.load > 0)), p4 = cj.filter(j => wk(j.date) < w0 && wk(j.date) >= w0 - 4).map(j => j.h), nw = cj.filter(j => wk(j.date) === w0).map(j => j.h);
+  if (p4.length && nw.length && Math.max(...nw) >= Math.max(...p4) + 1) got.push(['c' + w0, '¡Reto cumplido!', [`CMJ de ${fx(Math.max(...p4) + 1, 1, 'cm')}`]]);
+  const gs = db.goals.filter(mine).sort((x, y) => y.u - x.u).filter((g, i, L) => L.findIndex(h => h.metric === g.metric) === i);
+  if (gs.length) { const MS = metrics(a.id);
+    gs.forEach(g => { const m = MS.find(x => x.label === g.metric); if (m && goalStatus(g, m, a.id).reached) got.push(['g' + g.id, '¡Objetivo cumplido!', [g.metric, fx(g.target, m.dec, m.unit)]]); }); }
+  let S; try { S = JSON.parse(localStorage.getItem('saltolab_logros') || '{}'); } catch { S = {}; }
+  const seen = S[a.id], nuevo = seen ? got.filter(x => !seen.includes(x[0])) : [];   // la primera vez solo se anota, sin celebrar lo de antes
+  if (seen && !nuevo.length) return;
+  S[a.id] = [...new Set([...(seen || []), ...got.map(x => x[0])])].slice(-60); localStorage.setItem('saltolab_logros', JSON.stringify(S));
+  if (nuevo.length) celebra(nuevo[0][1], nuevo[0][2]);
+}
+function anaPct(p) {   // anillo con el porcentaje mientras se analiza el vídeo (null = terminó)
+  const h = $('#anaHud'); if (!h) return;
+  if (p == null) { const c = $('#anaC'); c?.getContext('2d').clearRect(0, 0, c.width, c.height); return; }
+  const n = Math.max(0, Math.min(100, Math.round(p)));
+  if (h.dataset.p === String(n)) return; h.dataset.p = n;
+  h.querySelector('.p').setAttribute('stroke-dashoffset', 100 - n); h.querySelector('b').textContent = n + '%';
+}
+function anaLienzo() {   // el lienzo encima del vídeo y cómo pasar de píxeles del vídeo a la pantalla (con bandas negras)
+  const c = $('#anaC'); if (!c || !v.videoWidth || sinMov()) return null;
+  const r = c.getBoundingClientRect(), vr = v.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); if (!r.width) return null;
+  if (c.width !== Math.round(r.width * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, r.width, r.height);
+  const vw = v.videoWidth, vh = v.videoHeight, k = Math.min(vr.width / vw, vr.height / vh), ox = vr.left - r.left + (vr.width - vw * k) / 2, oy = vr.top - r.top + (vr.height - vh * k) / 2;
+  return { g, X: x => ox + x * k, Y: y => oy + y * k, vw, vh };
+}
+function anaPose(P) {   // puntos del cuerpo que va encontrando el detector, frame a frame
+  const L = P && anaLienzo(); if (!L) return; const { g, X, Y } = L;
+  g.lineCap = 'round'; g.lineWidth = 2; g.strokeStyle = 'rgba(103,212,240,.55)'; g.shadowColor = '#67d4f0'; g.shadowBlur = 8;
+  POSE_LINES.forEach(([a, b]) => { g.beginPath(); g.moveTo(X(P[a][0]), Y(P[a][1])); g.lineTo(X(P[b][0]), Y(P[b][1])); g.stroke(); });
+  g.fillStyle = '#73e2a7'; g.shadowColor = '#73e2a7'; g.shadowBlur = 12;
+  [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32].forEach(i => { g.beginPath(); g.arc(X(P[i][0]), Y(P[i][1]), 3.5, 0, 7); g.fill(); });
+}
+function anaPies(box, a, ref, w) {   // «Detectar salto» mira la franja de los pies: cada punto se enciende cuanto más cambia esa zona
+  const L = anaLienzo(); if (!L) return; const { g, X, Y, vw, vh } = L, [u0, v0, u1, v1] = box, N = 14, h = a.length / w;
+  const x0 = X(u0 * vw), x1 = X(u1 * vw), ym = Y((v0 + v1) / 2 * vh);
+  g.setLineDash([5, 5]); g.lineWidth = 1.5; g.strokeStyle = 'rgba(103,212,240,.6)'; g.strokeRect(x0, Y(v0 * vh) - 8, x1 - x0, Y(v1 * vh) - Y(v0 * vh) + 16); g.setLineDash([]);
+  for (let j = 0; j < N; j++) {
+    let s = 0, n = 0; const c0 = Math.floor(j * w / N), c1 = Math.floor((j + 1) * w / N);
+    for (let y = 0; y < h; y++) for (let x = c0; x < c1; x++) { const i = y * w + x; s += Math.abs(a[i] - ref[i]); n++; }
+    const d = Math.min(1, (n ? s / n : 0) / 40), x = x0 + (j + .5) * (x1 - x0) / N;
+    g.fillStyle = `rgba(115,226,167,${.25 + .75 * d})`; g.shadowColor = '#73e2a7'; g.shadowBlur = 4 + 14 * d;
+    g.beginPath(); g.arc(x, ym, 2.5 + 4 * d, 0, 7); g.fill();
+  }
+}
+function particulas() {   // puntos de luz que flotan detrás de Hoy: pocos, a 30 por segundo y parados fuera de Hoy o con la app oculta
+  const c = $('#hPart'); if (!c) return;
+  const P = particulas, ok = () => mode === 'home' && !document.hidden && !sinMov() && !LOWEND && c.offsetWidth > 0;
+  if (!ok()) { c.classList.remove('on'); return; }
+  c.classList.add('on'); if (P.raf) return;
+  const g = c.getContext('2d'); let last = 0;
+  P.pts ??= Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), r: .6 + Math.random() * 1.6, s: .004 + Math.random() * .01, f: Math.random() * 6.3, c: Math.random() < .7 ? '115,226,167' : '103,212,240' }));
+  const paso = t => {
+    if (!ok()) { P.raf = 0; c.classList.remove('on'); return; }
+    P.raf = requestAnimationFrame(paso); if (t - last < 33) return; const dt = Math.min(.1, (t - last) / 1000 || .033); last = t;
+    const dpr = Math.min(1.5, devicePixelRatio || 1), W = c.offsetWidth, H = c.offsetHeight;
+    if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    P.pts.forEach(p => { p.y -= p.s * dt * 6; p.f += dt * .8; if (p.y < -.02) { p.y = 1.02; p.x = Math.random(); }
+      const al = .25 + .35 * (.5 + .5 * Math.sin(p.f * 2)), x = (p.x + .012 * Math.sin(p.f)) * W, y = p.y * H;
+      g.fillStyle = `rgba(${p.c},${al})`; g.beginPath(); g.arc(x, y, p.r, 0, 7); g.fill();
+      g.fillStyle = `rgba(${p.c},${al * .18})`; g.beginPath(); g.arc(x, y, p.r * 3.5, 0, 7); g.fill(); });
+  };
+  P.raf = requestAnimationFrame(paso);
+}
+document.addEventListener('visibilitychange', particulas);
+setTimeout(() => { if (mode === 'home') escanea(); particulas(); }, sinMov() ? 0 : 900);

@@ -606,6 +606,53 @@
   @keyframes onda { from { scale:.25; opacity:.95; } to { scale:2.6; opacity:0; } }
   @keyframes chispa { from { opacity:1; transform:rotate(var(--a)) translateY(-24px); } to { opacity:0; transform:rotate(var(--a)) translateY(-120px) scaleY(.4); } }
   @keyframes respira { 0% { opacity:.6; scale:1; } 70%, 100% { opacity:0; scale:1.55; } }
+
+  /* animaciones 2: escaneo de la figura, celebración de un logro, anillo y esqueleto del análisis, partículas de Hoy */
+  #homeCard { isolation:isolate; }
+  #hPart { position:absolute; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none; opacity:0; transition:opacity .8s; }
+  #hPart.on { opacity:1; }
+  .hEscaneo { position:absolute; inset:0; pointer-events:none; opacity:0; }
+  .hEscaneo::before { content:''; position:absolute; left:6%; right:6%; top:0; height:2px; border-radius:2px;
+    background:linear-gradient(90deg, transparent, var(--cyan) 18%, #fff 50%, var(--cyan) 82%, transparent); box-shadow:0 0 18px var(--cyan), 0 0 4px #fff; }
+  .hEscaneo::after { content:''; position:absolute; left:6%; right:6%; top:2px; height:22%;
+    background:linear-gradient(to bottom, color-mix(in srgb, var(--cyan) 22%, transparent), transparent);
+    -webkit-mask:repeating-linear-gradient(to bottom, #000 0 2px, transparent 2px 5px); mask:repeating-linear-gradient(to bottom, #000 0 2px, transparent 2px 5px); }
+  #anaHud { position:absolute; top:10px; right:10px; width:62px; height:62px; display:none; place-items:center; pointer-events:none; z-index:2;
+    border-radius:50%; background:rgba(5,11,12,.66); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+  body.analiza #anaHud { display:grid; }
+  #anaHud svg { position:absolute; inset:5px; width:calc(100% - 10px); height:calc(100% - 10px); rotate:-90deg; overflow:visible; }
+  #anaHud circle { fill:none; stroke:rgba(255,255,255,.12); stroke-width:3.5; }
+  #anaHud circle.p { stroke:var(--acc); stroke-linecap:round; filter:drop-shadow(0 0 4px var(--acc)); transition:stroke-dashoffset .25s; }
+  #anaHud circle.s { stroke:var(--cyan); stroke-linecap:round; stroke-width:2; opacity:0; }
+  #anaHud b { position:relative; font:600 15px/1 'Space Grotesk', system-ui, sans-serif; font-variant-numeric:tabular-nums; }
+  #anaC { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; display:none; }
+  body.analiza #anaC { display:block; }
+  .celebra { position:fixed; inset:0; z-index:95; pointer-events:none; display:grid; place-items:center; }
+  .celTxt { position:relative; display:grid; justify-items:center; gap:3px; max-width:80vw; padding:16px 24px; text-align:center; border-radius:18px;
+    background:rgba(5,11,12,.88); border:1px solid color-mix(in srgb, var(--gold) 55%, transparent); box-shadow:0 0 44px color-mix(in srgb, var(--gold) 32%, transparent);
+    -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
+  .celTxt svg { width:36px; height:36px; color:var(--gold); filter:drop-shadow(0 0 10px var(--gold)); }
+  .celTxt small { color:var(--gold); font-weight:600; font-size:13px; letter-spacing:.06em; text-transform:uppercase; }
+  .celTxt strong { font:600 20px/1.25 'Space Grotesk', system-ui, sans-serif; color:var(--tx); }
+  .celebra i, .celebra b { position:absolute; left:50%; top:46%; opacity:0; }
+  @media (prefers-reduced-motion:no-preference) {
+    .hFig.escanea .hEscaneo { animation:escaneo 1.45s cubic-bezier(.45,.05,.35,1) both; }
+    .hFig.escanea :is(.hTag, .hDot) { animation:revela .45s var(--sd, 0s) both; }
+    .hFig.escanea #hLines line { animation:revelaL .45s var(--sd, 0s) both; }
+    #anaHud circle.s { opacity:.9; animation:gira 1.1s linear infinite; transform-origin:50% 50%; }
+    .celebra { animation:celFin 3.2s forwards; }
+    .celTxt { animation:celIn .55s cubic-bezier(.2,1.5,.4,1) both; }
+    .celebra i { width:90px; height:90px; margin:-45px; border-radius:50%; border:3px solid var(--gold); animation:onda 1.4s ease-out both; }
+    .celebra i:nth-child(2) { border-color:var(--acc); animation-delay:.18s; } .celebra i:nth-child(3) { border-color:var(--cyan); animation-delay:.36s; }
+    .celebra b { width:6px; height:13px; margin:-6px -3px; border-radius:3px; background:var(--c); box-shadow:0 0 9px var(--c); animation:lluvia var(--t) cubic-bezier(.12,.7,.3,1) .08s forwards; }
+  }
+  @keyframes escaneo { 0% { opacity:0; translate:0 100%; } 8% { opacity:1; } 88% { opacity:1; } 100% { opacity:0; translate:0 -4%; } }
+  @keyframes revela { from { opacity:0; scale:.82; filter:blur(4px); } }
+  @keyframes revelaL { from { opacity:0; } }
+  @keyframes celIn { from { opacity:0; scale:.6; } }
+  @keyframes celFin { 82% { opacity:1; } to { opacity:0; } }
+  @keyframes lluvia { 0% { opacity:1; translate:0 0; transform:rotate(var(--a)) translateY(0) scale(.5); }
+    60% { opacity:1; } 100% { opacity:0; translate:0 90px; transform:rotate(var(--a)) translateY(calc(-1 * var(--r))) rotate(160deg); } }
 </style>
 </head>
 <body>
@@ -1045,7 +1092,7 @@
     </div>
     <div class="row hide" id="liveRow"><button id="liveBtn" class="mark set" style="flex:1"><svg class="ic"><use href="#i-atleta"/></svg>En vivo con la cámara</button></div>
     <div id="vPair" class="hide">
-      <div class="vbox"><video id="v" playsinline muted preload="auto"></video><canvas id="angC" class="hide"></canvas></div>
+      <div class="vbox"><video id="v" playsinline muted preload="auto"></video><canvas id="angC" class="hide"></canvas><canvas id="anaC" aria-hidden="true"></canvas><div id="anaHud" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="p" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/><circle class="s" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="7 93"/></svg><b>0%</b></div></div>
       <div class="vbox hide" id="v2box"><video id="v2" playsinline muted preload="auto"></video></div>
     </div>
     <div class="row tl">
@@ -1347,9 +1394,10 @@
   </section>
   <!-- ========== CALCULADORAS ========== -->
   <section class="card hide" data-show="home" id="homeCard" style="grid-column:1/-1">
+    <canvas id="hPart" aria-hidden="true"></canvas>
     <button id="hAlert" class="hide"></button>
     <h2 id="hName"></h2><div id="hSub"></div>
-    <div class="hFig"><img id="hImg" src="cuerpo.webp" alt="" width="600" height="960" decoding="async"><canvas id="h3d" aria-label="Figura 3D: desliza para girarla"></canvas><svg id="hLines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div id="hTags"></div><div class="hAnillo" aria-hidden="true"></div></div>
+    <div class="hFig"><img id="hImg" src="cuerpo.webp" alt="" width="600" height="960" decoding="async"><canvas id="h3d" aria-label="Figura 3D: desliza para girarla"></canvas><svg id="hLines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div id="hTags"></div><div class="hAnillo" aria-hidden="true"></div><div class="hEscaneo" aria-hidden="true"></div></div>
     <button id="hSoma"></button>
     <button id="hFirst" class="mark set hide"><svg class="ic"><use href="#i-atleta"/></svg>Mide tu salto en 1 minuto con la cámara</button>
     <div id="hToday"></div>
