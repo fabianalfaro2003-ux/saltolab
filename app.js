@@ -3814,7 +3814,8 @@ function h3Init() {
       float scan = smoothstep(.93, 1., sin(vY * 150.)) * .13 * (1. - vH);
       vec3 c = (vec3(.03, .065, .07) + vec3(.08, .15, .16) * d) * (1. - vH * .45) + vec3(.45, .886, .655) * (rim * .9 + scan);
       // tema claro: grafito con luz suave y borde verde oscuro, para que destaque sobre fondo claro
-      vec3 cl = (vec3(.17, .23, .23) + vec3(.36, .42, .41) * d) * (1. - vH * .35) + vec3(.06, .54, .33) * (rim * .75 + scan * 1.4);
+      vec3 cl = (vec3(.13, .19, .2) + vec3(.42, .5, .5) * d) * (1. - vH * .35) + vec3(.06, .54, .33) * rim * .6;
+      cl = mix(cl, vec3(.02, .48, .3), clamp(scan * 4., 0., 1.));
       gl_FragColor = vec4(mix(c, cl, uL), 1.); }`));
   gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
   gl.useProgram(pr); gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0);
