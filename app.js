@@ -241,7 +241,7 @@ function logErr(m, st) {
 addEventListener('error', e => logErr(e.message, e.error?.stack || `${e.filename}:${e.lineno}`));
 addEventListener('unhandledrejection', e => logErr(e.reason?.message ?? e.reason, e.reason?.stack));
 // teléfono de gama baja: sin figura 3D y con el detector ligero desde el principio
-const LOWEND = (navigator.deviceMemory ?? 8) <= 2 || (navigator.hardwareConcurrency ?? 8) <= 2 || !!navigator.connection?.saveData;
+const LOWEND = false && (navigator.deviceMemory ?? 8) <= 2 || (navigator.hardwareConcurrency ?? 8) <= 2 || !!navigator.connection?.saveData;
 const db = JSON.parse(localStorage.getItem('saltolab') || '{"athletes":[{"id":1,"name":"Atleta 1","kg":75,"cm":175}],"jumps":[]}');
 db.sprints ??= [];
 db.bodies ??= [];
@@ -3786,9 +3786,9 @@ const HOME = [   // y: altura de la etiqueta (en % de la imagen)
   { k: 'spr', n: 'Sprint', s: 'L', y: 80, go: 'sprint' }];
 // avatar según el sexo del atleta; sin sexo indicado, la figura neutra. Puntos del cuerpo: [x, y] en % de la imagen
 const AVATAR = {
-  M: ['cuerpo-m.webp', { cm: [50, 2.6], kg: [57.5, 24.5], fat: [45.8, 38.5], cmj: [61.7, 63.5], spr: [35.8, 85.4] }],
-  F: ['cuerpo-f.webp', { cm: [49, 5.7], kg: [57.5, 26], fat: [47.5, 40], cmj: [60, 62.5], spr: [36.7, 84.4] }],
-  N: ['cuerpo.webp', { cm: [50, 2.2], kg: [57, 23], fat: [45, 39], cmj: [60, 64], spr: [37, 86] }] };
+  M: ['demo-figura-claro.png', { cm: [50, 2.6], kg: [57.5, 24.5], fat: [45.8, 38.5], cmj: [61.7, 63.5], spr: [35.8, 85.4] }],
+  F: ['https://fabianalfaro2003-ux.github.io/saltolab/cuerpo-f.webp', { cm: [49, 5.7], kg: [57.5, 26], fat: [47.5, 40], cmj: [60, 62.5], spr: [36.7, 84.4] }],
+  N: ['https://fabianalfaro2003-ux.github.io/saltolab/cuerpo.webp', { cm: [50, 2.2], kg: [57, 23], fat: [45, 39], cmj: [60, 64], spr: [37, 86] }] };
 // figura 3D que gira con el dedo. Modelos de Quaternius (CC0) horneados en pose relajada: ver cuerpo-m.bin / cuerpo-f.bin
 // formato: [nV, nI] uint32, mín xyz y tamaño xyz float32, posiciones uint16 x3, normal + parte (1 = pelo) int8 x4, índices uint16
 const H3 = { th: .35, v: 0, idle: 0, raf: 0, bufs: {} };
@@ -3829,7 +3829,7 @@ function h3Init() {
 }
 async function h3Load(sex) {
   const f = sex === 'F' ? 'cuerpo-f.bin' : 'cuerpo-m.bin';
-  if (!H3.bufs[f]) H3.bufs[f] = fetch(f).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(ab => {
+  if (!H3.bufs[f]) H3.bufs[f] = fetch('https://fabianalfaro2003-ux.github.io/saltolab/' + f).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(ab => {
     const { gl } = H3.g, [nV, nI] = new Uint32Array(ab, 0, 2), hd = new Float32Array(ab, 8, 6), o1 = 32 + (nV * 3 + nV * 3 % 2) * 2, o2 = o1 + nV * 4;
     const mk = (t, d) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, d, gl.STATIC_DRAW); return b; };
     return { nI, min: hd.slice(0, 3), sz: hd.slice(3, 6), p: mk(gl.ARRAY_BUFFER, new Uint16Array(ab, 32, nV * 3)), n: mk(gl.ARRAY_BUFFER, new Int8Array(ab, o1, nV * 4)), i: mk(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ab, o2, nI)) };
