@@ -3809,11 +3809,13 @@ function h3Init() {
       float belly = exp(-pow((yf - .56) / .08, 2.)) * smoothstep(-.02, .08, p.z) * tr;
       float off = uD.x * (.003 + .006 * tr + .014 * belly) + uD.y * (.0045 * (1. - tr) + .006 * tr * up) - uD.z * .0045;
       p += aN.xyz * clamp(off, -.008, .06) * body; p *= uK; vY = p.y; vH = aN.w * 127.; vN = vec3(uC * aN.x + uS * aN.z, aN.y, -uS * aN.x + uC * aN.z); gl_Position = uM * vec4(p, 1.); }`));
-  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float; varying vec3 vN; varying float vY, vH;
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float; varying vec3 vN; varying float vY, vH; uniform float uL;
     void main() { vec3 n = normalize(vN); float d = max(dot(n, normalize(vec3(-.45, .6, .7))), 0.), rim = pow(1. - max(n.z, 0.), 2.4);
       float scan = smoothstep(.93, 1., sin(vY * 150.)) * .13 * (1. - vH);
       vec3 c = (vec3(.03, .065, .07) + vec3(.08, .15, .16) * d) * (1. - vH * .45) + vec3(.45, .886, .655) * (rim * .9 + scan);
-      gl_FragColor = vec4(c, 1.); }`));
+      // tema claro: grafito con luz suave y borde verde oscuro, para que destaque sobre fondo claro
+      vec3 cl = (vec3(.17, .23, .23) + vec3(.36, .42, .41) * d) * (1. - vH * .35) + vec3(.06, .54, .33) * (rim * .75 + scan * 1.4);
+      gl_FragColor = vec4(mix(c, cl, uL), 1.); }`));
   gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
   gl.useProgram(pr); gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0);
   const U = n => gl.getUniformLocation(pr, n);
@@ -3822,7 +3824,7 @@ function h3Init() {
   cv.onpointerdown = e => { x0 = e.clientX; H3.v = 0; H3.idle = 1e9; cv.setPointerCapture(e.pointerId); };
   cv.onpointermove = e => { if (x0 === null) return; const dx = (e.clientX - x0) * .012; H3.th += dx; H3.v = Math.max(-.12, Math.min(.12, dx)); x0 = e.clientX; h3Go(); };
   cv.onpointerup = cv.onpointercancel = () => { x0 = null; H3.idle = performance.now() + 2500; h3Go(); };
-  return { gl, cv, pr, U: { M: U('uM'), C: U('uC'), S: U('uS'), Min: U('uMin'), Sz: U('uSz'), H: U('uH'), D: U('uD'), K: U('uK') }, aP: gl.getAttribLocation(pr, 'aP'), aN: gl.getAttribLocation(pr, 'aN'), rm };
+  return { gl, cv, pr, U: { M: U('uM'), C: U('uC'), S: U('uS'), Min: U('uMin'), Sz: U('uSz'), H: U('uH'), D: U('uD'), K: U('uK'), L: U('uL') }, aP: gl.getAttribLocation(pr, 'aP'), aN: gl.getAttribLocation(pr, 'aN'), rm };
 }
 async function h3Load(sex) {
   const f = sex === 'F' ? 'cuerpo-f.bin' : 'cuerpo-m.bin';
@@ -3850,7 +3852,7 @@ function h3Frame(t) {
   const n0 = .1, f0 = 20, A = (f0 + n0) / (n0 - f0), B = 2 * f0 * n0 / (n0 - f0);
   gl.uniformMatrix4fv(U.M, false, [f / asp * c, 0, -A * sn, sn, 0, f, 0, 0, f / asp * sn, 0, A * c, -c, 0, -f * cy, B - A * d, d]); gl.uniform1f(U.C, c); gl.uniform1f(U.S, sn); gl.uniform3fv(U.Min, m.min); gl.uniform3fv(U.Sz, m.sz);
   // el cuerpo se transforma de a poco cuando cambia el somatotipo
-  H3.D = H3.D.map((v, i) => g.rm || Math.abs(H3.Dt[i] - v) < .01 ? H3.Dt[i] : v + (H3.Dt[i] - v) * .08); gl.uniform3fv(U.D, H3.D); gl.uniform1f(U.H, H); gl.uniform1f(U.K, K);
+  H3.D = H3.D.map((v, i) => g.rm || Math.abs(H3.Dt[i] - v) < .01 ? H3.Dt[i] : v + (H3.Dt[i] - v) * .08); gl.uniform3fv(U.D, H3.D); gl.uniform1f(U.H, H); gl.uniform1f(U.K, K); gl.uniform1f(U.L, document.documentElement.dataset.tema === 'claro' ? 1 : 0);
   gl.bindBuffer(gl.ARRAY_BUFFER, m.p); gl.enableVertexAttribArray(g.aP); gl.vertexAttribPointer(g.aP, 3, gl.UNSIGNED_SHORT, true, 0, 0);
   gl.bindBuffer(gl.ARRAY_BUFFER, m.n); gl.enableVertexAttribArray(g.aN); gl.vertexAttribPointer(g.aN, 4, gl.BYTE, true, 0, 0);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.i); gl.drawElements(gl.TRIANGLES, m.nI, gl.UNSIGNED_SHORT, 0);
@@ -7633,17 +7635,18 @@ function particulas() {   // puntos de luz que flotan detrás de Hoy: pocos, a 3
   if (!ok()) { c.classList.remove('on'); return; }
   c.classList.add('on'); if (P.raf) return;
   const g = c.getContext('2d'); let last = 0;
-  P.pts ??= Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), r: .6 + Math.random() * 1.6, s: .004 + Math.random() * .01, f: Math.random() * 6.3, c: Math.random() < .7 ? '115,226,167' : '103,212,240' }));
+  P.pts ??= Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), r: .6 + Math.random() * 1.6, s: .004 + Math.random() * .01, f: Math.random() * 6.3, c: Math.random() < .7 ? 0 : 1 }));
   const paso = t => {
     if (!ok()) { P.raf = 0; c.classList.remove('on'); return; }
     P.raf = requestAnimationFrame(paso); if (t - last < 33) return; const dt = Math.min(.1, (t - last) / 1000 || .033); last = t;
     const dpr = Math.min(1.5, devicePixelRatio || 1), W = c.offsetWidth, H = c.offsetHeight;
     if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const col = document.documentElement.dataset.tema === 'claro' ? ['15,138,85', '11,132,165'] : ['115,226,167', '103,212,240'];
     P.pts.forEach(p => { p.y -= p.s * dt * 6; p.f += dt * .8; if (p.y < -.02) { p.y = 1.02; p.x = Math.random(); }
       const al = .25 + .35 * (.5 + .5 * Math.sin(p.f * 2)), x = (p.x + .012 * Math.sin(p.f)) * W, y = p.y * H;
-      g.fillStyle = `rgba(${p.c},${al})`; g.beginPath(); g.arc(x, y, p.r, 0, 7); g.fill();
-      g.fillStyle = `rgba(${p.c},${al * .18})`; g.beginPath(); g.arc(x, y, p.r * 3.5, 0, 7); g.fill(); });
+      g.fillStyle = `rgba(${col[p.c]},${al})`; g.beginPath(); g.arc(x, y, p.r, 0, 7); g.fill();
+      g.fillStyle = `rgba(${col[p.c]},${al * .18})`; g.beginPath(); g.arc(x, y, p.r * 3.5, 0, 7); g.fill(); });
   };
   P.raf = requestAnimationFrame(paso);
 }
@@ -7958,6 +7961,7 @@ sndBtn();
     $('meta[name="theme-color"]')?.setAttribute('content', claro ? '#eef3f1' : '#070b0b');
     if (sel) sel.value = t;
     window.dispatchEvent(new Event('resize'));   // gráficas y lienzos se vuelven a dibujar con los colores nuevos
+    if (typeof H3 !== 'undefined' && H3.g && H3.m) h3Go();   // la figura 3D cambia de colores
   };
   sel?.addEventListener('change', () => { localStorage.setItem('saltolab_tema', sel.value); aplica(); });
   mq.addEventListener?.('change', () => { if (pref() === 'auto') aplica(); });
