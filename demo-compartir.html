@@ -12,7 +12,7 @@ label{display:block;color:var(--mut);font-size:14px}textarea{width:100%;box-sizi
 </style></head><body>
 <div class="dlg"><h3>Compartir en la Comunidad</h3><img id="a" alt="Tarjeta del salto"><label>Texto (opcional)<textarea rows="2">¡Nueva marca personal! · CMJ 38,6 cm</textarea></label>
 <p class="mut">Tu perfil es público: lo puede ver cualquiera con cuenta en Ímpetu.</p><div class="row"><button>Cancelar</button><button class="set" style="flex:1">Publicar</button></div></div>
-<p class="mut">Otro ejemplo: un salto que no supera la marca</p><img id="b" style="width:min(440px,100%);border-radius:12px">
+<p class="mut">Drop jump que no supera la marca</p><img id="b" style="width:min(440px,100%);border-radius:12px"><p class="mut">SJ que mejora la anterior sin ser marca</p><img id="c" style="width:min(440px,100%);border-radius:12px">
 <script>
 const T = s => s, LANG = 'es', perf = 'atleta', selfAth = () => null;
 const fx = (x, d = 0, unit = '') => isFinite(x) ? x.toFixed(d).replace('.', ',') + (unit && ' ' + unit) : '—';
@@ -55,13 +55,15 @@ async function redTarjetaSalto(j) {
   const pill = (s, fg, bg) => { g.font = `600 36px ${I}`; const pw = g.measureText(s).width + 56, x = 72, y = 630, h = 68;
     g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(x, y, pw, h, 34) : g.rect(x, y, pw, h); g.fill();
     g.strokeStyle = fg; g.globalAlpha = .45; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1; txt(s, x + 28, y + 46, `600 36px ${I}`, fg); };
+  // en una tarjeta para compartir no se muestra una bajada: si no mejora, se muestra la mejor marca
+  const sube = P.length > 0 && !pr && j.h - last >= 0.05;
   if (pr) pill(T('¡Nueva marca personal!'), '#ffd166', 'rgba(255,209,102,.13)');
-  else if (P.length) { const d = j.h - last, eq = Math.abs(d) < 0.05;
-    pill(eq ? T('Igual que la anterior') : `${d > 0 ? '+' : '−'}${fx(Math.abs(d), 1, 'cm')} ${T('frente a la anterior')}`, eq ? '#8fa39a' : d > 0 ? '#73e2a7' : '#ff8a5c', eq ? 'rgba(143,163,154,.12)' : d > 0 ? 'rgba(115,226,167,.12)' : 'rgba(255,138,92,.12)'); }
+  else if (sube) pill(`+${fx(j.h - last, 1, 'cm')} ${T('frente a la anterior')}`, '#73e2a7', 'rgba(115,226,167,.12)');
+  else if (P.length) pill(`${T('Tu mejor marca')}: ${fx(best, 1, 'cm')}`, '#67d4f0', 'rgba(103,212,240,.12)');
   else pill(T('Primera medición'), '#67d4f0', 'rgba(103,212,240,.12)');
   // datos del salto
   const cells = [[T('Tiempo de vuelo'), j.ft > 0 ? fx(j.ft, 0, 'ms') : null], j.type === 'DJ' ? [T('Tiempo de contacto'), j.ct > 0 ? fx(j.ct, 0, 'ms') : null] : [T('Potencia'), j.pw > 0 ? fx(j.pw, 0, 'W') : null],
-    j.type === 'DJ' ? ['RSI', j.rsi > 0 ? fx(j.rsi, 2) : null] : [T('Tu mejor marca'), P.length ? fx(Math.max(best, j.h), 1, 'cm') : null]].filter(x => x[1]);
+    j.type === 'DJ' ? ['RSI', j.rsi > 0 ? fx(j.rsi, 2) : null] : pr ? [T('Mejor anterior'), fx(best, 1, 'cm')] : [T('Tu mejor marca'), sube ? fx(best, 1, 'cm') : null]].filter(x => x[1]);
   cells.forEach(([l, v], i) => { const x = 72 + i * 320; txt(l, x, 780, `500 28px ${I}`, '#8fa39a'); txt(v, x, 838, `600 50px ${F}`, '#f3f7f5'); });
   // línea de las últimas mediciones
   const S = [...P.slice(-9), j.h];
@@ -80,9 +82,10 @@ async function redTarjetaSalto(j) {
   let b = await blob('image/webp', 0.9); if (!b || b.type !== 'image/webp') b = await blob('image/jpeg', 0.9);
   return { b, pr };
 }
-
 const j1 = { id: 'n1', athlete: 'a', type: 'CMJ', load: 0, h: 38.6, ft: 561, pw: 3115, date: '2026-12-14T15:00:00Z' };
 const j2 = { id: 'n2', athlete: 'a', type: 'DJ', load: 0, h: 31.2, ft: 504, ct: 212, rsi: 1.47, date: '2026-12-14T15:00:00Z' };
 db.jumps.push({ id: 'd0', athlete: 'a', type: 'DJ', load: 0, h: 32.4, date: '2026-12-01T10:00:00Z' }, { id: 'd1', athlete: 'a', type: 'DJ', load: 0, h: 33.0, date: '2026-12-07T10:00:00Z' });
-(async () => { for (const [j, id] of [[j1, 'a'], [j2, 'b']]) { const { b } = await redTarjetaSalto(j); document.getElementById(id).src = URL.createObjectURL(b); } })();
+db.jumps.push({ id: 's0', athlete: 'a', type: 'SJ', load: 0, h: 34.2, date: '2026-12-01T10:00:00Z' }, { id: 's1', athlete: 'a', type: 'SJ', load: 0, h: 30.9, date: '2026-12-08T10:00:00Z' });
+const j3 = { id: 'n3', athlete: 'a', type: 'SJ', load: 0, h: 32.7, ft: 516, pw: 2860, date: '2026-12-14T15:00:00Z' };
+(async () => { for (const [j, id] of [[j1, 'a'], [j2, 'b'], [j3, 'c']]) { const { b } = await redTarjetaSalto(j); document.getElementById(id).src = URL.createObjectURL(b); } })();
 </script></body></html>
