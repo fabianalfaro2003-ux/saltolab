@@ -492,7 +492,7 @@ $('#slow').onchange = refresh;
 // --- detección automática de despegue y aterrizaje (CMJ/SJ) ---
 // Compara una franja alrededor de los pies con el frame de referencia (atleta quieto): en el aire los pies desaparecen
 // de la franja y la diferencia se dispara. ponytail: diferencia de píxeles simple; falla con cámara movida o sombras fuertes.
-const det = { wait: false, _b: false, get busy() { return this._b; }, set busy(x) { this._b = x; document.body.classList.toggle('analiza', !!x); anaPct(x ? 0 : null); if (!x) setTimeout(() => trkPaused(), 0); } };   // mientras analiza, una línea recorre el vídeo
+const det = { wait: false, _b: false, get busy() { return this._b; }, set busy(x) { if (x && !this._b) sonido('analiza'); this._b = x; document.body.classList.toggle('analiza', !!x); anaPct(x ? 0 : null); if (!x) setTimeout(() => trkPaused(), 0); } };   // mientras analiza, una línea recorre el vídeo
 function detStart(mode) {
   if (!v.src) return alert('Primero carga un video');
   if (det.busy) return;
@@ -562,6 +562,7 @@ async function detectJump(px, py) {
   return (landing - takeoff - 1) / fp < 0.2 ? null : { takeoff, landing };
 }
 function detShow(r) {
+  sonido(r ? 'listo' : 'error');
   if (!r) $('#liveJump').textContent = '';
   if (!r) return $('#angOut').textContent = 'No se detectó el salto. Revisa que la cámara esté fija y que tocaste los pies, o marca a mano.';
   Object.assign(marks, r);
@@ -1902,7 +1903,7 @@ $('#saveSprint').onclick = () => {
   const sp = { id: uid(), u: Date.now(), athlete: athlete().id, date: new Date().toISOString(), fps: fps(), ...currentSprint };
   resSavedId = sp.id; db.sprints.push(sp);
   persist(); refresh();
-  if ($('#sCtx .rc.pr')) { navigator.vibrate?.([40, 50, 40, 50, 160]); destello($('#sBig')); }
+  if ($('#sCtx .rc.pr')) { navigator.vibrate?.([40, 50, 40, 50, 160]); destello($('#sBig')); } else sonido('guardado');
 };
 
 // ---------- perfil F-V vertical ----------
@@ -7472,6 +7473,7 @@ function navPos() {   // posición de la pestaña activa: barra de abajo y, dent
   return [on([...$$('#tabbar button:not(.hide)')]), on([...$$('nav.seg button')])];
 }
 function desliza(pa, pb) {   // se llama también al arrancar, antes de que exista «calma»
+  sonido('pestana');
   const m = $('main'); if (!m || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const d = pb[0] !== pa[0] ? pb[0] - pa[0] : pb[1] - pa[1];
   m.style.setProperty('--dx', (d > 0 ? 14 : d < 0 ? -14 : 0) + 'px');
@@ -7489,7 +7491,7 @@ function cuenta(el, x, dec, unit) {
 }
 $('#save').addEventListener('click', () => { if (!current || resSavedId == null) return;
   const j = db.jumps.find(x => x.id === resSavedId); if (!j || Math.abs(j.h - current.h) > 1e-6) return;
-  cuenta($('#height'), j.h, 1, 'cm'); navigator.vibrate?.($('#jCtx .rc.pr') ? [40, 50, 40, 50, 160] : [40, 50, 90]); if ($('#jCtx .rc.pr')) destello($('#height')); });
+  cuenta($('#height'), j.h, 1, 'cm'); navigator.vibrate?.($('#jCtx .rc.pr') ? [40, 50, 40, 50, 160] : [40, 50, 90]); if ($('#jCtx .rc.pr')) destello($('#height')); else sonido('guardado'); });
 // tira de cuadros: los cuadros marcados de despegue y aterrizaje, para ver de dónde sale la medida
 function stripShot(k) {
   if (!['contact', 'takeoff', 'landing'].includes(k) || !v.videoWidth) return;
@@ -7511,6 +7513,7 @@ setTimeout(() => { const s = $('#splash'); if (!s) return; s.classList.add('fuer
 // ---------- animaciones: destello de récord y toque de luz (nada de esto corre con «reducir movimiento») ----------
 const quieta = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function destello(el) {   // ondas de luz y chispas que salen del número al guardar una marca nueva
+  if (el) sonido('record');
   if (!el || quieta()) return;
   const r = el.getBoundingClientRect(); if (!r.width) return;
   const d = document.createElement('div'); d.className = 'destello'; d.setAttribute('aria-hidden', 'true');
@@ -7551,7 +7554,7 @@ function celebra(tit, partes) {   // lluvia de luz y una tarjeta con el logro; c
   d.className = 'celebra'; d.setAttribute('role', 'status');
   d.innerHTML = (q ? '' : '<i></i><i></i><i></i>' + Array.from({ length: 40 }, (_, i) => `<b style="--a:${i * 9 + Math.round(Math.random() * 8)}deg;--r:${120 + Math.round(Math.random() * 140)}px;--t:${(1 + Math.random() * .8).toFixed(2)}s;--c:${C[i % 4]}"></b>`).join(''))
     + `<div class="celTxt"><svg class="ic" aria-hidden="true"><use href="#i-trofeo"/></svg><small>${esc(tit)}</small><strong>${partes.map(x => `<span>${esc(x)}</span>`).join(' ')}</strong></div>`;
-  document.body.append(d); navigator.vibrate?.([60, 60, 60, 60, 220]);
+  document.body.append(d); navigator.vibrate?.([60, 60, 60, 60, 220]); sonido('logro');
   setTimeout(() => d.remove(), 3200);
 }
 function logros() {   // compara los retos y objetivos cumplidos con los ya celebrados (por atleta, en este teléfono)
@@ -7725,3 +7728,65 @@ $('#fps').addEventListener('change', trkReset);
 ['#poseBtn', '#angBtn'].forEach(s => $(s).addEventListener('click', () => setTimeout(() => v.paused ? trkPaused() : trkDraw(null), 0)));
 addEventListener('resize', () => { if (v.paused) { const P = TRK.F.get(frame()); if (P !== undefined) trkDraw(P); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && v.paused) trkPaused(); });
+
+// ---------- sonidos: efectos cortos hechos con el propio navegador (sin archivos ni servidores) ----------
+// Suenan solo después de que la persona toca algo (el navegador lo exige) y se pueden apagar en el menú de perfil.
+var SND = { on: localStorage.getItem('saltolab_snd') !== '0', ac: null, out: null, t: {} };
+function sndCtx(crear) {
+  if (!SND.ac) {
+    if (!crear) return null;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    try { SND.ac = new AC(); } catch { return null; }
+    const comp = SND.ac.createDynamicsCompressor(); SND.out = SND.ac.createGain(); SND.out.gain.value = 0.5;
+    SND.out.connect(comp).connect(SND.ac.destination);
+  }
+  if (SND.ac.state === 'suspended') SND.ac.resume().catch(() => {});
+  return SND.ac;
+}
+function sndNota(f, t0, dur, { tipo = 'sine', vol = 0.3, f2, ataque = 0.006 } = {}) {   // una nota con subida y caída suaves
+  const ac = SND.ac, o = ac.createOscillator(), g = ac.createGain();
+  o.type = tipo; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + ataque); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(SND.out); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function sndAire(t0, dur, f1, f2, vol = 0.18) {   // un soplido: ruido filtrado que barre de f1 a f2
+  const ac = SND.ac, n = Math.ceil(ac.sampleRate * dur), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const s = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = b; bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(f1, t0); bp.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  s.connect(bp).connect(g).connect(SND.out); s.start(t0); s.stop(t0 + dur + 0.02);
+}
+function sonido(k) {
+  if (typeof SND === 'undefined' || !SND || !SND.on || document.hidden) return;   // desliza la llama al arrancar, antes de esta parte
+  const ac = sndCtx(false); if (!ac || ac.state !== 'running') return;   // nunca antes del primer toque
+  const ahora = performance.now(); if (ahora - (SND.t[k] || 0) < 70) return; SND.t[k] = ahora;   // sin ráfagas
+  const t = ac.currentTime + 0.01;
+  try {
+    if (k === 'toque') sndNota(1900, t, 0.035, { tipo: 'triangle', vol: 0.05, f2: 1500, ataque: 0.002 });
+    else if (k === 'pestana') { sndAire(t, 0.16, 900, 3200, 0.07); sndNota(660, t + 0.02, 0.09, { vol: 0.04, f2: 990 }); }
+    else if (k === 'analiza') { sndNota(440, t, 0.18, { tipo: 'triangle', vol: 0.08, f2: 880 }); sndNota(880, t + 0.12, 0.14, { vol: 0.05, f2: 1320 }); }
+    else if (k === 'listo') { sndNota(988, t, 0.12, { vol: 0.14 }); sndNota(1319, t + 0.09, 0.22, { vol: 0.12 }); }
+    else if (k === 'error') { sndNota(330, t, 0.14, { tipo: 'triangle', vol: 0.12 }); sndNota(247, t + 0.12, 0.2, { tipo: 'triangle', vol: 0.12 }); }
+    else if (k === 'guardado') { sndNota(784, t, 0.1, { vol: 0.13 }); sndNota(1175, t + 0.08, 0.2, { vol: 0.12 }); }
+    else if (k === 'record') {   // arpegio que sube y un brillo
+      [523, 659, 784, 1047, 1319].forEach((f, i) => sndNota(f, t + i * 0.065, 0.32, { tipo: i % 2 ? 'sine' : 'triangle', vol: 0.11 }));
+      sndAire(t + 0.25, 0.45, 4000, 9000, 0.05); sndNota(2093, t + 0.34, 0.5, { vol: 0.05 });
+    } else if (k === 'logro') {   // pequeña fanfarria
+      [[523, 0, 0.14], [659, 0.12, 0.14], [784, 0.24, 0.14], [1047, 0.38, 0.6]].forEach(([f, d, du]) => { sndNota(f, t + d, du, { tipo: 'triangle', vol: 0.12 }); sndNota(f * 2, t + d, du, { vol: 0.04 }); });
+      sndNota(523, t + 0.38, 0.6, { vol: 0.08 }); sndAire(t + 0.38, 0.6, 5000, 10000, 0.05);
+    }
+  } catch {}
+}
+addEventListener('pointerdown', e => {   // el primer toque despierta el audio; cada botón hace un clic suave
+  if (!SND.on) return;
+  sndCtx(true);
+  const b = e.target.closest?.('button, [role="button"], [role="menuitem"], summary');
+  if (b && !b.disabled && e.button <= 0 && !b.closest('#tabbar, nav.seg')) sonido('toque');   // las pestañas suenan al cambiar
+}, { passive: true, capture: true });
+function sndBtn() { const b = $('#meMSnd'); if (b) b.textContent = SND.on ? 'Sonidos: activados' : 'Sonidos: desactivados'; }
+$('#meMSnd')?.addEventListener('click', () => {
+  SND.on = !SND.on; localStorage.setItem('saltolab_snd', SND.on ? '1' : '0'); sndBtn();
+  if (SND.on) { sndCtx(true); setTimeout(() => sonido('listo'), 30); }
+});
+sndBtn();
