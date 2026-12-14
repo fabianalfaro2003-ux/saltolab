@@ -130,7 +130,7 @@ function redPerfilHtml(p) {
     : redVacio('candado', 'Esta cuenta es privada', p.sigo === 'pendiente' ? 'Cuando acepte tu solicitud verás sus marcas y fotos.' : 'Síguela para ver sus marcas y fotos.');
   return `<div class="redCab">${redAv(p, 'g')}<div><h2 translate="no">${esc(p.nombre)}${redCand(p)}</h2><p class="mut"><span translate="no">@${esc(p.usuario)}${p.deporte ? ' · ' + esc(p.deporte) : ''}</span>${p.me_sigue && !p.propio ? '<span> · te sigue</span>' : ''}</p></div></div>
   ${p.ve && p.bio ? `<p class="redBio" translate="no">${esc(p.bio)}</p>` : ''}
-  <div class="redCnts">${n(p.publicaciones, 'fotos')}${n(p.seguidores, 'seguidores', p.ve && 'seguidores')}${n(p.seguidos, 'siguiendo', p.ve && 'seguidos')}${n(p.likes, 'me gusta')}</div>
+  <div class="redCnts">${n(p.publicaciones, +p.publicaciones === 1 ? 'foto' : 'fotos')}${n(p.seguidores, +p.seguidores === 1 ? 'seguidor' : 'seguidores', p.ve && 'seguidores')}${n(p.seguidos, 'siguiendo', p.ve && 'seguidos')}${n(p.likes, 'me gusta')}</div>
   ${p.propio ? yoBtns : `<div class="row redAccP">${seguir}${like}<button class="redMini" id="redMas" aria-label="Más opciones">···</button></div>`}
   ${st}${fotos}`;
 }
