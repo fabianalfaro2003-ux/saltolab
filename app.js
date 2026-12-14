@@ -474,7 +474,11 @@ $('#angBtn').onclick = () => {
   ang.on = !ang.on; v.pause(); angC.classList.toggle('hide', !ang.on); $('#angBtn').classList.toggle('set', ang.on); $('#angBtn').classList.toggle('mark', ang.on);
   ang.pts = []; angDraw();
 };
-angC.addEventListener('pointerdown', e => {
+let angT = null;   // un toque cuenta al soltar el dedo, si no se pellizcó ni se arrastró el zoom entre medias
+angC.addEventListener('pointerdown', e => { angT = { id: e.pointerId, x: e.clientX, y: e.clientY, g: VZ.gest }; });
+angC.addEventListener('pointerup', e => {
+  const t = angT; angT = null;
+  if (!t || t.id !== e.pointerId || t.g !== VZ.gest || VZ.p.size || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 12) return;
   if (det.wait) return detTap(e);
   if (pose.on || VB.on && !ang.on) return;
   const r = angC.getBoundingClientRect(); if (ang.pts.length >= 3) ang.pts = [];
@@ -7746,6 +7750,104 @@ addEventListener('resize', () => { if (v.paused) { const P = TRK.F.get(frame());
 document.addEventListener('visibilitychange', () => { if (!document.hidden && v.paused) trkPaused(); });
 
 // ---------- sonidos: efectos cortos hechos con el propio navegador (sin archivos ni servidores) ----------
+
+// ---------- zoom del vídeo: pellizcar, doble toque, rueda o botones; pantalla completa con sus controles ----------
+var VZ = { s: 1, x: 0, y: 0, p: new Map(), g: null, gest: 0, ult: null, raf: 0 };
+function vzRedibuja() { if (!VZ.raf) VZ.raf = requestAnimationFrame(() => { VZ.raf = 0; dispatchEvent(new Event('resize')); }); }   // los lienzos se ajustan al nuevo tamaño
+function vzAplica() {
+  const z = $('#vzoom'), b = $('#vbox1'); if (!z || !b) return;
+  const W = b.clientWidth, H = z.offsetHeight;
+  VZ.s = Math.min(6, Math.max(1, VZ.s));
+  if (VZ.s < 1.02) { VZ.s = 1; VZ.x = VZ.y = 0; }
+  VZ.x = Math.min(0, Math.max(W - W * VZ.s, VZ.x)); VZ.y = Math.min(0, Math.max(H - H * VZ.s, VZ.y));   // sin dejar huecos en los bordes
+  z.style.transform = VZ.s === 1 ? '' : `translate(${VZ.x.toFixed(1)}px,${VZ.y.toFixed(1)}px) scale(${VZ.s.toFixed(3)})`;
+  b.classList.toggle('zoomed', VZ.s > 1);
+  $('#vzNivel').textContent = (Math.round(VZ.s * 10) / 10).toString().replace('.', ',') + '×';
+  $('#vzNivel').classList.toggle('hide', VZ.s === 1); $('#vzMenos').classList.toggle('hide', VZ.s === 1);
+  vzRedibuja();
+}
+function vzA(s, cx, cy) {   // zoom s alrededor del punto (cx, cy) de la pantalla; sin punto, el centro
+  const b = $('#vbox1').getBoundingClientRect();
+  const bx = cx == null ? b.width / 2 : cx - b.left, by = cy == null ? b.height / 2 : cy - b.top;
+  const ux = (bx - VZ.x) / VZ.s, uy = (by - VZ.y) / VZ.s;
+  VZ.s = Math.min(6, Math.max(1, s)); VZ.x = bx - ux * VZ.s; VZ.y = by - uy * VZ.s; vzAplica();
+}
+function vzReset() { VZ.s = 1; VZ.x = VZ.y = 0; VZ.p.clear(); VZ.g = null; vzAplica(); }
+(() => {
+  const b = $('#vbox1'); if (!b) return;
+  const ctl = e => e.target.closest('#vzCtl');
+  b.addEventListener('pointerdown', e => {
+    if (ctl(e) || !v.src) return;
+    VZ.p.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (VZ.p.size === 2) {   // pellizco: se guarda el punto del vídeo que queda entre los dedos
+      const [a, c] = [...VZ.p.values()], br = b.getBoundingClientRect(), mx = (a.x + c.x) / 2 - br.left, my = (a.y + c.y) / 2 - br.top;
+      VZ.g = { pin: true, d0: Math.hypot(a.x - c.x, a.y - c.y) || 1, s0: VZ.s, ux: (mx - VZ.x) / VZ.s, uy: (my - VZ.y) / VZ.s }; VZ.gest++;
+    } else if (VZ.p.size === 1) VZ.g = { pin: false, sx: e.clientX, sy: e.clientY, x0: VZ.x, y0: VZ.y, mov: false, t: Date.now() };
+  }, true);
+  b.addEventListener('pointermove', e => {
+    if (!VZ.p.has(e.pointerId) || !VZ.g) return;
+    VZ.p.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (VZ.g.pin && VZ.p.size >= 2) {
+      const [a, c] = [...VZ.p.values()], br = b.getBoundingClientRect(), mx = (a.x + c.x) / 2 - br.left, my = (a.y + c.y) / 2 - br.top;
+      VZ.s = Math.min(6, Math.max(1, VZ.g.s0 * Math.hypot(a.x - c.x, a.y - c.y) / VZ.g.d0)); VZ.x = mx - VZ.g.ux * VZ.s; VZ.y = my - VZ.g.uy * VZ.s; vzAplica();
+      e.preventDefault();
+    } else if (!VZ.g.pin && VZ.s > 1) {   // con zoom, un dedo mueve la imagen
+      const dx = e.clientX - VZ.g.sx, dy = e.clientY - VZ.g.sy;
+      if (!VZ.g.mov && Math.hypot(dx, dy) > 8) { VZ.g.mov = true; VZ.gest++; }
+      if (VZ.g.mov) { VZ.x = VZ.g.x0 + dx; VZ.y = VZ.g.y0 + dy; vzAplica(); e.preventDefault(); }
+    }
+  }, true);
+  const fin = e => {
+    if (!VZ.p.has(e.pointerId)) return;
+    VZ.p.delete(e.pointerId);
+    const g = VZ.g;
+    if (e.type === 'pointerup' && g && !g.pin && !g.mov && !VZ.p.size && !e.target.closest('#angC:not(.hide)')) {   // doble toque: acerca al punto o vuelve a 1×
+      const u = VZ.ult, ahora = Date.now();
+      if (u && ahora - u.t < 320 && Math.hypot(e.clientX - u.x, e.clientY - u.y) < 30) { VZ.ult = null; VZ.s > 1 ? vzReset() : vzA(2.5, e.clientX, e.clientY); }
+      else VZ.ult = { t: ahora, x: e.clientX, y: e.clientY };
+    }
+    if (!VZ.p.size) VZ.g = null;
+    else if (VZ.p.size === 1) { const [q] = [...VZ.p.values()]; VZ.g = { pin: false, sx: q.x, sy: q.y, x0: VZ.x, y0: VZ.y, mov: true }; }   // al soltar un dedo del pellizco se sigue moviendo con el otro
+  };
+  b.addEventListener('pointerup', fin, true); b.addEventListener('pointercancel', fin, true);
+  b.addEventListener('wheel', e => {   // ratón: Ctrl + rueda (o pellizco del trackpad); con zoom, la rueda sola también
+    if (!v.src || !(e.ctrlKey || VZ.s > 1)) return;
+    e.preventDefault(); vzA(VZ.s * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)), e.clientX, e.clientY);
+  }, { passive: false });
+  b.addEventListener('gesturestart', e => e.preventDefault());   // Safari: que no se amplíe toda la página
+  $('#vzMas').onclick = () => vzA(VZ.s < 1.5 ? 2 : VZ.s * 1.5);
+  $('#vzMenos').onclick = () => vzA(VZ.s / 1.5);
+  $('#vzNivel').onclick = vzReset;
+  $('#vzFull').onclick = () => vzFull(!document.body.classList.contains('vFull'));
+  v.addEventListener('loadedmetadata', vzReset);
+})();
+function vzFull(on) {   // pantalla completa: el vídeo arriba y los controles a mano abajo
+  if (on === document.body.classList.contains('vFull')) return;
+  document.body.classList.toggle('vFull', on);
+  $('#vzFull use')?.setAttribute('href', on ? '#i-no' : '#i-expandir'); $('#vzFull').setAttribute('aria-label', on ? 'Salir de pantalla completa' : 'Pantalla completa');
+  if (on) { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); vzBarSync(); }
+  else if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  VZ.s = 1; VZ.x = VZ.y = 0; requestAnimationFrame(vzAplica);
+}
+function vzBarSync() {   // la barra copia el estado de las marcas y el número de frame
+  $$('#vzBar .vzMk').forEach(x => {
+    const m = $(`[data-show~=jump] [data-mark="${x.dataset.vz}"]`);
+    x.classList.toggle('hide', mode !== 'jump' || !m || m.classList.contains('hide'));
+    if (m) { x.textContent = m.textContent; x.classList.toggle('set', m.classList.contains('set')); }
+  });
+  const f = $('#vzFrame'); if (f) f.textContent = $('#frameInfo').textContent;
+}
+$$('#vzBar [data-vz]').forEach(x => x.addEventListener('click', () => {
+  const k = x.dataset.vz;
+  if (k === 'play') $('#play').click();
+  else if (k === 'salir') vzFull(false);
+  else $(`[data-show~=jump] [data-mark="${k}"]`)?.click();
+  setTimeout(vzBarSync, 0);
+}));
+['timeupdate', 'seeked'].forEach(ev => v.addEventListener(ev, () => { if (document.body.classList.contains('vFull')) vzBarSync(); }));
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('vFull')) vzFull(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('vFull')) vzFull(false); });
+
 // Suenan solo después de que la persona toca algo (el navegador lo exige) y se pueden apagar en el menú de perfil.
 var SND = { on: localStorage.getItem('saltolab_snd') !== '0', ac: null, out: null, t: {} };
 function sndCtx(crear) {
