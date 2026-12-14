@@ -7917,3 +7917,35 @@ $('#meMSnd')?.addEventListener('click', () => {
   if (SND.on) { sndCtx(true); setTimeout(() => sonido('listo'), 30); }
 });
 sndBtn();
+// ---------- deslizar el dedo a los lados: pasa a la pestaña de al lado de la barra de abajo ----------
+(() => {
+  const NO = 'input, textarea, select, canvas, video, [contenteditable], .vbox, .leaflet-container, dialog, [data-noswipe]';
+  const rueda = el => { for (; el && el !== document.body; el = el.parentElement) {   // tablas y filas que se mueven a los lados no cambian de pestaña
+    const o = getComputedStyle(el).overflowX; if ((o === 'auto' || o === 'scroll') && el.scrollWidth > el.clientWidth + 2) return true; } return false; };
+  const vecina = d => { const bs = [...$$('#tabbar button:not(.hide)')], i = bs.findIndex(b => b.classList.contains('on')); return i < 0 ? null : bs[i + d] || null; };
+  const suelta = suave => { const el = $('main'); if (!el || !el.style.transform) return;
+    if (suave && !calma()) { el.style.transition = 'transform .18s ease-out'; el.style.transform = ''; setTimeout(() => { el.style.transition = ''; }, 200); }
+    else { el.style.transition = ''; el.style.transform = ''; } };
+  let g = null;
+  addEventListener('touchstart', e => {
+    g = null; const t = e.touches[0], tg = e.target;
+    if (e.touches.length !== 1 || !tg.closest?.('main') || tg.closest(NO) || $('dialog[open]') || $('#splash') || document.body.classList.contains('vFull')) return;
+    if (t.clientX < 24 || t.clientX > innerWidth - 24 || rueda(tg)) return;   // los bordes son del gesto «atrás» del teléfono
+    g = { x: t.clientX, y: t.clientY, t: Date.now(), lock: 0, dx: 0 };
+  }, { passive: true });
+  addEventListener('touchmove', e => {
+    if (!g) return; if (e.touches.length !== 1) { g = null; return suelta(true); }
+    const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+    if (!g.lock) { if (Math.hypot(dx, dy) < 12) return; g.lock = Math.abs(dx) > 1.6 * Math.abs(dy) ? 1 : -1; if (g.lock < 0) return void (g = null); }
+    g.dx = dx;
+    if (!calma()) { const el = $('main'), k = vecina(dx < 0 ? 1 : -1) ? .3 : .1;   // la pantalla sigue un poco al dedo; sin pestaña a ese lado, casi nada
+      el.style.transition = ''; el.style.transform = `translateX(${Math.max(-48, Math.min(48, dx * k)).toFixed(1)}px)`; }
+  }, { passive: true });
+  const fin = e => {
+    if (!g) return; const G = g; g = null;
+    if (G.lock !== 1 || e.type === 'touchcancel') return suelta(true);
+    const ad = Math.abs(G.dx), vel = ad / Math.max(1, Date.now() - G.t), b = vecina(G.dx < 0 ? 1 : -1);
+    if (b && (ad >= 70 || ad >= 40 && vel > .45)) { suelta(false); b.click(); } else suelta(true);
+  };
+  addEventListener('touchend', fin, { passive: true }); addEventListener('touchcancel', fin, { passive: true });
+})();
