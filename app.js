@@ -7859,7 +7859,7 @@ function sndCtx(crear) {
     if (!crear) return null;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
     try { SND.ac = new AC(); } catch { return null; }
-    const comp = SND.ac.createDynamicsCompressor(); SND.out = SND.ac.createGain(); SND.out.gain.value = 0.5;
+    const comp = SND.ac.createDynamicsCompressor(); SND.out = SND.ac.createGain(); SND.out.gain.value = 0.85;
     SND.out.connect(comp).connect(SND.ac.destination);
   }
   if (SND.ac.state === 'suspended') SND.ac.resume().catch(() => {});
@@ -7909,7 +7909,19 @@ function sonido(k) {
     }
   } catch {}
 }
-addEventListener('pointerdown', e => {   // el primer toque despierta el audio; cada botón hace un clic suave
+// En el móvil el navegador solo deja arrancar el audio al SOLTAR el dedo (pointerup, touchend o click), no al apoyarlo.
+// iPhone además pide que suene algo en ese momento, así que se toca un instante de silencio. Si el audio se corta
+// (llamada, app en segundo plano), el siguiente toque lo vuelve a despertar.
+function sndDespierta() {
+  if (!SND.on) return;
+  const ac = sndCtx(true); if (!ac || ac.state === 'running' && SND.listo) return;
+  try { const b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0); } catch {}
+  if (ac.state === 'running') SND.listo = true;
+  else ac.resume().then(() => { SND.listo = ac.state === 'running'; }).catch(() => {});
+}
+['pointerup', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, sndDespierta, { passive: true, capture: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && SND.ac && SND.ac.state !== 'running') SND.listo = false; });
+addEventListener('pointerdown', e => {   // cada botón hace un clic suave (el audio ya despertó en un toque anterior)
   if (!SND.on) return;
   sndCtx(true);
   const b = e.target.closest?.('button, [role="button"], [role="menuitem"], summary');
