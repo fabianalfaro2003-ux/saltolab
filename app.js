@@ -433,7 +433,7 @@ v.onloadedmetadata = v.ontimeupdate = v.onseeked = showFrame;
 seek.oninput = () => { v.currentTime = +seek.value; };
 const v2 = $('#v2'), v2on = () => !$('#v2box').classList.contains('hide') && v2.src;
 const step = n => {
-  v.pause(); v.currentTime = Math.max(0, Math.min(duration(), frameT(frame() + n))); showFrame();
+  sonido('cuadro'); v.pause(); v.currentTime = Math.max(0, Math.min(duration(), frameT(frame() + n))); showFrame();
   if (v2on()) { v2.pause(); v2.currentTime = Math.max(0, frameT(Math.floor(v2.currentTime * fps() + 1e-6) + n)); }   // los dos videos avanzan juntos
 };
 $$('[data-step]').forEach(b => b.onclick = () => step(+b.dataset.step));
@@ -446,7 +446,7 @@ $('#file2').onchange = e => {
   v2.src = URL.createObjectURL(f); v2.load(); v2.play().then(() => { v2.pause(); v2.currentTime = 0; }).catch(() => {});
   $('#v2box').classList.remove('hide'); $('#vPair').classList.add('two'); $('#v2ctl').classList.remove('hide'); angClear();
 };
-$$('[data-step2]').forEach(b => b.onclick = () => { v2.pause(); v2.currentTime = Math.max(0, frameT(Math.floor(v2.currentTime * fps() + 1e-6) + +b.dataset.step2)); });
+$$('[data-step2]').forEach(b => b.onclick = () => { sonido('cuadro'); v2.pause(); v2.currentTime = Math.max(0, frameT(Math.floor(v2.currentTime * fps() + 1e-6) + +b.dataset.step2)); });
 $('#cmpClose').onclick = () => { v2.pause(); $('#v2box').classList.add('hide'); $('#vPair').classList.remove('two'); $('#v2ctl').classList.add('hide'); $('#file2').value = ''; angClear(); };
 
 // --- medidor de ángulos: 2 puntos = inclinación, 3 puntos = ángulo en el punto del medio ---
@@ -659,6 +659,7 @@ function bindMark(b, store) {
   b.onclick = () => {
     if (!v.src) return alert('Primero carga un video');
     store[b.dataset.mark] = frame(); b.classList.add('set');
+    sonido({ takeoff: 'marcaDespegue', landing: 'marcaAterrizaje' }[b.dataset.mark] || 'marca');
     b.textContent = b.textContent.replace(/ · f[\d.]+$/, '') + ' · f' + store[b.dataset.mark];
     if (store === marks) stripShot(b.dataset.mark);   // cuadro del vídeo para la tira del resultado
     navigator.vibrate?.(25);
@@ -666,6 +667,21 @@ function bindMark(b, store) {
   };
 }
 $$('[data-mark]').forEach(b => bindMark(b, marks));
+// al reproducir un salto ya marcado suena el despegue y el aterrizaje en su cuadro
+v.addEventListener('play', () => {
+  let antes = frame();
+  const mira = () => {
+    if (v.paused || v.ended) return;
+    const f = frame();
+    if (mode === 'jump' && f > antes && f - antes < 30) {   // solo hacia delante y sin saltos grandes (mover la barra no suena)
+      if (marks.takeoff != null && antes < marks.takeoff && f >= marks.takeoff) sonido('despegue');
+      if (marks.landing != null && antes < marks.landing && f >= marks.landing) sonido('aterrizaje');
+    }
+    antes = f;
+    v.requestVideoFrameCallback ? v.requestVideoFrameCallback(mira) : requestAnimationFrame(mira);
+  };
+  mira();
+});
 // tests cronometrados por video (salida → llegada); el sprint lanzado da velocidad sobre 10 m
 const TESTS = {
   flying: { name: 'Sprint lanzado 10 m', a: 'Cono 1 (0 m)', b: 'Cono 2 (10 m)', d: 10,
@@ -3534,7 +3550,7 @@ $('#saveSess').onclick = () => {
   const min = Math.round(nv('#sMin')), rpe = +$('#sRpe').value, day = $('#sDate').value;
   if (!(min > 0) || !day) return $('#sessMsg').textContent = 'Escribe la fecha y la duración en minutos.';
   db.sessions.push({ id: uid(), u: Date.now(), athlete: athlete().id, date: new Date(day + 'T12:00').toISOString(), min, rpe, load: min * rpe, type: $('#sType').value });
-  persist(); renderHist(); $('#sMin').value = '';
+  persist(); renderHist(); $('#sMin').value = ''; sonido('sesion');
   $('#sessMsg').textContent = `Sesión guardada ✓ · carga ${min * rpe} UA`;
 };
 
@@ -3916,7 +3932,7 @@ function gsDraw() {
   $('#gsSave')?.addEventListener('click', () => {
     const min = Math.max(1, Math.round((Date.now() - GS.t0) / 6e4)), rpe = +$('#gsRpe').value;
     db.sessions.push({ id: uid(), u: Date.now(), athlete: GS.aid, date: new Date().toISOString(), min, rpe, load: min * rpe, type: GS.type });
-    clearInterval(GS.iv); GS = null; persist(); $('#lvDlg').close(); refresh(); alert(`Sesión guardada: ${min} min · RPE ${rpe} · carga ${min * rpe} UA.`);
+    clearInterval(GS.iv); GS = null; persist(); $('#lvDlg').close(); refresh(); sonido('sesion'); alert(`Sesión guardada: ${min} min · RPE ${rpe} · carga ${min * rpe} UA.`);
   });
 }
 function todaySug(a) {
@@ -4464,7 +4480,7 @@ async function actSave(P, type, rpe, src, a, t0) {
   const A = actAnalyze(P, type, a), min = Math.max(1, Math.round((A.mov || A.el) / 60)), id = uid(), seg = {};
   db.segs.forEach(g => { const t = segTime(P, A.d, g); if (t) seg[g.id] = t; });
   const x = { id, u: Date.now(), athlete: a.id, date: new Date(t0).toISOString(), min, rpe, load: min * rpe, type, km: A.km, up: A.up, hr: A.hr, hrMax: A.hrMax, trimp: A.trimp, pw: A.pw, splits: A.splits, be: A.be, pb: A.pb, seg, src };
-  db.sessions.push(x); persist(); await IDB.put(id, { t0, P }).catch(() => {}); return x;
+  db.sessions.push(x); persist(); sonido('sesion'); await IDB.put(id, { t0, P }).catch(() => {}); return x;
 }
 function mapSvg(P, H = 340, live) {
   const W = 600, L = P.filter((_, i) => i % Math.ceil(P.length / 1500) === 0 || i === P.length - 1).map(ll), la = L.map(q => q[0]), lo = L.map(q => q[1]);
@@ -5386,7 +5402,7 @@ $('#qsSave').onclick = () => {
     addValue(k, a, v, base); n++;
   });
   if (!n) return $('#qsMsg').textContent = 'No hay valores para guardar.';
-  qsKey = ''; persist(); refresh(); $('#qsMsg').textContent = `Guardados ${n} resultados ✓`;
+  qsKey = ''; persist(); refresh(); sonido(k === 'sesion' ? 'sesion' : 'guardado'); $('#qsMsg').textContent = `Guardados ${n} resultados ✓`;
 };
 
 // --- planificador semanal (un registro por día y atleta) ---
@@ -7063,7 +7079,7 @@ function renderCoachCard() {
   $('#ccDone')?.addEventListener('click', () => {
     const min = Math.round(nv('#ccMin')), rpe = +$('#ccRpe').value; if (!(min > 0)) return alert('Escribe cuántos minutos entrenaste.');
     db.sessions.push({ id: uid(), u: Date.now(), athlete: c.aid, date: new Date(td + 'T12:00').toISOString(), min, rpe, load: min * rpe, type: today.type });
-    persist(); refresh(); renderCoachCard();
+    persist(); refresh(); renderCoachCard(); sonido('sesion');
   });
 }
 $('#cJoin').onclick = () => coachJoin($('#cCode').value);
@@ -7541,7 +7557,7 @@ function trazas() {   // la línea espera a que la gráfica se vea en pantalla p
 function sinMov() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
 function escanea() {   // una línea de luz sube por la figura y los datos aparecen a su paso
   const f = $('.hFig'); if (!f || sinMov() || document.hidden || $('#splash') || Date.now() - (escanea.at || 0) < 1600) return;
-  escanea.at = Date.now();
+  escanea.at = Date.now(); sonido('escaneo');
   const dl = y => ((1 - y / 100) * 1.25).toFixed(2) + 's';
   $$('#hTags .hTag, #hTags .hDot').forEach(e => e.style.setProperty('--sd', dl(parseFloat(e.style.top) || 50)));
   [...$('#hLines').children].forEach(l => l.style.setProperty('--sd', dl(+l.getAttribute('y1') || 50)));
@@ -7760,7 +7776,7 @@ function sndAire(t0, dur, f1, f2, vol = 0.18) {   // un soplido: ruido filtrado 
 function sonido(k) {
   if (typeof SND === 'undefined' || !SND || !SND.on || document.hidden) return;   // desliza la llama al arrancar, antes de esta parte
   const ac = sndCtx(false); if (!ac || ac.state !== 'running') return;   // nunca antes del primer toque
-  const ahora = performance.now(); if (ahora - (SND.t[k] || 0) < 70) return; SND.t[k] = ahora;   // sin ráfagas
+  const ahora = performance.now(); if (ahora - (SND.t[k] || 0) < (k === 'cuadro' ? 35 : 70)) return; SND.t[k] = ahora;   // sin ráfagas
   const t = ac.currentTime + 0.01;
   try {
     if (k === 'toque') sndNota(1900, t, 0.035, { tipo: 'triangle', vol: 0.05, f2: 1500, ataque: 0.002 });
@@ -7772,6 +7788,15 @@ function sonido(k) {
     else if (k === 'record') {   // arpegio que sube y un brillo
       [523, 659, 784, 1047, 1319].forEach((f, i) => sndNota(f, t + i * 0.065, 0.32, { tipo: i % 2 ? 'sine' : 'triangle', vol: 0.11 }));
       sndAire(t + 0.25, 0.45, 4000, 9000, 0.05); sndNota(2093, t + 0.34, 0.5, { vol: 0.05 });
+    } else if (k === 'cuadro') sndNota(1250, t, 0.022, { tipo: 'triangle', vol: 0.035, ataque: 0.001 });   // tic muy suave por cuadro
+    else if (k === 'despegue') { sndAire(t, 0.22, 600, 3200, 0.08); sndNota(520, t, 0.18, { tipo: 'triangle', vol: 0.08, f2: 1100 }); }
+    else if (k === 'aterrizaje') { sndNota(150, t, 0.2, { vol: 0.24, f2: 70, ataque: 0.002 }); sndAire(t, 0.09, 400, 150, 0.08); }
+    else if (k === 'escaneo') { sndAire(t, 1.15, 500, 4500, 0.04); sndNota(330, t, 1.15, { vol: 0.025, f2: 990, ataque: 0.2 }); }
+    else if (k === 'marcaDespegue') { sndNota(880, t, 0.07, { vol: 0.1, f2: 1320 }); sndNota(1320, t + 0.06, 0.1, { vol: 0.07 }); }   // sube
+    else if (k === 'marcaAterrizaje') { sndNota(880, t, 0.07, { vol: 0.1, f2: 587 }); sndNota(587, t + 0.06, 0.12, { vol: 0.08 }); }   // baja
+    else if (k === 'marca') sndNota(1047, t, 0.06, { tipo: 'triangle', vol: 0.08 });
+    else if (k === 'sesion') {   // acorde cálido
+      [523, 659, 784].forEach((f, i) => sndNota(f, t + i * 0.05, 0.5, { tipo: 'triangle', vol: 0.08 })); sndNota(1047, t + 0.18, 0.45, { vol: 0.05 });
     } else if (k === 'logro') {   // pequeña fanfarria
       [[523, 0, 0.14], [659, 0.12, 0.14], [784, 0.24, 0.14], [1047, 0.38, 0.6]].forEach(([f, d, du]) => { sndNota(f, t + d, du, { tipo: 'triangle', vol: 0.12 }); sndNota(f * 2, t + d, du, { vol: 0.04 }); });
       sndNota(523, t + 0.38, 0.6, { vol: 0.08 }); sndAire(t + 0.38, 0.6, 5000, 10000, 0.05);
