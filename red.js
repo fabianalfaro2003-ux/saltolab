@@ -351,13 +351,15 @@ async function redTarjetaSalto(j) {
   const pill = (s, fg, bg) => { g.font = `600 36px ${I}`; const pw = g.measureText(s).width + 56, x = 72, y = 630, h = 68;
     g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(x, y, pw, h, 34) : g.rect(x, y, pw, h); g.fill();
     g.strokeStyle = fg; g.globalAlpha = .45; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1; txt(s, x + 28, y + 46, `600 36px ${I}`, fg); };
+  // en una tarjeta para compartir no se muestra una bajada: si no mejora, se muestra la mejor marca
+  const sube = P.length > 0 && !pr && j.h - last >= 0.05;
   if (pr) pill(T('¡Nueva marca personal!'), '#ffd166', 'rgba(255,209,102,.13)');
-  else if (P.length) { const d = j.h - last, eq = Math.abs(d) < 0.05;
-    pill(eq ? T('Igual que la anterior') : `${d > 0 ? '+' : '−'}${fx(Math.abs(d), 1, 'cm')} ${T('frente a la anterior')}`, eq ? '#8fa39a' : d > 0 ? '#73e2a7' : '#ff8a5c', eq ? 'rgba(143,163,154,.12)' : d > 0 ? 'rgba(115,226,167,.12)' : 'rgba(255,138,92,.12)'); }
+  else if (sube) pill(`+${fx(j.h - last, 1, 'cm')} ${T('frente a la anterior')}`, '#73e2a7', 'rgba(115,226,167,.12)');
+  else if (P.length) pill(`${T('Tu mejor marca')}: ${fx(best, 1, 'cm')}`, '#67d4f0', 'rgba(103,212,240,.12)');
   else pill(T('Primera medición'), '#67d4f0', 'rgba(103,212,240,.12)');
   // datos del salto
   const cells = [[T('Tiempo de vuelo'), j.ft > 0 ? fx(j.ft, 0, 'ms') : null], j.type === 'DJ' ? [T('Tiempo de contacto'), j.ct > 0 ? fx(j.ct, 0, 'ms') : null] : [T('Potencia'), j.pw > 0 ? fx(j.pw, 0, 'W') : null],
-    j.type === 'DJ' ? ['RSI', j.rsi > 0 ? fx(j.rsi, 2) : null] : [T('Tu mejor marca'), P.length ? fx(Math.max(best, j.h), 1, 'cm') : null]].filter(x => x[1]);
+    j.type === 'DJ' ? ['RSI', j.rsi > 0 ? fx(j.rsi, 2) : null] : pr ? [T('Mejor anterior'), fx(best, 1, 'cm')] : [T('Tu mejor marca'), sube ? fx(best, 1, 'cm') : null]].filter(x => x[1]);
   cells.forEach(([l, v], i) => { const x = 72 + i * 320; txt(l, x, 780, `500 28px ${I}`, '#8fa39a'); txt(v, x, 838, `600 50px ${F}`, '#f3f7f5'); });
   // línea de las últimas mediciones
   const S = [...P.slice(-9), j.h];
