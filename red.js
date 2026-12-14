@@ -3,7 +3,8 @@
 // Todo pasa por las funciones red_* del servidor, que comprueban la sesión, los bloqueos y si el perfil es público o te aceptó.
 // Las fotos se guardan en una carpeta privada por usuario y solo se descargan con la sesión iniciada.
 
-const RED = { v: 'feed', pila: [], yo: undefined, perfil: null, post: null, lista: null, q: '', feed: null, fin: false, cargando: false, err: '' };
+const RED = { v: 'feed', pila: [], yo: undefined, perfil: null, post: null, lista: null, q: '', feed: null, fin: false, cargando: false, err: '',
+  coms: null, avisos: null, avVisto: null, rk: null, rkK: localStorage.getItem('saltolab_redrk') || 'cmj', retos: null, amigos: null };
 const redFotos = new Map();   // ruta → blob: URL (o una promesa mientras se descarga)
 
 const redUid = () => { try { const t = auth()?.at; return t ? JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub : null; } catch { return null; } };
@@ -12,12 +13,14 @@ const redNum = (v, d = 1) => v.toFixed(d).replace('.', ',');
 const redAzar = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), b => (b % 36).toString(36)).join('');
 
 // --- marcas que se pueden compartir, calculadas con los registros del propio atleta ---
-function redMarcas() {
-  const a = (typeof selfAth === 'function' && selfAth()) || athlete(); if (!a) return [];
-  const J = db.jumps.filter(j => j.athlete === a.id && !(j.load > 0)), S = db.sprints.filter(s => s.athlete === a.id);
+function redMarcas() { return redMarcasDe((typeof selfAth === 'function' && selfAth()) || athlete()); }
+function redMarcasDe(a, d0 = -Infinity, d1 = Infinity) {   // con d0/d1 solo cuenta lo medido en esa ventana (retos)
+  if (!a) return [];
+  const en = r => d0 === -Infinity || (Date.parse(r.date) >= d0 && Date.parse(r.date) <= d1);
+  const J = db.jumps.filter(j => j.athlete === a.id && !(j.load > 0) && en(j)), S = db.sprints.filter(s => s.athlete === a.id && en(s));
   const mx = (L, f) => { const v = L.map(f).filter(x => Number.isFinite(x) && x > 0); return v.length ? Math.max(...v) : null; };
   const mn = (L, f) => { const v = L.map(f).filter(x => Number.isFinite(x) && x > 0); return v.length ? Math.min(...v) : null; };
-  const out = [], add = (k, l, v, f) => v != null && out.push({ k, l, v: f(v) });
+  const out = [], add = (k, l, v, f) => v != null && out.push({ k, l, v: f(v), n: v });
   add('cmj', 'Mejor CMJ', mx(J.filter(j => j.type === 'CMJ'), j => j.h), v => redNum(v) + ' cm');
   add('sj', 'Mejor SJ', mx(J.filter(j => j.type === 'SJ'), j => j.h), v => redNum(v) + ' cm');
   add('rsi', 'Mejor RSI (drop jump)', mx(J.filter(j => j.type === 'DJ'), j => j.rsi), v => redNum(v, 2));
@@ -28,6 +31,20 @@ function redMarcas() {
 }
 const redStSel = () => { try { return JSON.parse(localStorage.getItem('saltolab_redst')) ?? ['cmj', 's30']; } catch { return ['cmj', 's30']; } };
 const redStats = sel => redMarcas().filter(m => sel.includes(m.k)).map(({ l, v }) => ({ l, v }));
+// marcas del ranking y de los retos
+const RED_K = { cmj: 'CMJ', sj: 'Squat jump', atq: 'Salto de ataque', rsi: 'RSI (drop jump)', s10: 'Sprint 10 m', s20: 'Sprint 20 m', s30: 'Sprint 30 m' };
+const RED_RANGO = { cmj: [1, 120], sj: [1, 120], atq: [1, 120], rsi: [0.05, 5], s10: [1, 5], s20: [2, 8], s30: [3, 10] };
+const red3 = v => Math.round(v * 1000) / 1000;
+const redKFmt = (k, v) => k[0] === 's' && k !== 'sj' ? fx(v, 2, 's') : k === 'rsi' ? fx(v, 2) : fx(v, 1, 'cm');
+// tus propios registros: el atleta que eres tú, o el del perfil Atleta (nunca el de un atleta que entrenas)
+const redYoAth = () => (typeof selfAth === 'function' && selfAth()) || (typeof perf !== 'undefined' && perf === 'atleta' ? athlete() : null);
+const redMarcasNum = sel => Object.fromEntries(redMarcasDe(redYoAth()).filter(m => sel.includes(m.k) && m.k in RED_K).map(m => [m.k, red3(m.n)])
+  .filter(([k, v]) => v >= RED_RANGO[k][0] && v <= RED_RANGO[k][1]));
+const redMismas = (a, b) => { const ka = Object.keys(a), kb = Object.keys(b || {}); return ka.length === kb.length && ka.every(k => +a[k] === +b[k]); };
+function redValor(k, d0, d1) {
+  const m = redMarcasDe(redYoAth(), d0, d1).find(x => x.k === k); if (!m) return null;
+  const v = red3(m.n), [a, b] = RED_RANGO[k]; return v >= a && v <= b ? v : null;
+}
 
 // --- fotos: se comprimen en el teléfono (WebP o JPEG) y se suben a la carpeta del usuario ---
 async function redComprime(file, lado) {
@@ -82,14 +99,64 @@ const redFecha = d => { const s = (Date.now() - Date.parse(d)) / 1e3;
   return s < 3600 ? `hace ${Math.max(1, Math.round(s / 60))} min` : s < 86400 ? `hace ${Math.round(s / 3600)} h` : new Date(d).toLocaleDateString(); };
 const redPost = (x, autor) => `<article class="redPost">${autor ? `<button class="redAutor" data-rp="${esc(autor.uid)}">${redAv(autor, 'p')}<span><b translate="no">${esc(autor.nombre)}</b><small>${redFecha(x.creado)}</small></span></button>` : ''}
   <div class="redImg"><img alt="" data-rf="${esc(x.foto)}"></div>
-  <div class="redAcc"><button class="redLike${x.yo ? ' on' : ''}" data-rl="${esc(x.id)}" aria-pressed="${!!x.yo}"><svg class="ic"><use href="#i-corazon"/></svg><span>${x.likes}</span></button>
+  <div class="redAcc"><span class="redAccL"><button class="redLike${x.yo ? ' on' : ''}" data-rl="${esc(x.id)}" aria-pressed="${!!x.yo}"><svg class="ic"><use href="#i-corazon"/></svg><span>${x.likes}</span></button><button class="redComB" data-rc="${esc(x.id)}" aria-label="Comentarios"><svg class="ic"><use href="#i-coment"/></svg><span>${+x.comentarios || 0}</span></button></span>
   ${x.uid === redUid() ? `<button class="redMini" data-rdel="${esc(x.id)}">Borrar</button>` : `<button class="redMini" data-rden="post:${esc(x.id)}">Denunciar</button>`}</div>
   ${x.texto ? `<p translate="no">${esc(x.texto)}</p>` : ''}${autor ? '' : `<p class="mut">${redFecha(x.creado)}</p>`}</article>`;
 const redVacio = (ic, t, p, btn) => `<div class="vacio"><span class="vIco"><svg class="ic"><use href="#i-${ic}"/></svg></span><b>${t}</b><p class="mut">${p}</p>${btn || ''}</div>`;
 
 function redTabs() {
-  const n = +(RED.yo?.solicitudes || 0), b = (v, ic, t) => `<button data-rv="${v}" class="${RED.v === v || (v === 'yo' && RED.v === 'perfil' && RED.perfil?.propio) ? 'on' : ''}"><svg class="ic"><use href="#i-${ic}"/></svg>${t}${v === 'yo' && n ? ` <span class="redN">${n}</span>` : ''}</button>`;
-  return `<nav class="seg redSeg">${b('feed', 'inicio', 'Inicio')}${b('buscar', 'buscar', 'Buscar')}${b('yo', 'atleta', 'Mi perfil')}</nav>`;
+  const n = { yo: +(RED.yo?.solicitudes || 0), avisos: +(RED.yo?.avisos || 0) };
+  const on = v => RED.v === v || (v === 'yo' && RED.v === 'perfil' && RED.perfil?.propio) || (v === 'retos' && RED.v === 'nuevoReto');
+  const b = (v, ic, t) => `<button data-rv="${v}" class="${on(v) ? 'on' : ''}"><span class="redTi"><svg class="ic"><use href="#i-${ic}"/></svg>${n[v] ? `<span class="redN">${n[v] > 99 ? '99+' : n[v]}</span>` : ''}</span><span>${t}</span></button>`;
+  return `<nav class="seg redSeg">${b('feed', 'inicio', 'Inicio')}${b('buscar', 'buscar', 'Buscar')}${b('retos', 'trofeo', 'Retos')}${b('avisos', 'campana', 'Avisos')}${b('yo', 'atleta', 'Mi perfil')}</nav>`;
+}
+
+// --- comentarios ---
+const redComHtml = c => `<div class="redCom1">${redAv(c.autor, 'p')}<div class="redComTx"><p><button class="redLink" data-rp="${esc(c.autor?.uid ?? '')}" translate="no">${esc(c.autor?.nombre ?? '')}</button> <small>${redFecha(c.creado)}</small></p><p translate="no">${esc(c.texto)}</p></div>${c.borrar ? `<button class="redMini" data-rcdel="${esc(c.id)}">Borrar</button>` : `<button class="redMini" data-rden="comentario:${esc(c.id)}">Denunciar</button>`}</div>`;
+const redComsHtml = () => `<div class="redComs"><h3>Comentarios</h3>${RED.coms == null ? '<p class="mut">Cargando…</p>' : RED.coms.length ? RED.coms.map(redComHtml).join('') : '<p class="mut">Aún no hay comentarios. Escribe el primero.</p>'}
+  <div class="redComF"><input id="redComIn" maxlength="300" placeholder="Escribe un comentario…" aria-label="Escribe un comentario…" autocomplete="off"><button class="mark set" id="redComOk">Enviar</button></div></div>`;
+
+// --- avisos ---
+const RED_AVT = { like_post: 'le dio me gusta a tu foto', like_perfil: 'le dio me gusta a tu perfil', sigue: 'empezó a seguirte', solicitud: 'quiere seguirte', comentario: 'comentó tu foto:', reto: 'te retó en' };
+const redAvisoHtml = (a, i) => `<button class="redAviso${RED.avVisto && Date.parse(a.creado) > Date.parse(RED.avVisto) ? ' nuevo' : ''}" data-ra="${i}">${redAv(a.quien, 'p')}<span class="redAvTx"><span><b translate="no">${esc(a.quien?.nombre ?? '')}</b> <span>${RED_AVT[a.k] ?? ''}</span>${a.k === 'comentario' && a.texto ? ` <q translate="no">${esc(a.texto)}</q>` : a.k === 'reto' && RED_K[a.texto] ? ` <b>${RED_K[a.texto]}</b>` : ''}</span><small>${redFecha(a.creado)}</small></span></button>`;
+
+// --- ranking entre amigos y retos ---
+const redRkFila = (p, i, k) => `<button class="redRkF${p.yo ? ' yo' : ''}" data-rp="${esc(p.uid)}"><span class="redPos">${i + 1}</span>${redAv(p, 'p')}<span class="redRkN" translate="no"><b>${esc(p.nombre)}</b><small>@${esc(p.usuario)}</small></span><span class="redRkV">${p.v == null ? '<small>Sin marca aún</small>' : `<b translate="no">${redKFmt(k, +p.v)}</b>`}</span></button>`;
+function redRetoHtml(r) {
+  const fin = Date.parse(r.fin), dias = Math.ceil((fin - Date.now()) / 864e5), g = r.gente || [], gana = !r.activo && g[0]?.v != null ? g[0] : null;
+  const cuando = r.activo ? (dias <= 1 ? '<span>Termina hoy</span>' : `<span>Días restantes: ${dias}</span>`) : `<span>Terminado</span> · ${new Date(fin).toLocaleDateString()}`;
+  const de = (r.mio ? '<span>Lo creaste tú</span>' : `<span>Te retó</span> <b translate="no">${esc(r.creador?.nombre ?? '')}</b>`) + (+r.pendientes ? ` · <span>Sin responder: ${+r.pendientes}</span>` : '');
+  let h = `<div class="redReto${r.activo ? '' : ' fin'}"><div class="redRetoCab"><svg class="ic"><use href="#i-trofeo"/></svg><b>${RED_K[r.k] ?? ''}</b><small>${cuando}</small></div><p class="mut redRetoDe">${de}</p>`;
+  if (!r.dentro) return h + `<p>Gana quien tenga la mejor marca al terminar. Cuenta tu mejor marca medida en Ímpetu desde que empezó el reto.</p>
+    <div class="row"><button class="mark set" data-rtsi="${esc(r.id)}">Aceptar reto</button><button data-rtno="${esc(r.id)}">No, gracias</button></div></div>`;
+  if (gana) h += `<p class="redGana"><svg class="ic"><use href="#i-trofeo"/></svg><span>${gana.yo ? '¡Ganaste!' : 'Ganó'}</span>${gana.yo ? '' : ` <b translate="no">${esc(gana.nombre)}</b>`}</p>`;
+  h += `<div class="redRk">${g.map((p, i) => redRkFila(p, i, r.k)).join('')}</div>`;
+  if (r.activo) h += '<p class="mut" style="margin:0">Cuenta tu mejor marca medida en Ímpetu desde que empezó el reto. Se actualiza sola cuando mides.</p>';
+  return h + `<button class="redMini" data-rtsal="${esc(r.id)}" data-mio="${r.mio ? 1 : ''}">${r.mio ? (r.activo ? 'Cancelar reto' : 'Borrar reto') : (r.activo ? 'Salir del reto' : 'Quitar de la lista')}</button></div>`;
+}
+function redRetosHtml() {
+  const k = RED.rkK, mio = RED.rk?.find(p => p.yo);
+  let h = `<h3>Ranking entre amigos</h3><p class="mut" style="margin:0">Tú y la gente que sigues. Solo salen las marcas que cada uno muestra en su perfil.</p>
+  <select id="redRkK" aria-label="Marca">${Object.keys(RED_K).map(x => `<option value="${x}"${x === k ? ' selected' : ''}>${RED_K[x]}</option>`).join('')}</select>`;
+  h += RED.rk == null ? '<p class="mut">Cargando…</p>' : RED.rk.length ? `<div class="redRk">${RED.rk.map((p, i) => redRkFila(p, i, k)).join('')}</div>` : '<p class="mut">Nadie muestra esta marca todavía.</p>';
+  if (RED.rk && !mio) h += '<p class="mut" style="margin:0"><span>Para salir tú, muestra esta marca en tu perfil.</span> <button class="redLink" id="redRkEd">Editar perfil</button></p>';
+  h += '<div class="redRetosTop"><h3>Retos</h3><button class="mark set" id="redRtNuevo">Nuevo reto</button></div>';
+  if (!redYoAth()) h += '<p class="mut" style="margin:0">Tus marcas cuentan en los retos cuando mides con el perfil Atleta.</p>';
+  h += RED.retos == null ? '<p class="mut">Cargando…</p>' : RED.retos.length ? RED.retos.map(redRetoHtml).join('')
+    : redVacio('trofeo', 'Aún no tienes retos', 'Reta a la gente que sigues: gana quien tenga la mejor marca al terminar.');
+  return h;
+}
+function redNuevoRetoHtml() {
+  const am = RED.amigos, k = RED.rkK;
+  return `<button class="redVolver" data-rback>‹ Volver</button><h3>Nuevo reto</h3>
+  <label class="redCampo">Marca<select id="redRtK">${Object.keys(RED_K).map(x => `<option value="${x}"${x === k ? ' selected' : ''}>${RED_K[x]}</option>`).join('')}</select></label>
+  <label class="redCampo">Duración<select id="redRtD">${[3, 7, 14, 30].map(d => `<option value="${d}"${d === 7 ? ' selected' : ''}>${d} días</option>`).join('')}</select></label>
+  <fieldset class="redFs"><legend>¿A quién retas?</legend>${am == null ? '<p class="mut" style="margin:0">Cargando…</p>' : am.length
+    ? am.map(p => `<label class="redAmigo"><input type="checkbox" data-ram="${esc(p.uid)}">${redAv(p, 'p')}<span translate="no">${esc(p.nombre)} <small>@${esc(p.usuario)}</small></span></label>`).join('')
+    : '<p class="mut" style="margin:0">Solo puedes retar a gente que sigues o que te sigue. Busca a tus compañeros y síguelos.</p>'}</fieldset>
+  <p class="mut" style="margin:0">Gana quien tenga la mejor marca al terminar. Cuenta la mejor marca de cada uno medida en Ímpetu desde que empieza el reto.</p>
+  <p class="mut" id="redRtMsg" role="status"></p>
+  <button class="mark set" id="redRtOk">Crear reto</button>`;
 }
 
 function redEditor() {
@@ -149,7 +216,11 @@ function redHtml() {
       <p class="mut" id="redResT" style="margin:6px 0">${RED.q ? 'Resultados' : 'Perfiles públicos recientes'}</p>
       <div class="cmpList" id="redRes">${RED.res == null ? '<p class="mut">Buscando…</p>' : RED.res.length ? RED.res.map(redFila).join('') : '<p class="mut">No hay nadie con ese nombre.</p>'}</div>`;
   } else if (RED.v === 'perfil') h += RED.perfil ? redPerfilHtml(RED.perfil) : '<p class="mut">Cargando…</p>';
-  else if (RED.v === 'post') h += `<button class="redVolver" data-rback>‹ Volver</button>` + (RED.post ? redPost(RED.post) : '');
+  else if (RED.v === 'post') h += `<button class="redVolver" data-rback>‹ Volver</button>` + (RED.post ? redPost(RED.post, RED.post.autor) + redComsHtml() : '');
+  else if (RED.v === 'avisos') h += '<h3>Avisos</h3>' + (RED.avisos == null ? '<p class="mut">Cargando…</p>' : RED.avisos.length ? `<div class="redAvisos">${RED.avisos.map(redAvisoHtml).join('')}</div>`
+    : redVacio('campana', 'Aún no tienes avisos', 'Aquí verás quién te sigue, te da me gusta, comenta tus fotos o te reta.'));
+  else if (RED.v === 'retos') h += redRetosHtml();
+  else if (RED.v === 'nuevoReto') h += redNuevoRetoHtml();
   else if (RED.v === 'lista') h += `<button class="redVolver" data-rback>‹ Volver</button><h3>${RED.lista?.t ?? ''}</h3><div class="cmpList">${RED.lista?.xs == null ? '<p class="mut">Cargando…</p>' : RED.lista.xs.length ? RED.lista.xs.map(redFila).join('') : '<p class="mut">Nadie todavía.</p>'}</div>`;
   else if (RED.v === 'solic') h += `<button class="redVolver" data-rback>‹ Volver</button><h3>Solicitudes para seguirte</h3>${RED.sol == null ? '<p class="mut">Cargando…</p>' : RED.sol.length ? RED.sol.map(p => `<div class="redSolF">${redFila(p)}<div class="row"><button class="mark set" data-racep="${esc(p.uid)}">Aceptar</button><button data-rrech="${esc(p.uid)}">Rechazar</button></div></div>`).join('') : '<p class="mut">No tienes solicitudes.</p>'}`;
   return h;
@@ -157,7 +228,7 @@ function redHtml() {
 
 // --- navegación interna (con el botón «atrás») ---
 function redIr(v, datos = {}) {
-  RED.pila.push({ v: RED.v, perfil: RED.perfil, post: RED.post, lista: RED.lista }); RED.pila.splice(0, RED.pila.length - 20);
+  RED.pila.push({ v: RED.v, perfil: RED.perfil, post: RED.post, lista: RED.lista, coms: RED.coms }); RED.pila.splice(0, RED.pila.length - 20);
   Object.assign(RED, { v }, datos); history.pushState({ red: 1 }, ''); redDibuja(); scrollTo({ top: 0 });
 }
 function redAtras() {
@@ -171,9 +242,10 @@ async function redCargaYo() {
   try { RED.yo = await redRpc('red_yo'); } catch (e) { RED.err = 'No se pudo conectar: ' + e.message; RED.yo = undefined; }
   if (RED.yo) redActualizaMarcas();
 }
-async function redActualizaMarcas() {   // las marcas compartidas se ponen al día solas
-  const y = RED.yo, st = redStats(redStSel()); if (!y || JSON.stringify(st) === JSON.stringify(y.stats || [])) return;
-  try { RED.yo = await redRpc('red_guardar', { p: { ...y, stats: st } }); } catch {}
+async function redActualizaMarcas() {   // las marcas compartidas (texto del perfil y números del ranking) se ponen al día solas
+  const y = RED.yo, sel = redStSel(), st = redStats(sel), mk = redMarcasNum(sel);
+  if (!y || (JSON.stringify(st) === JSON.stringify(y.stats || []) && redMismas(mk, y.marcas))) return;
+  try { const n = await redRpc('red_guardar', { p: { ...y, stats: st, marcas: mk } }); RED.yo = { ...n, avisos: y.avisos, avisos_visto: y.avisos_visto }; } catch {}
 }
 async function redCargaFeed(mas) {
   if (RED.cargando) return; RED.cargando = true;
@@ -204,7 +276,12 @@ function redShow() {
   else if (RED.yo && RED.v === 'feed') redCargaFeed();
   redDibuja();
 }
-function redDibuja() { const c = $('#redApp'); if (!c || mode !== 'red') return; c.innerHTML = redHtml(); redPinta(c); redEnlaza(); }
+function redDibuja() {
+  const c = $('#redApp'); if (!c || mode !== 'red') return;
+  const ci = $('#redComIn'), keep = ci && { v: ci.value, f: document.activeElement === ci };
+  c.innerHTML = redHtml(); redPinta(c); redEnlaza(); redBadge();
+  const nc = $('#redComIn'); if (keep && nc) { nc.value = keep.v; if (keep.f) nc.focus(); }
+}
 
 function redEnlaza() {
   const c = $('#redApp'), on = (s, f) => c.querySelectorAll(s).forEach(b => b.onclick = f);
@@ -212,11 +289,44 @@ function redEnlaza() {
   on('#redReint', () => { RED.err = ''; redShow(); });
   on('[data-rv]', e => { const v = e.currentTarget.dataset.rv; RED.pila.length = 0;
     if (v === 'yo') { RED.v = 'perfil'; RED.perfil = null; redDibuja(); return redAbrePerfil(redUid(), true); }
+    if (v === 'retos') return redAbreRetos();
+    if (v === 'avisos') { RED.v = v; return redCargaAvisos(); }
     RED.v = v; if (v === 'buscar') { RED.res = null; redBusca(); } if (v === 'feed') redCargaFeed(); redDibuja();
     if (v === 'buscar') $('#redQ')?.focus(); });
   on('[data-rback]', () => history.state?.red ? history.back() : redAtras());
   on('[data-rp]', e => redAbrePerfil(e.currentTarget.dataset.rp));
-  on('[data-rpost]', e => redIr('post', { post: RED.perfil.posts[+e.currentTarget.dataset.rpost] }));
+  on('[data-rpost]', e => { const p = RED.perfil, x = p.posts[+e.currentTarget.dataset.rpost];
+    x.autor ??= { uid: p.uid, usuario: p.usuario, nombre: p.nombre, foto: p.foto, publico: p.publico }; redAbrePost(x); });
+  on('[data-rc]', e => { const id = e.currentTarget.dataset.rc;
+    if (RED.v === 'post' && RED.post?.id === id) return $('#redComIn')?.focus();
+    const x = redPostsDe(id)[0]; if (x) redAbrePost(x); });
+  on('#redComOk', redEnviaCom);
+  on('[data-rcdel]', async e => { const id = e.currentTarget.dataset.rcdel; if (!confirm(T('¿Borrar este comentario?'))) return;
+    try { await redRpc('red_borrar_comentario', { id }); RED.coms = (RED.coms || []).filter(c => c.id !== id);
+      const n = Math.max(0, (+RED.post?.comentarios || 0) - 1); redPostsDe(RED.post?.id).forEach(x => x.comentarios = n); redDibuja(); }
+    catch (er) { alert(T(er.message)); } });
+  on('[data-ra]', async e => { const a = RED.avisos?.[+e.currentTarget.dataset.ra]; if (!a) return;
+    if (a.k === 'like_post' || a.k === 'comentario') {
+      try { const x = await redRpc('red_post', { id: a.obj }); if (!x) return alert(T('Esta foto ya no está disponible.')); redAbrePost(x); } catch (er) { alert(T(er.message)); } }
+    else if (a.k === 'solicitud') redAbreSolic();
+    else if (a.k === 'reto') { RED.pila.length = 0; redAbreRetos(); }
+    else if (a.quien) redAbrePerfil(a.quien.uid); });
+  on('#redRkEd', () => redIr('editar'));
+  on('#redRtNuevo', async () => { redIr('nuevoReto', { amigos: null }); const me = redUid();
+    try { const [a, b] = await Promise.all([redRpc('red_lista', { o: me, cual: 'seguidos' }), redRpc('red_lista', { o: me, cual: 'seguidores' })]);
+      const m = new Map(); [...a, ...b].forEach(p => m.set(p.uid, p)); RED.amigos = [...m.values()].sort((x, y) => x.nombre.localeCompare(y.nombre)); }
+    catch { RED.amigos = []; } if (RED.v === 'nuevoReto') redDibuja(); });
+  on('#redRtOk', async e => { const b = e.currentTarget, inv = [...c.querySelectorAll('[data-ram]')].filter(x => x.checked).map(x => x.dataset.ram), msg = c.querySelector('#redRtMsg');
+    if (!inv.length) return msg.textContent = T('Elige al menos a una persona.');
+    b.disabled = true; msg.textContent = T('Creando el reto…');
+    try { await redRpc('red_reto_crear', { k: c.querySelector('#redRtK').value, dias: +c.querySelector('#redRtD').value, invitados: inv });
+      if (typeof sonido === 'function') sonido('guardado'); RED.retos = null; history.state?.red ? history.back() : redAtras(); redCargaRetos(); }
+    catch (er) { b.disabled = false; msg.textContent = T(er.message); } });
+  on('[data-rtsi],[data-rtno]', async e => { const b = e.currentTarget, si = 'rtsi' in b.dataset;
+    try { await redRpc('red_reto_responder', { r: b.dataset.rtsi || b.dataset.rtno, si }); if (si && typeof sonido === 'function') sonido('guardado'); redCargaRetos(); } catch (er) { alert(T(er.message)); } });
+  on('[data-rtsal]', async e => { const b = e.currentTarget, r = RED.retos?.find(x => x.id === b.dataset.rtsal);
+    if (!confirm(T(b.dataset.mio ? (r?.activo ? '¿Cancelar el reto para todos?' : '¿Borrar el reto para todos?') : '¿Salir del reto?'))) return;
+    try { await redRpc('red_reto_salir', { r: b.dataset.rtsal }); redCargaRetos(); } catch (er) { alert(T(er.message)); } });
   on('[data-rlist]', async e => { const cual = e.currentTarget.dataset.rlist, p = RED.perfil;
     redIr('lista', { lista: { t: `<span>${cual === 'seguidos' ? 'Siguiendo' : 'Seguidores'}</span>${p.propio ? '' : ' · ' + esc(p.nombre)}`, xs: null } });
     try { RED.lista.xs = await redRpc('red_lista', { o: p.uid, cual }); } catch { RED.lista.xs = []; } redDibuja(); });
@@ -235,7 +345,7 @@ function redEnlaza() {
   on('#redMasFeed', () => redCargaFeed(true));
   on('#redEditar', () => redIr('editar'));
   on('#redCancela', () => history.state?.red ? history.back() : redAtras());
-  on('#redSol', async () => { redIr('solic', { sol: null }); try { RED.sol = await redRpc('red_solicitudes'); } catch { RED.sol = []; } redDibuja(); });
+  on('#redSol', redAbreSolic);
   on('[data-racep],[data-rrech]', async e => { const b = e.currentTarget, si = 'racep' in b.dataset, uid = b.dataset.racep || b.dataset.rrech;
     try { await redRpc('red_responder', { o: uid, si }); RED.sol = RED.sol.filter(p => p.uid !== uid); RED.yo.solicitudes = RED.sol.length; redDibuja(); } catch (er) { alert(T(er.message)); } });
   on('#redSeguir', async () => { const p = RED.perfil;
@@ -246,8 +356,75 @@ function redEnlaza() {
   on('#redMas', () => redOpciones());
   on('#redDesbloq', async () => { try { await redRpc('red_bloquear', { o: RED.perfil.uid, si: false }); redAbrePerfil(RED.perfil.uid, true); } catch (er) { alert(T(er.message)); } });
   const sube = c.querySelector('#redSubeIn'); if (sube) sube.onchange = () => redPublica(sube.files[0]);
+  const ci = c.querySelector('#redComIn'); if (ci) ci.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); redEnviaCom(); } };
+  const rk = c.querySelector('#redRkK'); if (rk) rk.onchange = () => { RED.rkK = rk.value; localStorage.setItem('saltolab_redrk', rk.value); RED.rk = null; redDibuja(); redCargaRk(); };
   const q = c.querySelector('#redQ'); if (q) q.oninput = () => { RED.q = q.value.trim(); clearTimeout(redBusca.t); redBusca.t = setTimeout(redBusca, 300); };
   if (c.querySelector('#redGuarda')) redEnlazaEditor(c);
+}
+
+async function redAbreSolic() { redIr('solic', { sol: null }); try { RED.sol = await redRpc('red_solicitudes'); } catch { RED.sol = []; } redDibuja(); }
+// la misma foto puede estar en el inicio, en un perfil y abierta: se actualizan todas
+const redPostsDe = id => [...new Set([RED.post, ...(RED.feed || []), ...(RED.perfil?.posts || [])])].filter(x => x && x.id === id);
+function redAbrePost(x) { redIr('post', { post: x, coms: null }); redCargaComs(); }
+async function redCargaComs() {
+  const p = RED.post; if (!p) return;
+  try { const cs = await redRpc('red_comentarios', { p: p.id }); if (RED.post !== p) return; RED.coms = cs; redPostsDe(p.id).forEach(x => x.comentarios = cs.length); }
+  catch { if (RED.post === p) RED.coms = []; }
+  if (RED.v === 'post' && RED.post === p) redDibuja();
+}
+async function redEnviaCom() {
+  const i = $('#redComIn'), b = $('#redComOk'), t = i?.value.trim(), p = RED.post; if (!t || !p || b.disabled) return;
+  b.disabled = true;
+  try { const c = await redRpc('red_comentar', { p: p.id, texto: t }); RED.coms = [...(RED.coms || []), c];
+    const n = (+p.comentarios || 0) + 1; redPostsDe(p.id).forEach(x => x.comentarios = n); i.value = '';
+    if (typeof sonido === 'function') sonido('guardado'); redDibuja(); }
+  catch (e) { b.disabled = false; alert(T(e.message)); }
+}
+async function redCargaAvisos() {
+  RED.avVisto = RED.yo?.avisos_visto ?? null; RED.avisos = null; redDibuja();
+  try { RED.avisos = await redRpc('red_avisos'); } catch { RED.avisos = []; }
+  if (RED.yo) { RED.yo.avisos = 0; RED.yo.avisos_visto = new Date().toISOString(); redRpc('red_avisos_visto').catch(() => {}); }
+  if (RED.v === 'avisos') redDibuja(); else redBadge();
+}
+function redAbreRetos() {
+  Object.assign(RED, { v: 'retos', rk: null, retos: null }); redDibuja();
+  redActualizaMarcas().finally(redCargaRk); redCargaRetos();
+}
+async function redCargaRk() {
+  const k = RED.rkK;
+  try { const r = await redRpc('red_ranking', { k }); if (k !== RED.rkK) return; RED.rk = r; } catch { RED.rk = []; }
+  if (RED.v === 'retos') redDibuja();
+}
+async function redCargaRetos() {
+  try { RED.retos = await redRpc('red_retos'); if (await redRetosSync()) RED.retos = await redRpc('red_retos'); } catch { RED.retos ??= []; }
+  if (RED.v === 'retos') redDibuja();
+}
+// manda tu mejor marca desde que empezó cada reto activo; devuelve true si cambió algo
+async function redRetosSync() {
+  if (!RED.retos || !redYoAth()) return false; let cambio = false;
+  for (const r of RED.retos) {
+    if (!r.dentro || !r.activo) continue;
+    const v = redValor(r.k, Date.parse(r.inicio), Date.parse(r.fin)), m = r.gente?.find(g => g.yo)?.v, mio = m == null ? null : +m;
+    if (v != null && v !== mio) { try { await redRpc('red_reto_marca', { r: r.id, v }); cambio = true; } catch {} }
+  }
+  return cambio;
+}
+// después de guardar un salto o un sprint (lo llama persist en app.js)
+function redRetosTras() {
+  clearTimeout(redRetosTras.t);
+  redRetosTras.t = setTimeout(async () => {
+    if (!auth() || !RED.yo || !redYoAth()) return;
+    await redActualizaMarcas();
+    try { RED.retos ??= await redRpc('red_retos'); if (await redRetosSync()) { RED.retos = await redRpc('red_retos'); if (mode === 'red' && RED.v === 'retos') redDibuja(); } } catch {}
+  }, 4000);
+}
+// número de avisos nuevos: en la pestaña Avisos, en «Comunidad» del menú y un punto en el botón del menú
+function redBadge() {
+  const n = +(RED.yo?.avisos || 0), txt = n > 99 ? '99+' : String(n);
+  const pon = el => { if (!el) return; const box = el.querySelector('.redTi') || el; let s = box.querySelector(':scope > .redN');
+    if (n) { if (!s) { s = Object.assign(document.createElement('span'), { className: 'redN' }); box.append(s); } s.textContent = txt; } else s?.remove(); };
+  pon($('#meMRed')); pon($('#redApp [data-rv="avisos"]'));
+  $('#meBtn')?.classList.toggle('redPunto', n > 0);
 }
 
 function redOpciones() {
@@ -294,7 +471,7 @@ function redEnlazaEditor(c) {
     const viejo = RED.yo?.foto, b = c.querySelector('#redGuarda'); b.disabled = true; msg('Guardando…');
     try {
       RED.yo = await redRpc('red_guardar', { p: { usuario, nombre, deporte: c.querySelector('#redDep').value, bio: c.querySelector('#redBio').value,
-        foto, menor: edad() === 'no', publico: c.querySelector('[name="redVis"]:checked').value === 'pub', stats: redStats(sel) } });
+        foto, menor: edad() === 'no', publico: c.querySelector('[name="redVis"]:checked').value === 'pub', stats: redStats(sel), marcas: redMarcasNum(sel) } });
       if (viejo && viejo !== foto) redBorraFotos([viejo]);
       RED.pila.length = 0; RED.v = 'perfil'; RED.perfil = null; redDibuja(); redAbrePerfil(RED.yo.uid, true);
     } catch (er) { b.disabled = false; msg(er.message); }
@@ -309,9 +486,19 @@ async function redBorraTodo() {   // también se usa al borrar la cuenta
 }
 
 // al entrar o salir de la cuenta se vuelve a empezar
-addEventListener('storage', e => { if (e.key === 'saltolab_auth') Object.assign(RED, { yo: undefined, feed: null, perfil: null, pila: [], v: 'feed' }); });
+const RED_CERO = () => ({ yo: undefined, err: '', feed: null, perfil: null, pila: [], v: 'feed', coms: null, avisos: null, rk: null, retos: null, amigos: null });
+addEventListener('storage', e => { if (e.key === 'saltolab_auth') { Object.assign(RED, RED_CERO()); redBadge(); } });
 let redUltAuth = auth()?.email;
-setInterval(() => { const a = auth()?.email; if (a !== redUltAuth) { redUltAuth = a; Object.assign(RED, { yo: undefined, err: '', feed: null, perfil: null, pila: [], v: 'feed' }); if (mode === 'red') redShow(); } }, 1500);
+setInterval(() => { const a = auth()?.email; if (a !== redUltAuth) { redUltAuth = a; Object.assign(RED, RED_CERO()); redBadge(); if (mode === 'red') redShow(); else setTimeout(redMiraAvisos, 2000); } }, 1500);
+// al abrir la app se mira en silencio si hay avisos nuevos, y luego cada 3 minutos mientras está a la vista
+async function redMiraAvisos() {
+  if (!auth() || document.visibilityState === 'hidden') return;
+  try { const y = await redRpc('red_yo'); if (!auth()) return;
+    if (RED.yo === undefined) { RED.yo = y; if (y) redActualizaMarcas(); }
+    else if (y && RED.yo) { RED.yo.avisos = y.avisos; RED.yo.solicitudes = y.solicitudes; }
+    redBadge(); } catch {}
+}
+setTimeout(redMiraAvisos, 3000); setInterval(() => RED.yo && redMiraAvisos(), 180000);
 
 // ---------- compartir un salto: una tarjeta de 1080×1080 dibujada en el teléfono y publicada como foto ----------
 const RED_TIPOS = { CMJ: 'CMJ', SJ: 'Squat jump', DJ: 'Drop jump', ATQ: 'Salto de ataque', BLQ: 'Salto de bloqueo' };

@@ -269,7 +269,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const persistLocal = () => localStorage.setItem('saltolab', JSON.stringify(db));
 const persist = () => {   // en modo solo lectura no se guarda nada: se recarga para descartar el cambio
   if (db.ro) { alert('Modo solo lectura: este cambio no se guarda.'); return location.reload(); }
-  persistLocal(); scheduleSync(); clearTimeout(logros.t); logros.t = setTimeout(logros, 500); };
+  persistLocal(); scheduleSync(); clearTimeout(logros.t); logros.t = setTimeout(logros, 500);
+  if (typeof redRetosTras === 'function') redRetosTras(); };   // las marcas del ranking y de los retos se ponen al día solas
 // nunca queda sin atleta: si la lista está vacía (datos borrados o recién sincronizados) se crea «Atleta 1»
 const athDefault = () => { if (!db.athletes.length) db.athletes.push({ id: uid(), name: 'Atleta 1', kg: 75, cm: 175, u: Date.now() }); return db.athletes[0]; };
 const athlete = () => db.athletes.find(a => a.id === $('#athlete').value) ?? athDefault();

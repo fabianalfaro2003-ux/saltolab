@@ -507,7 +507,26 @@
   /* comunidad */
   #redApp { display:grid; gap:10px; }
   #redApp h2 { margin:0; } #redApp h3 { margin:6px 0 0; }
-  .redSeg { flex:none; } .redSeg button { display:inline-flex; align-items:center; justify-content:center; gap:6px; } .redSeg .ic { width:16px; height:16px; }
+  .redSeg { flex:none; } .redSeg button { display:grid; justify-items:center; gap:3px; padding:7px 2px; font-size:11px; min-width:0; } .redSeg button > span:last-child { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+  .redSeg .ic { width:19px; height:19px; } .redTi { position:relative; display:inline-grid; } .redTi .redN { position:absolute; top:-6px; left:12px; min-width:16px; height:16px; font-size:10px; padding:0 4px; }
+  #meMRed .redN { margin-left:8px; } #meBtn { position:relative; } #meBtn.redPunto::after { content:''; position:absolute; top:4px; right:4px; width:9px; height:9px; border-radius:50%; background:var(--bad, #ff6b6b); border:2px solid var(--bg, #0b0d12); }
+  .redAccL { display:inline-flex; gap:8px; } .redComB { display:inline-flex; align-items:center; gap:6px; } .redComB .ic { width:18px; height:18px; }
+  .redComs { display:grid; gap:10px; } .redCom1 { display:flex; align-items:flex-start; gap:10px; } .redComTx { flex:1; min-width:0; } .redComTx p { margin:0; overflow-wrap:anywhere; white-space:pre-wrap; }
+  .redComTx small { color:var(--mut); font-size:12px; } .redLink { padding:0; border:0; background:none; color:var(--tx); font-weight:700; font-size:inherit; text-align:left; } #redRkEd { color:var(--acc); }
+  .redComF { display:flex; gap:8px; } .redComF input { flex:1; min-width:0; }
+  .redAvisos { display:grid; gap:4px; } .redAviso { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:none; border:1px solid transparent; padding:8px; }
+  .redAviso.nuevo { background:color-mix(in srgb, var(--acc) 9%, var(--raise)); border-color:color-mix(in srgb, var(--acc) 30%, var(--line)); }
+  .redAvTx { flex:1; min-width:0; display:grid; gap:2px; font-weight:400; color:var(--tx); } .redAvTx small { color:var(--mut); font-size:12px; } .redAvTx q { color:var(--mut); }
+  #redRkK, .redCampo select { width:100%; } .redCampo { display:grid; gap:3px; font-size:13px; color:var(--mut); }
+  .redRk { display:grid; gap:4px; } .redRkF { display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:8px 10px; }
+  .redRkF.yo { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 10%, var(--raise)); }
+  .redPos { width:22px; text-align:center; font-weight:800; color:var(--mut); } .redRkF:nth-child(1) .redPos { color:var(--gold, #f5c84b); }
+  .redRkN { flex:1; min-width:0; display:grid; } .redRkN small { color:var(--mut); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .redRkV b { color:var(--acc); font-size:16px; } .redRkV small { color:var(--mut); }
+  .redRetosTop { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px; } .redRetosTop h3 { margin:0 !important; }
+  .redReto { display:grid; gap:8px; padding:12px; border-radius:14px; background:var(--raise); border:1px solid var(--line); } .redReto.fin { opacity:.85; } .redReto p { margin:0; } .redReto .redMini { justify-self:start; }
+  .redRetoCab { display:flex; align-items:center; gap:8px; } .redRetoCab .ic { color:var(--gold, #f5c84b); } .redRetoCab small { margin-left:auto; color:var(--mut); font-size:12px; text-align:right; }
+  .redGana { display:flex; align-items:center; gap:6px; font-weight:700; } .redGana .ic { color:var(--gold, #f5c84b); }
+  .redAmigo { display:flex; align-items:center; gap:10px; font-size:14px; color:var(--tx); } .redAmigo small { color:var(--mut); }
   .redN { display:inline-grid; place-items:center; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:var(--bad, #ff6b6b); color:#fff; font-size:11px; font-weight:700; }
   .redAv { position:relative; flex:none; width:44px; height:44px; border-radius:50%; overflow:hidden; display:grid; place-items:center; background:var(--raise); border:1px solid var(--line); font-weight:700; font-size:14px; color:var(--mut); }
   .redAv.p { width:36px; height:36px; font-size:12px; } .redAv.g { width:76px; height:76px; font-size:24px; border:2px solid var(--acc); }
@@ -814,6 +833,7 @@
   <symbol id="i-no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
   <symbol id="i-camara" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3"/></symbol>
   <symbol id="i-coment" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+  <symbol id="i-campana" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
   <symbol id="i-medalla" viewBox="0 0 24 24"><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15M11 12 5.12 2.2M13 12l5.88-9.8M8 7h8"/><circle cx="12" cy="17" r="5"/></symbol>
   <symbol id="i-corazon" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></symbol>
