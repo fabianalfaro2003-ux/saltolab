@@ -527,6 +527,9 @@
   .redStats { display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:8px; }
   .redStats div { display:grid; padding:10px 12px; border-radius:12px; background:color-mix(in srgb, var(--acc) 10%, var(--raise)); border:1px solid color-mix(in srgb, var(--acc) 30%, var(--line)); }
   .redStats b { font-size:19px; color:var(--acc); } .redStats small { color:var(--mut); font-size:12px; }
+  #redShDlg { background:var(--card); color:var(--tx); border:1px solid var(--line); border-radius:16px; max-width:440px; width:calc(100% - 24px); }
+  #redShDlg img { width:100%; aspect-ratio:1; border-radius:12px; display:block; margin:8px 0 10px; background:var(--raise); }
+  #redShDlg textarea { width:100%; }
   .redGrid { display:grid; grid-template-columns:repeat(3, 1fr); gap:3px; border-radius:12px; overflow:hidden; }
   .redGrid button { padding:0; border:0; border-radius:0; aspect-ratio:1; background:var(--raise); overflow:hidden; } .redGrid img { width:100%; height:100%; object-fit:cover; display:block; }
   .redPost { display:grid; gap:8px; padding:10px 0 14px; border-bottom:1px solid var(--line); } .redPost p { margin:0; }
@@ -1288,6 +1291,7 @@
       <div class="bosco hide"><span id="bPL">Potencia Bosco</span><b id="bP">—</b></div>
     </div>
     <div class="row"><button id="save" class="mark set" style="flex:1">Guardar salto</button></div>
+    <div class="row hide" id="jShareRow"><button id="jShare" style="flex:1"><svg class="ic" aria-hidden="true"><use href="#i-subir"/></svg> Compartir en la Comunidad</button></div>
     <h2 style="margin-top:20px">Historial</h2>
     <table><thead><tr><th>Fecha</th><th>Tipo</th><th>Carga</th><th>cm</th><th>RSI</th><th></th></tr></thead><tbody id="hist"></tbody></table>
     <div class="row"><button class="csv">Exportar CSV</button></div>

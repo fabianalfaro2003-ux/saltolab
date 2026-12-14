@@ -312,3 +312,100 @@ async function redBorraTodo() {   // también se usa al borrar la cuenta
 addEventListener('storage', e => { if (e.key === 'saltolab_auth') Object.assign(RED, { yo: undefined, feed: null, perfil: null, pila: [], v: 'feed' }); });
 let redUltAuth = auth()?.email;
 setInterval(() => { const a = auth()?.email; if (a !== redUltAuth) { redUltAuth = a; Object.assign(RED, { yo: undefined, err: '', feed: null, perfil: null, pila: [], v: 'feed' }); if (mode === 'red') redShow(); } }, 1500);
+
+// ---------- compartir un salto: una tarjeta de 1080×1080 dibujada en el teléfono y publicada como foto ----------
+const RED_TIPOS = { CMJ: 'CMJ', SJ: 'Squat jump', DJ: 'Drop jump', ATQ: 'Salto de ataque', BLQ: 'Salto de bloqueo' };
+const redCompartidos = new Set();   // saltos ya publicados en esta sesión
+function redPuedeCompartir(j) {   // solo tus propios saltos, nunca los de un atleta que entrenas
+  if (!j || !RED_TIPOS[j.type] || !(j.h > 0)) return false;
+  const s = typeof selfAth === 'function' && selfAth();
+  return s ? j.athlete === s.id : perf === 'atleta';
+}
+function redSaltoPrevios(j) {   // los saltos anteriores del mismo tipo y carga, del más viejo al más nuevo
+  return db.jumps.filter(x => x.id !== j.id && x.athlete === j.athlete && x.type === j.type && Math.abs((x.load || 0) - (j.load || 0)) < 0.01 && x.date < j.date && x.h > 0)
+    .sort((a, b) => a.date < b.date ? -1 : 1).map(x => x.h);
+}
+async function redTarjetaSalto(j) {
+  const W = 1080, c = document.createElement('canvas'); c.width = c.height = W;
+  const g = c.getContext('2d'), F = '"Space Grotesk", Inter, system-ui, sans-serif', I = 'Inter, system-ui, sans-serif';
+  await Promise.all([`700 280px ${F}`, `600 40px ${F}`, `500 40px ${I}`].map(f => document.fonts?.load(f).catch(() => {})));
+  const P = redSaltoPrevios(j), best = P.length ? Math.max(...P) : NaN, last = P.at(-1), pr = P.length > 0 && j.h > best;
+  // fondo oscuro con brillo verde y una rejilla fina
+  g.fillStyle = '#070b0b'; g.fillRect(0, 0, W, W);
+  const glow = (x, y, r, col) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, W, W); };
+  glow(900, 140, 720, 'rgba(115,226,167,.30)'); glow(80, 1040, 620, 'rgba(103,212,240,.13)');
+  g.strokeStyle = 'rgba(115,226,167,.06)'; g.lineWidth = 2;
+  for (let x = 60; x < W; x += 60) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, W); g.moveTo(0, x); g.lineTo(W, x); g.stroke(); }
+  const txt = (s, x, y, font, col, al = 'left', ls = '0px') => { g.font = font; g.fillStyle = col; g.textAlign = al; if ('letterSpacing' in g) g.letterSpacing = ls; g.fillText(s, x, y); if ('letterSpacing' in g) g.letterSpacing = '0px'; return g.measureText(s).width; };
+  // cabecera: marca y fecha
+  txt('ÍMPETU', 72, 118, `700 40px ${F}`, '#73e2a7', 'left', '10px');
+  const loc = { en: 'en-US', pt: 'pt-BR' }[typeof LANG === 'string' ? LANG : ''] || 'es-CO';
+  txt(new Date(j.date).toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric' }), W - 72, 118, `500 32px ${I}`, '#8fa39a', 'right');
+  // tipo de salto y número grande
+  txt(T(RED_TIPOS[j.type]) + (j.load > 0 ? ` · +${fx(j.load, 0, 'kg')}` : ''), 72, 300, `600 48px ${I}`, 'rgba(243,247,245,.85)');
+  const num = fx(j.h, 1), gr = g.createLinearGradient(0, 330, 0, 590); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#73e2a7');
+  g.save(); g.shadowColor = 'rgba(115,226,167,.45)'; g.shadowBlur = 40;
+  const w = txt(num, 60, 580, `700 280px ${F}`, gr); g.restore();
+  txt('cm', 60 + w + 24, 580, `600 88px ${F}`, '#8fa39a');
+  // etiqueta: marca personal, frente a la anterior o primera medición
+  const pill = (s, fg, bg) => { g.font = `600 36px ${I}`; const pw = g.measureText(s).width + 56, x = 72, y = 630, h = 68;
+    g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(x, y, pw, h, 34) : g.rect(x, y, pw, h); g.fill();
+    g.strokeStyle = fg; g.globalAlpha = .45; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1; txt(s, x + 28, y + 46, `600 36px ${I}`, fg); };
+  if (pr) pill(T('¡Nueva marca personal!'), '#ffd166', 'rgba(255,209,102,.13)');
+  else if (P.length) { const d = j.h - last, eq = Math.abs(d) < 0.05;
+    pill(eq ? T('Igual que la anterior') : `${d > 0 ? '+' : '−'}${fx(Math.abs(d), 1, 'cm')} ${T('frente a la anterior')}`, eq ? '#8fa39a' : d > 0 ? '#73e2a7' : '#ff8a5c', eq ? 'rgba(143,163,154,.12)' : d > 0 ? 'rgba(115,226,167,.12)' : 'rgba(255,138,92,.12)'); }
+  else pill(T('Primera medición'), '#67d4f0', 'rgba(103,212,240,.12)');
+  // datos del salto
+  const cells = [[T('Tiempo de vuelo'), j.ft > 0 ? fx(j.ft, 0, 'ms') : null], j.type === 'DJ' ? [T('Tiempo de contacto'), j.ct > 0 ? fx(j.ct, 0, 'ms') : null] : [T('Potencia'), j.pw > 0 ? fx(j.pw, 0, 'W') : null],
+    j.type === 'DJ' ? ['RSI', j.rsi > 0 ? fx(j.rsi, 2) : null] : [T('Tu mejor marca'), P.length ? fx(Math.max(best, j.h), 1, 'cm') : null]].filter(x => x[1]);
+  cells.forEach(([l, v], i) => { const x = 72 + i * 320; txt(l, x, 780, `500 28px ${I}`, '#8fa39a'); txt(v, x, 838, `600 50px ${F}`, '#f3f7f5'); });
+  // línea de las últimas mediciones
+  const S = [...P.slice(-9), j.h];
+  if (S.length >= 3) {
+    txt(T('Últimas mediciones'), 72, 900, `500 26px ${I}`, '#8fa39a');
+    const lo = Math.min(...S), r = Math.max(...S) - lo || 1, X = i => 80 + i * (W - 160) / (S.length - 1), Y = v => 1000 - (v - lo) / r * 70;
+    g.save(); g.strokeStyle = '#73e2a7'; g.lineWidth = 6; g.lineJoin = g.lineCap = 'round'; g.shadowColor = 'rgba(115,226,167,.7)'; g.shadowBlur = 18;
+    g.beginPath(); S.forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))); g.stroke(); g.restore();
+    g.fillStyle = '#73e2a7'; g.beginPath(); g.arc(X(S.length - 1), Y(j.h), 13, 0, 7); g.fill();
+    g.strokeStyle = '#070b0b'; g.lineWidth = 5; g.stroke();
+  }
+  // pie: usuario y firma
+  if (RED.yo?.usuario) txt('@' + RED.yo.usuario, 72, 1050, `500 28px ${I}`, '#8fa39a');
+  txt(T('Medido con Ímpetu'), W - 72, 1050, `500 28px ${I}`, 'rgba(143,163,154,.75)', 'right');
+  const blob = (t, q) => new Promise(ok => c.toBlob(ok, t, q));
+  let b = await blob('image/webp', 0.9); if (!b || b.type !== 'image/webp') b = await blob('image/jpeg', 0.9);
+  return { b, pr };
+}
+async function redCompartirSalto(j) {
+  if (!auth()) return alert(T('Inicia sesión para compartir en la Comunidad.'));
+  if (redCompartidos.has(j.id)) return alert(T('Ya compartiste este salto.'));
+  if (RED.yo === undefined) await redCargaYo();
+  if (RED.err) return alert(T(RED.err));
+  if (!RED.yo) { if (confirm(T('Primero crea tu perfil en la Comunidad. ¿Lo creas ahora?'))) vIr('red'); return; }
+  let d = $('#redShDlg');
+  if (!d) { document.body.insertAdjacentHTML('beforeend', `<dialog id="redShDlg"><h3>Compartir en la Comunidad</h3><img id="redShImg" alt="Tarjeta del salto">
+    <label>Texto (opcional)<textarea id="redShTx" maxlength="500" rows="2"></textarea></label><p class="mut" id="redShMsg"></p>
+    <div class="row" id="redShBtns"><button id="redShNo">Cancelar</button><button id="redShOk" class="mark set" style="flex:1">Publicar</button></div></dialog>`); d = $('#redShDlg'); }
+  const img = $('#redShImg'), msg = $('#redShMsg'), ok = $('#redShOk'), no = $('#redShNo');
+  img.removeAttribute('src'); msg.textContent = T('Preparando la tarjeta…'); ok.disabled = true; ok.textContent = T('Publicar'); no.textContent = T('Cancelar');
+  d.showModal();
+  let card;
+  try { card = await redTarjetaSalto(j); } catch (e) { msg.textContent = T('No se pudo preparar la tarjeta: ') + e.message; return; }
+  const url = URL.createObjectURL(card.b); img.src = url; d.onclose = () => URL.revokeObjectURL(url);
+  $('#redShTx').value = `${T(card.pr ? '¡Nueva marca personal!' : 'Mi salto de hoy')} · ${T(RED_TIPOS[j.type])} ${fx(j.h, 1, 'cm')}`;
+  msg.textContent = T(RED.yo.publico ? 'Tu perfil es público: lo puede ver cualquiera con cuenta en Ímpetu.' : 'Lo verán las personas que te siguen.');
+  ok.disabled = false;
+  no.onclick = () => d.close();
+  ok.onclick = async () => {
+    ok.disabled = true; msg.textContent = T('Publicando…'); let ruta;
+    try { ruta = await redSube(card.b); const x = await redRpc('red_publicar', { foto: ruta, texto: $('#redShTx').value });
+      redCompartidos.add(j.id);
+      if (RED.feed) RED.feed = [{ ...x, autor: { uid: RED.yo.uid, usuario: RED.yo.usuario, nombre: RED.yo.nombre, foto: RED.yo.foto, publico: RED.yo.publico } }, ...RED.feed];
+      if (RED.perfil?.propio) { RED.perfil.posts = [x, ...(RED.perfil.posts || [])]; RED.perfil.publicaciones++; }
+      if (typeof sonido === 'function') sonido('guardado');
+      msg.textContent = T('Publicado en la Comunidad.'); no.textContent = T('Cerrar'); ok.textContent = T('Ver en la Comunidad'); ok.disabled = false;
+      ok.onclick = () => { d.close(); Object.assign(RED, { v: 'feed', pila: [] }); vIr('red'); };
+      const b = $('#jShare'); if (b) { b.disabled = true; b.lastChild.textContent = ' ' + T('Compartido'); }
+    } catch (e) { if (ruta) redBorraFotos([ruta]); ok.disabled = false; msg.textContent = T('No se pudo publicar: ') + e.message; }
+  };
+}

@@ -1130,6 +1130,15 @@ function jumpCtx() {
   const lv = !current || ld ? null : ty === 'CMJ' ? refLv('cmj', current.h, 'Nivel') : ty === 'DJ' ? refLv('rsi', current.rsi, 'Nivel (RSI)') : null;
   resCtx($('#jCtx'), { v: current?.h, dec: 1, unit: 'cm', up: true, prev: P, lv });
 }
+// botón «Compartir en la Comunidad»: solo con el salto propio recién guardado (red.js)
+function jShareShow() {
+  const row = $('#jShareRow'), b = $('#jShare'); if (!row) return;
+  const j = resSavedId && db.jumps.find(x => x.id === resSavedId);
+  const on = !!(j && current && !current.bad && Math.abs(j.h - current.h) < 1e-6 && typeof redPuedeCompartir === 'function' && redPuedeCompartir(j));
+  row.classList.toggle('hide', !on);
+  if (on && b.dataset.j !== j.id) { b.dataset.j = j.id; const ya = redCompartidos.has(j.id); b.disabled = ya; b.lastChild.textContent = ' ' + T(ya ? 'Compartido' : 'Compartir en la Comunidad'); }
+}
+$('#jShare').onclick = () => { const j = db.jumps.find(x => x.id === $('#jShare').dataset.j); if (j && typeof redCompartirSalto === 'function') redCompartirSalto(j); };
 function sprintCtx(ds, ts) {
   const on = ds.length > 0; $('#sBig').classList.toggle('hide', !on);
   if (!on) return resCtx($('#sCtx'), { v: NaN });
@@ -1150,7 +1159,7 @@ function slowFix() {
 }
 function calcJump() {
   current = null;
-  if (['BOSCO', 'HOP'].includes($('#type').value)) { rodShow(); return calcBosco(); }
+  if (['BOSCO', 'HOP'].includes($('#type').value)) { rodShow(); $('#jShareRow')?.classList.add('hide'); return calcBosco(); }
   const out = { h: '— cm', ft: '—', pw: '—', ct: '—', rsi: '—' };
   if (marks.takeoff != null && marks.landing > marks.takeoff + 1) {
     const t = flightT(marks.takeoff, marks.landing, fpsJ());
@@ -1181,7 +1190,7 @@ function calcJump() {
     : current.bad ? `Esto no es un salto real: ${out.ft} en el aire darían ${fx(current.h, 0, 'cm')}. Casi siempre es un vídeo en cámara lenta guardado a velocidad normal. Elige abajo cuánto está ralentizado o sube el vídeo original.`
     : `${slowX() > 1 ? `Cámara lenta ×${slowX()}: se cuenta a ${fpsJ()} fps reales. ` : ''}Margen por la resolución del video (${fpsJ()} fps): ± ${heightErr(current.ft / 1000, fpsJ()).toFixed(1)} cm. Promedia 3 saltos para reducir el error.`;
   slowFix();
-  jumpCtx(); stripShow(); rodShow();
+  jumpCtx(); jShareShow(); stripShow(); rodShow();
   $('#liveJump').textContent = current?.bad ? 'Revisa el vídeo: parece cámara lenta' : current ? `Altura: ${out.h} · vuelo ${out.ft}${current.reach ? ` · alcance ${fx(current.reach / 100, 2, 'm')}` : ''}` : '';
 }
 $('#save').onclick = () => {
