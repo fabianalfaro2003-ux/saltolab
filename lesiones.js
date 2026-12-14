@@ -241,6 +241,7 @@ const LES_REG = { cabeza: 'Cabeza', hombro: 'Hombro', codo: 'Codo / muñeca', mu
 // --- pantalla ---
 const lesUl = xs => `<ul class="lesUl">${xs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
 const lesFicha = x => `<details class="lesD" id="lesC-${x.id}"><summary><b>${esc(x.n)}</b><span class="mut">${esc(x.g)}</span></summary>
+  <img class="lesFoto" src="lesiones/${x.id}.webp" alt="${esc(T(x.n))}" width="800" height="600" loading="lazy" decoding="async">
   <p>${esc(x.what)}</p><h3>Cómo se reconoce</h3>${lesUl(x.signs)}<h3>Qué hacer</h3>${lesUl(x.first)}<h3>Tiempo orientativo</h3><p>${esc(x.time)}</p>
   <h3>Consulta a un profesional si</h3>${lesUl(x.doc)}${x.tape ? `<div class="row">${x.tape.map(t => `<button data-tape="${t}"><svg class="ic"><use href="#i-mano"/></svg>${esc(LES_TAPE.find(y => y.id === t).n)}</button>`).join('')}</div>` : ''}</details>`;
 const lesGuia = x => `<details class="lesD" id="lesT-${x.id}"><summary><b>${esc(x.n)}</b><span class="badge lesM ${x.mat}">${esc(LES_MAT[x.mat])}</span></summary>
