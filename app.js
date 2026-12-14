@@ -7859,19 +7859,23 @@ function sndCtx(crear) {
     if (!crear) return null;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
     try { SND.ac = new AC(); } catch { return null; }
-    const comp = SND.ac.createDynamicsCompressor(); SND.out = SND.ac.createGain(); SND.out.gain.value = 0.85;
+    const comp = SND.ac.createDynamicsCompressor(); SND.out = SND.ac.createGain(); SND.out.gain.value = 1;
+    try { comp.threshold.value = -8; comp.knee.value = 4; comp.ratio.value = 12; comp.attack.value = 0.002; comp.release.value = 0.12; } catch {}   // solo frena los picos para poder subir todo sin que cruja
     SND.out.connect(comp).connect(SND.ac.destination);
   }
   if (SND.ac.state === 'suspended') SND.ac.resume().catch(() => {});
   return SND.ac;
 }
+const SND_FUERTE = 3.5;   // los altavoces del teléfono necesitan bastante más volumen que unos auriculares
 function sndNota(f, t0, dur, { tipo = 'sine', vol = 0.3, f2, ataque = 0.006 } = {}) {   // una nota con subida y caída suaves
+  vol = Math.min(0.95, vol * SND_FUERTE); if (f < 220) f2 = f2 && Math.max(f2, 110);   // los graves muy bajos no salen por el altavoz
   const ac = SND.ac, o = ac.createOscillator(), g = ac.createGain();
   o.type = tipo; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + ataque); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   o.connect(g).connect(SND.out); o.start(t0); o.stop(t0 + dur + 0.02);
 }
 function sndAire(t0, dur, f1, f2, vol = 0.18) {   // un soplido: ruido filtrado que barre de f1 a f2
+  vol = Math.min(0.95, vol * SND_FUERTE);
   const ac = SND.ac, n = Math.ceil(ac.sampleRate * dur), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
   const s = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
@@ -7896,7 +7900,7 @@ function sonido(k) {
       sndAire(t + 0.25, 0.45, 4000, 9000, 0.05); sndNota(2093, t + 0.34, 0.5, { vol: 0.05 });
     } else if (k === 'cuadro') sndNota(1250, t, 0.022, { tipo: 'triangle', vol: 0.035, ataque: 0.001 });   // tic muy suave por cuadro
     else if (k === 'despegue') { sndAire(t, 0.22, 600, 3200, 0.08); sndNota(520, t, 0.18, { tipo: 'triangle', vol: 0.08, f2: 1100 }); }
-    else if (k === 'aterrizaje') { sndNota(150, t, 0.2, { vol: 0.24, f2: 70, ataque: 0.002 }); sndAire(t, 0.09, 400, 150, 0.08); }
+    else if (k === 'aterrizaje') { sndNota(150, t, 0.2, { vol: 0.24, f2: 70, ataque: 0.002 }); sndNota(440, t, 0.12, { tipo: 'triangle', vol: 0.07, f2: 220, ataque: 0.002 }); sndAire(t, 0.09, 400, 150, 0.08); }
     else if (k === 'escaneo') { sndAire(t, 1.15, 500, 4500, 0.04); sndNota(330, t, 1.15, { vol: 0.025, f2: 990, ataque: 0.2 }); }
     else if (k === 'marcaDespegue') { sndNota(880, t, 0.07, { vol: 0.1, f2: 1320 }); sndNota(1320, t + 0.06, 0.1, { vol: 0.07 }); }   // sube
     else if (k === 'marcaAterrizaje') { sndNota(880, t, 0.07, { vol: 0.1, f2: 587 }); sndNota(587, t + 0.06, 0.12, { vol: 0.08 }); }   // baja
