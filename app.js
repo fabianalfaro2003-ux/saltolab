@@ -7561,7 +7561,11 @@ function desliza(pa, pb) {   // se llama también al arrancar, antes de que exis
   const d = pb[0] !== pa[0] ? pb[0] - pa[0] : pb[1] - pa[1];
   m.style.setProperty('--dx', (d > 0 ? 14 : d < 0 ? -14 : 0) + 'px');
   m.classList.remove('desliza'); void m.offsetWidth; m.classList.add('desliza');
-  clearTimeout(m._fin); m._fin = setTimeout(() => m.classList.remove('desliza'), 260);
+  clearTimeout(m._fin); m._fin = setTimeout(() => {
+    m.classList.remove('desliza');
+    // al quitar la clase, el navegador vuelve a empezar «aparece» en cada tarjeta y la pantalla parpadea otra vez: se terminan antes de pintar
+    m.getAnimations?.({ subtree: true }).forEach(a => { if (a.animationName === 'aparece') a.finish(); });
+  }, 260);
 }
 // al guardar: el número sube contando hasta el resultado y el teléfono vibra
 function cuenta(el, x, dec, unit) {

@@ -474,7 +474,7 @@
     body.analiza .vbox::after { content:''; position:absolute; top:0; bottom:0; width:3px; left:0; border-radius:2px; pointer-events:none;
       background:var(--acc); box-shadow:0 0 14px var(--acc), 0 0 2px var(--acc); animation:barre 1.4s ease-in-out infinite alternate; }
   }
-  @keyframes desliza { from { opacity:0; translate:var(--dx, 0) 0; } }
+  @keyframes desliza { from { opacity:.35; translate:var(--dx, 0) 0; } }   /* sin pasar por negro: así no titila */
   html, body { overflow-x:clip; }   /* que el deslizamiento no mueva la página de lado */
   @keyframes late { 40% { scale:1.06; text-shadow:0 0 40px color-mix(in srgb, var(--acc) 70%, transparent); } }
   @keyframes barre { from { left:0; } to { left:calc(100% - 3px); } }
