@@ -677,6 +677,37 @@
   @keyframes celFin { 82% { opacity:1; } to { opacity:0; } }
   @keyframes lluvia { 0% { opacity:1; translate:0 0; transform:rotate(var(--a)) translateY(0) scale(.5); }
     60% { opacity:1; } 100% { opacity:0; translate:0 90px; transform:rotate(var(--a)) translateY(calc(-1 * var(--r))) rotate(160deg); } }
+  /* ---- Modo claro: los mismos componentes con superficies claras; la tarjeta de Hoy, el vídeo y la cámara siguen oscuros ---- */
+  html[data-tema="claro"] {
+    --bg:#eef3f1; --card:#ffffff; --raise:#f2f6f4; --line:#d9e3de; --line2:#c4d1cb;
+    --tx:#0d1b17; --mut:#56685f; --acc:#0f8a55; --onacc:#ffffff;
+    --cyan:#0b84a5; --warn:#b06a00; --bad:#cf3434; --gold:#9c7400; --hot:#c4521d;
+    --ring:0 0 0 3px color-mix(in srgb, var(--acc) 25%, transparent);
+    --glow:0 2px 10px color-mix(in srgb, var(--acc) 22%, transparent);
+    color-scheme:light;
+  }
+  html[data-tema="claro"] body { background:radial-gradient(110% 55% at 50% -12%, #dcefe6 0%, rgba(220,239,230,0) 62%) no-repeat, var(--bg); }
+  html[data-tema="claro"] .card { background:var(--card); box-shadow:0 1px 2px rgba(16,40,32,.06), 0 6px 18px rgba(16,40,32,.05); }
+  html[data-tema="claro"] .big { text-shadow:none; }
+  html[data-tema="claro"] dialog { box-shadow:0 24px 64px rgba(16,40,32,.22); }
+  html[data-tema="claro"] dialog::backdrop { background:rgba(20,36,30,.38); }
+  html[data-tema="claro"] #meMenu { box-shadow:0 18px 48px rgba(16,40,32,.18); }
+  html[data-tema="claro"] .lesM.rig { background:rgba(13,27,23,.07); }
+  html[data-tema="claro"] #tabbar { box-shadow:0 -1px 0 var(--line), 0 -8px 24px rgba(16,40,32,.06); }
+  /* la tarjeta de Hoy con la figura 3D se queda oscura en los dos modos */
+  html[data-tema="claro"] #homeCard {
+    --bg:#070b0b; --card:#0f1615; --raise:#16201e; --line:#22302c; --line2:#2d3d38;
+    --tx:#f3f7f5; --mut:#8fa39a; --acc:#73e2a7; --onacc:#06231a;
+    --cyan:#67d4f0; --warn:#ffb547; --bad:#ff6b6b; --gold:#ffd166; --hot:#ff8a5c;
+    color-scheme:dark; color:var(--tx); background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,0) 140px), var(--card); }
+  /* colores fijos de las gráficas, pensados para fondo oscuro */
+  html[data-tema="claro"] [stroke="#2b3834"] { stroke:var(--line); }
+  html[data-tema="claro"] [stroke="#73e2a7"] { stroke:var(--acc); } html[data-tema="claro"] [fill="#73e2a7"] { fill:var(--acc); }
+  html[data-tema="claro"] [stroke="#ffb547"] { stroke:var(--warn); } html[data-tema="claro"] [fill="#ffb547"] { fill:var(--warn); }
+  html[data-tema="claro"] [style*="color:#73e2a7"] { color:var(--acc) !important; }
+  html[data-tema="claro"] [style*="color:#ffb547"] { color:var(--warn) !important; }
+  html[data-tema="claro"] [style*="fill:#ffb547"] { fill:var(--warn) !important; }
+  html[data-tema="claro"] #meMDel { color:var(--bad) !important; }
 </style>
 </head>
 <body>
@@ -761,6 +792,7 @@
       <hr>
       <button role="menuitem" id="meMPush">Avisos diarios</button>
       <button role="menuitem" id="meMSnd">Sonidos: activados</button>
+      <label>Tema <select id="temaSel" style="width:auto"><option value="oscuro">Oscuro</option><option value="claro">Claro</option><option value="auto">Como el teléfono</option></select></label>
       <label>Idioma <select class="langSel" style="width:auto"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option></select></label>
       <button role="menuitem" id="meMBk">Copia de seguridad</button>
       <button role="menuitem" id="meMInst" class="hide">Instalar la app</button>

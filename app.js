@@ -7949,3 +7949,17 @@ sndBtn();
   };
   addEventListener('touchend', fin, { passive: true }); addEventListener('touchcancel', fin, { passive: true });
 })();
+// ---------- tema: oscuro (por defecto), claro o como el teléfono ----------
+(() => {
+  const mq = matchMedia('(prefers-color-scheme: light)'), sel = $('#temaSel');
+  const pref = () => ['claro', 'auto'].includes(localStorage.getItem('saltolab_tema')) ? localStorage.getItem('saltolab_tema') : 'oscuro';
+  const aplica = () => { const t = pref(), claro = t === 'claro' || t === 'auto' && mq.matches, d = document.documentElement;
+    if (claro) d.dataset.tema = 'claro'; else delete d.dataset.tema;
+    $('meta[name="theme-color"]')?.setAttribute('content', claro ? '#eef3f1' : '#070b0b');
+    if (sel) sel.value = t;
+    window.dispatchEvent(new Event('resize'));   // gráficas y lienzos se vuelven a dibujar con los colores nuevos
+  };
+  sel?.addEventListener('change', () => { localStorage.setItem('saltolab_tema', sel.value); aplica(); });
+  mq.addEventListener?.('change', () => { if (pref() === 'auto') aplica(); });
+  aplica();
+})();
