@@ -484,6 +484,16 @@
   #slowFix small { font-family:var(--num); font-size:15px; opacity:.85; }
 
   /* tira de cuadros del vídeo en el resultado del salto */
+  .rod { margin:10px 0 6px; padding:10px 12px; border-radius:var(--r-s); background:var(--raise); border:1px solid var(--line); }
+  .rod p { display:flex; gap:10px; align-items:flex-start; margin:0; font-size:14px; color:var(--mut); }
+  .rod p .ic { width:20px; height:20px; flex:none; margin-top:1px; color:var(--acc); }
+  .rod p b { display:block; color:var(--tx); font-size:15px; margin-bottom:2px; }
+  .rod small { display:block; margin-top:4px; font-family:var(--num); font-size:12px; }
+  .rod button { margin-top:8px; width:100%; }
+  .rod > button:only-child { margin:0; }
+  .rod.bien { border-color:color-mix(in srgb, var(--acc) 45%, transparent); }
+  .rod.mal { border-color:color-mix(in srgb, var(--warn) 60%, transparent); background:color-mix(in srgb, var(--warn) 8%, var(--raise)); }
+  .rod.mal p .ic { color:var(--warn); }
   #jStrip { display:flex; align-items:center; gap:8px; margin:12px 0 6px; }
   #jStrip figure { margin:0; flex:1; min-width:0; }
   #jStrip img { display:block; width:100%; height:118px; object-fit:cover; border-radius:12px; border:1px solid var(--line2); background:#000; }
@@ -1148,6 +1158,7 @@
         <li><b>De lado, no de frente.</b> De frente la app no ve bien cuándo despegas ni cuándo aterrizas.</li>
         <li><b>Fijo, a la altura de los tobillos.</b> Apóyalo o usa un trípode, a 2–3 m del atleta.</li>
         <li><b>Cae en el mismo sitio.</b> Y graba a 120 o 240 fps si tu teléfono puede: el resultado es más preciso.</li>
+        <li><b>Rodillas al caer:</b> para que la app revise si se van hacia dentro, graba otro intento de frente.</li>
       </ol>
     </div>
     <div class="row two">
@@ -1211,6 +1222,7 @@
     <h2><i class="n">2</i>Resultado</h2>
     <div class="big" id="height">— cm</div>
     <div id="jStrip" class="hide"></div>
+    <div id="rodCard" class="rod hide" aria-live="polite"></div>
     <div id="jCtx" class="rCtx hide"></div>
     <p class="mut" id="jumpHint" style="color:var(--warn);margin:4px 0 0"></p>
     <div class="row hide" id="slowFix" style="margin:6px 0 0"></div>

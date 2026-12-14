@@ -633,6 +633,62 @@ function detShow(r, auto) {
   $('#liveJump').textContent = '';
   $('#angOut').textContent = auto ? `Encontrado con el esqueleto: despegue f${r.takeoff}, aterrizaje f${r.landing}. Revísalos frame a frame antes de guardar; si no cuadran, usa «Tocar los pies».`
     : `Detectado: despegue f${r.takeoff}, aterrizaje f${r.landing}. Revísalos frame a frame antes de guardar.`;
+  rodRevisa();
+}
+
+// ---------- rodillas al caer: con el vídeo de frente, el esqueleto mira si las rodillas se van hacia dentro al aterrizar ----------
+// Las mismas medidas que el aterrizaje en vivo, en el punto más bajo de la cadera en los 0,35 s después de tocar el suelo:
+// KASR (Mizner 2012, separación de rodillas / de tobillos) y ángulo frontal de cada rodilla (FPPA, + = por dentro).
+// Se avisa si KASR < 0,8 o una rodilla pasa de 10° hacia dentro. De lado no se puede ver: se pide grabar de frente.
+// ponytail: 2D con una cámara; orienta la técnica, no es un diagnóstico.
+const ROD = { f: null, r: null, busy: false };
+async function rodRevisa() {
+  const ld = marks.landing;
+  if (ld == null || ROD.busy || !v.videoWidth || !current || current.bad || isVB() || ['BOSCO', 'HOP'].includes($('#type').value)) return;
+  ROD.busy = true; ROD.f = ld; ROD.r = { st: 'busy' }; rodShow(); $('#detBtn').disabled = true;
+  const fp = fps(), cs = Math.max(1, Math.round(fp / 30)), fEnd = Math.min(ld + Math.round(0.35 * fp), Math.floor(duration() * fp) - 1), t0 = v.currentTime, S = [];
+  let r = null;
+  try {
+    for (let f = ld; f <= fEnd; f += cs) {
+      const P = await poseFrame(f); anaPose(P); anaPct((f - ld) / Math.max(1, fEnd - ld) * 100);
+      if (P && [11, 12, 23, 24, 25, 26, 27, 28].every(i => P[i][2] > 0.5)) S.push(P);
+    }
+    r = rodMide(S);
+  } catch { r = null; }
+  anaPct(null); v.currentTime = t0;
+  ROD.busy = false; $('#detBtn').disabled = false;
+  ROD.r = marks.landing === ld ? r || { st: 'nada' } : null; rodShow();
+}
+function rodMide(S) {
+  if (S.length < 2) return null;
+  const hy = P => (P[23][1] + P[24][1]) / 2, i = S.reduce((b, P, j) => hy(P) > hy(S[b]) ? j : b, 0), W = S.slice(Math.max(0, i - 1), i + 2);
+  const med = f => { const a = W.map(f).sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
+  const d = (P, a, b) => Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]);
+  const pierna = med(P => (d(P, 23, 27) + d(P, 24, 28)) / 2), hombros = med(P => Math.abs(P[11][0] - P[12][0]));
+  if (!(pierna > 0)) return null;
+  if (hombros / pierna < 0.3) return { st: 'lado' };   // de frente los hombros miden la mitad de la pierna o más; de lado, casi nada
+  const kasr = med(P => Math.abs(P[25][0] - P[26][0]) / (Math.abs(P[27][0] - P[28][0]) || 1));
+  const mid = P => (P[23][0] + P[24][0]) / 2, L = med(P => fppa(P, 23, 25, 27, mid(P))), R = med(P => fppa(P, 24, 26, 28, mid(P)));
+  if (!(kasr > 0 && kasr < 3)) return null;
+  const peor = Math.max(L, R);
+  return { st: kasr < 0.6 || peor > 15 ? 'mucho' : kasr < 0.8 || peor > 10 ? 'algo' : 'bien', kasr, L, R };
+}
+function rodShow() {
+  const el = $('#rodCard'); if (!el) return;
+  const ok = current && !current.bad && marks.landing != null && !isVB() && !['BOSCO', 'HOP'].includes($('#type').value) && v.videoWidth;
+  const r = ok && ROD.f === marks.landing ? ROD.r : null;
+  el.className = 'rod' + (!ok ? ' hide' : r?.st === 'mucho' || r?.st === 'algo' ? ' mal' : r?.st === 'bien' ? ' bien' : '');
+  if (!ok) return void (el.innerHTML = '');
+  const num = r?.kasr != null ? `<small>Rodillas / tobillos ${fx(r.kasr, 2)} · ángulo hacia dentro: izq. ${fx(Math.max(0, r.L), 0)}°, der. ${fx(Math.max(0, r.R), 0)}°</small>` : '';
+  const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+  el.innerHTML = !r ? `<button id="rodBtn">${ic('atleta')}Revisar las rodillas al caer</button>`
+    : r.st === 'busy' ? `<p>${ic('atleta')}Revisando las rodillas al caer…</p>`
+    : r.st === 'lado' ? `<p>${ic('atleta')}<span><b>Rodillas al caer</b>De lado no se ve si las rodillas se van hacia dentro. Graba un intento de frente para revisarlas.</span></p>`
+    : r.st === 'nada' ? `<p>${ic('atleta')}<span><b>Rodillas al caer</b>No vi bien las piernas al caer. Graba de frente, con todo el cuerpo a la vista.</span></p><button id="rodBtn">Probar otra vez</button>`
+    : r.st === 'bien' ? `<p>${ic('ok')}<span><b>Rodillas en línea al caer</b>Caen encima de la punta de los pies.${num}</span></p>`
+    : `<p>${ic('alerta')}<span><b>Las rodillas se van hacia dentro al caer</b>${r.st === 'mucho' ? 'Se juntan bastante. ' : 'Se juntan un poco. '}Es una señal de riesgo de lesión de rodilla: al caer, las rodillas deben quedar encima de la punta de los pies.${num}</span></p><button id="rodLes">Cómo corregirlo ›</button>`;
+  $('#rodBtn')?.addEventListener('click', rodRevisa);
+  $('#rodLes')?.addEventListener('click', () => { setMode('lesion'); if (typeof lesGo === 'function') lesGo(3); /* 3 = Prevenir */ scrollTo({ top: 0 }); });
 }
 
 // Barra: sigue un recuadro alrededor del disco (búsqueda por diferencia mínima) y separa cada subida por sus puntos de giro.
@@ -1093,7 +1149,7 @@ function slowFix() {
 }
 function calcJump() {
   current = null;
-  if (['BOSCO', 'HOP'].includes($('#type').value)) return calcBosco();
+  if (['BOSCO', 'HOP'].includes($('#type').value)) { rodShow(); return calcBosco(); }
   const out = { h: '— cm', ft: '—', pw: '—', ct: '—', rsi: '—' };
   if (marks.takeoff != null && marks.landing > marks.takeoff + 1) {
     const t = flightT(marks.takeoff, marks.landing, fpsJ());
@@ -1124,7 +1180,7 @@ function calcJump() {
     : current.bad ? `Esto no es un salto real: ${out.ft} en el aire darían ${fx(current.h, 0, 'cm')}. Casi siempre es un vídeo en cámara lenta guardado a velocidad normal. Elige abajo cuánto está ralentizado o sube el vídeo original.`
     : `${slowX() > 1 ? `Cámara lenta ×${slowX()}: se cuenta a ${fpsJ()} fps reales. ` : ''}Margen por la resolución del video (${fpsJ()} fps): ± ${heightErr(current.ft / 1000, fpsJ()).toFixed(1)} cm. Promedia 3 saltos para reducir el error.`;
   slowFix();
-  jumpCtx(); stripShow();
+  jumpCtx(); stripShow(); rodShow();
   $('#liveJump').textContent = current?.bad ? 'Revisa el vídeo: parece cámara lenta' : current ? `Altura: ${out.h} · vuelo ${out.ft}${current.reach ? ` · alcance ${fx(current.reach / 100, 2, 'm')}` : ''}` : '';
 }
 $('#save').onclick = () => {
