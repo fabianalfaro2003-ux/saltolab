@@ -2287,6 +2287,8 @@ function renderTeamGoals() {
     return `<h3 style="margin:12px 0 4px;font-size:15px">${esc(lab)} · ${ok} de ${rows.length} lo cumplen</h3><div style="overflow-x:auto"><table><thead><tr><th>Atleta</th><th>Objetivo</th><th>Actual</th><th>Avance</th></tr></thead><tbody>${rows.sort((x, y) => y.st.pct - x.st.pct).map(r => `<tr><td>${who(r.a)}</td><td>${r.f(r.g.target)}</td><td>${r.f(r.st.last)}</td><td>${r.st.reached ? '<svg class="ic t au" aria-hidden="true"><use href="#i-trofeo"/></svg>Cumplido' : fx(r.st.pct, 0, '%')}</td></tr>`).join('')}</tbody></table></div>`;
   });
   $('#tgBox').innerHTML = H.join('') || '<p class="mut" style="margin:0">Todavía no hay objetivos compartidos por el equipo.</p>';
+  vacioEn($('#tgBox').closest('section'), !H.length && 'tg', () => vacio({ ic: 'diana', t: 'Todavía no hay objetivos del equipo', p: 'Crea uno en Progreso y marca «Para todo el equipo». Cada atleta avanza desde su propia marca.',
+    b: [['objetivo', 'Crear un objetivo']] }));
 }
 // por métrica: la mejor marca de cada atleta (la última en peso y medidas), con n, media, DE, mínimo, máximo y su percentil dentro del equipo
 function teamStats() {
@@ -2325,6 +2327,7 @@ $('#tCsv').onclick = () => {
 };
 function renderHeat() {
   const T = teamStats().filter(t => t.n >= 2 && t.m.up != null && !t.m.last), A = crew();
+  vacioEn($('#hmBox').closest('section'), !A.some(a => metrics(a.id).length) && (A.length ? 'rk' : 'rk0'), vacioEquipo);
   $('#hmBox').innerHTML = T.length ? `<table><thead><tr><th>Atleta</th>${T.map(t => `<th>${esc(t.m.label)}${t.m.unit ? ` (${esc(t.m.unit)})` : ''}</th>`).join('')}</tr></thead><tbody>${A.map(a => `<tr><td><b>${esc(a.name)}</b></td>${T.map(t => {
     const r = t.R.find(x => x.a.id === a.id); return r ? `<td style="background:rgba(115,226,167,${(0.05 + r.pct / 100 * 0.45).toFixed(2)})" title="Percentil ${Math.round(r.pct)} en el equipo">${fx(r.v, t.m.dec)}</td>` : '<td class="mut">—</td>'; }).join('')}</tr>`).join('')}</tbody></table>`
     : '<p class="mut" style="margin:0">Hace falta que al menos 2 atletas tengan la misma prueba.</p>';
@@ -2356,6 +2359,7 @@ function renderCompare() {
   { const B = crew().filter(a => a.birth), Q = [0, 0, 0, 0]; B.forEach(a => Q[Math.floor((+a.birth.slice(5, 7) - 1) / 3)]++);
     $('#raBox').innerHTML = B.length < 6 ? '' : `<h3 style="margin:14px 0 4px">Edad relativa: nacidos por trimestre</h3><table><thead><tr><th>Trimestre</th><th>Atletas</th><th>%</th></tr></thead><tbody>${Q.map((n, i) => `<tr><td>${['Ene–mar', 'Abr–jun', 'Jul–sep', 'Oct–dic'][i]}</td><td>${n}</td><td><b>${fx(n / B.length * 100, 0, '%')}</b></td></tr>`).join('')}</tbody></table>
       <p class="mut" style="margin:4px 0 0">${B.length} atletas con fecha de nacimiento. Lo esperable es ~25 % por trimestre. ${Q[0] >= 2 * Math.max(Q[3], 1) && Q[0] - Q[3] >= 3 ? '<b>Hay muchos más nacidos a principios de año que a final:</b> puede haber sesgo de edad relativa al seleccionar (los mayores dentro de la misma categoría suelen estar más maduros).' : 'No se ve un sesgo claro, aunque con pocos atletas es difícil saberlo.'}</p>`; }
+  vacioEn($('#cMsg').closest('section'), !labels.length && !onlyPos && (crew().length ? 'rk' : 'rk0'), vacioEquipo);
   if (!rows.length) { $('#cTitle').textContent = ''; $('#cMsg').textContent = 'Todavía no hay registros guardados.'; return; }
   const m = rows[0].m, fmt = v => v.toFixed(m.dec) + (m.unit ? ' ' + m.unit : '');
   const val = r => r[which];
@@ -2481,6 +2485,8 @@ function renderProgress() {
   const clear = msg => { ['pBest', 'pLast', 'pDelta'].forEach(id => $('#' + id).textContent = '—'); $('#pReal').textContent = '';
     $('#pTitle').textContent = ''; $('#pChart').innerHTML = ''; $('#pTable').innerHTML = ''; $('#pMsg').textContent = msg; };
   renderGoalList();
+  vacioEn($('#pMsg').closest('section'), !m && 'prog', () => vacio({ ic: 'prog', t: 'Todavía no hay marcas guardadas', p: 'Mide un salto o un sprint, o apunta una prueba. Cada marca que guardes se dibuja aquí con su evolución.',
+    b: [['medir', 'Medir un salto'], ...(esCoach() ? [['prueba', 'Sesión rápida de tests']] : [])] }));
   if (!m) { renderGoal(null); return clear('Todavía no hay registros guardados para este atleta.'); }
   renderGoal(m, fmt);
   const pts = dailyBest(m);
@@ -4866,6 +4872,8 @@ function renderActs(a) {
   $$('[data-act]').forEach(r => r.onclick = () => actOpen(r.dataset.act));
   // mejores marcas de todas sus actividades
   const A = actsOf(a.id), best = (k, K) => { const o = {}; A.forEach(x => Object.entries(x[k] ?? {}).forEach(([D, v]) => { if (o[D] == null || (k === 'pb' ? v > o[D][0] : v < o[D][0])) o[D] = [v, x]; })); return o; };
+  vacioEn($('#beBox').closest('section'), !A.length && 'be', () => vacio({ ic: 'medalla', t: 'Todavía no hay mejores marcas', p: 'Salen solas de las actividades con GPS: tu mejor 1 km, 5 km o 10 km, y en bici tu mejor potencia.',
+    b: [['gps', 'Grabar una actividad']] }));
   const BR = best('be'), BP = best('pb'), runs = Object.entries(BR).filter(([, [, x]]) => !isRide(x.type)), rides = Object.entries(BR).filter(([, [, x]]) => isRide(x.type));
   const tb = (h, rows) => rows.length ? `<h3 style="margin:10px 0 4px">${h}</h3><table><tbody>${rows.join('')}</tbody></table>` : '';
   $('#beBox').innerHTML = (tb('Carrera y caminata', runs.map(([D, [v, x]]) => `<tr><td>${beName(+D)}</td><td><b>${hms(v)}</b></td><td>${paceTxt('Carrera', +D, v)}</td><td class="mut">${new Date(x.date).toLocaleDateString()}</td></tr>`))
@@ -4934,6 +4942,8 @@ const isAct = x => x.km != null && /^(gps|gpx):/.test(x.src ?? '');
 function feedPeople() { const s = selfAth(); return [...(s ? [s] : []), ...crew()]; }
 function renderFeed() {
   const P = new Map(feedPeople().map(a => [a.id, a])), all = db.sessions.filter(x => P.has(x.athlete) && isAct(x)).sort(SORT_DESC), A = all.slice(0, FEED.n);
+  vacioEn($('#feedBox').closest('section'), !A.length && 'feed', () => vacio({ ic: 'correr', t: 'Todavía no hay actividades', p: 'Graba una carrera, una ruta en bici o una caminata. Aquí aparecen las de todo el equipo, con aplausos y comentarios.',
+    b: [['gps', 'Grabar una actividad']] }));
   if (!A.length) return $('#feedBox').innerHTML = '<p class="mut">Todavía no hay actividades. Cuando alguien del equipo grabe una, aparece aquí.</p>';
   $('#feedBox').innerHTML = A.map(x => { const a = P.get(x.athlete), K = db.kudos.filter(k => k.act === x.id), C = db.cmts.filter(c => c.act === x.id).sort((p, q) => p.date < q.date ? -1 : 1), mine = K.some(k => k.dev === devId());
     const prev = all.filter(y => y.athlete === x.athlete && y.date < x.date), pr = Object.entries(x.be ?? {}).filter(([D, v]) => prev.every(y => !(y.be?.[D] <= v))).map(([D, v]) => `${beName(+D)} ${hms(v)}`);
@@ -5901,7 +5911,8 @@ function readiness(aid) {
 function renderReady() {
   const r = readiness(athlete().id), [ic, nm, rec] = RD[r.lv];
   $('#rdBox').innerHTML = `<div style="font-size:22px;font-weight:700">${ic} ${nm}</div><p style="margin:6px 0">${rec}</p>`
-    + `<ul style="margin:0;padding-left:18px">${r.why.map(([l, t]) => `<li>${RD[l][0]} ${esc(t)}</li>`).join('')}</ul>`;
+    + `<ul style="margin:0;padding-left:18px">${r.why.map(([l, t]) => `<li>${RD[l][0]} ${esc(t)}</li>`).join('')}</ul>`
+    + (r.lv === 3 ? `<div class="vBtns izq"><button data-vgo="cmj" class="mark set">Medir el CMJ</button><button data-vgo="bienestar">Registrar el bienestar</button></div>` : '');
 }
 
 // ---------- prensión, batería ALPHA, VFC, calendario, notas y copia de seguridad ----------
@@ -6986,6 +6997,36 @@ $('#toolQ').addEventListener('input', renderToolHub);   // se dibuja al aplicar 
 $('#toolBackB').onclick = () => history.state?.tool ? history.back() : toolOpen(null);
 addEventListener('popstate', () => { if (toolSel) { toolSel = null; toolView(); } });
 $('#sciBack').onclick = () => { setMode('tools'); scrollTo({ top: 0 }); };
+
+// ---------- pantallas vacías con guía: qué hacer primero cuando aún no hay datos ----------
+function esCoach() { return !$('#tabbar [data-mode="cmp"]').classList.contains('hide'); }
+function vIr(m) { if (m !== mode) { const was = mode; setMode(m); tabHist.push(was); } scrollTo({ top: 0 }); }
+const VACIO_ACC = {
+  medir: () => vIr('jump'),
+  cmj: () => { vIr('jump'); const t = $('#type'); if (t && t.value !== 'CMJ' && [...t.options].some(o => o.value === 'CMJ')) { t.value = 'CMJ'; t.dispatchEvent(new Event('change')); } },
+  prueba: () => { vIr('cmp'); const i = subCards('cmp').findIndex(c => c.contains($('#qsTest'))); if (i >= 0) subOpen(i); },
+  atleta: () => $('#addAthlete').click(),
+  bienestar: () => { vIr('tools'); const t = TOOLS.find(x => x.t.startsWith('Bienestar diario')); if (t) toolOpen(t); },
+  gps: () => { vIr('gps'); $('#recOpen').click(); },
+  objetivo: () => { vIr('prog'); subOpen(0); const g = $('#gTeam'), t = $('#gTarget');
+    if ($('#pMsg').closest('section').classList.contains('sinDatos')) return;   // sin marcas no hay objetivo: la pantalla ya dice cómo empezar
+    if (g) g.checked = true; t?.scrollIntoView({ block: 'center' }); t?.focus({ preventScroll: true }); } };
+function vacio({ ic, t, p, b = [] }) { return `<span class="vIco" aria-hidden="true"><svg class="ic"><use href="#i-${ic}"/></svg></span><b>${t}</b><p>${p}</p>`
+  + (b.length ? `<div class="vBtns">${b.map(([k, l], i) => `<button data-vgo="${k}"${i ? '' : ' class="mark set"'}>${l}</button>`).join('')}</div>` : ''); }
+function vacioEquipo() { return esCoach() && !crew().length
+  ? vacio({ ic: 'equipo', t: 'Todavía no hay atletas en el equipo', p: 'Añade a tus atletas con su peso y estatura. Cuando los midas, aquí verás quién va primero en cada prueba.', b: [['atleta', 'Añadir un atleta']] })
+  : vacio({ ic: 'trofeo', t: 'Todavía no hay marcas para comparar', p: 'Mide a tus atletas o escribe los resultados de todos a la vez. Aquí verás quién va primero en cada prueba.', b: [['prueba', 'Sesión rápida de tests'], ['medir', 'Medir un salto']] }); }
+// k = clave del estado vacío (o false si hay datos); html solo se arma cuando cambia
+function vacioEn(card, k, html) {
+  if (!card) return;
+  let v = card.querySelector(':scope > .vacio');
+  card.classList.toggle('sinDatos', !!k);
+  if (!k) { v?.remove(); return; }
+  if (v?.dataset.k === k) return;
+  v?.remove(); v = document.createElement('div'); v.className = 'vacio'; v.dataset.k = k; v.innerHTML = html();
+  card.querySelector('h2').after(v);
+}
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-vgo]'); if (b) VACIO_ACC[b.dataset.vgo]?.(); });
 
 // ---------- «Todo el equipo»: un menú y cada bloque en su propia pantalla ----------
 const SUB = {

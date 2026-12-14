@@ -494,6 +494,16 @@
   .rod.bien { border-color:color-mix(in srgb, var(--acc) 45%, transparent); }
   .rod.mal { border-color:color-mix(in srgb, var(--warn) 60%, transparent); background:color-mix(in srgb, var(--warn) 8%, var(--raise)); }
   .rod.mal p .ic { color:var(--warn); }
+  /* pantallas vacías con guía */
+  .card.sinDatos > :not(:first-child):not(.vacio) { display:none !important; }
+  .vacio { display:grid; justify-items:center; text-align:center; gap:6px; padding:14px 6px 6px; }
+  .vacio .vIco { width:56px; height:56px; border-radius:50%; display:grid; place-items:center; background:color-mix(in srgb, var(--acc) 14%, transparent); color:var(--acc); margin-bottom:2px; }
+  .vacio .vIco .ic { width:28px; height:28px; }
+  .vacio > b { font-size:17px; }
+  .vacio > p { margin:0; color:var(--mut); max-width:34em; line-height:1.45; }
+  .vBtns { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:8px; }
+  .vBtns.izq { justify-content:flex-start; margin-top:10px; }
+  .vBtns button { padding:10px 14px; }
   #jStrip { display:flex; align-items:center; gap:8px; margin:12px 0 6px; }
   #jStrip figure { margin:0; flex:1; min-width:0; }
   #jStrip img { display:block; width:100%; height:118px; object-fit:cover; border-radius:12px; border:1px solid var(--line2); background:#000; }
