@@ -395,7 +395,7 @@ function useVideo(blob) {
     if (v.duration === Infinity) { v.currentTime = 1e101; v.addEventListener('durationchange', () => { v.currentTime = 0; }, { once: true }); }
   }, { once: true });
   v.play().then(() => { v.pause(); v.currentTime = 0; }).catch(() => {});
-  clearMarks(); $('#slow').value = '1';
+  clearMarks(); $('#slow').value = '1'; $('#detTocar')?.classList.add('hide');
   $('#vEmpty').classList.add('hide'); $('#flowM').classList.remove('noVid'); $('#vPair').classList.remove('hide'); $('#pbHint').classList.add('hide'); $('#vState').textContent = 'Vídeo cargado';
   v.addEventListener('loadeddata', () => setTimeout(async () => {
     trkSkip(true); await detectFps(); trkSkip(false);
@@ -497,11 +497,12 @@ $('#slow').onchange = refresh;
 // Compara una franja alrededor de los pies con el frame de referencia (atleta quieto): en el aire los pies desaparecen
 // de la franja y la diferencia se dispara. ponytail: diferencia de píxeles simple; falla con cámara movida o sombras fuertes.
 const det = { wait: false, _b: false, get busy() { return this._b; }, set busy(x) { if (x && !this._b) sonido('analiza'); this._b = x; document.body.classList.toggle('analiza', !!x); anaPct(x ? 0 : null); if (!x) setTimeout(() => trkPaused(), 0); } };   // mientras analiza, una línea recorre el vídeo
-function detStart(mode) {
+function detStart(mode, tocar) {
   if (!v.src) return alert('Primero carga un video');
   if (det.busy) return;
   if (ang.on) $('#angBtn').click();
   if (pose.on) $('#poseBtn').click();
+  if (mode === 'jump' && !tocar) return detAutoRun();   // sin tocar: el esqueleto busca los pies; si no puede, se pide el toque
   const sd = sprintDists();
   v.pause(); det.wait = true; det.mode = mode; det.pts = []; det.need = sTest() === 'flying' ? 2 : sTest() === 'sprint' ? sd.length : 1; angC.classList.remove('hide');
   $('#angOut').textContent = mode === 'line' && sTest() === 'sprint' ? `Toca la línea del cono de ${sd[0]} m, donde la cruza el atleta (a la altura de la cadera).`
@@ -511,6 +512,63 @@ function detStart(mode) {
   if (mode === 'jump') { $('#liveJump').innerHTML = '<svg class="ic t" aria-hidden="true"><use href="#i-toque"/></svg>Toca donde los pies del atleta tocan el suelo'; v.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 }
 $('#detBtn').onclick = () => detStart('jump');
+$('#detTocar').onclick = () => detStart('jump', true);
+// Sin tocar: el esqueleto encuentra los pies en el frame en que el atleta está de pie, y con ese punto se hace lo mismo que
+// con el toque (la franja de los pies, rápida y precisa al frame). Luego se comprueba con el esqueleto que a mitad del vuelo
+// los pies de verdad están arriba; si no cuadra, se siguen los pies del esqueleto frame a frame. Si nada funciona, se pide el toque.
+// ponytail: necesita que se vea al atleta entero y de pie en el primer frame analizado.
+const PIES = [27, 28, 29, 30, 31, 32];
+async function poseFrame(f) {
+  await seekTo(f); const L = (await poseLoad()).detect(v).landmarks?.[0];
+  return L ? L.map(q => [q.x * v.videoWidth, q.y * v.videoHeight, q.visibility ?? 1]) : null;
+}
+function piesDe(P) {   // el suelo es el punto del pie más bajo en pantalla; la pierna da la escala
+  if (!P) return null;
+  const vis = PIES.filter(i => P[i][2] > 0.3); if (vis.length < 3) return null;
+  const xs = vis.map(i => P[i][0]), d = (a, b) => Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]);
+  return { y: Math.max(...vis.map(i => P[i][1])), x: (Math.min(...xs) + Math.max(...xs)) / 2, pierna: (d(23, 27) + d(24, 28)) / 2 };
+}
+async function detAuto() {
+  const f0 = frame();
+  $('#angOut').textContent = 'Buscando los pies con el esqueleto…';
+  const P0 = await poseFrame(f0); anaPose(P0); const p = piesDe(P0);
+  if (!p || p.pierna < 0.06 * v.videoHeight) return null;
+  $('#angOut').textContent = 'Buscando los pies con el esqueleto…';
+  const px = p.x / v.videoWidth, py = Math.min(0.995, (p.y + 0.004 * v.videoHeight) / v.videoHeight);
+  let r = await detectJump(px, py);
+  if (r) { const q = piesDe(await poseFrame(Math.round((r.takeoff + r.landing) / 2))); if (!q || p.y - q.y < 0.08 * p.pierna) r = null; }   // a mitad del vuelo, pies arriba
+  if (!r) { await seekTo(f0); r = await detectJumpPose(f0, p); }
+  return r;
+}
+async function detectJumpPose(f0, p) {   // los pies del esqueleto frame a frame: en el aire están claramente por encima del suelo
+  const fp = fps(), fEnd = Math.min(f0 + 10 * fp, Math.floor(duration() * fp) - 1), cs = Math.max(1, Math.round(fp / 15)), H = {};
+  const alto = async f => { if (!(f in H)) { const P = await poseFrame(f); anaPose(P); const q = piesDe(P); H[f] = q ? p.y - q.y : null; } return H[f]; };
+  const fs = []; for (let f = f0; f <= fEnd; f += cs) fs.push(f);
+  if (fs.length < 8) return null;
+  for (let i = 0; i < fs.length; i++) { await alto(fs[i]); anaPct(i / fs.length * 100); if (i % 5 === 0) $('#angOut').textContent = `Siguiendo los pies… ${Math.round(i / fs.length * 100)} %`; }
+  const arriba = 0.08 * p.pierna, suelo = 0.03 * p.pierna;
+  let best = null, start = -1;   // la racha más larga con los pies arriba (un frame sin persona no la corta)
+  fs.concat(-1).forEach((f, i) => {
+    const h = f < 0 ? 0 : H[f], up = h == null ? start >= 0 : h > arriba;
+    if (up && start < 0) start = i;
+    if (!up && start >= 0) { if (!best || i - start > best[1] - best[0]) best = [start, i]; start = -1; }
+  });
+  if (!best) return null;
+  let takeoff = fs[best[0]], landing = fs[best[1] - 1];   // afinar frame a frame: último frame en el suelo antes y primero después
+  while (takeoff > f0) { takeoff--; const h = await alto(takeoff); if (h != null && h <= suelo) break; }
+  while (landing < fEnd) { landing++; const h = await alto(landing); if (h != null && h <= suelo) break; }
+  return (landing - takeoff - 1) / fp < 0.2 ? null : { takeoff, landing };
+}
+async function detAutoRun() {
+  v.pause(); const f0 = frame(); let r = null;
+  det.busy = true; $('#detBtn').disabled = true; $('#detTocar').classList.add('hide');
+  try { r = await detAuto(); } catch { r = null; }
+  det.busy = false; $('#detBtn').disabled = false; $('#detTocar').classList.remove('hide');
+  if (r) return detShow(r, true);
+  await seekTo(f0); sonido('error');
+  detStart('jump', true);   // como antes: el toque en los pies
+  $('#angOut').textContent = 'No encontré los pies solo. Avanza hasta un frame en que el atleta esté de pie antes del salto y toca justo donde sus pies tocan el suelo.';
+}
 async function detTap(e) {
   const r = v.getBoundingClientRect(), k = Math.min(r.width / v.videoWidth, r.height / v.videoHeight);   // el video puede tener bandas negras
   const px = (e.clientX - r.left - (r.width - v.videoWidth * k) / 2) / (v.videoWidth * k), py = (e.clientY - r.top - (r.height - v.videoHeight * k) / 2) / (v.videoHeight * k);
@@ -565,14 +623,16 @@ async function detectJump(px, py) {
   const takeoff = await edge(Math.max(1, best[0] - 2), m, 1) - 1, landing = await edge(m + 1, Math.min(P.length - 1, best[1] + 3), -1);
   return (landing - takeoff - 1) / fp < 0.2 ? null : { takeoff, landing };
 }
-function detShow(r) {
+function detShow(r, auto) {
   sonido(r ? 'listo' : 'error');
   if (!r) $('#liveJump').textContent = '';
   if (!r) return $('#angOut').textContent = 'No se detectó el salto. Revisa que la cámara esté fija y que tocaste los pies, o marca a mano.';
   Object.assign(marks, r);
   $$('[data-mark=takeoff], [data-mark=landing]').forEach(b => { b.classList.add('set'); b.textContent = b.textContent.replace(/ · f\d+$/, '') + ' · f' + marks[b.dataset.mark]; });
   v.currentTime = frameT(r.takeoff); refresh();
-  $('#angOut').textContent = `Detectado: despegue f${r.takeoff}, aterrizaje f${r.landing}. Revísalos frame a frame antes de guardar.`;
+  $('#liveJump').textContent = '';
+  $('#angOut').textContent = auto ? `Encontrado con el esqueleto: despegue f${r.takeoff}, aterrizaje f${r.landing}. Revísalos frame a frame antes de guardar; si no cuadran, usa «Tocar los pies».`
+    : `Detectado: despegue f${r.takeoff}, aterrizaje f${r.landing}. Revísalos frame a frame antes de guardar.`;
 }
 
 // Barra: sigue un recuadro alrededor del disco (búsqueda por diferencia mínima) y separa cada subida por sus puntos de giro.
