@@ -146,7 +146,7 @@ function redHtml() {
       : redVacio('equipo', 'Aquí verás las fotos de quien sigues', 'Busca a tus compañeros u otros deportistas y síguelos.', '<div class="vBtns"><button class="mark set" data-rv="buscar">Buscar deportistas</button></div>');
   } else if (RED.v === 'buscar') {
     h += `<input type="search" id="redQ" placeholder="Nombre o usuario" aria-label="Buscar deportistas" value="${esc(RED.q)}" style="width:100%">
-      <p class="mut" style="margin:6px 0">${RED.q ? 'Resultados' : 'Perfiles públicos recientes'}</p>
+      <p class="mut" id="redResT" style="margin:6px 0">${RED.q ? 'Resultados' : 'Perfiles públicos recientes'}</p>
       <div class="cmpList" id="redRes">${RED.res == null ? '<p class="mut">Buscando…</p>' : RED.res.length ? RED.res.map(redFila).join('') : '<p class="mut">No hay nadie con ese nombre.</p>'}</div>`;
   } else if (RED.v === 'perfil') h += RED.perfil ? redPerfilHtml(RED.perfil) : '<p class="mut">Cargando…</p>';
   else if (RED.v === 'post') h += `<button class="redVolver" data-rback>‹ Volver</button>` + (RED.post ? redPost(RED.post) : '');
@@ -186,7 +186,8 @@ async function redCargaFeed(mas) {
 let redQt = 0;
 async function redBusca() {
   const q = RED.q, t = ++redQt;
-  try { const r = await redRpc('red_buscar', { q }); if (t === redQt) { RED.res = r; if (RED.v === 'buscar') { $('#redRes').innerHTML = r.length ? r.map(redFila).join('') : '<p class="mut">No hay nadie con ese nombre.</p>'; redEnlaza(); } } }
+  try { const r = await redRpc('red_buscar', { q }); if (t === redQt) { RED.res = r; if (RED.v === 'buscar') { const l = $('#redRes'); if (!l) return; $('#redResT').textContent = q ? 'Resultados' : 'Perfiles públicos recientes';
+      l.innerHTML = r.length ? r.map(redFila).join('') : '<p class="mut">No hay nadie con ese nombre.</p>'; redPinta(l); redEnlaza(); } } }
   catch (e) { if (t === redQt) $('#redRes').innerHTML = `<p class="mut">${esc(e.message)}</p>`; }
 }
 async function redAbrePerfil(uid, quieto) {
