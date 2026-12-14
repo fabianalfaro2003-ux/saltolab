@@ -586,6 +586,10 @@
   .lesFoto { width:100%; max-width:420px; height:auto; aspect-ratio:4/3; object-fit:cover; display:block; margin:6px auto 10px; border-radius:12px; background:var(--raise); }
   .lesP { display:flex; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); } .lesP:last-child { border-bottom:0; }
   .lesP .ico { flex:none; display:grid; place-items:center; width:36px; height:36px; border-radius:10px; background:rgba(115,226,167,.12); color:var(--acc); }
+  #wuList { list-style:none; padding-left:0 !important; } #wuList li { display:flex; align-items:center; gap:10px; padding:3px 0; cursor:pointer; }
+  .wuMini { width:64px; height:48px; flex:none; object-fit:cover; border-radius:8px; background:var(--raise); }
+  .wuFig { margin:10px 0 0; } .wuFig img { width:100%; height:auto; aspect-ratio:4/3; object-fit:cover; display:block; border-radius:12px; background:var(--raise); }
+  .wuFig figcaption { font-weight:600; margin-top:6px; }
   .aterr { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0; } .aterr figure { margin:0; }
   .aterr img { width:100%; height:auto; aspect-ratio:4/3; object-fit:cover; display:block; border-radius:10px; background:var(--raise); }
   .aterr figcaption { font-size:12.5px; line-height:1.35; margin-top:4px; font-weight:600; } .aterr .ok { color:var(--acc); } .aterr .bad { color:var(--bad); }
@@ -1577,6 +1581,7 @@
       <h2>Calentamiento preventivo</h2>
       <p class="mut" style="margin:0 0 8px">Unos 18 minutos, 2 o más veces por semana. Basado en el FIFA 11+: en fútbol, este tipo de programa reduce las lesiones alrededor de un 30–40 % cuando se hace con constancia (Thorborg 2017). En otros deportes con saltos y cambios de dirección se usa la misma idea, con menos evidencia.</p>
       <ol id="wuList" style="margin:0;padding-left:22px"></ol>
+      <figure id="wuFig" class="wuFig hide"><img id="wuFoto" alt="" width="800" height="600" decoding="async"><figcaption id="wuCap"></figcaption></figure>
       <div class="stats"><div>Ahora<b id="wuStep">—</b></div><div>Queda<b id="wuLeft">—</b></div></div>
       <div class="row"><button id="wuGo" class="mark set" style="flex:1">▶ Empezar</button><button id="wuStop">Parar</button></div>
       <div class="row"><button id="wuSave" style="flex:1">Guardar como hecho (este atleta)</button><button id="wuSaveT" style="flex:1">Guardar para todo el equipo</button></div>

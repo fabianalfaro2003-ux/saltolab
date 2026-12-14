@@ -4514,9 +4514,12 @@ const WU = [['Trote en línea recta', 60], ['Trote abriendo la cadera', 60], ['T
   ['Plancha frontal', 60], ['Plancha lateral (30 s por lado)', 60], ['Nórdicos de isquios (3–5 repeticiones lentas)', 60], ['Equilibrio a una pierna (30 s por pierna)', 60], ['Sentadillas, rodillas en línea con los pies', 60],
   ['Saltos verticales con caída suave', 60], ['Saltos laterales a una pierna', 60], ['Saltos y caída en 2 tiempos, sin que la rodilla se meta hacia dentro', 60],
   ['Carrera a ritmo creciente', 60], ['Carrera con zancadas largas', 60], ['Cambios de dirección', 60], ['Carrera suave y respiración', 60]];
-$('#wuList').innerHTML = WU.map(([t, d], i) => `<li data-wu="${i}">${t} <span class="mut">(${d} s)</span></li>`).join('');
+$('#wuList').innerHTML = WU.map(([t, d], i) => `<li data-wu="${i}"><img class="wuMini" src="calentamiento/m${i + 1}.webp" alt="" width="160" height="120" loading="lazy" decoding="async"><span>${i + 1}. ${t} <span class="mut">(${d} s)</span></span></li>`).join('');
+// foto del ejercicio: la que toca mientras corre el temporizador, o la que se toca en la lista
+const wuFoto = i => { if (i < 0) return $('#wuFig').classList.add('hide'); const f = $('#wuFoto'), n = WU[i][0]; if (f.dataset.i !== String(i)) { f.src = `calentamiento/${i + 1}.webp`; f.dataset.i = i; } f.alt = T(n); $('#wuCap').textContent = n; $('#wuFig').classList.remove('hide'); };
+$('#wuList').onclick = e => { const li = e.target.closest('[data-wu]'); if (li && WUS.i < 0) wuFoto(+li.dataset.wu); };
 const WUS = { i: -1, end: 0, iv: 0, lock: null };
-const wuStop = () => { clearInterval(WUS.iv); WUS.lock?.release?.().catch?.(() => {}); WUS.i = -1; $('#wuStep').textContent = $('#wuLeft').textContent = '—'; $$('[data-wu]').forEach(li => li.style.fontWeight = ''); };
+const wuStop = () => { clearInterval(WUS.iv); WUS.lock?.release?.().catch?.(() => {}); WUS.i = -1; $('#wuStep').textContent = $('#wuLeft').textContent = '—'; $$('[data-wu]').forEach(li => li.style.fontWeight = ''); wuFoto(-1); };
 $('#wuStop').onclick = wuStop;
 $('#wuGo').onclick = async () => {
   wuStop(); WUS.lock = await navigator.wakeLock?.request('screen').catch(() => null); WUS.i = 0; WUS.end = Date.now() + WU[0][1] * 1000; beep(1320, 300);
@@ -4525,7 +4528,7 @@ $('#wuGo').onclick = async () => {
     if (left <= 0) { WUS.i++; if (WUS.i >= WU.length) { wuStop(); beep(1320, 600); $('#wuTxt').textContent = '¡Hecho! Guárdalo para llevar la cuenta.'; return; } WUS.end = Date.now() + WU[WUS.i][1] * 1000; left = WU[WUS.i][1]; beep(1320, 250); say?.(WU[WUS.i][0]); }
     else if (Math.ceil(left) === 3 && !WUS.b3) { WUS.b3 = true; beep(880, 120); } if (left > 3.5) WUS.b3 = false;
     $('#wuStep').textContent = `${WUS.i + 1}/${WU.length} · ${WU[WUS.i][0]}`; $('#wuLeft').textContent = `${Math.ceil(left)} s`;
-    $$('[data-wu]').forEach(li => li.style.fontWeight = +li.dataset.wu === WUS.i ? '700' : '');
+    $$('[data-wu]').forEach(li => li.style.fontWeight = +li.dataset.wu === WUS.i ? '700' : ''); wuFoto(WUS.i);
   }, 250);
 };
 function wuAdh(a) {
