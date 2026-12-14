@@ -78,8 +78,8 @@ function T(s) {
 }
 const tLines = s => String(s).split('\n').map(T).join('\n');
 function trNode(n) {
-  if (n.nodeType === 3) { if (n._t === n.nodeValue) return; const t = T(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = n._t = t; return; }   // _t: no volver a traducir lo ya traducido
-  if (n.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(n.tagName)) return;
+  if (n.nodeType === 3) { if (n._t === n.nodeValue || n.parentElement?.closest('[translate="no"]')) return; const t = T(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = n._t = t; return; }   // _t: no volver a traducir lo ya traducido
+  if (n.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(n.tagName) || n.getAttribute('translate') === 'no') return;   // nombres y textos escritos por la gente
   if (n.tagName === 'OPTION' && !n.hasAttribute('value')) n.setAttribute('value', n.textContent);   // el valor sigue en español para la lógica
   for (const a of ['placeholder', 'title', 'aria-label']) { const v = n.getAttribute(a); if (v) { const t = T(v); if (t !== v) n.setAttribute(a, t); } }
   if (n.tagName !== 'TEXTAREA') n.childNodes.forEach(trNode);
@@ -347,12 +347,13 @@ function setMode(m) {
   const prev = mode; mode = m;
   $$('nav.seg button').forEach(x => x.classList.toggle('on', x.dataset.mode === m));
   $$('#tabbar button').forEach(x => { const t = x.dataset.mode;
-    x.classList.toggle('on', t === m || t === 'measure' && MEASURE.includes(m) || t === 'tools' && (m === 'sci' || m === 'lesion' || m === 'nutri' && $('#tabbar [data-mode="nutri"]').classList.contains('hide'))); });
+    x.classList.toggle('on', t === m || t === 'measure' && MEASURE.includes(m) || t === 'tools' && (m === 'sci' || m === 'lesion' || m === 'red' || m === 'nutri' && $('#tabbar [data-mode="nutri"]').classList.contains('hide'))); });
   $$('[data-show]').forEach(el => el.classList.toggle('hide', !el.dataset.show.split(' ').includes(mode)));
   if (localStorage.getItem('saltolab_perfil') === 'atleta') $('#progSeg').classList.add('hide');   // un atleta no compara equipos
   refresh();
   toolView(); subView(); renderCoachCard(); renderWall();
   if (m === 'home' && prev !== 'home') requestAnimationFrame(escanea);
+  if (m === 'red' && typeof redShow === 'function') redShow();
   particulas();
 }
 const tabHist = [];   // pestañas visitadas, para que el botón «atrás» del teléfono vuelva a la anterior
@@ -367,7 +368,7 @@ if (window.Capacitor?.isNativePlatform?.() && Capacitor.Plugins?.App) { let last
   Capacitor.Plugins.App.addListener('backButton', () => {
     const d = [...$$('dialog[open]')].at(-1);
     if (d) { const e = new Event('cancel', { cancelable: true }); d.dispatchEvent(e); if (!e.defaultPrevented) return d.close(); }   // las que hay que responder la primera vez no se cierran
-    else if (history.state?.cam || history.state?.tool || history.state?.sub) return history.back();
+    else if (history.state?.cam || history.state?.tool || history.state?.sub || history.state?.red) return history.back();
     else if (tabHist.length) { setMode(tabHist.pop()); return scrollTo({ top: 0 }); }
     if (Date.now() - last < 2000) return Capacitor.Plugins.App.exitApp();
     last = Date.now();
@@ -6984,7 +6985,8 @@ function renderToolHub() {
   const rec = q ? [] : [...new Set([...fo, ...(sp ? sp.tools : [])])].map(n => TOOLS.findIndex(x => x.t.startsWith(n))).filter(i => i >= 0);
   const hit = w => !q || nrm(w).includes(q) || nrm(w).split(' ').some(x => x.startsWith(q));
   const secs = [$('#tabbar [data-mode="nutri"]').classList.contains('hide') && hit('nutricion comida calorias dieta menu ayuno agua') && ['nutri', 'nutri', 'Nutrición', 'Calorías, comidas, menú, agua y ayuno.'],
-    hit('lesiones lesion prevencion prevenir dolor esguince torcedura golpe vendaje vendar esparadrapo kinesiotape tape primeros auxilios conmocion foto') && ['lesion', 'curita', 'Lesiones', 'Qué hacer, tipos, prevención, vendajes y orientación con foto.']].filter(Boolean);
+    hit('lesiones lesion prevencion prevenir dolor esguince torcedura golpe vendaje vendar esparadrapo kinesiotape tape primeros auxilios conmocion foto') && ['lesion', 'curita', 'Lesiones', 'Qué hacer, tipos, prevención, vendajes y orientación con foto.'],
+    hit('comunidad red social perfil perfiles seguir seguidores amigos fotos me gusta like deportistas') && ['red', 'equipo', 'Comunidad', 'Perfiles de otros deportistas, sus marcas, fotos, me gusta y seguidores.']].filter(Boolean);
   $('#toolCats').innerHTML = (secs.length ? `<div class="cmpList tl2" id="toolSecs">${secs.map(([m, ic, n, d]) => `<button data-go="${m}"><span class="ico"><svg class="ic"><use href="#i-${ic}"/></svg></span><span><b>${n}</b><small>${d}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>`).join('')}</div>` : '') + (rec.length ? `<h3>${fo.length ? 'Recomendado para ti' : `Recomendado para ${esc(sp.n)}`}</h3>${sp ? `<p class="mut" style="margin:0 0 6px">Pruebas sugeridas: ${esc(sp.tests)}.</p>` : ''}<div class="cmpList tl2">${rec.map(i => toolBtn(i, TOOLS[i].t)).join('')}</div>` : '') + ([...catOrder(), 'Otras'].map(cat => {
     const xs = TOOLS.map((x, i) => [x, i]).filter(([x]) => x.cat === cat && (!q || x.q.includes(q)));
     const sci = cat === 'Datos y referencias' && (!q || nrm('ciencia estudios referencias').includes(q));
@@ -7556,6 +7558,7 @@ $('#meMDel').onclick = async () => { meClose();
     + (c ? ' Lo que tu entrenador tenga guardado de ti sigue en su app.' : '') + '\n\nEscribe BORRAR para confirmar.';
   if ((prompt(t) ?? '').trim().toUpperCase() !== 'BORRAR') return;
   try {
+    if (typeof redBorraTodo === 'function') try { await redBorraTodo(); } catch {}   // fotos y perfil de la comunidad
     await rpc('sl_account_delete', {}, await authTok());
     const pc = pushCfg(); if (pc) try { await rpc('sl_push_del', { endpoint: pc.ep }); } catch {}
     try { await (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription())?.unsubscribe(); } catch {}
@@ -7565,6 +7568,7 @@ $('#meMDel').onclick = async () => { meClose();
 };
 const meTool = (name, el) => { meClose(); setMode('tools'); toolOpen(TOOLS.find(x => x.t.startsWith(name))); if (el) $(el).scrollIntoView({ block: 'center' }); };
 $('#meMPush').onclick = () => meTool('Recordatorios', '#pushHour');
+$('#meMRed').onclick = () => { meClose(); vIr('red'); };
 $('#meMBk').onclick = () => meTool('Copia de seguridad');
 // instalar: Chrome/Android dan el aviso del sistema; en iPhone se explica el paso; instalada ya no se muestra
 let instEv = null;

@@ -1,0 +1,313 @@
+// ---------- Comunidad: perfiles, fotos, me gusta y seguidores ----------
+// Usa las utilidades de app.js ($, $$, esc, T, rpc, auth, authTok, SB_URL, SB_KEY, selfAth, athlete, db, setMode, mode, sportOf, SPORTS, sonido).
+// Todo pasa por las funciones red_* del servidor, que comprueban la sesión, los bloqueos y si el perfil es público o te aceptó.
+// Las fotos se guardan en una carpeta privada por usuario y solo se descargan con la sesión iniciada.
+
+const RED = { v: 'feed', pila: [], yo: undefined, perfil: null, post: null, lista: null, q: '', feed: null, fin: false, cargando: false, err: '' };
+const redFotos = new Map();   // ruta → blob: URL (o una promesa mientras se descarga)
+
+const redUid = () => { try { const t = auth()?.at; return t ? JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub : null; } catch { return null; } };
+async function redRpc(fn, args = {}) { return rpc(fn, args, await authTok()); }
+const redNum = (v, d = 1) => v.toFixed(d).replace('.', ',');
+const redAzar = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), b => (b % 36).toString(36)).join('');
+
+// --- marcas que se pueden compartir, calculadas con los registros del propio atleta ---
+function redMarcas() {
+  const a = (typeof selfAth === 'function' && selfAth()) || athlete(); if (!a) return [];
+  const J = db.jumps.filter(j => j.athlete === a.id && !(j.load > 0)), S = db.sprints.filter(s => s.athlete === a.id);
+  const mx = (L, f) => { const v = L.map(f).filter(x => Number.isFinite(x) && x > 0); return v.length ? Math.max(...v) : null; };
+  const mn = (L, f) => { const v = L.map(f).filter(x => Number.isFinite(x) && x > 0); return v.length ? Math.min(...v) : null; };
+  const out = [], add = (k, l, v, f) => v != null && out.push({ k, l, v: f(v) });
+  add('cmj', 'Mejor CMJ', mx(J.filter(j => j.type === 'CMJ'), j => j.h), v => redNum(v) + ' cm');
+  add('sj', 'Mejor SJ', mx(J.filter(j => j.type === 'SJ'), j => j.h), v => redNum(v) + ' cm');
+  add('rsi', 'Mejor RSI (drop jump)', mx(J.filter(j => j.type === 'DJ'), j => j.rsi), v => redNum(v, 2));
+  add('atq', 'Mejor salto de ataque', mx(J.filter(j => j.type === 'ATQ'), j => j.h), v => redNum(v) + ' cm');
+  [10, 20, 30].forEach(d => add('s' + d, `Mejor ${d} m`, mn(S, s => (s.splits || []).find(p => p[0] === d)?.[1]), v => redNum(v, 2) + ' s'));
+  const n = J.length; if (n) out.push({ k: 'n', l: 'Saltos medidos', v: String(n) });
+  return out;
+}
+const redStSel = () => { try { return JSON.parse(localStorage.getItem('saltolab_redst')) ?? ['cmj', 's30']; } catch { return ['cmj', 's30']; } };
+const redStats = sel => redMarcas().filter(m => sel.includes(m.k)).map(({ l, v }) => ({ l, v }));
+
+// --- fotos: se comprimen en el teléfono (WebP o JPEG) y se suben a la carpeta del usuario ---
+async function redComprime(file, lado) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => mal(new Error('No se pudo leer la imagen')); i.src = url; });
+    const k = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const blob = (t, q) => new Promise(ok => c.toBlob(ok, t, q));
+    let b = await blob('image/webp', 0.8); if (!b || b.type !== 'image/webp') b = await blob('image/jpeg', 0.82);
+    for (let q = 0.7; b && b.size > 950e3 && q > 0.3; q -= 0.15) b = await blob(b.type, q);
+    if (!b || b.size > 1048576) throw new Error('La foto es demasiado grande');
+    return b;
+  } finally { URL.revokeObjectURL(url); }
+}
+async function redSube(file, avatar) {
+  const me = redUid(), b = await redComprime(file, avatar ? 480 : 1080);
+  const ruta = `${me}/${avatar ? 'avatar-' : ''}${redAzar()}.${b.type === 'image/webp' ? 'webp' : 'jpg'}`;
+  const r = await fetch(`${SB_URL}/storage/v1/object/red/${ruta}`, { method: 'POST', body: b,
+    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + await authTok(), 'Content-Type': b.type, 'x-upsert': 'false' } });
+  if (!r.ok) throw new Error((await r.json().catch(() => null))?.message || `Error ${r.status}`);
+  return ruta;
+}
+async function redBorraFotos(rutas) {
+  rutas = (rutas || []).filter(Boolean); if (!rutas.length) return;
+  await fetch(`${SB_URL}/storage/v1/object/red`, { method: 'DELETE', body: JSON.stringify({ prefixes: rutas }),
+    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + await authTok(), 'Content-Type': 'application/json' } }).catch(() => {});
+  rutas.forEach(p => { const u = redFotos.get(p); if (typeof u === 'string') URL.revokeObjectURL(u); redFotos.delete(p); });
+}
+function redFoto(ruta) {
+  if (!ruta) return Promise.resolve(null);
+  if (!redFotos.has(ruta)) redFotos.set(ruta, (async () => {
+    const r = await fetch(`${SB_URL}/storage/v1/object/authenticated/red/${ruta}`, { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + await authTok() } });
+    if (!r.ok) { redFotos.delete(ruta); return null; }
+    const u = URL.createObjectURL(await r.blob()); redFotos.set(ruta, u); return u;
+  })().catch(() => { redFotos.delete(ruta); return null; }));
+  const v = redFotos.get(ruta); return typeof v === 'string' ? Promise.resolve(v) : v;
+}
+// las imágenes se dibujan con data-rf="ruta" y se rellenan cuando llegan
+function redPinta(root) {
+  root.querySelectorAll('img[data-rf]').forEach(im => { const p = im.dataset.rf; im.removeAttribute('data-rf');
+    redFoto(p).then(u => { if (u) { im.src = u; im.classList.add('ok'); } }); });
+}
+
+// --- piezas de la pantalla ---
+const redIni = n => esc((n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase());
+const redAv = (p, cls = '') => `<span class="redAv ${cls}">${p?.foto ? `<img alt="" data-rf="${esc(p.foto)}">` : ''}<i>${redIni(p?.nombre)}</i></span>`;
+const redCand = p => p && !p.publico ? ` <svg class="ic redCand" aria-label="${esc(T('Privado'))}"><use href="#i-candado"/></svg>` : '';
+const redFila = p => `<button class="redFila" data-rp="${esc(p.uid)}">${redAv(p)}<span translate="no"><b>${esc(p.nombre)}${redCand(p)}</b><small>@${esc(p.usuario)}${p.deporte ? ' · ' + esc(p.deporte) : ''}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>`;
+const redFecha = d => { const s = (Date.now() - Date.parse(d)) / 1e3;
+  return s < 3600 ? `hace ${Math.max(1, Math.round(s / 60))} min` : s < 86400 ? `hace ${Math.round(s / 3600)} h` : new Date(d).toLocaleDateString(); };
+const redPost = (x, autor) => `<article class="redPost">${autor ? `<button class="redAutor" data-rp="${esc(autor.uid)}">${redAv(autor, 'p')}<span><b translate="no">${esc(autor.nombre)}</b><small>${redFecha(x.creado)}</small></span></button>` : ''}
+  <div class="redImg"><img alt="" data-rf="${esc(x.foto)}"></div>
+  <div class="redAcc"><button class="redLike${x.yo ? ' on' : ''}" data-rl="${esc(x.id)}" aria-pressed="${!!x.yo}"><svg class="ic"><use href="#i-corazon"/></svg><span>${x.likes}</span></button>
+  ${x.uid === redUid() ? `<button class="redMini" data-rdel="${esc(x.id)}">Borrar</button>` : `<button class="redMini" data-rden="post:${esc(x.id)}">Denunciar</button>`}</div>
+  ${x.texto ? `<p translate="no">${esc(x.texto)}</p>` : ''}${autor ? '' : `<p class="mut">${redFecha(x.creado)}</p>`}</article>`;
+const redVacio = (ic, t, p, btn) => `<div class="vacio"><span class="vIco"><svg class="ic"><use href="#i-${ic}"/></svg></span><b>${t}</b><p class="mut">${p}</p>${btn || ''}</div>`;
+
+function redTabs() {
+  const n = +(RED.yo?.solicitudes || 0), b = (v, ic, t) => `<button data-rv="${v}" class="${RED.v === v || (v === 'yo' && RED.v === 'perfil' && RED.perfil?.propio) ? 'on' : ''}"><svg class="ic"><use href="#i-${ic}"/></svg>${t}${v === 'yo' && n ? ` <span class="redN">${n}</span>` : ''}</button>`;
+  return `<nav class="seg redSeg">${b('feed', 'inicio', 'Inicio')}${b('buscar', 'buscar', 'Buscar')}${b('yo', 'atleta', 'Mi perfil')}</nav>`;
+}
+
+function redEditor() {
+  const p = RED.yo || {}, nuevo = !RED.yo, sel = redStSel(), ms = redMarcas(), a = (typeof selfAth === 'function' && selfAth()) || athlete();
+  const sug = (p.usuario || (auth()?.email || '').split('@')[0] || '').toLowerCase().replace(/[^a-z0-9_.]/g, '').slice(0, 20);
+  const dep = p.deporte ?? (a && typeof sportOf === 'function' && SPORTS[sportOf(a)]?.n) ?? '';
+  return `<h2>${nuevo ? 'Crea tu perfil' : 'Editar perfil'}</h2>
+  ${nuevo ? '<p class="mut" style="margin-top:0">Otros deportistas podrán encontrarte, ver tus marcas y tus fotos, darte me gusta y seguirte. Tú eliges qué se ve y quién lo ve.</p>' : ''}
+  <div class="redEdFoto">${redAv(p, 'g')}<label class="redBtn">${p.foto ? 'Cambiar foto' : 'Poner foto'}<input type="file" accept="image/*" id="redAvIn" hidden></label>${p.foto ? '<button class="redMini" id="redAvDel">Quitar</button>' : ''}</div>
+  <label>Nombre<input id="redNom" maxlength="40" value="${esc(p.nombre ?? (auth()?.name || a?.name || ''))}"></label>
+  <label>Usuario<input id="redUsr" maxlength="20" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(sug)}" placeholder="letras, números, punto o _"></label>
+  <label>Deporte<input id="redDep" maxlength="40" value="${esc(dep)}"></label>
+  <label>Sobre ti<textarea id="redBio" maxlength="160" rows="2" placeholder="Posición, club, objetivo…">${esc(p.bio ?? '')}</textarea></label>
+  <fieldset class="redFs"><legend>¿Tienes 18 años o más?</legend>
+    <label class="chk"><input type="radio" name="redEdad" value="si" ${p.menor === false ? 'checked' : ''}> Sí</label>
+    <label class="chk"><input type="radio" name="redEdad" value="no" ${p.menor === true ? 'checked' : ''}> No</label></fieldset>
+  <fieldset class="redFs"><legend>¿Quién puede ver tus marcas y fotos?</legend>
+    <label class="chk"><input type="radio" name="redVis" value="pub" ${p.publico ? 'checked' : ''}> Todos: perfil público</label>
+    <label class="chk"><input type="radio" name="redVis" value="priv" ${p.publico ? '' : 'checked'}> Solo quien yo acepte: perfil privado</label>
+    <p class="mut" id="redMenorNota" style="margin:4px 0 0">${nuevo ? 'Si tienes menos de 18 años, tu perfil empieza siendo privado.' : ''}</p></fieldset>
+  <fieldset class="redFs"><legend>Marcas que se ven en tu perfil</legend>
+    ${ms.length ? ms.map(m => `<label class="chk"><input type="checkbox" data-rst="${m.k}" ${sel.includes(m.k) ? 'checked' : ''}> ${esc(T(m.l))}: <b>${esc(m.v)}</b></label>`).join('') : '<p class="mut" style="margin:0">Aún no hay marcas tuyas. Cuando midas un salto o un sprint, podrás mostrarlo aquí.</p>'}
+    <p class="mut" style="margin:4px 0 0">Se actualizan solas cuando mejoras.</p></fieldset>
+  <p class="mut" id="redEdMsg" role="status"></p>
+  <div class="row"><button class="mark set" id="redGuarda">${nuevo ? 'Crear perfil' : 'Guardar'}</button>${nuevo ? '' : '<button id="redCancela">Cancelar</button>'}</div>
+  ${nuevo ? '<p class="mut">Al crear tu perfil aceptas que lo que publiques lo vean otras personas según lo que elijas arriba. No subas fotos de otras personas sin su permiso.</p>' : '<button class="redMini redPeligro" id="redBorrar">Borrar mi perfil de la comunidad</button>'}`;
+}
+
+function redPerfilHtml(p) {
+  const n = (v, t, l) => `<button class="redCnt" ${l ? `data-rlist="${l}"` : 'disabled'}><b>${v}</b><small>${t}</small></button>`;
+  const seguir = p.propio ? '' : p.bloqueado ? '<button id="redDesbloq">Desbloquear</button>'
+    : `<button id="redSeguir" class="${p.sigo === 'no' ? 'mark set' : ''}">${p.sigo === 'si' ? 'Siguiendo' : p.sigo === 'pendiente' ? 'Solicitud enviada' : p.me_sigue ? 'Seguir también' : 'Seguir'}</button>`;
+  const like = p.propio ? '' : `<button class="redLike${p.yo_like ? ' on' : ''}" id="redLikeP" aria-pressed="${!!p.yo_like}" ${p.ve ? '' : 'disabled'}><svg class="ic"><use href="#i-corazon"/></svg><span>${p.likes}</span></button>`;
+  const yoBtns = p.propio ? `<div class="row"><button id="redEditar">Editar perfil</button><label class="redBtn set">Subir foto<input type="file" accept="image/*" id="redSubeIn" hidden></label>${+RED.yo?.solicitudes ? `<button id="redSol">Solicitudes <span class="redN">${RED.yo.solicitudes}</span></button>` : ''}</div>` : '';
+  const st = p.ve && p.stats?.length ? `<div class="redStats">${p.stats.map(s => `<div><b translate="no">${esc(s.v)}</b><small>${esc(T(s.l))}</small></div>`).join('')}</div>` : '';
+  const fotos = p.ve ? (p.posts?.length ? `<div class="redGrid">${p.posts.map((x, i) => `<button data-rpost="${i}"><img alt="" data-rf="${esc(x.foto)}"></button>`).join('')}</div>`
+    : redVacio('camara', p.propio ? 'Aún no has subido fotos' : 'Aún no ha subido fotos', p.propio ? 'Comparte un salto, un entreno o una competición.' : 'Cuando suba alguna, aparecerá aquí.'))
+    : redVacio('candado', 'Esta cuenta es privada', p.sigo === 'pendiente' ? 'Cuando acepte tu solicitud verás sus marcas y fotos.' : 'Síguela para ver sus marcas y fotos.');
+  return `<div class="redCab">${redAv(p, 'g')}<div><h2 translate="no">${esc(p.nombre)}${redCand(p)}</h2><p class="mut"><span translate="no">@${esc(p.usuario)}${p.deporte ? ' · ' + esc(p.deporte) : ''}</span>${p.me_sigue && !p.propio ? '<span> · te sigue</span>' : ''}</p></div></div>
+  ${p.ve && p.bio ? `<p class="redBio" translate="no">${esc(p.bio)}</p>` : ''}
+  <div class="redCnts">${n(p.publicaciones, 'fotos')}${n(p.seguidores, 'seguidores', p.ve && 'seguidores')}${n(p.seguidos, 'siguiendo', p.ve && 'seguidos')}${n(p.likes, 'me gusta')}</div>
+  ${p.propio ? yoBtns : `<div class="row redAccP">${seguir}${like}<button class="redMini" id="redMas" aria-label="Más opciones">···</button></div>`}
+  ${st}${fotos}`;
+}
+
+function redHtml() {
+  if (!auth()) return redVacio('equipo', 'Comunidad de Ímpetu', 'Mira el perfil y las marcas de otros deportistas, sigue a quien quieras y comparte tus fotos. Para usarla necesitas una cuenta.', '<div class="vBtns"><button class="mark set" id="redEntrar">Entrar o crear cuenta</button></div>');
+  if (RED.yo === undefined) return `<p class="mut">${RED.err ? esc(RED.err) : 'Cargando…'}</p>${RED.err ? '<button id="redReint">Reintentar</button>' : ''}`;
+  if (!RED.yo || RED.v === 'editar') return redEditor();
+  let h = redTabs();
+  if (RED.v === 'feed') {
+    h += `<div class="row redFeedTop"><label class="redBtn set">Subir foto<input type="file" accept="image/*" id="redSubeIn" hidden></label></div>`;
+    h += RED.feed == null ? '<p class="mut">Cargando…</p>' : RED.feed.length ? RED.feed.map(x => redPost(x, x.autor)).join('') + (RED.fin ? '' : '<button id="redMasFeed">Ver más</button>')
+      : redVacio('equipo', 'Aquí verás las fotos de quien sigues', 'Busca a tus compañeros u otros deportistas y síguelos.', '<div class="vBtns"><button class="mark set" data-rv="buscar">Buscar deportistas</button></div>');
+  } else if (RED.v === 'buscar') {
+    h += `<input type="search" id="redQ" placeholder="Nombre o usuario" aria-label="Buscar deportistas" value="${esc(RED.q)}" style="width:100%">
+      <p class="mut" style="margin:6px 0">${RED.q ? 'Resultados' : 'Perfiles públicos recientes'}</p>
+      <div class="cmpList" id="redRes">${RED.res == null ? '<p class="mut">Buscando…</p>' : RED.res.length ? RED.res.map(redFila).join('') : '<p class="mut">No hay nadie con ese nombre.</p>'}</div>`;
+  } else if (RED.v === 'perfil') h += RED.perfil ? redPerfilHtml(RED.perfil) : '<p class="mut">Cargando…</p>';
+  else if (RED.v === 'post') h += `<button class="redVolver" data-rback>‹ Volver</button>` + (RED.post ? redPost(RED.post) : '');
+  else if (RED.v === 'lista') h += `<button class="redVolver" data-rback>‹ Volver</button><h3>${RED.lista?.t ?? ''}</h3><div class="cmpList">${RED.lista?.xs == null ? '<p class="mut">Cargando…</p>' : RED.lista.xs.length ? RED.lista.xs.map(redFila).join('') : '<p class="mut">Nadie todavía.</p>'}</div>`;
+  else if (RED.v === 'solic') h += `<button class="redVolver" data-rback>‹ Volver</button><h3>Solicitudes para seguirte</h3>${RED.sol == null ? '<p class="mut">Cargando…</p>' : RED.sol.length ? RED.sol.map(p => `<div class="redSolF">${redFila(p)}<div class="row"><button class="mark set" data-racep="${esc(p.uid)}">Aceptar</button><button data-rrech="${esc(p.uid)}">Rechazar</button></div></div>`).join('') : '<p class="mut">No tienes solicitudes.</p>'}`;
+  return h;
+}
+
+// --- navegación interna (con el botón «atrás») ---
+function redIr(v, datos = {}) {
+  RED.pila.push({ v: RED.v, perfil: RED.perfil, post: RED.post, lista: RED.lista }); RED.pila.splice(0, RED.pila.length - 20);
+  Object.assign(RED, { v }, datos); history.pushState({ red: 1 }, ''); redDibuja(); scrollTo({ top: 0 });
+}
+function redAtras() {
+  const s = RED.pila.pop(); if (!s) return false;
+  Object.assign(RED, s); redDibuja(); if (RED.v === 'perfil' && RED.perfil) redAbrePerfil(RED.perfil.uid, true); return true;
+}
+addEventListener('popstate', () => { if (mode === 'red' && RED.pila.length) redAtras(); });
+
+async function redCargaYo() {
+  RED.err = '';
+  try { RED.yo = await redRpc('red_yo'); } catch (e) { RED.err = 'No se pudo conectar: ' + e.message; RED.yo = undefined; }
+  if (RED.yo) redActualizaMarcas();
+}
+async function redActualizaMarcas() {   // las marcas compartidas se ponen al día solas
+  const y = RED.yo, st = redStats(redStSel()); if (!y || JSON.stringify(st) === JSON.stringify(y.stats || [])) return;
+  try { RED.yo = await redRpc('red_guardar', { p: { ...y, stats: st } }); } catch {}
+}
+async function redCargaFeed(mas) {
+  if (RED.cargando) return; RED.cargando = true;
+  try { const xs = await redRpc('red_feed', { antes: mas ? RED.feed?.at(-1)?.creado ?? null : null });
+    RED.feed = mas ? [...(RED.feed || []), ...xs] : xs; RED.fin = xs.length < 20; }
+  catch (e) { RED.feed ??= []; RED.err = e.message; }
+  finally { RED.cargando = false; }
+  if (RED.v === 'feed') redDibuja();
+}
+let redQt = 0;
+async function redBusca() {
+  const q = RED.q, t = ++redQt;
+  try { const r = await redRpc('red_buscar', { q }); if (t === redQt) { RED.res = r; if (RED.v === 'buscar') { $('#redRes').innerHTML = r.length ? r.map(redFila).join('') : '<p class="mut">No hay nadie con ese nombre.</p>'; redEnlaza(); } } }
+  catch (e) { if (t === redQt) $('#redRes').innerHTML = `<p class="mut">${esc(e.message)}</p>`; }
+}
+async function redAbrePerfil(uid, quieto) {
+  if (!quieto) redIr('perfil', { perfil: null });
+  try { const p = await redRpc('red_perfil', { o: uid }); RED.perfil = p || null;
+    if (!p) { RED.v === 'perfil' && redAtras(); return alert(T('Este perfil ya no está disponible.')); } }
+  catch (e) { return alert(T(e.message)); }
+  if (RED.v === 'perfil') redDibuja();
+}
+
+function redShow() {
+  if (mode !== 'red') return;
+  if (auth() && RED.yo === undefined && !RED.err) redCargaYo().then(() => { if (RED.yo && RED.feed == null) redCargaFeed(); redDibuja(); });
+  else if (RED.yo && RED.v === 'feed') redCargaFeed();
+  redDibuja();
+}
+function redDibuja() { const c = $('#redApp'); if (!c || mode !== 'red') return; c.innerHTML = redHtml(); redPinta(c); redEnlaza(); }
+
+function redEnlaza() {
+  const c = $('#redApp'), on = (s, f) => c.querySelectorAll(s).forEach(b => b.onclick = f);
+  on('#redEntrar', () => $('#loginDlg').showModal());
+  on('#redReint', () => { RED.err = ''; redShow(); });
+  on('[data-rv]', e => { const v = e.currentTarget.dataset.rv; RED.pila.length = 0;
+    if (v === 'yo') { RED.v = 'perfil'; RED.perfil = null; redDibuja(); return redAbrePerfil(redUid(), true); }
+    RED.v = v; if (v === 'buscar') { RED.res = null; redBusca(); } if (v === 'feed') redCargaFeed(); redDibuja();
+    if (v === 'buscar') $('#redQ')?.focus(); });
+  on('[data-rback]', () => history.state?.red ? history.back() : redAtras());
+  on('[data-rp]', e => redAbrePerfil(e.currentTarget.dataset.rp));
+  on('[data-rpost]', e => redIr('post', { post: RED.perfil.posts[+e.currentTarget.dataset.rpost] }));
+  on('[data-rlist]', async e => { const cual = e.currentTarget.dataset.rlist, p = RED.perfil;
+    redIr('lista', { lista: { t: `<span>${cual === 'seguidos' ? 'Siguiendo' : 'Seguidores'}</span>${p.propio ? '' : ' · ' + esc(p.nombre)}`, xs: null } });
+    try { RED.lista.xs = await redRpc('red_lista', { o: p.uid, cual }); } catch { RED.lista.xs = []; } redDibuja(); });
+  on('[data-rl]', async e => { const b = e.currentTarget, id = b.dataset.rl, si = !b.classList.contains('on');
+    b.classList.toggle('on', si); b.setAttribute('aria-pressed', si); const s = b.querySelector('span'); s.textContent = +s.textContent + (si ? 1 : -1);
+    if (si && typeof sonido === 'function') sonido('guardado');
+    try { const n = await redRpc('red_like', { tipo: 'post', objetivo: id, si }); s.textContent = n;
+      [RED.post, ...(RED.feed || []), ...(RED.perfil?.posts || [])].filter(x => x?.id === id).forEach(x => { x.yo = si; x.likes = n; }); }
+    catch (er) { b.classList.toggle('on', !si); s.textContent = +s.textContent + (si ? -1 : 1); alert(T(er.message)); } });
+  on('[data-rdel]', async e => { if (!confirm(T('¿Borrar esta foto?'))) return;
+    try { const f = await redRpc('red_borrar_post', { id: e.currentTarget.dataset.rdel }); await redBorraFotos([f]);
+      RED.feed = RED.feed?.filter(x => x.foto !== f) ?? null; if (RED.perfil?.posts) { RED.perfil.posts = RED.perfil.posts.filter(x => x.foto !== f); RED.perfil.publicaciones--; }
+      if (RED.v === 'post') history.state?.red ? history.back() : redAtras(); else redDibuja(); }
+    catch (er) { alert(T(er.message)); } });
+  on('[data-rden]', e => redDenuncia(...e.currentTarget.dataset.rden.split(':')));
+  on('#redMasFeed', () => redCargaFeed(true));
+  on('#redEditar', () => redIr('editar'));
+  on('#redCancela', () => history.state?.red ? history.back() : redAtras());
+  on('#redSol', async () => { redIr('solic', { sol: null }); try { RED.sol = await redRpc('red_solicitudes'); } catch { RED.sol = []; } redDibuja(); });
+  on('[data-racep],[data-rrech]', async e => { const b = e.currentTarget, si = 'racep' in b.dataset, uid = b.dataset.racep || b.dataset.rrech;
+    try { await redRpc('red_responder', { o: uid, si }); RED.sol = RED.sol.filter(p => p.uid !== uid); RED.yo.solicitudes = RED.sol.length; redDibuja(); } catch (er) { alert(T(er.message)); } });
+  on('#redSeguir', async () => { const p = RED.perfil;
+    if (p.sigo !== 'no' && !confirm(T(p.sigo === 'si' ? '¿Dejar de seguir?' : '¿Cancelar la solicitud?'))) return;
+    try { p.sigo = await redRpc('red_seguir', { o: p.uid, si: p.sigo === 'no' }); redAbrePerfil(p.uid, true); if (p.sigo === 'si' && typeof sonido === 'function') sonido('guardado'); } catch (er) { alert(T(er.message)); } });
+  on('#redLikeP', async e => { const p = RED.perfil, si = !p.yo_like;
+    try { p.likes = await redRpc('red_like', { tipo: 'perfil', objetivo: p.uid, si }); p.yo_like = si; redDibuja(); if (si && typeof sonido === 'function') sonido('guardado'); } catch (er) { alert(T(er.message)); } });
+  on('#redMas', () => redOpciones());
+  on('#redDesbloq', async () => { try { await redRpc('red_bloquear', { o: RED.perfil.uid, si: false }); redAbrePerfil(RED.perfil.uid, true); } catch (er) { alert(T(er.message)); } });
+  const sube = c.querySelector('#redSubeIn'); if (sube) sube.onchange = () => redPublica(sube.files[0]);
+  const q = c.querySelector('#redQ'); if (q) q.oninput = () => { RED.q = q.value.trim(); clearTimeout(redBusca.t); redBusca.t = setTimeout(redBusca, 300); };
+  if (c.querySelector('#redGuarda')) redEnlazaEditor(c);
+}
+
+function redOpciones() {
+  const p = RED.perfil, o = prompt([T('Escribe el número:'), '1. ' + T('Bloquear a esta persona (no podrá verte ni seguirte)'), '2. ' + T('Denunciar este perfil'),
+    ...(p.me_sigue ? ['3. ' + T('Quitarla de tus seguidores')] : [])].join('\n'))?.trim();
+  if (o === '1') { if (!confirm(T('¿Bloquear? Dejaréis de seguiros y no podrá ver tu perfil.'))) return;
+    redRpc('red_bloquear', { o: p.uid, si: true }).then(() => redAbrePerfil(p.uid, true)).catch(e => alert(T(e.message))); }
+  else if (o === '2') redDenuncia('perfil', p.uid);
+  else if (o === '3' && p.me_sigue) redRpc('red_responder', { o: p.uid, si: false }).then(() => redAbrePerfil(p.uid, true)).catch(e => alert(T(e.message)));
+}
+async function redDenuncia(tipo, id) {
+  const m = prompt(T('¿Qué pasa? Por ejemplo: foto inapropiada, acoso, suplantación, spam.')); if (m == null) return;
+  try { await redRpc('red_denunciar', { tipo, objetivo: id, motivo: m }); alert(T('Gracias. Revisaremos la denuncia.')); } catch (e) { alert(T(e.message)); }
+}
+async function redPublica(file) {
+  if (!file) return;
+  const texto = prompt(T('Escribe un texto para la foto (opcional):'), ''); if (texto === null) return;
+  const st = $('#redApp .redFeedTop, #redApp .row'); st?.insertAdjacentHTML('afterend', `<p class="mut" id="redSubiendo">${T('Subiendo la foto…')}</p>`);
+  let ruta;
+  try { ruta = await redSube(file); const x = await redRpc('red_publicar', { foto: ruta, texto });
+    RED.feed = [{ ...x, autor: { uid: RED.yo.uid, usuario: RED.yo.usuario, nombre: RED.yo.nombre, foto: RED.yo.foto, publico: RED.yo.publico } }, ...(RED.feed || [])];
+    if (RED.perfil?.propio) { RED.perfil.posts = [x, ...(RED.perfil.posts || [])]; RED.perfil.publicaciones++; }
+    if (typeof sonido === 'function') sonido('guardado'); redDibuja(); }
+  catch (e) { if (ruta) redBorraFotos([ruta]); $('#redSubiendo')?.remove(); alert(T('No se pudo subir la foto: ') + e.message); }
+}
+
+function redEnlazaEditor(c) {
+  let foto = RED.yo?.foto ?? null, nueva = null;
+  const msg = t => c.querySelector('#redEdMsg').textContent = T(t);
+  const edad = () => c.querySelector('[name="redEdad"]:checked')?.value;
+  c.querySelectorAll('[name="redEdad"]').forEach(r => r.onchange = () => {
+    if (edad() === 'no' && !RED.yo) { c.querySelector('[name="redVis"][value="priv"]').checked = true; c.querySelector('#redMenorNota').textContent = T('Como tienes menos de 18 años, tu perfil empieza siendo privado. Puedes cambiarlo más adelante.'); } });
+  c.querySelector('#redAvIn').onchange = async e => { const f = e.target.files[0]; if (!f) return; msg('Preparando la foto…');
+    try { nueva = await redSube(f, true); if (foto !== RED.yo?.foto) redBorraFotos([foto]); foto = nueva; const av = c.querySelector('.redEdFoto .redAv');
+      av.innerHTML = `<img alt="" data-rf="${esc(foto)}"><i></i>`; redPinta(av); msg(''); } catch (er) { msg('No se pudo subir la foto: ' + er.message); } };
+  const q = c.querySelector('#redAvDel'); if (q) q.onclick = () => { foto = null; c.querySelector('.redEdFoto .redAv').innerHTML = `<i>${redIni(c.querySelector('#redNom').value)}</i>`; };
+  c.querySelector('#redGuarda').onclick = async () => {
+    const usuario = c.querySelector('#redUsr').value.trim().toLowerCase(), nombre = c.querySelector('#redNom').value.trim();
+    if (!/^[a-z0-9_.]{3,20}$/.test(usuario)) return msg('El usuario debe tener de 3 a 20 letras, números, punto o guion bajo.');
+    if (!nombre) return msg('Escribe tu nombre.');
+    if (!edad()) return msg('Responde si tienes 18 años o más.');
+    const sel = [...c.querySelectorAll('[data-rst]')].filter(x => x.checked).map(x => x.dataset.rst);
+    if (c.querySelector('[data-rst]')) localStorage.setItem('saltolab_redst', JSON.stringify(sel));
+    const viejo = RED.yo?.foto, b = c.querySelector('#redGuarda'); b.disabled = true; msg('Guardando…');
+    try {
+      RED.yo = await redRpc('red_guardar', { p: { usuario, nombre, deporte: c.querySelector('#redDep').value, bio: c.querySelector('#redBio').value,
+        foto, menor: edad() === 'no', publico: c.querySelector('[name="redVis"]:checked').value === 'pub', stats: redStats(sel) } });
+      if (viejo && viejo !== foto) redBorraFotos([viejo]);
+      RED.pila.length = 0; RED.v = 'perfil'; RED.perfil = null; redDibuja(); redAbrePerfil(RED.yo.uid, true);
+    } catch (er) { b.disabled = false; msg(er.message); }
+  };
+  const del = c.querySelector('#redBorrar'); if (del) del.onclick = async () => {
+    if (!confirm(T('¿Borrar tu perfil de la comunidad? Se borran tus fotos, me gusta y seguidores. Tus datos de entrenamiento no se tocan.'))) return;
+    try { await redBorraTodo(); RED.pila.length = 0; RED.v = 'feed'; RED.feed = null; redDibuja(); } catch (er) { msg(er.message); } };
+}
+async function redBorraTodo() {   // también se usa al borrar la cuenta
+  if (!auth()) return;
+  const fotos = await redRpc('red_borrar_perfil'); await redBorraFotos(fotos); RED.yo = null; RED.perfil = null;
+}
+
+// al entrar o salir de la cuenta se vuelve a empezar
+addEventListener('storage', e => { if (e.key === 'saltolab_auth') Object.assign(RED, { yo: undefined, feed: null, perfil: null, pila: [], v: 'feed' }); });
+let redUltAuth = auth()?.email;
+setInterval(() => { const a = auth()?.email; if (a !== redUltAuth) { redUltAuth = a; Object.assign(RED, { yo: undefined, err: '', feed: null, perfil: null, pila: [], v: 'feed' }); if (mode === 'red') redShow(); } }, 1500);
