@@ -423,7 +423,7 @@ function redBadge() {
   const n = +(RED.yo?.avisos || 0), txt = n > 99 ? '99+' : String(n);
   const pon = el => { if (!el) return; const box = el.querySelector('.redTi') || el; let s = box.querySelector(':scope > .redN');
     if (n) { if (!s) { s = Object.assign(document.createElement('span'), { className: 'redN' }); box.append(s); } s.textContent = txt; } else s?.remove(); };
-  pon($('#meMRed')); pon($('#redApp [data-rv="avisos"]'));
+  pon($('#meMRed')); pon($('#redApp [data-rv="avisos"]')); pon($('#fabRed'));
   $('#meBtn')?.classList.toggle('redPunto', n > 0);
 }
 

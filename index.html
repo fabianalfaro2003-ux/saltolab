@@ -797,6 +797,31 @@
   html[data-tema="claro"] [style*="fill:#ffb547"] { fill:var(--warn) !important; }
   html[data-tema="claro"] #meMDel { color:var(--bad) !important; }
   html[data-tema="claro"] [stroke="#f3f7f5"] { stroke:var(--tx); } html[data-tema="claro"] [fill="#f3f7f5"] { fill:var(--tx); }   /* letras del logo y textos de gráficas */
+  /* botón flotante de acciones rápidas: Equipos y Añadir atleta viven aquí, así la cabecera queda más limpia */
+  #teamBtn, #addAthlete { display:none !important; }
+  #fab { position:fixed; right:calc(18px + env(safe-area-inset-right)); bottom:calc(24px + env(safe-area-inset-bottom)); z-index:61; width:56px; height:56px; min-height:0; padding:0; border:0; border-radius:18px; display:grid; place-items:center; color:var(--onacc); background:linear-gradient(145deg, var(--acc), var(--cyan)); box-shadow:0 10px 26px color-mix(in srgb, var(--acc) 34%, transparent), 0 2px 8px rgba(0,0,0,.35); transition:transform .22s var(--ease), box-shadow .22s var(--ease); }
+  #fab .ic { width:26px; height:26px; stroke-width:2.4; transition:transform .25s var(--ease); }
+  #fab.abierto .ic { transform:rotate(45deg); } #fab:active { transform:scale(.93); }
+  #fab.warn::after { content:''; position:absolute; top:-3px; right:-3px; width:12px; height:12px; border-radius:50%; background:var(--bad, #ff6b6b); border:2px solid var(--bg); }
+  body.vFull #fab { display:none; }
+  #fabMenu { position:fixed; inset:auto calc(12px + env(safe-area-inset-right)) calc(92px + env(safe-area-inset-bottom)) auto; margin:0; width:min(360px, calc(100vw - 24px)); max-height:calc(100dvh - 150px); overflow:auto; padding:12px; background:var(--card); color:var(--tx); border:1px solid var(--line2, var(--line)); border-radius:18px; box-shadow:0 18px 48px rgba(0,0,0,.55); }
+  #fabMenu::backdrop { background:rgba(0,0,0,.35); }
+  .fabTop { display:flex; align-items:center; justify-content:space-between; padding:0 2px 4px; } .fabTop b { font-size:16px; }
+  #fabX { background:none; border:0; padding:6px; min-height:0; color:var(--mut); }
+  .fabSec { margin:8px 2px 6px; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--mut); }
+  .fabGrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .fabGrid button { display:grid; justify-items:start; align-content:start; gap:2px; text-align:left; padding:12px; min-height:0; background:var(--raise); border:1px solid var(--line); border-radius:14px; color:var(--tx); }
+  .fabGrid button:hover, .fabGrid button:focus-visible { border-color:var(--acc); }
+  .fabGrid .ico { display:grid; place-items:center; width:36px; height:36px; margin-bottom:6px; border-radius:11px; color:var(--acc); background:color-mix(in srgb, var(--acc) 13%, transparent); }
+  .fabGrid .ico .ic { width:20px; height:20px; } .fabGrid .redTi .redN { top:-6px; left:24px; }
+  .fabGrid b { font-size:14px; } .fabGrid small { font-size:12px; line-height:1.3; font-weight:400; color:var(--mut); }
+  footer.more { padding-bottom:96px; }
+  @media (max-width:860px) {
+    #fab { bottom:calc(84px + env(safe-area-inset-bottom)); width:52px; height:52px; border-radius:16px; }
+    #fabMenu { bottom:calc(146px + env(safe-area-inset-bottom)); }
+    .more { padding-bottom:calc(150px + env(safe-area-inset-bottom)) !important; }
+  }
+  @media (prefers-reduced-motion:no-preference) { #fabMenu:popover-open { animation:sube .24s var(--ease) backwards; } }
 </style>
 </head>
 <body>
@@ -917,6 +942,24 @@
   <button data-mode="nutri" class="hide"><svg class="ic"><use href="#i-nutri"/></svg>Nutrición</button>
   <button data-mode="tools"><svg class="ic"><use href="#i-menu"/></svg>Más</button>
 </nav>
+<button id="fab" popovertarget="fabMenu" aria-label="Acciones rápidas" title="Acciones rápidas"><svg class="ic"><use href="#i-mas"/></svg></button>
+<div id="fabMenu" popover role="menu" aria-label="Acciones rápidas">
+  <div class="fabTop"><b>Acciones rápidas</b><button id="fabX" popovertarget="fabMenu" popovertargetaction="hide" aria-label="Cerrar" title="Cerrar"><svg class="ic"><use href="#i-no"/></svg></button></div>
+  <p class="fabSec">Medir</p>
+  <div class="fabGrid">
+    <button role="menuitem" data-fab="cmj"><span class="ico"><svg class="ic"><use href="#i-sube"/></svg></span><b>Medir un salto</b><small>CMJ, squat jump y drop jump</small></button>
+    <button role="menuitem" data-fab="sprint"><span class="ico"><svg class="ic"><use href="#i-reloj"/></svg></span><b>Medir un sprint</b><small>Tiempos y velocidad</small></button>
+    <button role="menuitem" data-fab="gps"><span class="ico"><svg class="ic"><use href="#i-pin"/></svg></span><b>Grabar con GPS</b><small>Carrera, bici o caminata</small></button>
+    <button role="menuitem" data-fab="bienestar"><span class="ico"><svg class="ic"><use href="#i-corazon"/></svg></span><b>Bienestar de hoy</b><small>Cómo llega el atleta</small></button>
+  </div>
+  <p class="fabSec">Equipo y más</p>
+  <div class="fabGrid">
+    <button role="menuitem" data-fab="atleta"><span class="ico"><svg class="ic"><use href="#i-atleta"/></svg></span><b>Añadir atleta</b><small>Nombre, peso y estatura</small></button>
+    <button role="menuitem" data-fab="equipo"><span class="ico"><svg class="ic"><use href="#i-equipo"/></svg></span><b id="fabEqL">Equipos</b><small>Invitaciones y sincronización</small></button>
+    <button role="menuitem" data-fab="calent"><span class="ico"><svg class="ic"><use href="#i-fuego"/></svg></span><b>Calentamiento</b><small>Para prevenir lesiones</small></button>
+    <button role="menuitem" data-fab="red" id="fabRed"><span class="ico redTi"><svg class="ic"><use href="#i-coment"/></svg></span><b>Comunidad</b><small>Fotos, retos y ranking</small></button>
+  </div>
+</div>
 
 <section id="athMode" class="card hide" style="max-width:520px;margin:16px auto">
   <h2>Hola, <span id="athName">…</span></h2>

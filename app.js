@@ -4334,7 +4334,7 @@ function merge(rows) {
 
 let syncing = false, syncAgain = false, syncTimer;
 function scheduleSync() { clearTimeout(syncTimer); if (db.team || coach()) syncTimer = setTimeout(sync, 1500); }
-function syncState(txt) { $('#syncState').textContent = txt; $('#teamBtn').classList.toggle('warn', /Error|Sin conexión/.test(txt)); $('#teamInfo').textContent = db.syncedAt ? 'Última sincronización: ' + new Date(db.syncedAt).toLocaleString() : ''; }
+function syncState(txt) { $('#syncState').textContent = txt; $('#teamBtn').classList.toggle('warn', /Error|Sin conexión/.test(txt)); $('#fab')?.classList.toggle('warn', /Error|Sin conexión/.test(txt)); $('#teamInfo').textContent = db.syncedAt ? 'Última sincronización: ' + new Date(db.syncedAt).toLocaleString() : ''; }
 async function sync() {
   if (!db.team) { if (coach()) return coachSync(); return syncState('Sin sincronizar'); }
   if (!navigator.onLine) return syncState('Sin conexión');
@@ -7425,7 +7425,7 @@ $('#tourBtn').onclick = () => { $('#perfDlg').close(); tourGo(0); };
 // ---------- recorrido de inicio: pocos pasos, cada uno con un botón para hacerlo ----------
 const firstCmj = () => { setMode('jump'); $('#type').value = 'CMJ'; $('#type').onchange(); $('#liveBtn').click(); };
 const TOUR = {
-  coach: [['Crea a tus atletas', 'Toca el botón «+» arriba, junto al nombre del atleta, y escribe nombre, peso y estatura. La estatura hace falta para medir con la cámara.', () => $('#addAthlete').click()],
+  coach: [['Crea a tus atletas', 'Toca el botón «+» de abajo a la derecha, elige «Añadir atleta» y escribe nombre, peso y estatura. La estatura hace falta para medir con la cámara.', () => $('#addAthlete').click()],
     ['Mide el primer salto', 'Con el teléfono fijo y de lado, la app mide un CMJ sola en 1 minuto.', firstCmj],
     ['Mira el progreso', 'En Progreso ves cada marca en el tiempo, los objetivos y el estado de cada día.', () => setMode('prog')],
     ['Invita a tu equipo', 'En «Equipos» creas el equipo y compartes el código: cada atleta ve sus datos y su plan en su teléfono.', () => $('#teamBtn').click()],
@@ -7583,6 +7583,18 @@ const meTool = (name, el) => { meClose(); setMode('tools'); toolOpen(TOOLS.find(
 $('#meMPush').onclick = () => meTool('Recordatorios', '#pushHour');
 $('#meMRed').onclick = () => { meClose(); vIr('red'); };
 $('#meMBk').onclick = () => meTool('Copia de seguridad');
+// ---------- botón flotante: acciones rápidas ----------
+(() => {
+  const fab = $('#fab'), menu = $('#fabMenu'); if (!fab || !menu) return;
+  const ACC = { cmj: VACIO_ACC.cmj, sprint: () => vIr('sprint'), gps: VACIO_ACC.gps, bienestar: VACIO_ACC.bienestar, atleta: VACIO_ACC.atleta,
+    equipo: () => $('#teamBtn').click(), red: () => vIr('red'),
+    calent: () => { if (mode !== 'tools') tabHist.push(mode); lesTool('Calentamiento preventivo'); scrollTo({ top: 0 }); } };
+  menu.addEventListener('beforetoggle', e => { if (e.newState !== 'open') return;
+    menu.querySelector('[data-fab="atleta"]').classList.toggle('hide', !esCoach());
+    $('#fabEqL').textContent = $('#teamLbl').textContent; });
+  menu.addEventListener('toggle', e => fab.classList.toggle('abierto', e.newState === 'open'));
+  menu.addEventListener('click', e => { const b = e.target.closest('[data-fab]'); if (!b) return; try { menu.hidePopover(); } catch {} ACC[b.dataset.fab]?.(); });
+})();
 // instalar: Chrome/Android dan el aviso del sistema; en iPhone se explica el paso; instalada ya no se muestra
 let instEv = null;
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent), installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
