@@ -7768,7 +7768,7 @@ function estalla(el, tipo = 'cor') {   // «me gusta»: corazones que saltan del
     d.append(b); }
   document.body.append(d); setTimeout(() => d.remove(), 1000);
 }
-setTimeout(() => $('#intro')?.remove(), 1300);   // el logo de entrada ya terminó (y con «menos movimiento» ni se ve)
+setTimeout(() => $('#intro')?.remove(), 30000);   // el logo de entrada ya terminó (y con «menos movimiento» ni se ve)
 function destello(el) {   // ondas de luz y chispas que salen del número al guardar una marca nueva
   if (el) sonido('record');
   if (!el || quieta()) return;
