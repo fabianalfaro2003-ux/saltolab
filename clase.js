@@ -1,0 +1,550 @@
+// ---------- Clase completa: arma una sesión entera según deporte, nivel, edad, objetivo, duración, jugadores y material ----------
+// Cada ejercicio lleva: series y repeticiones, intensidad, tipo de carga, vía energética (estimada) y el descanso calculado.
+// Base: aporte energético según duración e intensidad del esfuerzo (Gastin 2001; Gaitanos 1993; Bogdanis 1996),
+// recuperación de la fosfocreatina con vida media de ~30 s (Harris 1976), descansos de fuerza según la intensidad (NSCA, Haff y Triplett 2016),
+// carácter del esfuerzo y pérdida de velocidad (González-Badillo y Sánchez-Medina 2010, 2017), calentamiento RAMP (Jeffreys 2007),
+// juegos reducidos (Hill-Haas 2011), intervalos de alta intensidad (Buchheit y Laursen 2013), repetición de sprints (Bishop 2011),
+// fuerza en jóvenes (Lloyd 2014). Es una propuesta de partida: el entrenador la ajusta.
+
+const CL = { o: null, r: null, run: null, seed: 0 };
+const CL_KEY = 'saltolab_clase';
+const clSt = () => { try { return JSON.parse(localStorage.getItem(CL_KEY) || '{}'); } catch { return {}; } };
+
+const CL_NIV = {
+  ini: { n: 'Iniciación o recreativo', d: 'aprende el deporte o juega por salud', vol: .6, rpe: 6 },
+  ama: { n: 'Amateur', d: 'entrena 2–3 días y juega ligas locales', vol: .8, rpe: 7 },
+  comp: { n: 'Competitivo', d: 'federado, entrena 4–5 días', vol: 1, rpe: 8 },
+  alto: { n: 'Alto rendimiento', d: 'élite o profesional, entrena a diario', vol: 1.2, rpe: 9 }
+};
+const CL_EDAD = { inf: 'Niños (hasta 11 años)', juv: 'Jóvenes (12–17 años)', adu: 'Adultos (18–39 años)', mas: 'Máster (40 años o más)' };
+const CL_OBJ = {
+  fuerza: ['Fuerza', 'Fuerza'], potencia: ['Potencia y saltos', 'Pliometría'], velocidad: ['Velocidad y agilidad', 'Velocidad'],
+  aerobica: ['Resistencia aeróbica', 'Resistencia'], anaerobica: ['Resistencia anaeróbica (repetir esfuerzos)', 'Resistencia'],
+  tecnica: ['Técnica y táctica', 'Técnica'], prevencion: ['Prevención y recuperación', 'Otro'], activacion: ['Activación antes de competir', 'Técnica']
+};
+const CL_MAT = { gym: 'Gimnasio con barras y discos', mancuernas: 'Mancuernas, balones medicinales y conos', campo: 'Solo campo, pista o cancha' };
+const CL_DUR = [45, 60, 75, 90, 120];
+
+// ---------- vía energética ----------
+// aporte aeróbico en un esfuerzo máximo según su duración (Gastin 2001) y parte de la fosfocreatina dentro de lo anaeróbico
+const CL_AER = [[2, .02], [5, .03], [10, .06], [15, .12], [20, .18], [30, .27], [45, .37], [60, .45], [75, .51], [90, .56], [120, .63], [180, .73], [240, .79], [360, .87], [600, .93], [1200, .97], [3600, .99]];
+const CL_PCR = [[2, .85], [5, .7], [10, .55], [15, .45], [20, .38], [30, .3], [60, .2], [120, .14], [300, .1], [3600, .05]];
+const clInt = (P, x) => { if (x <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (x <= P[i][0]) { const [a, b] = P[i - 1], [c, d] = P[i]; return b + (d - b) * (x - a) / (c - a); } return P.at(-1)[1]; };
+const clRecPcr = s => 1 - Math.exp(-s * Math.LN2 / 30);   // fosfocreatina recuperada tras s segundos (vida media ≈ 30 s)
+// t: duración de cada esfuerzo (s), i: intensidad (1 = máximo), rep: esfuerzos seguidos, pausa: descanso entre ellos (s)
+function clEner(t, i, rep = 1, pausa = null) {
+  let aer = clInt(CL_AER, t); const pf = clInt(CL_PCR, t); let pcr = (1 - aer) * pf, gli = (1 - aer) * (1 - pf);
+  const s = Math.max(0, Math.min(1, (.93 - i) / .38));   // por debajo del máximo, cada vez más aeróbico
+  aer += (1 - aer) * s; pcr *= 1 - s; gli *= 1 - s;
+  if (rep > 1 && pausa != null) {   // pausa incompleta: no se repone la fosfocreatina y sube lo aeróbico (Gaitanos 1993; Bogdanis 1996)
+    // simula la reserva de fosfocreatina: un esfuerzo máximo gasta ~8 % por segundo y se recupera con vida media de 30 s
+    let S = 1, disp = 0; const gasto = Math.min(.9, .08 * t * Math.max(.3, i)), rec = clRecPcr(pausa);
+    for (let k = 0; k < Math.min(rep, 60); k++) { disp += Math.min(1, S / gasto); S = Math.max(0, S - gasto); S += (1 - S) * rec; }
+    const m = disp / Math.min(rep, 60), quita = pcr * (1 - m);
+    pcr -= quita; gli += quita * .55; aer += quita * .45;
+    // con pausas cortas el consumo de oxígeno no llega a bajar y lo aeróbico pesa cada vez más (Glaister 2005)
+    if (pausa < 90) { const k = Math.min(.55, (rep - 1) * .04) * (1 - pausa / 90), q = 1 - k; pcr *= q; gli *= q; aer = 1 - (1 - aer) * q; }
+  }
+  const T = pcr + gli + aer, P = Math.round(pcr / T * 100), G = Math.round(gli / T * 100);
+  return [P, G, 100 - P - G];
+}
+const CL_VIAS = [['Anaeróbica aláctica (ATP-PC)', '#ffd166', 'Esfuerzos máximos de hasta unos 10 s. Usa la fosfocreatina del músculo: muy rápida pero se gasta enseguida y tarda unos 3 min en reponerse del todo.'],
+  ['Anaeróbica láctica (glucolítica)', '#ff8a5c', 'Esfuerzos muy intensos de unos 10 s a 2 min. Quema glucosa sin oxígeno, produce lactato y fatiga: el ardor en las piernas.'],
+  ['Aeróbica (oxidativa)', '#67d4f0', 'Esfuerzos largos o moderados. Usa oxígeno, grasas y glucosa; casi no se agota, y es la que ayuda a recuperar entre esfuerzos.']];
+const CL_BLQ = { cal: '#ffb347', fis: '#ff5f7e', tec: '#8b6cff', cal2: '#67d4f0' }, CL_BLQN = { cal: 'Calentamiento', fis: 'Física', tec: 'Técnica y táctica', cal2: 'Vuelta a la calma' };
+const clDomina = e => e.indexOf(Math.max(...e));
+
+// ---------- datos del atleta (si los hay) ----------
+function clDatos(a) {
+  if (!a) return {};
+  const T = db.tests.filter(x => x.athlete === a.id).sort((x, y) => x.date < y.date ? 1 : -1);
+  const ift = T.find(x => x.test === 'ift')?.v, vam = T.find(x => x.test === 'nav')?.v;
+  const rm = ex => typeof rmOf === 'function' ? rmOf(a.id, ex)?.kg : null;
+  const fcm = a.hrm || (a.age ? Math.round(208 - .7 * a.age) : null);
+  return { a, rm, ift, vam, fcm };
+}
+const clKg = (D, ex, pct) => { const r = D.rm?.(ex); return r && pct ? Math.round(r * pct / 100 / 2.5) * 2.5 : null; };
+const clRnd = (x, s = 5) => Math.max(s, Math.round(x / s) * s);
+const clT = s => s >= 60 ? (s % 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s / 60} min`) : `${s} s`;
+
+// ---------- ejercicios ----------
+const CL_EJ = {
+  'Trote suave': 'Trote cómodo, pudiendo hablar, para subir la temperatura y el pulso.',
+  'Juego de persecución': 'Juego de pillar en un espacio marcado: sube el pulso jugando. Cambia quién persigue cada 30 s.',
+  'Movilidad dinámica': 'Balanceos de pierna adelante y atrás y de lado, zancadas con giro de tronco, rotaciones de cadera y de hombros. 8–10 por lado, sin rebotes.',
+  'Activación de glúteos y tronco': 'Puente de glúteos, plancha y paso lateral con banda elástica: 1 serie corta de cada uno para que se enciendan los músculos que protegen la rodilla y la espalda.',
+  'Técnica de carrera': 'Skipping, talones al glúteo y zancadas cortas y rápidas, 2 × 15 m de cada uno.',
+  'Aceleraciones progresivas': 'Empieza suave y ve subiendo la velocidad hasta casi el máximo al final de la distancia, relajado.',
+  'Saltos de activación': 'Saltitos de tobillo y 3 saltos verticales al máximo: preparan el sistema nervioso para lo rápido (potenciación).',
+  'Trote y estiramientos suaves': 'Trote o caminata muy suave y estiramientos suaves de 20–30 s de lo que más se trabajó. Baja el pulso y se habla de la sesión.',
+  'Movilidad y respiración': 'Movilidad suave de cadera, columna y hombros y 1 min de respiración lenta (inspira 4 s, espira 6 s) para empezar a recuperar.',
+  'Sentadilla trasera': 'Barra apoyada en la parte alta de la espalda, pies al ancho de los hombros. Baja con el pecho alto y las rodillas siguiendo la punta de los pies hasta que el muslo quede paralelo o un poco más abajo. Sube rápido sin redondear la espalda.',
+  'Sentadilla con salto con barra': 'Barra ligera en la espalda. Media sentadilla y salta lo más alto que puedas; aterriza suave y rearma.',
+  'Sentadilla con peso corporal': 'Pies al ancho de los hombros, brazos al frente. Baja controlado hasta el paralelo y sube. Si es fácil, más lento al bajar.',
+  'Sentadilla búlgara con peso corporal': 'El pie de atrás en un banco o escalón. Baja recto y sube con la pierna de delante.',
+  'Puente de glúteos a una pierna': 'Boca arriba, un pie en el suelo y la otra pierna estirada. Sube la cadera apretando el glúteo y baja despacio.',
+  'Peso muerto rumano con mancuernas': 'Mancuernas delante de los muslos. Lleva la cadera atrás con la espalda recta y las rodillas un poco dobladas, baja hasta media tibia y sube apretando glúteos.',
+  'Press militar con mancuernas': 'De pie, mancuernas a la altura de los hombros. Empuja arriba sin arquear la espalda y baja controlado.',
+  'Remo invertido': 'Colgado de una barra baja o una mesa firme, cuerpo recto. Tira del pecho hacia la barra y baja despacio.',
+  'Equilibrio a una pierna': 'De pie sobre una pierna con la rodilla un poco doblada. Aguanta; para más difícil, cierra los ojos o pasa un balón.',
+  'Movilidad de tobillo y cadera': 'Rodilla hacia la pared sin levantar el talón (tobillo) y 90/90 sentado (cadera), despacio.',
+  'Relevos de reacción': 'En parejas, a la señal (palmada, color o número) salen corriendo 10 m. Juego para entrenar la reacción y la aceleración.',
+  'Sprint resistido en cuesta': 'Sprint de 10–15 m cuesta arriba, con el cuerpo inclinado y brazos potentes. Vuelve caminando.',
+  'Contraste: sentadilla + saltos al cajón': 'Una serie pesada de sentadilla y, a los 3–4 min, saltos al cajón al máximo. La serie pesada «despierta» los músculos y el salto sale más potente (potenciación).',
+  'Repetición de sprints': 'Sprints al máximo con poca pausa entre ellos. Se trabaja recuperar rápido entre esfuerzos intensos, como en un partido.',
+  'Intervalos 15-15': '15 s corriendo rápido y 15 s caminando, sin parar el bloque. Se marcan con conos la distancia que hay que recorrer en 15 s.',
+  'Intervalos 4 × 4': '4 min a ritmo fuerte, como para hablar solo palabras sueltas, y 3 min suaves trotando.',
+  'Carrera continua': 'Ritmo cómodo y constante, sin parar.',
+  'Series de tolerancia': 'Esfuerzos de 30 s muy intensos con poca pausa: se aprende a seguir rindiendo con lactato alto. Solo para deportistas entrenados.',
+  'Series de producción': 'Esfuerzos de 20–30 s al máximo con pausas largas, para que cada uno salga a tope.',
+  'Bicicleta o remo suave': 'Pedaleo o remo a ritmo muy cómodo para que la sangre circule y se recupere.',
+  'Rodillo de espuma': '30–60 s por zona (gemelos, cuádriceps, isquios, glúteos), presión cómoda.'
+};
+const clDesc = ex => CL_EJ[ex] || (typeof ENT_EJ === 'object' ? ENT_EJ[ex] : '') || '';
+
+// ---------- técnica y táctica por deporte: [nombre, cómo, trabajo (s), series, descanso (s), intensidad (0–1), vía [PCr, glu, aer] o null] ----------
+// En los juegos reducidos «{n}» es el número por equipo y «{c}» el tamaño del campo
+const CL_TEC = {
+  futbol: [['Rondo 4 contra 1', 'Cuatro por fuera pasan a uno o dos toques y uno en medio intenta robar. Quien pierde el balón entra al medio.', 180, 3, 60, .6, [8, 12, 80]],
+    ['Juego reducido {n} contra {n}', 'Partido en un campo de {c} con miniporterías, sin porteros o con comodines. Cuanto más pequeño el campo y menos jugadores, más intenso.', 240, 4, 120, .9, null],
+    ['Partido condicionado', 'Partido en campo grande con una regla que obliga a lo que se quiere mejorar (por ejemplo, gol solo tras centro o a 3 toques).', 600, 2, 120, .8, [6, 10, 84]]],
+  futsal: [['Rondo en espacio corto', 'Rondo 4 contra 2 en 10 × 10 m a un toque: velocidad de decisión.', 150, 3, 60, .65, [8, 14, 78]],
+    ['Juego reducido {n} contra {n}', 'Partido en {c} con porterías pequeñas; regla de 2 toques si el nivel lo permite.', 180, 4, 90, .9, null],
+    ['Ataque contra defensa 3 contra 2', 'Salidas rápidas de 3 atacantes contra 2 defensores hasta finalizar; se rota.', 20, 10, 40, .95, null]],
+  baloncesto: [['Rueda de tiro', 'Tiro de media distancia en 5 posiciones; quien encesta suma. Luego tiros libres con cansancio.', 300, 2, 60, .55, [6, 8, 86]],
+    ['Juego reducido {n} contra {n}', 'Medio campo, {n} contra {n}: se gana a 11 puntos o a 3 min.', 180, 4, 90, .9, null],
+    ['Contraataque 3 contra 2', 'Tres atacan contra dos a lo largo de la cancha; el que defiende bien sale a atacar.', 15, 10, 45, .95, null]],
+  voleibol: [['Recepción y colocación', 'En parejas o tríos, recepción de saque al colocador y colocación a zona 4. Calidad antes que cantidad.', 300, 2, 60, .5, [8, 8, 84]],
+    ['Ataque con aproximación', 'Carrera de aproximación de 3 pasos, salto y remate. 6–8 remates por serie con descanso completo.', 8, 3, 120, .95, [60, 30, 10]],
+    ['Juego reducido {n} contra {n}', 'Partido {n} contra {n} en media cancha; puntos rápidos, rotan al ganar.', 240, 3, 90, .75, [20, 20, 60]]],
+  balonmano: [['Pases en carrera', 'Pases y recepciones en carrera por parejas a lo largo del campo, con lanzamiento al final.', 180, 3, 60, .65, [10, 14, 76]],
+    ['Juego reducido {n} contra {n}', 'Partido en {c}, con regla de 3 pases antes de lanzar.', 240, 4, 120, .9, null],
+    ['1 contra 1 en ataque', 'El atacante busca superar a su defensor en un pasillo de 6 m y lanzar.', 10, 8, 50, .95, null]],
+  rugby: [['Pases en carrera', 'Líneas de 4 pasándose el balón hacia atrás mientras avanzan, a ritmo cada vez más alto.', 120, 4, 60, .7, [10, 15, 75]],
+    ['Juego reducido {n} contra {n}', 'Rugby de toque {n} contra {n} en {c}: al tocar, se suelta el balón y se reorganiza.', 180, 4, 120, .9, null],
+    ['Placaje con técnica segura', 'Placaje con escudo a baja velocidad: hombro, cabeza al lado y brazos que rodean. La técnica protege el cuello.', 30, 6, 60, .7, [30, 30, 40]]],
+  ultimate: [['Lanzamientos por parejas', 'Revés y derecha a 10, 20 y 30 m, con pivote. Varía la altura y la curva.', 300, 2, 60, .4, [5, 5, 90]],
+    ['Juego reducido {n} contra {n}', 'Partido {n} contra {n} en {c} con zonas de anotación pequeñas.', 240, 4, 120, .9, null],
+    ['Cortes y recepción', 'El cortador hace un cambio de ritmo y dirección y recibe el disco en carrera; se repite desde cada lado.', 8, 10, 40, .95, null]],
+  raqueta: [['Peloteo cruzado', 'Golpes de fondo cruzados buscando profundidad y regularidad.', 300, 2, 60, .55, [8, 12, 80]],
+    ['Puntos de 10 s', 'Puntos jugados con intensidad máxima de unos 10 s, como en partido; pausa como entre puntos.', 10, 12, 25, .95, null],
+    ['Saque y primer golpe', 'Saque a una zona y ataque del primer golpe.', 15, 10, 30, .8, [40, 25, 35]]],
+  velocidad: [['Salidas de tacos', 'Salida a la voz o al disparo y 20 m al máximo; vuelve caminando.', 4, 6, 180, 1, null],
+    ['Ritmo de vallas', '3–5 vallas a distancia reducida, buscando ritmo de 3 pasos.', 6, 6, 150, .9, null],
+    ['Técnica de carrera', 'Skipping, multisaltos de tobillo y carrera con postura alta.', 300, 1, 60, .5, [10, 10, 80]]],
+  saltos: [['Carrera de impulso con marcas', 'Carreras de impulso completas sin saltar, ajustando las marcas.', 6, 6, 120, .9, null],
+    ['Batida corta', 'Batidas con 4–6 pasos de impulso, buscando una batida activa y rápida.', 4, 8, 120, .95, null],
+    ['Ejercicios de vuelo', 'Saltos desde batida corta trabajando la posición en el aire y la caída.', 4, 6, 120, .9, null]],
+  lanzamiento: [['Gesto por partes', 'El gesto de lanzar por partes con implemento ligero, despacio y bien.', 300, 1, 60, .4, [10, 5, 85]],
+    ['Lanzamientos técnicos', 'Lanzamientos completos al 80 % con el implemento de competición.', 4, 8, 120, .85, null],
+    ['Lanzamiento de balón medicinal', 'Lanzamientos de balón de 3–5 kg en el gesto de tu prueba, lo más lejos posible.', 3, 8, 90, 1, null]],
+  fondo: [['Técnica de carrera', 'Skipping, talones al glúteo y 4–6 progresivos de 80 m con postura alta y brazos relajados.', 300, 1, 60, .5, [6, 6, 88]],
+    ['Ritmo de competición', 'Tramos al ritmo de tu carrera objetivo para que el cuerpo lo memorice.', 120, 4, 60, .85, null],
+    ['Cuestas cortas', 'Cuestas de 10 s al máximo con vuelta caminando: fuerza específica y técnica.', 10, 8, 90, 1, null]],
+  triatlon: [['Técnica de nado', 'Ejercicios de brazada y respiración bilateral en series de 50 m.', 60, 6, 20, .6, [4, 8, 88]],
+    ['Transición bici-carrera', 'Bloque de bici seguido de carrera corta para acostumbrar las piernas.', 600, 2, 120, .8, null],
+    ['Cadencia en bici', 'Pedaleo a 95–105 pedaladas por minuto con poca resistencia.', 120, 4, 60, .6, null]],
+  ciclismo: [['Cadencia alta', 'Pedaleo a 100–110 pedaladas por minuto con poca resistencia, sin rebotar en el sillín.', 60, 6, 60, .6, null],
+    ['Pedaleo a una pierna', 'Pedaleo con una sola pierna para mejorar el pedaleo redondo.', 30, 6, 30, .6, null],
+    ['Salidas y sprints', 'Arrancadas desde parado o lanzadas al máximo.', 10, 6, 180, 1, null]],
+  natacion: [['Técnica de tu estilo', 'Ejercicios de técnica (respiración, agarre, patada) en 50 m a ritmo cómodo.', 60, 6, 20, .55, [4, 8, 88]],
+    ['Salidas y virajes', 'Salidas desde el poyete y virajes al máximo con 15 m de nado.', 8, 8, 90, 1, null],
+    ['Ritmo de prueba', 'Series cortas al ritmo de la prueba objetivo.', 60, 6, 60, .85, null]],
+  pesas: [['Técnica con barra sola', 'Arrancada o cargada por partes con barra sola: posición, extensión y recepción.', 300, 1, 60, .4, [10, 5, 85]],
+    ['Tirones', 'Tirones de arrancada o de cargada con 80–90 % del máximo del levantamiento.', 6, 4, 150, .9, null],
+    ['Levantamiento técnico', 'Levantamiento completo al 70–80 %, 2 repeticiones por serie, técnica perfecta.', 6, 5, 150, .85, null]],
+  combate: [['Técnica en sombra', 'Combinaciones de golpes o desplazamientos sin compañero, a ritmo controlado.', 180, 2, 60, .6, [8, 12, 80]],
+    ['Técnica con compañero', 'Combinaciones o entradas con compañero que colabora, buscando precisión.', 180, 3, 60, .7, [10, 15, 75]],
+    ['Asaltos de alta intensidad', 'Asaltos a ritmo de competición (con compañero o saco), como en un combate.', 120, 3, 60, .95, null]],
+  gimnasia: [['Posiciones básicas', 'Hueco, arco, vela y apoyos: posiciones del cuerpo bien sostenidas.', 30, 6, 30, .6, [20, 20, 60]],
+    ['Elementos del aparato', 'Elementos de tu aparato por partes, con ayuda si hace falta.', 10, 10, 90, .9, null],
+    ['Aterrizajes controlados', 'Saltos y caídas con las dos piernas, quedándose quieto 2 s.', 3, 10, 30, .8, null]],
+  beisbol: [['Mecánica de lanzamiento', 'Lanzamientos cortos y progresivos cuidando el brazo; nunca al máximo sin calentar el hombro.', 300, 1, 60, .5, [10, 10, 80]],
+    ['Bateo', 'Bateo sobre soporte y lanzamiento suave, buscando el contacto.', 180, 3, 60, .7, [30, 20, 50]],
+    ['Robo de base', 'Salida y sprint de 27 m entre bases al máximo.', 4, 6, 120, 1, null]],
+  general: [['Técnica de ejercicios básicos', 'Sentadilla, bisagra de cadera, empuje y tracción con poco peso, despacio y bien.', 300, 1, 60, .5, [10, 10, 80]],
+    ['Circuito de coordinación', 'Escalera de agilidad, saltos laterales y lanzamientos de balón.', 30, 6, 30, .7, null],
+    ['Juego en equipo', 'Juego con balón por equipos para disfrutar moviéndose.', 300, 2, 120, .75, [10, 15, 75]]]
+};
+const CL_AREA = { futbol: 90, futsal: 45, balonmano: 40, rugby: 110, ultimate: 100 };
+function clCampo(k, n) {
+  const A = CL_AREA[k]; if (!A) return '';
+  const tot = A * 2 * n, L = clRnd(Math.sqrt(tot * 1.5)), W = clRnd(tot / L);
+  return `${L} × ${W} m`;
+}
+
+// ---------- una fila de la clase ----------
+// f: { ex, b (bloque), s (series), rep (texto), n (repeticiones por serie), w (s de cada esfuerzo), pr (pausa entre esfuerzos, s), d (descanso entre series, s),
+//      i (intensidad 0–1), int (texto), carga (texto), man (manifestación), por (para qué), dw (por qué ese descanso), e (vía), rpe, vol }
+function clFila(f) {
+  const n = f.n ?? 1, cont = f.cont || !(f.pr >= 10);
+  // series continuas: cada serie es un esfuerzo; con pausa entre repeticiones: cada repetición es un esfuerzo
+  f.e = f.e || clEner(cont ? n * f.w : f.w, f.i, cont ? f.s : n * f.s, (cont ? f.d : f.pr) || null);
+  f.set = n * f.w + (n - 1) * (f.pr ?? 0);   // segundos de una serie
+  f.t = Math.round(f.s * f.set + (f.s - 1) * (f.d ?? 0) + (f.cambio ?? 45));   // con el cambio de ejercicio
+  f.rpe = f.rpe ?? Math.max(2, Math.min(10, Math.round(f.i * 10)));
+  if (f.d && !f.dw) f.dw = `Recuperas cerca del ${Math.round(clRecPcr(f.d) * 100)} % de la fosfocreatina.`;
+  return f;
+}
+
+// ---------- calentamiento (RAMP: elevar, activar y movilizar, potenciar) ----------
+function clCalent(o, min) {
+  const k = o.sport, inf = o.edad === 'inf', F = [];
+  const elevar = inf ? 'Juego de persecución' : 'Trote suave';
+  const tE = Math.max(3, Math.round(min * .35)), tM = Math.max(3, Math.round(min * .35)), tP = Math.max(2, min - tE - tM);
+  F.push(clFila({ ex: elevar, b: 'cal', s: 1, rep: `${tE} min`, w: tE * 60, i: .5, cont: 1, int: 'Suave: se puede hablar', carga: 'Peso corporal', man: 'Elevar la temperatura y el pulso', por: 'Sube la temperatura del músculo y el pulso: el cuerpo rinde más y se lesiona menos.', cambio: 15 }));
+  F.push(clFila({ ex: 'Movilidad dinámica', b: 'cal', s: 1, rep: `${Math.ceil(tM / 2)} min`, w: Math.ceil(tM / 2) * 60, i: .35, cont: 1, int: 'Muy suave', carga: 'Peso corporal', man: 'Movilizar', por: 'Mueve las articulaciones en el rango que pedirá la sesión.', cambio: 15 }));
+  F.push(clFila({ ex: 'Activación de glúteos y tronco', b: 'cal', s: 1, rep: `${Math.floor(tM / 2) || 1} min`, w: (Math.floor(tM / 2) || 1) * 60, i: .45, cont: 1, int: 'Suave', carga: 'Peso corporal o banda elástica', man: 'Activar', por: 'Enciende los músculos que estabilizan la rodilla, la cadera y la espalda. El calentamiento preventivo (FIFA 11+) reduce las lesiones.', cambio: 15 }));
+  const rapido = ['fuerza', 'potencia', 'velocidad', 'anaerobica', 'activacion'].includes(o.obj) || ['pot', 'eq'].includes(SPORTS[k]?.t);
+  F.push(clFila(rapido
+    ? { ex: o.obj === 'potencia' || o.obj === 'fuerza' ? 'Saltos de activación' : 'Aceleraciones progresivas', b: 'cal', s: 1, n: 4, rep: o.obj === 'potencia' || o.obj === 'fuerza' ? '4 saltos' : '4 × 30 m', w: o.obj === 'potencia' || o.obj === 'fuerza' ? 3 : 6, pr: 30, i: .85, int: 'Del 70 al 95 %, cada una más rápida', carga: 'Peso corporal', man: 'Potenciar', por: 'Prepara el sistema nervioso para lo rápido que viene después (potenciación).', cambio: 30 }
+    : { ex: 'Técnica de carrera', b: 'cal', s: 1, rep: `${tP} min`, w: tP * 60, i: .6, cont: 1, int: 'Moderado', carga: 'Peso corporal', man: 'Coordinación', por: 'Afina la técnica antes del trabajo principal.', cambio: 15 }));
+  return F;
+}
+
+// ---------- parte principal física según el objetivo ----------
+function clFisico(o, D) {
+  const L = o.nivel, inf = o.edad === 'inf', juv = o.edad === 'juv', mas = o.edad === 'mas', k = o.sport, t = SPORTS[k]?.t || 'pot';
+  const iLv = { ini: 0, ama: 1, comp: 2, alto: 3 }[L], F = [], gym = o.mat === 'gym' && !inf, man = o.mat !== 'campo';
+  const modo = { natacion: 'nadando', ciclismo: 'en bici', triatlon: 'corriendo o en bici' }[k] || 'corriendo', corre = modo === 'corriendo';
+  const fcTxt = (a, b) => D.fcm ? ` (${Math.round(D.fcm * a / 100)}–${Math.round(D.fcm * b / 100)} lpm)` : '';
+  if (o.obj === 'fuerza') {
+    // series × repeticiones, % del 1RM, repeticiones en reserva y descanso según el nivel (NSCA; González-Badillo)
+    let [s, n, pct, rir, d] = [[2, 12, 60, 4, 90], [3, 8, 72, 3, 120], [4, 5, 82, 2, 180], [5, 3, 88, 1, 240]][iLv];
+    if (juv && pct > 80) { pct = 80; n = 5; }   // jóvenes: técnica primero y sin cargas máximas (Lloyd 2014)
+    if (mas) d = Math.round(d * 1.2 / 15) * 15;
+    const dw = pct >= 85 ? 'Con más del 85 % del 1RM, el sistema nervioso y la fosfocreatina necesitan 3–5 min para que la siguiente serie salga igual de fuerte.'
+      : pct >= 75 ? 'Con cargas del 75–85 %, 2–3 min dejan recuperar casi toda la fosfocreatina sin enfriarse.'
+      : 'Con cargas moderadas basta con 1–2 min: se busca técnica y algo de fatiga para ganar músculo.';
+    const carga = (ex, base) => { const kg = clKg(D, ex, pct); return `${base}, ${pct} % del 1RM${kg ? ` (≈ ${kg} kg para ${D.a.name})` : ''}`; };
+    const rirTxt = `Deja ${rir} repeticiones en reserva`;
+    const vbt = L === 'alto' ? '. Con encoder: corta la serie si la velocidad cae más de un 20 %' : '';
+    const base = (ex, b, man, por, x = {}) => clFila({ ex, b: 'fis', s, n, rep: `${s} × ${n}`, w: 2.5, pr: 0, i: .6 + pct / 250, d, int: rirTxt + vbt, carga: b, man, por, dw, ...x });
+    if (inf) {
+      F.push(clFila({ ex: 'Sentadilla con peso corporal', b: 'fis', s: 2, n: 10, rep: '2 × 10', w: 3, pr: 0, i: .55, d: 60, int: 'Con buena técnica, sin cansarse del todo', carga: 'Peso corporal', man: 'Fuerza general y técnica', por: 'En niños, la fuerza con su peso y buena técnica mejora la coordinación y protege de lesiones (Lloyd 2014).', dw: 'Descanso corto: la carga es ligera.' }));
+      F.push(clFila({ ex: 'Flexiones', b: 'fis', s: 2, n: 8, rep: '2 × 6–8', w: 3, pr: 0, i: .6, d: 60, int: 'Con las rodillas apoyadas si hace falta', carga: 'Peso corporal', man: 'Fuerza general', por: 'Fuerza del tren superior y del tronco.', dw: 'Descanso corto: la carga es ligera.' }));
+      F.push(clFila({ ex: 'Plancha', b: 'fis', s: 2, n: 1, rep: '2 × 20 s', w: 20, pr: 0, i: .5, d: 40, int: 'Cuerpo recto', carga: 'Peso corporal', man: 'Estabilidad del tronco', por: 'Un tronco fuerte transmite mejor la fuerza y protege la espalda.', dw: 'Descanso corto.' }));
+      F.push(clFila({ ex: 'Equilibrio a una pierna', b: 'fis', s: 2, n: 2, rep: '2 × 20 s por pierna', w: 20, pr: 10, i: .4, d: 30, int: 'Sin apoyar el otro pie', carga: 'Peso corporal', man: 'Equilibrio', por: 'Mejora el control de la rodilla y el tobillo.', dw: 'Descanso corto.' }));
+      return F;
+    }
+    if (gym) {
+      F.push(base('Sentadilla trasera', carga('Sentadilla', 'Barra'), 'Fuerza máxima de piernas', 'El ejercicio base de fuerza de piernas: más fuerza para saltar, acelerar y frenar.'));
+      F.push(base('Peso muerto rumano', carga('Peso muerto', 'Barra'), 'Fuerza de cadera e isquiotibiales', 'Fortalece la cadena posterior, clave para correr rápido y proteger los isquios.', { s: Math.max(2, s - 1), rep: `${Math.max(2, s - 1)} × ${n}` }));
+      F.push(base(t === 'res' ? 'Zancada búlgara' : 'Press de banca', t === 'res' ? 'Mancuernas, peso que permita la técnica' : carga('Press de banca', 'Barra'), t === 'res' ? 'Fuerza a una pierna' : 'Fuerza de empuje', t === 'res' ? 'Trabaja cada pierna por separado, como al correr o pedalear.' : 'Fuerza del tren superior para empujar, lanzar y aguantar contactos.'));
+      F.push(base('Dominadas', `Peso corporal${iLv >= 2 ? ' o lastre' : ''}`, 'Fuerza de tracción', 'Equilibra la espalda con el pecho y protege el hombro.', { rep: `${s} × ${Math.max(3, n - 2)}–${n}` }));
+    } else if (man) {
+      F.push(base('Sentadilla goblet', 'Mancuerna o pesa rusa pegada al pecho', 'Fuerza de piernas', 'La sentadilla con mancuerna enseña la técnica y da fuerza sin barra.', { int: `Elige un peso con el que te queden ${rir} repeticiones`, carga: 'Mancuerna o pesa rusa' }));
+      F.push(base('Peso muerto rumano con mancuernas', 'Mancuernas', 'Fuerza de cadera e isquiotibiales', 'Cadena posterior fuerte para correr y proteger los isquios.', { int: `Te deben quedar ${rir} repeticiones`, carga: 'Mancuernas' }));
+      F.push(base('Zancada búlgara', 'Mancuernas', 'Fuerza a una pierna', 'Cada pierna por separado, como en el deporte.', { int: `Te deben quedar ${rir} repeticiones`, carga: 'Mancuernas', rep: `${s} × ${n} por pierna` }));
+      F.push(base('Press militar con mancuernas', 'Mancuernas', 'Fuerza de empuje', 'Hombros y brazos fuertes y estables.', { int: `Te deben quedar ${rir} repeticiones`, carga: 'Mancuernas' }));
+      F.push(base('Remo con mancuerna', 'Mancuerna', 'Fuerza de tracción', 'Espalda fuerte para equilibrar el empuje.', { int: `Te deben quedar ${rir} repeticiones`, carga: 'Mancuerna', rep: `${s} × ${n} por brazo` }));
+    } else {
+      F.push(base('Sentadilla búlgara con peso corporal', 'Peso corporal', 'Fuerza a una pierna', 'Sin pesas, trabajar a una pierna da carga suficiente.', { int: 'Baja en 3 s y sube rápido', carga: 'Peso corporal', rep: `${s} × ${Math.max(8, n)} por pierna`, n: Math.max(8, n) }));
+      F.push(base('Puente de glúteos a una pierna', 'Peso corporal', 'Fuerza de cadera', 'Glúteos fuertes para correr, saltar y proteger la rodilla.', { int: 'Aguanta 2 s arriba', carga: 'Peso corporal', rep: `${s} × 10 por pierna`, n: 10 }));
+      F.push(base('Flexiones', 'Peso corporal', 'Fuerza de empuje', 'Tren superior y tronco sin material.', { int: 'Cerca del fallo pero con técnica', carga: 'Peso corporal', rep: `${s} × 8–15`, n: 12 }));
+      F.push(base('Remo invertido', 'Peso corporal', 'Fuerza de tracción', 'Espalda fuerte con una barra baja o una mesa firme.', { int: 'Cuerpo recto', carga: 'Peso corporal', rep: `${s} × 8–12`, n: 10 }));
+    }
+    F.push(clFila({ ex: 'Nórdico', b: 'fis', s: Math.min(3, s), n: iLv ? 5 : 3, rep: `${Math.min(3, s)} × ${iLv ? 5 : 3}`, w: 4, pr: 0, i: .8, d: 90, int: 'Baja lo más despacio que puedas', carga: 'Peso corporal (excéntrico)', man: 'Fuerza excéntrica', por: 'Reduce a la mitad las lesiones de isquiotibiales en deportes con sprint (van der Horst 2015).', dw: 'El nórdico cansa mucho el músculo: 90 s para hacerlo bien.' }));
+    const ex = ENT_EXTRA?.[k];
+    if (ex) F.push(clFila({ ex: ex[0], b: 'fis', s: 2, n: 8, rep: ex[1], w: 3, pr: 0, i: .6, d: 45, int: 'Controlado', carga: 'Peso corporal o banda', man: 'Prevención específica', por: `Protege la zona que más se lesiona en ${SPORTS[k].n.toLowerCase()}.`, dw: 'Descanso corto: ejercicio de baja carga.' }));
+  } else if (o.obj === 'potencia') {
+    const cont = [40, 60, 90, 110][iLv] * (mas ? .7 : 1) * (inf ? .6 : 1), dj = [0, 0, 30, 40][iLv];
+    const dw = 'Cada salto debe salir al máximo: con 1,5–2 min recuperas más del 90 % de la fosfocreatina.';
+    const pl = (ex, s, n, rep, i, man, por, x = {}) => clFila({ ex, b: 'fis', s, n, rep, w: 1, pr: 5, i, d: 120, int: 'Máxima altura o distancia, aterrizaje estable', carga: 'Peso corporal', man, por, dw, ...x });
+    if (inf || iLv === 0) {
+      F.push(pl('Saltos a la comba', 3, 30, '3 × 30 s', .7, 'Rigidez del tobillo', 'Tobillos rápidos y elásticos.', { w: 30, n: 1, d: 60, dw: 'Descanso corto: baja intensidad.' }));
+      F.push(pl('Aterrizaje pegado', 3, 5, '3 × 5', .7, 'Frenado', 'Aprender a aterrizar bien es la base de saltar más y lesionarse menos.', { d: 60, dw: 'Descanso corto: baja intensidad.' }));
+      F.push(pl('Sentadilla con salto', 3, 5, '3 × 5', .95, 'Explosiva', 'Primer salto de potencia con buen aterrizaje.'));
+      F.push(pl('Salto horizontal', 3, 4, '3 × 4', .95, 'Explosiva horizontal', 'Potencia hacia delante, como al arrancar.'));
+    } else {
+      if (gym && iLv >= 2) F.push(clFila({ ex: 'Contraste: sentadilla + saltos al cajón', b: 'fis', s: [0, 0, 3, 4][iLv], n: 5, rep: `${[0, 0, 3, 4][iLv]} × (3 sentadillas al ${iLv === 3 ? 87 : 85} % + 5 saltos)`, w: 2.5, pr: 0, i: .97, d: 240, int: 'La sentadilla pesada pero rápida; los saltos al máximo', carga: `Barra al ${iLv === 3 ? 87 : 85} % del 1RM${clKg(D, 'Sentadilla', iLv === 3 ? 87 : 85) ? ` (≈ ${clKg(D, 'Sentadilla', iLv === 3 ? 87 : 85)} kg)` : ''} + peso corporal`, man: 'Potenciación post-activación', por: 'La serie pesada activa al máximo el sistema nervioso y los saltos posteriores salen más potentes (Seitz y Haff 2016).', dw: 'Entre 3 y 4 min: la potenciación es mayor cuando la fatiga ya ha bajado.' }));
+      if (gym) F.push(clFila({ ex: iLv === 3 ? 'Cargada colgante' : 'Sentadilla con salto con barra', b: 'fis', s: 4, n: 3, rep: '4 × 3', w: 2, pr: 0, i: .95, d: 150, int: 'Máxima velocidad. Con encoder: pérdida de velocidad menor al 10 %', carga: iLv === 3 ? 'Barra, 70–80 % del 1RM de cargada' : 'Barra, 20–30 % del 1RM de sentadilla', man: 'Fuerza explosiva', por: 'Mover una carga moderada lo más rápido posible desarrolla la potencia.', dw: '2–3 min: la calidad manda; sin fatiga la barra va más rápida.' }));
+      else if (man) F.push(clFila({ ex: 'Salto con mancuernas', b: 'fis', s: 4, n: 4, rep: '4 × 4', w: 1.5, pr: 3, i: .95, d: 120, int: 'Máxima altura', carga: 'Mancuernas del 10–20 % del peso corporal', man: 'Fuerza explosiva', por: 'Saltar con poca carga mejora la potencia sin la técnica de la halterofilia.', dw }));
+      if (man) F.push(clFila({ ex: 'Lanzamiento de balón medicinal', b: 'fis', s: 3, n: 5, rep: '3 × 5', w: 1.5, pr: 10, i: .95, d: 90, int: 'Máxima distancia', carga: 'Balón de 3–5 kg', man: 'Potencia de todo el cuerpo', por: 'Une piernas, tronco y brazos en un gesto explosivo.', dw }));
+      F.push(pl('Saltos al cajón', 4, 5, '4 × 5', .95, 'Explosiva vertical', 'Saltar alto aterrizando arriba reduce el impacto.'));
+      if (dj) F.push(pl('Drop jump', 3, 5, `3 × 5 desde ${dj} cm`, 1, 'Reactiva (ciclo estiramiento-acortamiento)', 'Rebotar rápido del suelo: tiempo de contacto corto, como en el deporte. Mídelo con la app para ver el RSI.', { w: .25, int: 'Contacto lo más corto posible y alto' }));
+      F.push(pl(iLv >= 2 ? 'Saltos de vallas bajas' : 'Saltos laterales a una pierna', 3, 5, '3 × 5', .9, 'Reactiva', 'Rebotes encadenados y cambios de dirección.'));
+    }
+    F.forEach(f => f.vol = 'contactos');
+    F.push({ nota: `Volumen de saltos: unos ${Math.round(cont)} contactos en total, adecuado para el nivel ${CL_NIV[L].n.toLowerCase()} (Chu).` });
+  } else if (o.obj === 'velocidad') {
+    const metros = [150, 200, 300, 400][iLv] * (mas ? .8 : 1), d10 = s => Math.max(90, Math.min(240, s * 6));
+    if (inf) F.push(clFila({ ex: 'Relevos de reacción', b: 'fis', s: 3, n: 4, rep: '3 × 4 salidas de 10 m', w: 2.5, pr: 30, i: .95, d: 90, int: 'Al máximo, en juego', carga: 'Peso corporal', man: 'Reacción y aceleración', por: 'En niños la velocidad se entrena jugando: reacción, salidas y relevos.', dw: 'Pausas largas para que cada salida sea rápida.' }));
+    else {
+      F.push(clFila({ ex: 'Aceleraciones desde parado', b: 'fis', s: 2, n: 4, rep: '2 × 4 × 15 m', w: 2.5, pr: 90, i: 1, d: 180, int: iLv ? 'Al máximo' : 'Al 90 %', carga: 'Peso corporal', man: 'Aceleración', por: 'Los primeros metros deciden la mayoría de las jugadas.', dw: '1 min por cada 10 m: recuperas más del 90 % de la fosfocreatina y cada sprint sale igual de rápido.' }));
+      if (iLv >= 1 && corre) F.push(clFila({ ex: 'Sprint resistido en cuesta', b: 'fis', s: 1, n: 4, rep: '4 × 15 m en cuesta suave', w: 3, pr: 120, i: 1, d: 0, int: 'Al máximo', carga: 'Pendiente del 5–10 % (o trineo con ~10 % del peso)', man: 'Fuerza aplicada a la aceleración', por: 'La cuesta obliga a empujar más el suelo con el cuerpo inclinado.', dw: 'Vuelta caminando: 2 min.' }));
+      if (iLv >= 2 && corre) F.push(clFila({ ex: 'Sprint lanzado', b: 'fis', s: 1, n: 3, rep: '3 × 20 m lanzados (20 m de impulso)', w: 2.5, pr: d10(40), i: 1, d: 0, int: 'Máxima velocidad', carga: 'Peso corporal', man: 'Velocidad máxima', por: 'Entrena la velocidad punta y la técnica de carrera rápida.', dw: 'Distancia total de 40 m: unos 4 min para recuperar del todo.' }));
+      if (t === 'eq' || k === 'combate' || k === 'raqueta') F.push(clFila({ ex: 'Cambios de dirección 5-0-5', b: 'fis', s: 1, n: 6, rep: '6 (3 con cada pie de giro)', w: 2.5, pr: 90, i: 1, d: 0, int: 'Máximo, frenando con pasos cortos', carga: 'Peso corporal', man: 'Agilidad', por: 'Frenar y volver a salir rápido sin perder el control de la rodilla.', dw: '90 s: esfuerzo corto y máximo.' }));
+    }
+    F.push({ nota: `Volumen de sprint: ${Math.round(metros)} m como máximo a alta velocidad. Si se nota que van más lentos, se para: cansado ya no se entrena velocidad.` });
+  } else if (o.obj === 'aerobica') {
+    if (inf || iLv === 0) F.push(clFila({ ex: corre ? 'Carrera continua' : 'Carrera continua', b: 'fis', s: 1, rep: `${clRnd(15 * CL_NIV[L].vol + 5)} min ${modo}`, w: (clRnd(15 * CL_NIV[L].vol + 5)) * 60, i: .65, cont: 1, int: `Cómodo: se puede hablar${fcTxt(65, 75)}`, carga: 'Interna: 65–75 % de la frecuencia cardiaca máxima', man: 'Base aeróbica', por: 'Más capilares y mitocondrias: se recupera mejor entre esfuerzos.' }));
+    else if (t === 'eq') {
+      const v = D.ift ? D.ift * .95 : null;
+      F.push(clFila({ ex: 'Intervalos 15-15', b: 'fis', s: [0, 2, 3, 3][iLv], n: 16, rep: `${[0, 2, 3, 3][iLv]} bloques de 8 min (15 s rápido / 15 s caminando)`, w: 15, pr: 15, i: .9, d: 180, int: `95 % de la VIFT del 30-15${v ? ` (${Math.round(v / 3.6 * 15)} m en 15 s para ${D.a.name})` : ''}`, carga: 'Externa: velocidad de carrera; interna: más del 90 % de la FC máxima al final', man: 'Potencia aeróbica', por: 'Pasa mucho tiempo cerca del consumo máximo de oxígeno con esfuerzos parecidos a los del partido (Buchheit y Laursen 2013).', dw: '3 min entre bloques: el pulso baja a ~120–130 lpm y el siguiente bloque se hace a la misma velocidad.' }));
+    } else {
+      const s = [0, 4, 5, 6][iLv];
+      F.push(clFila({ ex: 'Intervalos 4 × 4', b: 'fis', s: Math.min(4, s), n: 1, rep: `${Math.min(4, s)} × 4 min ${modo}`, w: 240, pr: 0, i: .9, d: 180, int: `90–95 % de la FC máxima${fcTxt(90, 95)}${D.vam && corre ? `; ≈ ${Math.round(D.vam * .9 * 10) / 10} km/h (90 % de la VAM)` : ''}`, carga: 'Interna: frecuencia cardiaca; externa: ritmo', man: 'Potencia aeróbica (VO₂máx)', por: 'Es de los métodos más eficaces para subir el VO₂máx (Helgerud 2007).', dw: '3 min trotando suave (1:0,75): el pulso baja lo justo para repetir a la misma intensidad.' }));
+      if (iLv >= 2) F.push(clFila({ ex: 'Carrera continua', b: 'fis', s: 1, rep: `15 min ${modo} suave`, w: 900, i: .65, cont: 1, int: `Zona 2${fcTxt(65, 75)}`, carga: 'Interna', man: 'Base aeróbica', por: 'Suma volumen aeróbico sin fatiga extra.' }));
+    }
+  } else if (o.obj === 'anaerobica') {
+    if (inf) F.push(clFila({ ex: 'Relevos de reacción', b: 'fis', s: 3, n: 5, rep: '3 × 5 relevos', w: 4, pr: 20, i: .9, d: 120, int: 'En juego', carga: 'Peso corporal', man: 'Repetir esfuerzos jugando', por: 'En niños no se entrena el lactato a propósito: se juega a relevos con pausas.', dw: '2 min entre rondas.' }));
+    else {
+      const sp = iLv >= 2 ? 30 : 20, ser = [2, 2, 3, 3][iLv];
+      F.push(clFila({ ex: 'Repetición de sprints', b: 'fis', s: ser, n: 6, rep: `${ser} × 6 × ${sp} m (salida cada 25 s)`, w: sp / 6.5, pr: Math.round(25 - sp / 6.5), i: 1, d: 240, int: 'Cada sprint al máximo', carga: 'Peso corporal', man: 'Capacidad de repetir sprints', por: 'Mejora la capacidad de repetir esfuerzos máximos con poca pausa, como en un partido (Bishop 2011).', dw: 'Entre sprints la pausa es corta a propósito (~20 s: recuperas solo ~40 % de la fosfocreatina). Entre series, 4 min.' }));
+      if (iLv >= 2) {
+        const tol = iLv === 3;
+        F.push(clFila({ ex: tol ? 'Series de tolerancia' : 'Series de producción', b: 'fis', s: 1, n: tol ? 6 : 4, rep: tol ? `6 × 30 s ${modo} (pausa 30 s)` : `4 × 20 s ${modo} al máximo (pausa 2 min)`, w: tol ? 30 : 20, pr: tol ? 30 : 120, i: tol ? .92 : 1, d: 0, int: tol ? 'Muy intenso y constante' : 'Máximo', carga: 'Interna: lactato alto, RPE 9–10', man: tol ? 'Tolerancia láctica' : 'Potencia glucolítica', por: tol ? 'Acostumbra al cuerpo a seguir rindiendo con mucho lactato. Solo en deportistas muy entrenados y lejos de un partido.' : 'Esfuerzos de 20 s al máximo: suben la potencia de la vía glucolítica.', dw: tol ? 'Pausa 1:1, incompleta a propósito.' : 'Pausa 1:6 para que cada repetición salga al máximo.' }));
+      }
+    }
+  } else if (o.obj === 'prevencion' || o.obj === 'activacion') {
+    if (o.obj === 'activacion') {
+      F.push(clFila({ ex: 'Aceleraciones desde parado', b: 'fis', s: 1, n: 4, rep: '4 × 10 m', w: 2, pr: 60, i: .95, d: 0, int: 'Rápido pero sin forzar', carga: 'Peso corporal', man: 'Activación', por: 'Mañana se compite: estímulos cortos y rápidos para llegar despierto sin fatiga.', dw: '1 min: sin fatiga.' }));
+      F.push(clFila({ ex: 'Saltos de activación', b: 'fis', s: 1, n: 5, rep: '5 saltos', w: 1, pr: 20, i: .9, d: 0, int: 'Rápidos', carga: 'Peso corporal', man: 'Activación', por: 'Pocos saltos rápidos activan sin cansar.', dw: 'Pausa corta.' }));
+    } else {
+      F.push(clFila({ ex: 'Rodillo de espuma', b: 'fis', s: 1, rep: '5 min', w: 300, i: .3, cont: 1, int: 'Presión cómoda', carga: 'Rodillo', man: 'Recuperación', por: 'Reduce la sensación de cargas y mejora el rango de movimiento por un rato.' }));
+      F.push(clFila({ ex: 'Nórdico', b: 'fis', s: 2, n: 4, rep: '2 × 4', w: 4, pr: 0, i: .8, d: 90, int: 'Despacio', carga: 'Peso corporal (excéntrico)', man: 'Fuerza excéntrica', por: 'Reduce las lesiones de isquiotibiales.', dw: '90 s.' }));
+      F.push(clFila({ ex: 'Copenhagen', b: 'fis', s: 2, n: 6, rep: '2 × 6 por lado', w: 3, pr: 0, i: .7, d: 60, int: 'Controlado', carga: 'Peso corporal', man: 'Fuerza de aductores', por: 'Reduce las lesiones de ingle (Harøy 2019).', dw: '1 min.' }));
+      F.push(clFila({ ex: 'Equilibrio a una pierna', b: 'fis', s: 2, n: 2, rep: '2 × 30 s por pierna', w: 30, pr: 10, i: .4, d: 30, int: 'Rodilla alineada con el pie', carga: 'Peso corporal', man: 'Control neuromuscular', por: 'Menos esguinces de tobillo y lesiones de rodilla.', dw: 'Pausa corta.' }));
+      F.push(clFila({ ex: 'Plancha lateral', b: 'fis', s: 2, n: 2, rep: '2 × 30 s por lado', w: 30, pr: 10, i: .5, d: 30, int: 'Cadera alta', carga: 'Peso corporal', man: 'Estabilidad del tronco', por: 'Tronco estable para proteger la espalda.', dw: 'Pausa corta.' }));
+      F.push(clFila({ ex: 'Movilidad de tobillo y cadera', b: 'fis', s: 1, rep: '5 min', w: 300, i: .3, cont: 1, int: 'Suave', carga: 'Peso corporal', man: 'Movilidad', por: 'Más rango de movimiento en las articulaciones que más trabajan.' }));
+    }
+  }
+  return F;
+}
+
+// ---------- parte técnico-táctica del deporte ----------
+function clTecnica(o, minDisp) {
+  const k = CL_TEC[o.sport] ? o.sport : 'general', L = o.nivel, iLv = { ini: 0, ama: 1, comp: 2, alto: 3 }[L];
+  const n = Math.max(2, Math.min(5, Math.floor((o.jug || 10) / 2))), campo = clCampo(k, n);
+  let D = CL_TEC[k].slice();
+  if (o.obj === 'activacion') D = D.slice(0, 1);
+  else if (['fuerza', 'potencia'].includes(o.obj)) D = D.filter(x => x[5] <= .9).slice(0, 2);
+  else if (o.obj === 'prevencion') D = D.filter(x => x[5] <= .7).slice(0, 1);
+  if (!D.length) D = CL_TEC[k].slice(0, 1);
+  if ((o.jug || 0) < 4) D = D.filter(x => !/\{n\}/.test(x[0])).concat([]);
+  if (!D.length) D = CL_TEC[k].slice(0, 1);
+  const F = D.map(([ex, como, w, s, d, i, e]) => {
+    const exN = ex.replace(/\{n\}/g, n), nombre = exN, juego = /\{n\}/.test(ex);
+    // juegos reducidos: menos jugadores y campo más pequeño = más intensidad (Hill-Haas 2011)
+    const ii = juego ? Math.min(.95, .8 + (5 - n) * .04) : i;
+    const ee = e || (juego ? [Math.round(14 + (5 - n) * 2), Math.round(22 + (5 - n) * 3), 0].map((v, j, A) => j < 2 ? v : 100 - A[0] - A[1]) : null);
+    const sF = Math.max(1, Math.round(s * Math.min(1.2, .7 + iLv * .17)));
+    const cont = w >= 60;
+    return clFila({ ex: nombre, desc: como.replace(/\{n\}/g, n).replace(/\{c\}/g, campo || 'un espacio reducido'), b: 'tec', s: cont ? sF : 1, n: cont ? 1 : sF,
+      rep: cont ? `${sF} × ${clT(w)}` : `${sF} repeticiones`, w, pr: cont ? 0 : d, d: cont ? d : 0, i: ii, e: ee,
+      int: ii >= .9 ? 'Alta, como en competición' : ii >= .7 ? 'Media-alta' : 'Media, con atención a la técnica',
+      carga: juego ? 'Interna: FC y RPE; se regula con el tamaño del campo, el número de jugadores y las reglas' : 'Técnica del deporte',
+      man: juego ? 'Técnico-táctica con carga física' : 'Técnica', por: juego ? 'Junta técnica, decisión y condición física en una situación real de juego.' : 'Repetir los gestos del deporte con calidad.',
+      dw: juego ? `Pausa de la mitad del tiempo de juego (1:${Math.round(d / w * 10) / 10 || .5}): se recupera lo justo para que el siguiente bloque sea igual de intenso.` : d >= 120 ? 'Pausa completa: cada repetición debe salir a máxima calidad.' : 'Pausa corta para corregir y repetir.' });
+  });
+  // ajustar al tiempo disponible: se reparten series entre las tareas (hasta 3 veces lo previsto) o se quitan
+  const cuenta = f => f.w >= 60 ? 's' : 'n', reRep = f => { f.rep = f.w >= 60 ? `${f.s} × ${clT(f.w)}` : `${f.n} repeticiones`; clFila(f); };
+  F.forEach(f => f.base = f[cuenta(f)]);
+  let tot = F.reduce((x, f) => x + f.t, 0);
+  for (let g = 0; g < 80 && tot < minDisp * 60 * .92; g++) {
+    const f = F.filter(x => x[cuenta(x)] < x.base * 4).sort((x, y) => x[cuenta(x)] / x.base - y[cuenta(y)] / y.base)[0]; if (!f) break;
+    f[cuenta(f)]++; reRep(f); tot = F.reduce((x, y) => x + y.t, 0);
+  }
+  for (let g = 0; g < 80 && tot > minDisp * 60 * 1.1; g++) {
+    const f = F.slice().sort((x, y) => y.t - x.t)[0];
+    if (f[cuenta(f)] <= (f.w >= 60 ? 1 : 3)) { if (F.length > 1) F.splice(F.indexOf(f), 1); else break; } else { f[cuenta(f)]--; reRep(f); }
+    tot = F.reduce((x, y) => x + y.t, 0);
+  }
+  F.forEach(f => delete f.base);
+  return F;
+}
+
+// ---------- vuelta a la calma ----------
+function clCalma(o, min) {
+  return [clFila({ ex: o.obj === 'prevencion' ? 'Movilidad y respiración' : 'Trote y estiramientos suaves', b: 'cal2', s: 1, rep: `${min} min`, w: min * 60, i: .3, cont: 1, int: 'Muy suave', carga: 'Peso corporal', man: 'Recuperación', por: 'Baja el pulso poco a poco, se estira suave y se habla de la sesión. Después: agua y una comida con carbohidratos y proteína.', cambio: 0 })];
+}
+
+// ---------- la clase completa ----------
+function clGenera(o) {
+  const lv = CL_NIV[o.nivel] || CL_NIV.ama, D = clDatos(o.a);
+  const tope = { activacion: 50, prevencion: 75 }[o.obj], tot = tope && o.min > tope ? tope : o.min, cal = Math.min(20, Math.max(10, Math.round(tot * .18))) + (o.edad === 'mas' ? 3 : 0), calma = tot >= 75 ? 10 : tot >= 60 ? 8 : 5;
+  const B = [{ k: 'cal', n: 'Calentamiento', min: cal, f: clCalent(o, cal) }];
+  const fis = clFisico(o, D), notas = fis.filter(x => x.nota).map(x => x.nota), fisF = fis.filter(x => !x.nota);
+  // volumen según el nivel: ajustar las series de la parte física
+  if (o.nivel === 'ini' || o.nivel === 'ama') fisF.forEach(f => { if (f.s > 2 && !f.cont) { f.s = Math.max(2, Math.round(f.s * lv.vol + .2)); f.rep = f.rep.replace(/^\d+ ×/, `${f.s} ×`).replace(/^\d+ bloques/, `${f.s} bloques`); clFila(f); } });
+  let tFis = fisF.reduce((x, f) => x + f.t, 0) / 60;
+  const resto = tot - cal - calma;
+  // el bloque físico no debe pasar de lo que queda: se recortan ejercicios del final (menos el primero)
+  while (tFis > resto * (o.obj === 'tecnica' ? .35 : .75) && fisF.length > 1) { fisF.pop(); tFis = fisF.reduce((x, f) => x + f.t, 0) / 60; }
+  const tTec = Math.max(0, resto - tFis);
+  const tecF = o.obj === 'tecnica' || tTec >= 8 ? clTecnica(o, tTec) : [];
+  const fisB = { k: 'fis', n: o.obj === 'tecnica' ? 'Prevención y condición física' : `Parte principal: ${CL_OBJ[o.obj][0].toLowerCase()}`, f: fisF };
+  const tecB = { k: 'tec', n: `Técnica y táctica: ${(SPORTS[o.sport]?.n || 'tu deporte').toLowerCase()}`, f: tecF };
+  if (o.obj === 'tecnica') { if (tecF.length) B.push(tecB); if (fisF.length) B.push(fisB); }
+  else { if (fisF.length) B.push(fisB); if (tecF.length) B.push(tecB); }
+  B.push({ k: 'cal2', n: 'Vuelta a la calma', f: clCalma(o, calma) });
+  B.forEach(b => b.min = Math.round(b.f.reduce((x, f) => x + f.t, 0) / 60));
+  // resumen: tiempo, trabajo efectivo, densidad, vía energética de la sesión, RPE y carga
+  const F = B.flatMap(b => b.f), dur = B.reduce((x, b) => x + b.min, 0);
+  const trab = F.reduce((x, f) => x + f.s * (f.n ?? 1) * f.w, 0) / 60;
+  const pes = F.map(f => f.s * (f.n ?? 1) * f.w * (f.i * f.i));   // pondera por tiempo de trabajo e intensidad
+  const pt = pes.reduce((x, y) => x + y, 0) || 1, E = [0, 1, 2].map(j => F.reduce((x, f, i) => x + f.e[j] * pes[i], 0) / pt);
+  const E2 = E.map(Math.round); E2[2] = 100 - E2[0] - E2[1];
+  const rMax = Math.max(...F.filter(f => f.b !== 'cal' && f.b !== 'cal2').map(f => f.rpe), 3);
+  const rMed = F.reduce((x, f) => x + f.rpe * f.t, 0) / F.reduce((x, f) => x + f.t, 0);
+  let rpe = Math.round(.5 * rMax + .5 * rMed); rpe = Math.max(2, Math.min(lv.rpe + (o.obj === 'anaerobica' ? 1 : 0), rpe, 10));
+  if (o.obj === 'activacion' || o.obj === 'prevencion') rpe = Math.min(rpe, 4);
+  const avisos = [...notas];
+  if (o.edad === 'inf') avisos.push('Con niños: más juego que ejercicio, sin cargas máximas ni series de lactato, y cada uno a su ritmo de maduración.');
+  if (o.edad === 'juv') avisos.push('Con jóvenes: la técnica antes que el peso, y atención al estirón (crecen rápido y se lesionan más en esa etapa).');
+  if (o.edad === 'mas') avisos.push('Con máster: calentamiento más largo, menos saltos y descansos algo mayores.');
+  if (o.obj === 'anaerobica' && o.nivel !== 'ini') avisos.push('Sesión muy exigente: no más de 1–2 por semana y nunca a 2 días o menos de un partido.');
+  if (tot < o.min) avisos.push(o.obj === 'activacion' ? `Una activación antes de competir no debe cansar: la dejé en ${tot} min en lugar de ${o.min}.` : `Una sesión de prevención y recuperación no necesita más de ${tot} min: la dejé así en lugar de ${o.min}.`);
+  else if (dur < tot - 10) avisos.push(`La sesión sale de ${dur} min: con este objetivo no conviene alargarla más. Puedes sumar técnica o juego libre hasta los ${tot}.`);
+  if (dur > tot + 8) avisos.push(`La sesión sale de ${dur} min: puedes quitar una tarea para quedarte en ${tot}.`);
+  return { o, D, B, dur, trab: Math.round(trab), dens: Math.round(trab / Math.max(1, dur) * 100), E: E2, rpe, ua: rpe * dur, avisos };
+}
+
+// ---------- pantalla ----------
+function clForm() {
+  const a = athlete(), st = clSt(), g = a && db.groups.find(x => x.id === a.grp);
+  return { sport: sportOf(a) || g?.sport || 'general', nivel: 'ama', edad: 'adu', obj: 'fuerza', min: 75, jug: g ? db.athletes.filter(x => x.grp === g.id).length || 12 : 12, mat: 'mancuernas', para: 'a', ...st.o, ...CL.o };
+}
+function clHtml() {
+  const a = athlete(), f = clForm(), esC = perf === 'coach' || esCoach();
+  const sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, n]) => `<option value="${k}"${String(k) === String(v) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+  let h = `<p class="mut">Elige el deporte, el nivel y el objetivo. Ímpetu arma la sesión entera: calentamiento, parte principal, técnica y táctica y vuelta a la calma. Cada ejercicio trae su vía energética, el descanso necesario y el tipo de carga.</p>`
+    + `<div class="entForm clForm">`
+    + `<label>Deporte${sel('clDep', Object.entries(SPORTS).map(([k, x]) => [k, x.n]), f.sport)}</label>`
+    + `<label>Nivel de los deportistas${sel('clNiv', Object.entries(CL_NIV).map(([k, x]) => [k, `${x.n}: ${x.d}`]), f.nivel)}</label>`
+    + `<label>Edad${sel('clEdad', Object.entries(CL_EDAD), f.edad)}</label>`
+    + `<label>Objetivo de la sesión${sel('clObj', Object.entries(CL_OBJ).map(([k, x]) => [k, x[0]]), f.obj)}</label>`
+    + `<label>Duración${sel('clMin', CL_DUR.map(m => [m, `${m} min`]), f.min)}</label>`
+    + `<label>Deportistas en la clase<input type="number" id="clJug" min="1" max="40" value="${f.jug}"></label>`
+    + `<label>Material${sel('clMat', Object.entries(CL_MAT), f.mat)}</label>`
+    + (a ? `<label>Calcular pesos y ritmos con los datos de${sel('clPara', [['a', a.name], ['n', 'Nadie (solo porcentajes)']], f.para)}</label>` : '')
+    + `</div><div class="vBtns izq"><button id="clVer" class="mark set">${entIco('play')}Armar la clase</button>${CL.r ? '<button id="clOtra">Otra variante</button>' : ''}</div>`;
+  if (CL.r) h += clVista(CL.r, esC);
+  return h;
+}
+const clBarra = (E, alto = 10) => `<div class="clBarra" style="height:${alto}px" role="img" aria-label="${E.map((v, j) => `${CL_VIAS[j][0]} ${v} %`).join(', ')}">${E.map((v, j) => v ? `<i style="width:${v}%;background:${CL_VIAS[j][1]}"></i>` : '').join('')}</div>`;
+function clVista(R, esC) {
+  const o = R.o, sp = SPORTS[o.sport]?.n || '';
+  let h = `<div class="entVista clVista"><div class="entCab"><div><small>${esc(sp)} · ${esc(CL_NIV[o.nivel].n)} · ${esc(CL_EDAD[o.edad])}</small><h2>${esc(CL_OBJ[o.obj][0])}</h2></div></div>`
+    + `<div class="entDatos"><span><small>Duración</small><b>${R.dur} min</b></span><span><small>Trabajo efectivo</small><b>${R.trab} min</b></span><span><small>Densidad</small><b>${R.dens} %</b></span><span><small>RPE previsto</small><b>${R.rpe}/10</b></span><span><small>Carga (min × RPE)</small><b>${R.ua} UA</b></span></div>`
+    + `<div class="clLinea">${R.B.map(b => `<div style="--m:${Math.max(1, b.min)};--bc:${CL_BLQ[b.k]}"><b>${b.min} min</b><small>${esc(CL_BLQN[b.k])}</small></div>`).join('')}</div>`
+    + `<div class="clEner"><div class="clEnerF"><div class="clDona" style="background:conic-gradient(${CL_VIAS[0][1]} 0 ${R.E[0]}%, ${CL_VIAS[1][1]} 0 ${R.E[0] + R.E[1]}%, ${CL_VIAS[2][1]} 0)"><span><b>${R.E[clDomina(R.E)]} %</b>${esc(['aláctica', 'láctica', 'aeróbica'][clDomina(R.E)])}</span></div>`
+    + `<div><p><b>Vías energéticas de la sesión</b></p><div class="entLey">${CL_VIAS.map(([n, c], j) => `<span><i style="background:${c}"></i>${esc(n)}: <b>${R.E[j]} %</b></span>`).join('')}</div></div></div>`
+    + `<p class="mut">Estimación según la duración, la intensidad y las pausas de cada ejercicio (Gastin 2001). Domina la ${esc(CL_VIAS[clDomina(R.E)][0].toLowerCase())}.</p></div>`
+    + (R.avisos.length ? R.avisos.map(t => `<p class="entAviso">${entIco('alerta', 'aw')}${esc(t)}</p>`).join('') : '');
+  let num = 0;
+  R.B.forEach(b => {
+    h += `<h3 class="entH3">${esc(b.n)} <small class="mut">· ${b.min} min</small></h3>`;
+    b.f.forEach(f => {
+      num++; const dom = clDomina(f.e), pc = f.d || f.pr ? Math.round(clRecPcr(f.d || f.pr) * 100) : null;
+      h += `<details class="clEj" style="--vc:${CL_VIAS[dom][1]};--k:${num}"><summary><b><span class="clNum">${num}</span>${esc(f.ex)}</b><small><span>${esc(f.rep)}</span>${f.d || f.pr ? `<span> · descanso ${clT(f.d || f.pr)}</span>` : ''}</small>${clBarra(f.e, 5)}</summary>`
+        + `<p>${esc(f.desc || clDesc(f.ex))}</p>`
+        + `<dl class="clDl">`
+        + `<dt>Para qué</dt><dd>${esc(f.por)}</dd>`
+        + `<dt>Manifestación</dt><dd>${esc(f.man)}</dd>`
+        + `<dt>Volumen</dt><dd>${esc(f.rep)}</dd>`
+        + `<dt>Intensidad</dt><dd>${esc(f.int)} <span class="mut">(RPE ${f.rpe}/10)</span></dd>`
+        + `<dt>Tipo de carga</dt><dd>${esc(f.carga)}</dd>`
+        + `<dt>Vía energética</dt><dd><b>${esc(CL_VIAS[dom][0])}</b>${clBarra(f.e, 6)}<span class="mut">${CL_VIAS.map(([n], j) => `${esc(n.split(' (')[0])} ${f.e[j]} %`).join(' · ')}</span></dd>`
+        + (f.pr && f.n > 1 ? `<dt>Pausa entre repeticiones</dt><dd>${clT(f.pr)}</dd>` : '')
+        + (f.d ? `<dt>Descanso entre series</dt><dd>${clT(f.d)}${pc != null ? ` <span class="mut">(recuperas cerca del ${pc} % de la fosfocreatina)</span>` : ''}</dd>` : '')
+        + (f.dw && (f.d || f.pr) ? `<dt>Por qué ese descanso</dt><dd>${esc(f.dw)}</dd>` : '')
+        + `<dt>Tiempo</dt><dd>${clT(Math.round(f.t / 60) * 60 || 60)}</dd>`
+        + `</dl></details>`;
+    });
+  });
+  h += `<details class="entPaso"><summary><b>Las tres vías energéticas</b></summary>${CL_VIAS.map(([n, c, d]) => `<p><i class="dot" style="background:${c}"></i><b>${esc(n)}.</b> ${esc(d)}</p>`).join('')}<p class="mut">Las tres trabajan siempre a la vez; lo que cambia es cuál aporta más según cuánto dura el esfuerzo, lo intenso que es y cuánto se descansa.</p></details>`;
+  h += `<div class="vBtns izq"><button id="clDar" class="mark set">${entIco('play')}Dar la clase</button><button id="clComp">Compartir la clase</button></div>`;
+  if (esC || athlete()) h += `<div class="entForm clForm clPlan"><label>Fecha<input type="date" id="clFecha" value="${dayKey(Date.now())}"></label>${entParaOps().length ? `<label>Para${`<select id="clParaP">${entParaOps().map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select>`}</label>` : ''}</div><div class="vBtns izq"><button id="clPlanif">Ponerla en el Planificador semanal</button></div>`;
+  if (CL.msg) h += `<p class="entNota">${entIco('ok')}${esc(CL.msg)}</p>`;
+  h += `<p class="mut">Es una propuesta de partida basada en la ciencia del entrenamiento: ajústala a tu grupo. Ímpetu no sustituye a un entrenador ni a un profesional de la salud.</p></div>`;
+  return h;
+}
+function clLee() {
+  const v = id => $('#' + id)?.value;
+  return { sport: v('clDep'), nivel: v('clNiv'), edad: v('clEdad'), obj: v('clObj'), min: +v('clMin'), jug: Math.max(1, Math.min(40, +v('clJug') || 1)), mat: v('clMat'), para: v('clPara') || 'n' };
+}
+function clArma() {
+  const f = clLee(), a = athlete(); CL.o = f; localStorage.setItem(CL_KEY, JSON.stringify({ o: f }));
+  CL.r = clGenera({ ...f, a: f.para === 'a' ? a : null, seed: CL.seed }); CL.msg = '';
+}
+function clTexto(R) {
+  const o = R.o; let t = `${CL_OBJ[o.obj][0]} · ${SPORTS[o.sport]?.n} · ${CL_NIV[o.nivel].n}\n${R.dur} min · RPE ${R.rpe}/10 · ${R.ua} UA\n`;
+  t += `Vías: ${CL_VIAS.map(([n], j) => `${n.split(' (')[0]} ${R.E[j]} %`).join(', ')}\n`;
+  let i = 0; R.B.forEach(b => { t += `\n${b.n.toUpperCase()} (${b.min} min)\n`; b.f.forEach(f => { i++; t += `${i}. ${f.ex}: ${f.rep}${f.d || f.pr ? `, descanso ${clT(f.d || f.pr)}` : ''}. ${f.int}. ${f.carga}. Vía: ${CL_VIAS[clDomina(f.e)][0]}.\n`; }); });
+  return t + '\nImpetu';
+}
+function clEnlaza(c) {
+  const on = (s, f) => c.querySelectorAll(s).forEach(b => b.onclick = f);
+  on('#clVer', () => { clArma(); entDibuja(); $('.clVista')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  on('#clOtra', () => { CL.seed++; clArma(); if (CL.seed % 2) clVaria(CL.r); else { CL.r.B.forEach(b => { if (b.k === 'tec' && b.f.length > 1) b.f.unshift(b.f.pop()); }); } entDibuja(); });
+  c.querySelectorAll('.clForm:not(.clPlan) select, .clForm:not(.clPlan) input').forEach(x => x.onchange = () => { CL.o = clLee(); localStorage.setItem(CL_KEY, JSON.stringify({ o: CL.o })); });
+  on('#clDar', () => clDar(CL.r));
+  on('#clComp', async () => { const t = clTexto(CL.r); try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); CL.msg = 'Clase copiada: pégala donde quieras.'; entDibuja(); } } catch {} });
+  on('#clPlanif', () => {
+    const R = CL.r, d = $('#clFecha').value, para = $('#clParaP')?.value || 'a:' + athlete()?.id, A = entObjetivo(para), u = Date.now(); if (!d || !A.length) return;
+    const ya = A.filter(a => db.plans.some(p => p.id === planId(d, a.id))).length;
+    if (ya && !confirm(`${ya} ${ya === 1 ? 'atleta ya tiene' : 'atletas ya tienen'} algo ese día en el Planificador semanal. ¿Reemplazarlo por esta clase?`)) return;
+    A.forEach(a => { const id = planId(d, a.id), i = db.plans.findIndex(x => x.id === id), p = { id, u, athlete: a.id, date: new Date(d + 'T12:00').toISOString(), type: CL_OBJ[R.o.obj][1], min: R.dur, rpe: R.rpe };
+      if (i >= 0) db.plans[i] = p; else db.plans.push(p); db.deleted = db.deleted.filter(x => x.id !== id); });
+    persist(); refresh(); CL.msg = `Lista en el Planificador semanal para ${A.length === 1 ? A[0].name : A.length + ' atletas'}: ${CL_OBJ[R.o.obj][1]}, ${R.dur} min, RPE ${R.rpe}.`;
+    if (typeof sonido === 'function') sonido('sesion'); entDibuja();
+  });
+}
+// otra variante: cambia ejercicios por otros equivalentes y el orden de las tareas técnicas
+const CL_ALT = { 'Saltos al cajón': 'Salto horizontal', 'Salto horizontal': 'Saltos al cajón', 'Saltos de vallas bajas': 'Saltos laterales a una pierna', 'Saltos laterales a una pierna': 'Saltos de vallas bajas',
+  'Sentadilla goblet': 'Zancada hacia atrás', 'Zancada hacia atrás': 'Sentadilla goblet', 'Dominadas': 'Remo invertido', 'Remo con mancuerna': 'Remo invertido', 'Trote suave': 'Juego de persecución', 'Juego de persecución': 'Trote suave' };
+const CL_ALT_CARGA = { 'Remo invertido': 'Peso corporal' };
+function clVaria(R) {
+  R.B.forEach(b => { if (b.k === 'tec' && b.f.length > 1) b.f.push(b.f.shift());
+    b.f.forEach(f => { const x = CL_ALT[f.ex]; if (x) { f.ex = x; if (CL_ALT_CARGA[x]) f.carga = CL_ALT_CARGA[x]; } }); });
+}
+
+// ---------- dar la clase: paso a paso con cronómetro de trabajo y de descanso ----------
+function clDar(R) {
+  const P = [];
+  R.B.forEach(b => b.f.forEach(f => {
+    const series = f.cont ? 1 : f.s;
+    for (let s = 1; s <= series; s++) P.push({ f, b: b.n, s, de: series, trab: f.cont || f.w >= 10 ? f.set : 0, desc: s < series ? f.d || 0 : 0 });
+  }));
+  CL.run = { P, i: 0, t0: Date.now(), fin: 0, modo: '' };
+  clDibRun(); if (!$('#lvDlg').open) $('#lvDlg').showModal();
+  clearInterval(CL.iv); CL.iv = setInterval(() => {
+    const r = CL.run; if (!r || !$('#lvDlg').open) return clearInterval(CL.iv);
+    const k = $('#clClk'); if (k) k.textContent = mmss((Date.now() - r.t0) / 1000);
+    const cd = $('#clCd'); if (cd && r.fin) { const left = (r.fin - Date.now()) / 1000; cd.textContent = mmss(Math.max(0, left));
+      if (left <= 0) { const era = r.modo; r.fin = 0; r.modo = ''; navigator.vibrate?.([300, 100, 300]); if (typeof sonido === 'function') sonido('ok'); say(era === 'desc' ? 'A trabajar' : 'Tiempo', true);
+        if (era === 'desc') { r.i++; } clDibRun(); } }
+  }, 400);
+}
+function clDibRun() {
+  const r = CL.run, R = CL.r; if (!r) return;
+  if (r.i >= r.P.length) {
+    $('#lvBody').innerHTML = `<p class="mut" style="margin:0">Clase · <b id="clClk">${mmss((Date.now() - r.t0) / 1000)}</b></p><h2 style="margin:8px 0">¡Clase terminada!</h2>`
+      + `<label>RPE de la sesión (0 = reposo, 10 = máximo) <select id="clRpe">${[...Array(11).keys()].map(i => `<option${i === R.rpe ? ' selected' : ''}>${i}</option>`).join('')}</select></label>`
+      + `<label>Guardar para<select id="clSavePara">${entParaOps().map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></label>`
+      + `<div class="row"><button id="clSave" class="mark set" style="flex:1">Guardar la sesión</button></div><div class="row"><button id="clCerrar" style="flex:1">Cerrar sin guardar</button></div>`;
+    $('#clSave').onclick = () => { const min = Math.max(1, Math.round((Date.now() - r.t0) / 6e4)), rpe = +$('#clRpe').value, A = entObjetivo($('#clSavePara').value);
+      A.forEach(a => db.sessions.push({ id: uid(), u: Date.now(), athlete: a.id, date: new Date().toISOString(), min, rpe, load: min * rpe, type: CL_OBJ[R.o.obj][1] }));
+      clearInterval(CL.iv); CL.run = null; persist(); $('#lvDlg').close(); refresh(); if (typeof sonido === 'function') sonido('sesion');
+      alert(`Sesión guardada para ${A.length === 1 ? A[0].name : A.length + ' atletas'}: ${min} min · RPE ${rpe} · carga ${min * rpe} UA.`); };
+    $('#clCerrar').onclick = () => { clearInterval(CL.iv); CL.run = null; $('#lvDlg').close(); };
+    return;
+  }
+  const p = r.P[r.i], f = p.f, sig = r.P[r.i + 1];
+  const enDesc = r.modo === 'desc';
+  $('#lvBody').innerHTML = `<p class="mut" style="margin:0">Clase · ${esc(p.b)} · <b id="clClk">${mmss((Date.now() - r.t0) / 1000)}</b></p>`
+    + `<p class="mut" style="margin:8px 0 0">Paso ${r.i + 1} de ${r.P.length}${p.de > 1 ? ` · serie ${p.s} de ${p.de}` : ''}</p>`
+    + `<h2 style="margin:2px 0 6px">${esc(enDesc ? 'Descanso' : f.ex)}</h2>`
+    + (enDesc ? `<p class="clGrande"><b id="clCd"></b></p><p>Siguiente: <b>${esc(sig ? sig.f.ex : '')}</b>${sig && sig.de > 1 ? ` · serie ${sig.s} de ${sig.de}` : ''}</p><p class="mut">${esc(f.dw || '')}</p>`
+      : `<p><b>${esc(f.rep)}</b> · ${esc(f.int)}</p><p>${esc(f.desc || clDesc(f.ex))}</p><p class="mut">${esc(f.carga)} · ${esc(CL_VIAS[clDomina(f.e)][0])}</p>`
+        + (r.modo === 'trab' ? `<p class="clGrande"><b id="clCd"></b></p>` : ''))
+    + `<div class="row">${!enDesc && p.trab && r.modo !== 'trab' ? `<button id="clTrab" class="mark set" style="flex:1">Empezar ${clT(p.trab)}</button>` : ''}`
+    + `${!enDesc ? `<button id="clHecho" style="flex:1"${p.trab && r.modo !== 'trab' ? '' : ' class="mark set"'}>${p.desc ? `Serie hecha: descansar ${clT(p.desc)}` : r.i + 1 < r.P.length ? 'Hecho: siguiente' : 'Terminar'}</button>` : `<button id="clSaltar" style="flex:1">Saltar el descanso</button>`}</div>`
+    + `<div class="row"><button id="clAtras" style="flex:1"${r.i ? '' : ' disabled'}>Paso anterior</button></div>`;
+  $('#clTrab')?.addEventListener('click', () => { r.modo = 'trab'; r.fin = Date.now() + p.trab * 1000; clDibRun(); });
+  $('#clHecho')?.addEventListener('click', () => { if (p.desc) { r.modo = 'desc'; r.fin = Date.now() + p.desc * 1000; } else { r.modo = ''; r.fin = 0; r.i++; } clDibRun(); });
+  $('#clSaltar')?.addEventListener('click', () => { r.modo = ''; r.fin = 0; r.i++; clDibRun(); });
+  $('#clAtras')?.addEventListener('click', () => { r.modo = ''; r.fin = 0; r.i = Math.max(0, r.i - 1); clDibRun(); });
+}

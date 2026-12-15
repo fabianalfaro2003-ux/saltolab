@@ -524,6 +524,56 @@
   .entLey { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12px; } .entLey i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; } .entLey i.lin { height:0; border-top:2px dashed var(--tx); border-radius:0; vertical-align:3px; } .entLey .ic { width:13px; height:13px; vertical-align:-2px; margin-right:4px; }
   .entFases { display:grid; gap:6px; } .entBarras { display:grid; grid-template-columns:repeat(8, 1fr); gap:6px; align-items:end; height:120px; } .entBarras > div { display:grid; grid-template-rows:1fr auto auto; height:100%; text-align:center; font-size:10px; color:var(--mut); } .entBarras span { align-self:end; background:var(--acc); border-radius:4px 4px 0 0; min-height:2px; } .entBarras b { color:var(--tx); font-size:12px; }
   .entAviso { font-size:13px; }
+  /* Entrenador: identidad propia (ámbar, coral y violeta) */
+  #entApp { --ea:#ffb347; --eb:#ff5f7e; --ec:#8b6cff; --eg:linear-gradient(120deg, var(--ea), var(--eb) 55%, var(--ec)); position:relative; overflow:hidden; isolation:isolate;
+    background:radial-gradient(120% 60% at 100% 0%, color-mix(in srgb, var(--ec) 16%, transparent), transparent 60%), radial-gradient(90% 50% at 0% 100%, color-mix(in srgb, var(--ea) 12%, transparent), transparent 60%), var(--card);
+    border:1px solid transparent; background-clip:padding-box; }
+  #entApp::before { content:""; position:absolute; inset:0; border-radius:inherit; padding:1px; background:var(--eg); -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; opacity:.55; pointer-events:none; z-index:-1; }
+  .entHero { position:relative; display:grid; grid-template-columns:auto 1fr; align-items:center; gap:14px; padding:16px 14px 14px; border-radius:14px; overflow:hidden; isolation:isolate;
+    background:linear-gradient(135deg, color-mix(in srgb, var(--ea) 22%, var(--bg)), color-mix(in srgb, var(--eb) 18%, var(--bg)) 50%, color-mix(in srgb, var(--ec) 24%, var(--bg))); }
+  .entAura { position:absolute; inset:0; z-index:-1; filter:blur(26px); opacity:.75; } .entAura i { position:absolute; width:46%; aspect-ratio:1; border-radius:50%; mix-blend-mode:screen; }
+  .entAura i:nth-child(1) { background:var(--ea); left:-12%; top:-40%; } .entAura i:nth-child(2) { background:var(--eb); left:38%; top:30%; } .entAura i:nth-child(3) { background:var(--ec); right:-14%; top:-30%; }
+  html[data-tema="claro"] .entAura { opacity:.35; } html[data-tema="claro"] .entAura i { mix-blend-mode:multiply; }
+  .entMarca { position:relative; width:56px; height:56px; display:grid; place-items:center; border-radius:50%; background:var(--eg); color:#1a1020; box-shadow:0 6px 22px color-mix(in srgb, var(--eb) 45%, transparent); }
+  .entMarca .ic { width:28px; height:28px; } .entAnillo { position:absolute; inset:-6px; border-radius:50%; border:2px solid color-mix(in srgb, var(--ea) 70%, transparent); }
+  .entTit small { font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; background:var(--eg); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  #entApp .entTit h2 { font-size:28px; letter-spacing:-.02em; line-height:1.05; margin:2px 0; } .entTit p { margin:0 !important; color:var(--mut); font-size:13.5px; }
+  .entEcg { position:absolute; left:0; right:0; bottom:4px; width:100%; height:30px; z-index:-1; opacity:.5; } .entEcg polyline { fill:none; stroke:var(--eb); stroke-width:1.6; stroke-linejoin:round; stroke-dasharray:400; stroke-dashoffset:0; }
+  #entApp nav.entSeg { position:relative; background:color-mix(in srgb, var(--bg) 70%, transparent); border:1px solid var(--line); border-radius:14px; padding:4px; display:flex; }
+  #entApp .entInd { position:absolute; top:4px; bottom:4px; left:4px; width:calc((100% - 8px) / var(--n)); transform:translateX(calc(var(--i) * 100%)); border-radius:10px; background:var(--eg); box-shadow:0 4px 16px color-mix(in srgb, var(--eb) 40%, transparent); transition:transform .45s cubic-bezier(.2,.9,.25,1.15); }
+  #entApp nav.entSeg button { position:relative; z-index:1; background:none; box-shadow:none; transition:color .3s; } #entApp nav.entSeg button.on { color:#1a1020; background:none; }
+  #entApp button.mark.set { background:var(--eg); border-color:transparent; color:#1a1020; box-shadow:0 4px 18px color-mix(in srgb, var(--eb) 35%, transparent); }
+  #entApp .entCuerpo { display:grid; gap:10px; min-width:0; }
+  #entApp :is(.entEst, .entSes) { background:color-mix(in srgb, var(--raise) 82%, transparent); backdrop-filter:blur(6px); border-color:color-mix(in srgb, var(--eb) 22%, var(--line)); }
+  #entApp .entDatos span { background:color-mix(in srgb, var(--bg) 75%, transparent); border-color:color-mix(in srgb, var(--ea) 25%, var(--line)); } #entApp .entDatos b { background:var(--eg); -webkit-background-clip:text; background-clip:text; color:transparent; font-size:19px; }
+  #entApp .entBarras span { background:linear-gradient(to top, var(--ea), var(--eb)); }
+  /* clase completa */
+  .clBarra { display:flex; width:100%; border-radius:99px; overflow:hidden; background:var(--line); margin:4px 0; } .clBarra i { display:block; height:100%; }
+  .clEner { background:color-mix(in srgb, var(--raise) 82%, transparent); border:1px solid color-mix(in srgb, var(--ec) 25%, var(--line)); border-radius:12px; padding:10px 12px; }
+  .clLinea { display:flex; gap:3px; margin:6px 0 2px; } .clLinea div { flex:var(--m) 1 0; min-width:0; border-radius:8px; padding:6px 7px; font-size:11px; background:color-mix(in srgb, var(--bc) 22%, transparent); border:1px solid color-mix(in srgb, var(--bc) 55%, transparent); overflow:hidden; } .clLinea b { display:block; font-size:12.5px; } .clLinea small { color:var(--mut); white-space:nowrap; }
+  .clDona { width:92px; height:92px; border-radius:50%; flex:none; display:grid; place-items:center; } .clDona span { width:62%; height:62%; border-radius:50%; background:var(--card); display:grid; place-items:center; text-align:center; font-size:10px; color:var(--mut); line-height:1.1; } .clDona b { display:block; font-size:16px; color:var(--tx); }
+  .clEnerF { display:flex; gap:14px; align-items:center; } .clEnerF > div { min-width:0; flex:1; }
+  .clEj { border:0; border-left:3px solid var(--vc); border-radius:10px; padding:8px 10px; margin:6px 0; background:color-mix(in srgb, var(--vc) 7%, var(--raise)); }
+  .clEj summary { list-style:none; } .clEj summary::-webkit-details-marker { display:none; } .clEj[open] { background:color-mix(in srgb, var(--vc) 11%, var(--raise)); }
+  .clNum { display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; font-size:11px; font-weight:700; margin-right:6px; background:var(--vc); color:#1a1020; vertical-align:1px; }
+  .clDl { display:grid; grid-template-columns:minmax(110px, max-content) 1fr; gap:4px 12px; margin:6px 0 2px; font-size:13px; } .clDl dt { color:var(--mut); } .clDl dd { margin:0; min-width:0; }
+  .clGrande { font-size:52px; font-weight:700; text-align:center; margin:6px 0; font-variant-numeric:tabular-nums; background:var(--eg, linear-gradient(90deg,#ffb347,#ff5f7e)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; }
+  @media (max-width:520px) { .clDl { grid-template-columns:1fr; } .clDl dt { margin-top:4px; } .entHero { padding:14px 12px 12px; } #entApp .entTit h2 { font-size:24px; } }
+  @media (prefers-reduced-motion:no-preference) {
+    .entAura i { animation:entFlota 14s ease-in-out infinite alternate; } .entAura i:nth-child(2) { animation-duration:18s; animation-delay:-6s; } .entAura i:nth-child(3) { animation-duration:16s; animation-delay:-3s; }
+    .entAnillo { animation:entLate 2.4s ease-out infinite; }
+    .entEcg polyline { animation:entTraza 3.2s linear infinite; }
+    .entEntra > * { animation:entSube .55s cubic-bezier(.2,.8,.2,1) both; } .entEntra > :nth-child(2) { animation-delay:.05s; } .entEntra > :nth-child(3) { animation-delay:.1s; } .entEntra > :nth-child(4) { animation-delay:.15s; } .entEntra > :nth-child(5) { animation-delay:.2s; } .entEntra > :nth-child(n+6) { animation-delay:.25s; }
+    .clVista .clEj { animation:entSube .5s cubic-bezier(.2,.8,.2,1) both; animation-delay:calc(var(--k, 0) * 40ms); }
+    .clBarra i { animation:clCrece .9s cubic-bezier(.2,.8,.2,1) both; transform-origin:left; } .clDona { animation:clDona .9s cubic-bezier(.2,.9,.3,1.2) both; }
+  }
+  @keyframes entFlota { 0% { transform:translate(0,0) scale(1); } 50% { transform:translate(18%,12%) scale(1.15); } 100% { transform:translate(-10%,18%) scale(.9); } }
+  @keyframes entLate { 0% { transform:scale(.9); opacity:.9; } 100% { transform:scale(1.35); opacity:0; } }
+  @keyframes entTraza { from { stroke-dashoffset:400; } to { stroke-dashoffset:0; } }
+  @keyframes entSube { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+  @keyframes clCrece { from { transform:scaleX(0); } }
+  @keyframes clDona { from { transform:scale(.6) rotate(-90deg); opacity:0; } }
   #redApp { display:grid; gap:10px; }
   #redApp h2 { margin:0; } #redApp h3 { margin:6px 0 0; }
   .redSeg { flex:none; } .redSeg button { display:grid; justify-items:center; gap:3px; padding:7px 2px; font-size:11px; min-width:0; } .redSeg button > span:last-child { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
@@ -1232,7 +1282,7 @@
 <main>
   <section class="card hide" id="remind"><div class="row" style="margin-top:0;justify-content:space-between;align-items:center;flex-wrap:nowrap">
     <div id="remTxt"></div><button id="remOff">Ocultar hoy</button></div></section>
-  <div class="hero hide" data-show="fv gps prog cmp tools sci nutri lesion red entreno" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="gps">Actividad con GPS</span><span data-show="prog">Progreso</span><span data-show="cmp">Todo el equipo</span><span data-show="tools">Herramientas</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span><span data-show="lesion">Lesiones</span><span data-show="red">Comunidad</span><span data-show="entreno">Entrenador</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="gps">Carrera, bici o caminata: ruta, ritmo, parciales y pulso.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado, y las herramientas del equipo.</span><span data-show="tools">Nutrición, calculadoras, tests y registros, ordenados por tema.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span><span data-show="lesion">Prevenirlas, reconocerlas y tratarlas.</span><span data-show="red">Perfiles, marcas, fotos y seguidores.</span><span data-show="entreno">Qué toca hoy, cómo hacerlo y por qué.</span></p></div>
+  <div class="hero hide" data-show="fv gps prog cmp tools sci nutri lesion red" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="gps">Actividad con GPS</span><span data-show="prog">Progreso</span><span data-show="cmp">Todo el equipo</span><span data-show="tools">Herramientas</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span><span data-show="lesion">Lesiones</span><span data-show="red">Comunidad</span><span data-show="entreno">Entrenador</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="gps">Carrera, bici o caminata: ruta, ritmo, parciales y pulso.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado, y las herramientas del equipo.</span><span data-show="tools">Nutrición, calculadoras, tests y registros, ordenados por tema.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span><span data-show="lesion">Prevenirlas, reconocerlas y tratarlas.</span><span data-show="red">Perfiles, marcas, fotos y seguidores.</span><span data-show="entreno">Qué toca hoy, cómo hacerlo y por qué.</span></p></div>
   <div id="subBack" class="hide" data-show="prog cmp nutri lesion" style="grid-column:1/-1"><button id="subBackB"></button></div>
   <div id="nTop" class="hide" data-show="nutri" style="grid-column:1/-1"><div id="nStrip" class="nstrip"></div><div id="nMini" class="nmini"></div></div>
   <nav id="subHub" class="hide cmpList" data-show="prog cmp nutri lesion" style="grid-column:1/-1"></nav>
@@ -2522,5 +2572,6 @@
 <script src="lesiones.js"></script>
 <script src="red.js"></script>
 <script src="entreno.js"></script>
+<script src="clase.js"></script>
 </body>
 </html>

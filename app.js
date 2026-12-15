@@ -5730,6 +5730,23 @@ const SCI = [
   ['Plantillas de rutinas (% del 1RM)', 'Series, repeticiones e intensidad según el objetivo.', [
     'American College of Sports Medicine (2009). Progression models in resistance training for healthy adults. Medicine & Science in Sports & Exercise, 41(3), 687–708.']],
   ['Fuerza relativa (DOTS)', 'Fórmula creada en la comunidad de powerlifting (Konertz, 2019) y adoptada por varias federaciones. No está publicada en una revista científica.', []],
+  ['Clase completa: vías energéticas y descansos', 'Aporte de cada vía energética según la duración, la intensidad y las pausas del esfuerzo; recuperación de la fosfocreatina; descansos de fuerza según la intensidad; calentamiento RAMP; juegos reducidos; intervalos y repetición de sprints; fuerza en jóvenes.', [
+    'Gastin PB (2001). Energy system interaction and relative contribution during maximal exercise. Sports Medicine, 31(10), 725–741.',
+    'Gaitanos GC, Williams C, Boobis LH, Brooks S (1993). Human muscle metabolism during intermittent maximal exercise. Journal of Applied Physiology, 75(2), 712–719.',
+    'Bogdanis GC, Nevill ME, Boobis LH, Lakomy HK (1996). Contribution of phosphocreatine and aerobic metabolism to energy supply during repeated sprint exercise. Journal of Applied Physiology, 80(3), 876–884.',
+    'Harris RC, Edwards RH, Hultman E, Nordesjö LO, Nylind B, Sahlin K (1976). The time course of phosphorylcreatine resynthesis during recovery of the quadriceps muscle in man. Pflügers Archiv, 367(2), 137–142.',
+    'Glaister M (2005). Multiple sprint work: physiological responses, mechanisms of fatigue and the influence of aerobic fitness. Sports Medicine, 35(9), 757–777.',
+    'Haff GG, Triplett NT (2016). Essentials of strength training and conditioning (4.ª ed.). Champaign: Human Kinetics.',
+    'González-Badillo JJ, Sánchez-Medina L (2010). Movement velocity as a measure of loading intensity in resistance training. International Journal of Sports Medicine, 31(5), 347–352.',
+    'Jeffreys I (2007). Warm-up revisited: the RAMP method of optimizing warm-ups. Professional Strength and Conditioning, 6, 12–18.',
+    'Hill-Haas SV, Dawson B, Impellizzeri FM, Coutts AJ (2011). Physiology of small-sided games training in football. Sports Medicine, 41(3), 199–220.',
+    'Buchheit M, Laursen PB (2013). High-intensity interval training, solutions to the programming puzzle. Sports Medicine, 43(5), 313–338.',
+    'Helgerud J, et al. (2007). Aerobic high-intensity intervals improve VO2max more than moderate training. Medicine & Science in Sports & Exercise, 39(4), 665–671.',
+    'Bishop D, Girard O, Mendez-Villanueva A (2011). Repeated-sprint ability, part II: recommendations for training. Sports Medicine, 41(9), 741–756.',
+    'Seitz LB, Haff GG (2016). Factors modulating post-activation potentiation of jump, sprint, throw, and upper-body ballistic performances. Sports Medicine, 46(2), 231–240.',
+    'Lloyd RS, et al. (2014). Position statement on youth resistance training: the 2014 International Consensus. British Journal of Sports Medicine, 48(7), 498–505.',
+    'van der Horst N, et al. (2015). The preventive effect of the Nordic hamstring exercise on hamstring injuries in amateur soccer players. American Journal of Sports Medicine, 43(6), 1316–1323.'
+  ]],
   ['Entrenador y macrociclo', 'Fases de preparación general, específica y precompetitiva, competición y transición; mesociclos de 3 semanas de carga y 1 de descarga; puesta a punto con la mitad de volumen y la misma intensidad; semana de partido organizada alrededor del día de juego.', [
     'Matveyev LP (1981). Fundamentals of sports training. Moscú: Progress.',
     'Bompa TO, Buzzichelli C (2018). Periodization: theory and methodology of training (6.ª ed.). Champaign: Human Kinetics.',
