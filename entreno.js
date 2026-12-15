@@ -347,10 +347,10 @@ function entDibuja() {
   const b = v => `<button data-ev="${v}" class="${ENT.v === v ? 'on' : ''}"><svg class="ic"><use href="#i-${ENT_TABS[v][1]}"/></svg><span>${ENT_TABS[v][0]}</span></button>`;
   // pulso que late en la cabecera: una línea de electrocardiograma
   const ecg = '0,20 30,20 38,20 44,8 50,32 56,4 62,26 68,20 100,20 130,20 138,20 144,8 150,32 156,4 162,26 168,20 200,20';
-  c.innerHTML = `<header class="entHero"><div class="entAura" aria-hidden="true"><i></i><i></i><i></i></div>`
+  c.innerHTML = `<div class="entHero"><div class="entAura" aria-hidden="true"><i></i><i></i><i></i></div>`
     + `<div class="entMarca" aria-hidden="true"><span class="entAnillo"></span><svg class="ic"><use href="#i-brujula"/></svg></div>`
     + `<div class="entTit"><small>Tu entrenador personal</small><h2>${ENT_TABS[ENT.v][0] === 'Hoy' ? 'Entrenador' : esc(ENT_TABS[ENT.v][0])}</h2><p>${esc(ENT_TABS[ENT.v][2])}</p></div>`
-    + `<svg class="entEcg" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><polyline points="${ecg}"/></svg></header>`
+    + `<svg class="entEcg" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><polyline points="${ecg}"/></svg></div>`
     + `<nav class="seg entSeg" style="--n:${K.length};--i:${i0}"><span class="entInd" aria-hidden="true"></span>${K.map(b).join('')}</nav>`
     + `<div class="entCuerpo${nueva ? ' entEntra' : ''}">${ENT.v === 'plan' ? entPlanHtml() : ENT.v === 'aprende' ? entAprendeHtml() : ENT.v === 'clase' ? clHtml() : entHoyHtml()}</div>`;
   const nav = c.querySelector('.entSeg'); if (i0 !== i) requestAnimationFrame(() => requestAnimationFrame(() => nav.style.setProperty('--i', i)));
