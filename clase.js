@@ -219,7 +219,7 @@ function clFisico(o, D) {
     const carga = (ex, base) => { const kg = clKg(D, ex, pct); return `${base}, ${pct} % del 1RM${kg ? ` (≈ ${kg} kg para ${D.a.name})` : ''}`; };
     const rirTxt = `Deja ${rir} repeticiones en reserva`;
     const vbt = L === 'alto' ? '. Con encoder: corta la serie si la velocidad cae más de un 20 %' : '';
-    const base = (ex, b, man, por, x = {}) => clFila({ ex, b: 'fis', s, n, rep: `${s} × ${n}`, w: 2.5, pr: 0, i: .6 + pct / 250, d, int: rirTxt + vbt, carga: b, man, por, dw, ...x });
+    const base = (ex, b, man, por, x = {}) => clFila({ ex, b: 'fis', s, n, rep: `${s} × ${n}`, w: 2.5, pr: 0, i: .6 + pct / 250, d, int: rirTxt + vbt, rpe: 10 - rir, carga: b, man, por, dw, ...x });
     if (inf) {
       F.push(clFila({ ex: 'Sentadilla con peso corporal', b: 'fis', s: 2, n: 10, rep: '2 × 10', w: 3, pr: 0, i: .55, d: 60, int: 'Con buena técnica, sin cansarse del todo', carga: 'Peso corporal', man: 'Fuerza general y técnica', por: 'En niños, la fuerza con su peso y buena técnica mejora la coordinación y protege de lesiones (Lloyd 2014).', dw: 'Descanso corto: la carga es ligera.' }));
       F.push(clFila({ ex: 'Flexiones', b: 'fis', s: 2, n: 8, rep: '2 × 6–8', w: 3, pr: 0, i: .6, d: 60, int: 'Con las rodillas apoyadas si hace falta', carga: 'Peso corporal', man: 'Fuerza general', por: 'Fuerza del tren superior y del tronco.', dw: 'Descanso corto: la carga es ligera.' }));
