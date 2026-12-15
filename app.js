@@ -7601,7 +7601,10 @@ $('#meMBk').onclick = () => meTool('Copia de seguridad');
   menu.addEventListener('beforetoggle', e => { if (e.newState !== 'open') return;
     menu.querySelector('[data-fab="atleta"]').classList.toggle('hide', !esCoach());
     $('#fabEqL').textContent = $('#teamLbl').textContent; });
-  menu.addEventListener('toggle', e => fab.classList.toggle('abierto', e.newState === 'open'));
+  menu.addEventListener('toggle', e => { const abre = e.newState === 'open'; fab.classList.toggle('abierto', abre);
+    if (abre) { fab.classList.remove('boom'); void fab.offsetWidth; fab.classList.add('boom'); }   // reinicia la onda en cada apertura
+    sonido(abre ? 'fabAbre' : 'fabCierra'); });
+  fab.querySelector('.fabOnda')?.addEventListener('animationend', () => fab.classList.remove('boom'));
   menu.addEventListener('click', e => { const b = e.target.closest('[data-fab]'); if (!b) return; try { menu.hidePopover(); } catch {} ACC[b.dataset.fab]?.(); });
 })();
 // instalar: Chrome/Android dan el aviso del sistema; en iPhone se explica el paso; instalada ya no se muestra
@@ -8104,6 +8107,9 @@ function sonido(k) {
     else if (k === 'marcaDespegue') { sndNota(880, t, 0.07, { vol: 0.1, f2: 1320 }); sndNota(1320, t + 0.06, 0.1, { vol: 0.07 }); }   // sube
     else if (k === 'marcaAterrizaje') { sndNota(880, t, 0.07, { vol: 0.1, f2: 587 }); sndNota(587, t + 0.06, 0.12, { vol: 0.08 }); }   // baja
     else if (k === 'marca') sndNota(1047, t, 0.06, { tipo: 'triangle', vol: 0.08 });
+    else if (k === 'fabAbre') {   // soplido que sube y tres notas que brillan, para el botón flotante
+      sndAire(t, 0.24, 700, 5200, 0.07); [784, 1175, 1568].forEach((f, i) => sndNota(f, t + 0.04 + i * 0.045, 0.16, { vol: 0.06 }));
+    } else if (k === 'fabCierra') { sndAire(t, 0.16, 3000, 800, 0.05); sndNota(1047, t, 0.1, { vol: 0.05, f2: 698 }); }
     else if (k === 'sesion') {   // acorde cálido
       [523, 659, 784].forEach((f, i) => sndNota(f, t + i * 0.05, 0.5, { tipo: 'triangle', vol: 0.08 })); sndNota(1047, t + 0.18, 0.45, { vol: 0.05 });
     } else if (k === 'logro') {   // pequeña fanfarria

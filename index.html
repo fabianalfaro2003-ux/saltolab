@@ -846,7 +846,47 @@
     #fabMenu { bottom:calc(146px + env(safe-area-inset-bottom)); }
     .more { padding-bottom:calc(150px + env(safe-area-inset-bottom)) !important; }
   }
-  @media (prefers-reduced-motion:no-preference) { #fabMenu:popover-open { animation:sube .24s var(--ease) backwards; } }
+  /* animación del botón flotante: anillo de luz que gira, halo que respira, brillo que lo cruza; al abrir gira el + con rebote,
+     suelta una onda y el menú se despliega desde el botón, con las fichas cayendo en cascada */
+  @property --fabAng { syntax:'<angle>'; inherits:false; initial-value:0deg; }
+  #fab { isolation:isolate; background:linear-gradient(115deg, transparent 38%, rgba(255,255,255,.55) 50%, transparent 62%) 160% 0 / 250% 100% no-repeat, linear-gradient(145deg, var(--acc), var(--cyan)); }
+  #fab::before { content:''; position:absolute; inset:-4px; border-radius:22px; padding:2px; z-index:-1; pointer-events:none;
+    background:conic-gradient(from var(--fabAng), transparent 0deg 200deg, var(--cyan) 260deg, #fff 300deg, var(--acc) 330deg, transparent 360deg);
+    -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; }
+  #fab .fabAura, #fab .fabOnda { position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:-2; }
+  #fab .fabAura { background:linear-gradient(145deg, var(--acc), var(--cyan)); opacity:0; }
+  #fab .fabOnda { border:2px solid var(--cyan); opacity:0; }
+  #fab .ic { position:relative; }
+  @media (max-width:860px) { #fab::before { border-radius:20px; } }
+  @media (prefers-reduced-motion:no-preference) {
+    #fab { animation:fabLlega .8s cubic-bezier(.2,1.6,.4,1) .5s backwards, fabBrillo 5s ease-in-out 1.6s infinite; }
+    #fab::before { animation:fabGira 3.2s linear infinite; }
+    #fab .fabAura { animation:fabRespira 3.2s ease-out 1.4s infinite; }
+    #fab .ic { transition:transform .55s cubic-bezier(.3,1.7,.5,1); }
+    #fab.abierto .ic { transform:rotate(225deg) scale(1.08); }
+    #fab:active { transform:scale(.88); }
+    #fab.abierto::before { animation-duration:1.1s; }
+    #fab.abierto .fabAura { animation:none; }
+    #fab.boom .fabOnda { animation:fabOnda .65s cubic-bezier(.1,.7,.3,1); }
+    #fabMenu:popover-open { transform-origin:calc(100% - 26px) calc(100% + 60px); animation:fabAbre .46s cubic-bezier(.2,1.25,.35,1) backwards; }
+    #fabMenu:popover-open::backdrop { animation:fabVelo .3s ease backwards; }
+    #fabMenu:popover-open .fabTop, #fabMenu:popover-open .fabSec { animation:fabTexto .4s var(--ease) .06s backwards; }
+    #fabMenu:popover-open .fabGrid button { animation:fabFicha .5s cubic-bezier(.2,1.4,.4,1) backwards; animation-delay:calc(70ms + var(--i, 0) * 38ms); }
+    #fabMenu:popover-open .fabGrid .ico { animation:fabIcono .6s cubic-bezier(.2,1.8,.4,1) backwards; animation-delay:calc(160ms + var(--i, 0) * 38ms); }
+  }
+  .fabGrid button:nth-child(2) { --i:1; } .fabGrid button:nth-child(3) { --i:2; } .fabGrid button:nth-child(4) { --i:3; }
+  .fabGrid + .fabSec + .fabGrid button { --i:4; } .fabGrid + .fabSec + .fabGrid button:nth-child(2) { --i:5; }
+  .fabGrid + .fabSec + .fabGrid button:nth-child(3) { --i:6; } .fabGrid + .fabSec + .fabGrid button:nth-child(4) { --i:7; }
+  @keyframes fabGira { to { --fabAng:360deg; } }
+  @keyframes fabBrillo { 0%, 70% { background-position:160% 0, 0 0; } 100% { background-position:-60% 0, 0 0; } }
+  @keyframes fabRespira { 0% { opacity:.55; scale:1; } 70%, 100% { opacity:0; scale:1.6; } }
+  @keyframes fabLlega { from { opacity:0; scale:0; rotate:-120deg; } }
+  @keyframes fabOnda { from { opacity:.9; scale:1; } to { opacity:0; scale:2.6; } }
+  @keyframes fabAbre { from { opacity:0; scale:.15; translate:0 24px; filter:blur(8px); } 60% { filter:blur(0); } }
+  @keyframes fabVelo { from { opacity:0; } }
+  @keyframes fabTexto { from { opacity:0; translate:-10px 0; } }
+  @keyframes fabFicha { from { opacity:0; translate:0 22px; scale:.7; } }
+  @keyframes fabIcono { from { scale:0; rotate:-90deg; } }
 </style>
 </head>
 <body>
@@ -967,7 +1007,7 @@
   <button data-mode="nutri" class="hide"><svg class="ic"><use href="#i-nutri"/></svg>Nutrición</button>
   <button data-mode="tools"><svg class="ic"><use href="#i-menu"/></svg>Más</button>
 </nav>
-<button id="fab" popovertarget="fabMenu" aria-label="Acciones rápidas" title="Acciones rápidas"><svg class="ic"><use href="#i-mas"/></svg></button>
+<button id="fab" popovertarget="fabMenu" aria-label="Acciones rápidas" title="Acciones rápidas"><span class="fabAura" aria-hidden="true"></span><span class="fabOnda" aria-hidden="true"></span><svg class="ic"><use href="#i-mas"/></svg></button>
 <div id="fabMenu" popover role="menu" aria-label="Acciones rápidas">
   <div class="fabTop"><b>Acciones rápidas</b><button id="fabX" popovertarget="fabMenu" popovertargetaction="hide" aria-label="Cerrar" title="Cerrar"><svg class="ic"><use href="#i-no"/></svg></button></div>
   <p class="fabSec">Medir</p>
