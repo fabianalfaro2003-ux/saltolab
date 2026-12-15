@@ -567,6 +567,15 @@
   .clDl { display:grid; grid-template-columns:minmax(110px, max-content) 1fr; gap:4px 12px; margin:6px 0 2px; font-size:13px; } .clDl dt { color:var(--mut); } .clDl dd { margin:0; min-width:0; }
   .clGrande { font-size:52px; font-weight:700; text-align:center; margin:6px 0; font-variant-numeric:tabular-nums; background:var(--eg, linear-gradient(90deg,#ffb347,#ff5f7e)); -webkit-background-clip:text; background-clip:text; color:transparent; }
   .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; }
+  .clEd { border-left:3px solid var(--ea, #ffb347); border-radius:10px; padding:8px 10px; margin:6px 0; background:color-mix(in srgb, var(--ea, #ffb347) 7%, var(--raise)); }
+  .clEdT { display:flex; gap:6px; align-items:center; } .clEdT .clEdN { flex:1; min-width:0; font-weight:600; }
+  .clEdT button { min-width:36px; padding:6px 8px; } .clX svg { width:16px; height:16px; }
+  .clEdC { display:grid; grid-template-columns:repeat(auto-fit, minmax(110px, 1fr)); gap:6px; margin-top:6px; } .clEdC label { font-size:12px; color:var(--mut); display:grid; gap:2px; }
+  .clAdd { display:flex; gap:6px; align-items:center; margin:4px 0 10px; } .clAdd select { flex:1; }
+  .clMis { display:grid; gap:6px; margin:6px 0 12px; } .clMisF { display:flex; gap:8px; align-items:center; padding:8px 10px; border-radius:12px; border:1px solid var(--line); background:var(--raise); }
+  .clMisF > div { flex:1; min-width:0; display:grid; } .clMisF b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .clEqT { width:100%; border-collapse:collapse; font-size:13px; margin:2px 0 6px; } .clEqT td { padding:3px 6px; border-bottom:1px solid var(--line); } .clEqT td:last-child { text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  .clRunT { display:flex; justify-content:space-between; align-items:center; gap:8px; } .clVozB { padding:4px 10px; font-size:12px; }
   @media (max-width:520px) { .clDl { grid-template-columns:1fr; } .clDl dt { margin-top:4px; } .entHero { padding:14px 12px 12px; } #entApp .clVista .entCab h2 { font-size:24px; text-transform:none; color:var(--tx); letter-spacing:-.01em; }
   #entApp .entTit h2 { font-size:24px; } }
   @media (prefers-reduced-motion:no-preference) {

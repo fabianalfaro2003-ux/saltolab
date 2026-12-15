@@ -281,7 +281,7 @@ function clFisico(o, D) {
     if (inf || iLv === 0) F.push(clFila({ ex: corre ? 'Carrera continua' : 'Carrera continua', b: 'fis', s: 1, rep: `${clRnd(15 * CL_NIV[L].vol + 5)} min ${modo}`, w: (clRnd(15 * CL_NIV[L].vol + 5)) * 60, i: .65, cont: 1, int: `Cómodo: se puede hablar${fcTxt(65, 75)}`, carga: 'Interna: 65–75 % de la frecuencia cardiaca máxima', man: 'Base aeróbica', por: 'Más capilares y mitocondrias: se recupera mejor entre esfuerzos.' }));
     else if (t === 'eq') {
       const v = D.ift ? D.ift * .95 : null;
-      F.push(clFila({ ex: 'Intervalos 15-15', b: 'fis', s: [0, 2, 3, 3][iLv], n: 16, rep: `${[0, 2, 3, 3][iLv]} bloques de 8 min (15 s rápido / 15 s caminando)`, w: 15, pr: 15, i: .9, d: 180, int: `95 % de la VIFT del 30-15${v ? ` (${Math.round(v / 3.6 * 15)} m en 15 s para ${D.a.name})` : ''}`, carga: 'Externa: velocidad de carrera; interna: más del 90 % de la FC máxima al final', man: 'Potencia aeróbica', por: 'Pasa mucho tiempo cerca del consumo máximo de oxígeno con esfuerzos parecidos a los del partido (Buchheit y Laursen 2013).', dw: '3 min entre bloques: el pulso baja a ~120–130 lpm y el siguiente bloque se hace a la misma velocidad.' }));
+      F.push(clFila({ ex: 'Intervalos 15-15', b: 'fis', s: [0, 2, 3, 3][iLv], n: 16, rep: `${[0, 2, 3, 3][iLv]} bloques de 8 min (15 s rápido / 15 s caminando)`, w: 15, pr: 15, i: .9, d: 180, int: `95 % de la VIFT del 30-15${v ? ` (${Math.round(v * .95 / 3.6 * 15)} m en 15 s para ${D.a.name})` : ''}`, carga: 'Externa: velocidad de carrera; interna: más del 90 % de la FC máxima al final', man: 'Potencia aeróbica', por: 'Pasa mucho tiempo cerca del consumo máximo de oxígeno con esfuerzos parecidos a los del partido (Buchheit y Laursen 2013).', dw: '3 min entre bloques: el pulso baja a ~120–130 lpm y el siguiente bloque se hace a la misma velocidad.' }));
     } else {
       const s = [0, 4, 5, 6][iLv];
       F.push(clFila({ ex: 'Intervalos 4 × 4', b: 'fis', s: Math.min(4, s), n: 1, rep: `${Math.min(4, s)} × 4 min ${modo}`, w: 240, pr: 0, i: .9, d: 180, int: `90–95 % de la FC máxima${fcTxt(90, 95)}${D.vam && corre ? `; ≈ ${Math.round(D.vam * .9 * 10) / 10} km/h (90 % de la VAM)` : ''}`, carga: 'Interna: frecuencia cardiaca; externa: ritmo', man: 'Potencia aeróbica (VO₂máx)', por: 'Es de los métodos más eficaces para subir el VO₂máx (Helgerud 2007).', dw: '3 min trotando suave (1:0,75): el pulso baja lo justo para repetir a la misma intensidad.' }));
@@ -379,26 +379,31 @@ function clGenera(o) {
   if (o.obj === 'tecnica') { if (tecF.length) B.push(tecB); if (fisF.length) B.push(fisB); }
   else { if (fisF.length) B.push(fisB); if (tecF.length) B.push(tecB); }
   B.push({ k: 'cal2', n: 'Vuelta a la calma', f: clCalma(o, calma) });
-  B.forEach(b => b.min = Math.round(b.f.reduce((x, f) => x + f.t, 0) / 60));
-  // resumen: tiempo, trabajo efectivo, densidad, vía energética de la sesión, RPE y carga
+  const av0 = [...notas];
+  if (o.edad === 'inf') av0.push('Con niños: más juego que ejercicio, sin cargas máximas ni series de lactato, y cada uno a su ritmo de maduración.');
+  if (o.edad === 'juv') av0.push('Con jóvenes: la técnica antes que el peso, y atención al estirón (crecen rápido y se lesionan más en esa etapa).');
+  if (o.edad === 'mas') av0.push('Con máster: calentamiento más largo, menos saltos y descansos algo mayores.');
+  if (o.obj === 'anaerobica' && o.nivel !== 'ini') av0.push('Sesión muy exigente: no más de 1–2 por semana y nunca a 2 días o menos de un partido.');
+  if (tot < o.min) av0.push(o.obj === 'activacion' ? `Una activación antes de competir no debe cansar: la dejé en ${tot} min en lugar de ${o.min}.` : `Una sesión de prevención y recuperación no necesita más de ${tot} min: la dejé así en lugar de ${o.min}.`);
+  return clResumen({ o, D, B, tot, av0 });
+}
+// resumen: tiempo, trabajo efectivo, densidad, vía energética de la sesión, RPE y carga (se recalcula al editar)
+function clResumen(R) {
+  const o = R.o, lv = CL_NIV[o.nivel] || CL_NIV.ama, B = R.edit ? R.B : R.B.filter(b => b.f.length);
+  R.B = B; B.forEach(b => b.min = Math.round(b.f.reduce((x, f) => x + f.t, 0) / 60));
   const F = B.flatMap(b => b.f), dur = B.reduce((x, b) => x + b.min, 0);
   const trab = F.reduce((x, f) => x + f.s * (f.n ?? 1) * f.w, 0) / 60;
   const pes = F.map(f => f.s * (f.n ?? 1) * f.w * (f.i * f.i));   // pondera por tiempo de trabajo e intensidad
   const pt = pes.reduce((x, y) => x + y, 0) || 1, E = [0, 1, 2].map(j => F.reduce((x, f, i) => x + f.e[j] * pes[i], 0) / pt);
   const E2 = E.map(Math.round); E2[2] = 100 - E2[0] - E2[1];
   const rMax = Math.max(...F.filter(f => f.b !== 'cal' && f.b !== 'cal2').map(f => f.rpe), 3);
-  const rMed = F.reduce((x, f) => x + f.rpe * f.t, 0) / F.reduce((x, f) => x + f.t, 0);
+  const rMed = F.length ? F.reduce((x, f) => x + f.rpe * f.t, 0) / (F.reduce((x, f) => x + f.t, 0) || 1) : 3;
   let rpe = Math.round(.5 * rMax + .5 * rMed); rpe = Math.max(2, Math.min(lv.rpe + (o.obj === 'anaerobica' ? 1 : 0), rpe, 10));
   if (o.obj === 'activacion' || o.obj === 'prevencion') rpe = Math.min(rpe, 4);
-  const avisos = [...notas];
-  if (o.edad === 'inf') avisos.push('Con niños: más juego que ejercicio, sin cargas máximas ni series de lactato, y cada uno a su ritmo de maduración.');
-  if (o.edad === 'juv') avisos.push('Con jóvenes: la técnica antes que el peso, y atención al estirón (crecen rápido y se lesionan más en esa etapa).');
-  if (o.edad === 'mas') avisos.push('Con máster: calentamiento más largo, menos saltos y descansos algo mayores.');
-  if (o.obj === 'anaerobica' && o.nivel !== 'ini') avisos.push('Sesión muy exigente: no más de 1–2 por semana y nunca a 2 días o menos de un partido.');
-  if (tot < o.min) avisos.push(o.obj === 'activacion' ? `Una activación antes de competir no debe cansar: la dejé en ${tot} min en lugar de ${o.min}.` : `Una sesión de prevención y recuperación no necesita más de ${tot} min: la dejé así en lugar de ${o.min}.`);
-  else if (dur < tot - 10) avisos.push(`La sesión sale de ${dur} min: con este objetivo no conviene alargarla más. Puedes sumar técnica o juego libre hasta los ${tot}.`);
+  const avisos = [...(R.av0 || [])], tot = R.tot || o.min;
+  if (dur < tot - 10 && !R.edit) avisos.push(`La sesión sale de ${dur} min: con este objetivo no conviene alargarla más. Puedes sumar técnica o juego libre hasta los ${tot}.`);
   if (dur > tot + 8) avisos.push(`La sesión sale de ${dur} min: puedes quitar una tarea para quedarte en ${tot}.`);
-  return { o, D, B, dur, trab: Math.round(trab), dens: Math.round(trab / Math.max(1, dur) * 100), E: E2, rpe, ua: rpe * dur, avisos };
+  return Object.assign(R, { dur, trab: Math.round(trab), dens: Math.round(trab / Math.max(1, dur) * 100), E: E2, rpe, ua: rpe * dur, avisos });
 }
 
 // ---------- pantalla ----------
@@ -459,6 +464,88 @@ const CL_WHY = { plan: 'cal', fase: 'brujula', carga: 'prog', estado: 'corazon' 
 function clAutoHtml(A) {
   return `<ul class="clPor">${A.why.map(([k, t]) => `<li>${entIco(CL_WHY[k] || 'nota')}<span>${esc(t)}</span></li>`).join('')}</ul>`;
 }
+// ---------- clase para un equipo: pesos, ritmos y pulsaciones de cada deportista ----------
+const CL_RMK = { 'Sentadilla trasera': 'Sentadilla', 'Peso muerto rumano': 'Peso muerto', 'Press de banca': 'Press de banca', 'Contraste: sentadilla + saltos al cajón': 'Sentadilla' };
+const clEqDe = R => (R.eq || []).map(id => db.athletes.find(a => a.id === id)).filter(Boolean);
+const clFcm = a => a.hrm || (a.age ? Math.round(208 - .7 * a.age) : null);
+const clKgTxt = kg => `${String(kg).replace('.', ',')} kg`;
+// lo que le toca a cada uno en un ejercicio, o null si el ejercicio no depende de sus datos
+function clPorAtleta(f, a) {
+  const ex = f.cod || f.ex, k = CL_RMK[ex], pct = +(/(\d+) % del 1RM/.exec(f.carga || '') || [])[1];
+  if (k && pct) { const r = typeof rmOf === 'function' ? rmOf(a.id, k)?.kg : null; return r ? clKgTxt(Math.round(r * pct / 100 / 2.5) * 2.5) : 'Sin 1RM medido'; }
+  const T2 = db.tests.filter(x => x.athlete === a.id).sort((x, y) => x.date < y.date ? 1 : -1), fc = clFcm(a);
+  const lpm = (x, y) => fc ? `${Math.round(fc * x / 100)}–${Math.round(fc * y / 100)} lpm` : 'Sin FC máxima';
+  if (ex === 'Intervalos 15-15') { const v = T2.find(x => x.test === 'ift')?.v; return v ? `${Math.round(v * .95 / 3.6 * 15)} m en 15 s` : 'Sin test 30-15'; }
+  if (ex === 'Intervalos 4 × 4') { const v = T2.find(x => x.test === 'nav')?.v; return lpm(90, 95) + (v && /corriendo/.test(f.rep) ? ` · ${String(Math.round(v * .9 * 10) / 10).replace('.', ',')} km/h` : ''); }
+  if (ex === 'Carrera continua') return lpm(65, 75);
+  return null;
+}
+function clEqTabla(f, R) {
+  const A = clEqDe(R); if (!A.length) return '';
+  const V = A.map(a => [a, clPorAtleta(f, a)]); if (V.every(x => x[1] == null)) return '';
+  return `<table class="clEqT"><tbody>${V.map(([a, v]) => `<tr><td translate="no">${esc(a.name)}</td><td>${esc(v ?? '—')}</td></tr>`).join('')}</tbody></table>`;
+}
+const clEqUsa = (f, R) => clEqDe(R).some(a => clPorAtleta(f, a) != null);
+
+// ---------- mis clases: guardadas en este teléfono para repetirlas o cambiarlas ----------
+const CL_MIS = 'saltolab_misclases';
+const clMis = () => { try { return JSON.parse(localStorage.getItem(CL_MIS) || '[]'); } catch { return []; } };
+const clMisSet = L => localStorage.setItem(CL_MIS, JSON.stringify(L));
+function clGuarda(R, nombre) {
+  const L = clMis(), x = { ...R, o: { ...R.o, a: undefined }, D: undefined, auto: undefined, mid: undefined, mn: undefined, edit: undefined };
+  const id = R.mid || uid(), i = L.findIndex(c => c.id === id), e = { id, n: nombre || R.mn, u: Date.now(), R: JSON.parse(JSON.stringify(x)) };
+  if (i >= 0) L[i] = e; else L.unshift(e); clMisSet(L); R.mid = id; R.mn = e.n; return e;
+}
+function clAbre(id) { const c = clMis().find(x => x.id === id); if (!c) return null; const R = JSON.parse(JSON.stringify(c.R)); R.mid = c.id; R.mn = c.n; R.D = {}; return R; }
+function clMisHtml() {
+  const L = clMis(); if (!L.length) return '';
+  return `<h3 class="entH3">${entIco('nota')}Mis clases <small class="mut">· ${L.length}</small></h3><div class="clMis">${L.map(c => `<div class="clMisF"><div><b translate="no">${esc(c.n)}</b><small class="mut">${esc(CL_OBJ[c.R.o.obj]?.[0] || '')} · ${c.R.dur} min · ${esc(SPORTS[c.R.o.sport]?.n || '')}</small></div>`
+    + `<button data-clabre="${c.id}">Abrir</button><button class="clX" data-clborra="${c.id}" aria-label="Borrar ${esc(c.n)}">${entIco('no')}</button></div>`).join('')}</div>`;
+}
+
+// ---------- editar la clase: series, repeticiones, descansos, orden y ejercicios ----------
+const CL_DESC_OPS = [0, 15, 20, 30, 45, 60, 90, 120, 150, 180, 240, 300];
+// el texto de volumen tras editar: cambia el número de series, de repeticiones o los minutos y deja el resto
+function clRepNuevo(f, k, viejo) {
+  const m = /^(\d+) × /.exec(viejo || ''); let core = m ? viejo.slice(m[0].length) : (viejo || '');
+  if (k === 'n') core = core.replace(/^\d+(–\d+)?/, String(f.n));
+  if (k === 'min') core = /^\d+ min( \d+ s)?|^\d+ s/.test(core) ? core.replace(/^\d+ min( \d+ s)?|^\d+ s/, clT(f.w)) : clT(f.w);
+  return (m || f.s > 1 ? `${f.s} × ` : '') + core;
+}
+const clPuedeN = f => f.n != null && !f.cont && new RegExp(`^(\\d+ × )?(\\d+–)?${f.n}(?!\\d)`).test(f.rep || '');
+const clPuedeMin = f => f.cont && f.w >= 60 && (f.n ?? 1) === 1;
+function clEdHtml(f, bi, fi, nB) {
+  const desc = f.d || f.pr || 0, ops = CL_DESC_OPS.includes(desc) ? CL_DESC_OPS : [...CL_DESC_OPS, desc].sort((x, y) => x - y);
+  return `<div class="clEd" data-b="${bi}" data-f="${fi}"><div class="clEdT"><input class="clEdN" data-k="ex" value="${esc(f.ex)}" aria-label="Ejercicio">`
+    + `<button data-cmov="-1" aria-label="Subir"${fi ? '' : ' disabled'}>↑</button><button data-cmov="1" aria-label="Bajar"${fi < nB - 1 ? '' : ' disabled'}>↓</button><button class="clX" data-cdel aria-label="Quitar">${entIco('no')}</button></div>`
+    + `<div class="clEdC"><label>Series<input type="number" min="1" max="12" data-k="s" value="${f.s}"></label>`
+    + (clPuedeMin(f) ? `<label>Minutos<input type="number" min="1" max="60" data-k="min" value="${Math.max(1, Math.round(f.w / 60))}"></label>` : '')
+    + (clPuedeN(f) ? `<label>Repeticiones<input type="number" min="1" max="60" data-k="n" value="${f.n}"></label>` : '')
+    + `<label>Descanso<select data-k="d">${ops.map(x => `<option value="${x}"${x === desc ? ' selected' : ''}>${x ? clT(x) : 'Sin descanso'}</option>`).join('')}</select></label>`
+    + `<label>Esfuerzo (RPE)<select data-k="rpe">${[...Array(10).keys()].map(i => i + 1).map(i => `<option${i === f.rpe ? ' selected' : ''}>${i}</option>`).join('')}</select></label></div></div>`;
+}
+const clCatalogo = () => [...new Set([...Object.keys(CL_EJ), ...(typeof ENT_EJ === 'object' ? Object.keys(ENT_EJ) : [])])].sort((x, y) => x.localeCompare(y));
+function clEdCambia(R, bi, fi, k, v) {
+  const f = R.B[bi].f[fi], viejo = f.rep;
+  if (k === 'ex') { const x = String(v).trim().slice(0, 60); if (x && x !== f.ex) { if (!f.cod) f.cod = f.ex; f.ex = x; f.desc = clDesc(x) || ''; } return; }
+  if (k === 's') f.s = Math.max(1, Math.min(12, Math.round(+v) || 1));
+  if (k === 'n') f.n = Math.max(1, Math.min(60, Math.round(+v) || 1));
+  if (k === 'min') f.w = Math.max(1, Math.min(60, Math.round(+v) || 1)) * 60;
+  if (k === 'd') { const x = +v; if (f.cont || !(f.pr >= 10) || f.s > 1) f.d = x; else f.pr = x; f.dw = x ? `Recuperas cerca del ${Math.round(clRecPcr(x) * 100)} % de la fosfocreatina.` : ''; }
+  if (k === 'rpe') { f.rpe = +v; f.i = Math.max(.3, Math.min(1, f.rpe / 10)); }
+  if (k === 's' || k === 'n' || k === 'min') f.rep = clRepNuevo(f, k, viejo);
+  f.e = null; clFila(f);
+}
+function clEdNuevo(ex, b) {
+  return clFila({ ex, b, desc: clDesc(ex), s: 3, n: 10, rep: '3 × 10', w: 3, pr: 0, i: .7, d: 60, int: 'Controlado, con buena técnica', carga: 'Peso corporal', man: 'Añadido por ti', por: 'Ejercicio que añadiste a la clase.', rpe: 7 });
+}
+// de quién se toman los datos: un deportista, nadie o cada deportista de un equipo
+function clParaOps() {
+  const a = athlete(), O = a ? [['a', a.name]] : [];
+  if (perf === 'coach' || esCoach()) entParaOps().filter(([k]) => k !== 'a:' + a?.id).forEach(([k, n]) => {
+    const A = entObjetivo(k); if (A.length) O.push([k, k === 'todos' ? `Cada deportista: todos (${A.length})` : `Cada deportista del equipo ${entParaNom(k)} (${A.length})`]); });
+  O.push(['n', 'Nadie (solo porcentajes)']); return O;
+}
 function clHtml() {
   const a = athlete(), f = clForm(), esC = perf === 'coach' || esCoach();
   const sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, n]) => `<option value="${k}"${String(k) === String(v) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
@@ -475,8 +562,9 @@ function clHtml() {
     + `<label>Duración${sel('clMin', CL_DUR.map(m => [m, `${m} min`]), f.min)}</label>`
     + `<label>Deportistas en la clase<input type="number" id="clJug" min="1" max="40" value="${f.jug}"></label>`
     + `<label>Material${sel('clMat', Object.entries(CL_MAT), f.mat)}</label>`
-    + (a ? `<label>Calcular pesos y ritmos con los datos de${sel('clPara', [['a', a.name], ['n', 'Nadie (solo porcentajes)']], f.para)}</label>` : '')
-    + `</div><p class="mut" id="clNivD"><b>${esc(CL_NIV[f.nivel]?.n || '')}</b> · <span>${esc(CL_NIV[f.nivel]?.d || '')}</span></p><div class="vBtns izq"><button id="clVer" class="mark set">${entIco('play')}Armar la clase</button>${CL.r ? '<button id="clOtra">Otra variante</button>' : ''}</div>`;
+    + (clParaOps().length > 1 ? `<label>Calcular pesos y ritmos con los datos de${sel('clPara', clParaOps(), f.para)}</label>` : '')
+    + `</div><p class="mut" id="clNivD"><b>${esc(CL_NIV[f.nivel]?.n || '')}</b> · <span>${esc(CL_NIV[f.nivel]?.d || '')}</span></p><div class="vBtns izq"><button id="clVer" class="mark set">${entIco('play')}Armar la clase</button>${CL.r && !CL.r.mid ? '<button id="clOtra">Otra variante</button>' : ''}</div>`;
+  h += clMisHtml();
   if (CL.r) h += clVista(CL.r, esC);
   return h;
 }
@@ -489,10 +577,19 @@ function clVista(R, esC) {
     + `<div class="clEner"><div class="clEnerF"><div class="clDona" style="background:conic-gradient(${CL_VIAS[0][1]} 0 ${R.E[0]}%, ${CL_VIAS[1][1]} 0 ${R.E[0] + R.E[1]}%, ${CL_VIAS[2][1]} 0)"><span><b>${R.E[clDomina(R.E)]} %</b>${esc(['aláctica', 'láctica', 'aeróbica'][clDomina(R.E)])}</span></div>`
     + `<div><p><b>Vías energéticas de la sesión</b></p><div class="entLey">${CL_VIAS.map(([n, c], j) => `<span><i style="background:${c}"></i>${esc(n)}: <b>${R.E[j]} %</b></span>`).join('')}</div></div></div>`
     + `<p class="mut">Estimación según la duración, la intensidad y las pausas de cada ejercicio (Gastin 2001). Domina la ${esc(CL_VIAS[clDomina(R.E)][0].toLowerCase())}.</p></div>`
+    + (R.eq?.length ? `<p class="entNota">${entIco('equipo')}Clase para ${R.eq.length} deportistas: en cada ejercicio con pesos, metros o pulsaciones verás lo que le toca a cada uno.</p>` : '')
+    + (R.mn ? `<p class="entNota">${entIco('nota')}De Mis clases: <b translate="no">${esc(R.mn)}</b></p>` : '')
     + (R.auto ? `<div class="clHoy clHoyV"><p><b>Por qué esta clase hoy</b></p>${clAutoHtml(R.auto)}</div>` : '')
     + (R.avisos.length ? R.avisos.map(t => `<p class="entAviso">${entIco('alerta', 'aw')}${esc(t)}</p>`).join('') : '');
   let num = 0;
-  R.B.forEach(b => {
+  if (CL.ed) {
+    h += `<p class="entNota">${entIco('editar')}Cambia lo que quieras: el tiempo, las vías energéticas, el RPE y la carga se recalculan solos.</p>`;
+    const cat = clCatalogo();
+    R.B.forEach((b, bi) => {
+      h += `<h3 class="entH3">${esc(b.n)} <small class="mut">· ${b.min} min</small></h3>` + b.f.map((f, fi) => clEdHtml(f, bi, fi, b.f.length)).join('')
+        + `<label class="clAdd">${entIco('mas')}<select data-cadd="${bi}"><option value="">Añadir ejercicio…</option>${cat.map(x => `<option>${esc(x)}</option>`).join('')}</select></label>`;
+    });
+  } else R.B.forEach(b => {
     h += `<h3 class="entH3">${esc(b.n)} <small class="mut">· ${b.min} min</small></h3>`;
     b.f.forEach(f => {
       num++; const dom = clDomina(f.e), pc = f.d || f.pr ? Math.round(clRecPcr(f.d || f.pr) * 100) : null;
@@ -509,12 +606,15 @@ function clVista(R, esC) {
         + (f.d ? `<dt>Descanso entre series</dt><dd>${clT(f.d)}${pc != null ? ` <span class="mut">(recuperas cerca del ${pc} % de la fosfocreatina)</span>` : ''}</dd>` : '')
         + (f.dw && (f.d || f.pr) ? `<dt>Por qué ese descanso</dt><dd>${esc(f.dw)}</dd>` : '')
         + `<dt>Tiempo</dt><dd>${clT(Math.round(f.t / 60) * 60 || 60)}</dd>`
+        + (R.eq?.length && clEqUsa(f, R) ? `<dt>Para cada deportista</dt><dd>${clEqTabla(f, R)}</dd>` : '')
         + `</dl></details>`;
     });
   });
   h += `<details class="entPaso"><summary><b>Las tres vías energéticas</b></summary>${CL_VIAS.map(([n, c, d]) => `<p><i class="dot" style="background:${c}"></i><b>${esc(n)}.</b> ${esc(d)}</p>`).join('')}<p class="mut">Las tres trabajan siempre a la vez; lo que cambia es cuál aporta más según cuánto dura el esfuerzo, lo intenso que es y cuánto se descansa.</p></details>`;
-  h += `<div class="vBtns izq"><button id="clDar" class="mark set">${entIco('play')}Dar la clase</button><button id="clComp">Compartir la clase</button></div>`;
-  if (esC || athlete()) h += `<div class="entForm clForm clPlan"><label>Fecha<input type="date" id="clFecha" value="${dayKey(Date.now())}"></label>${entParaOps().length ? `<label>Para${`<select id="clParaP">${entParaOps().map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select>`}</label>` : ''}</div><div class="vBtns izq"><button id="clPlanif">Ponerla en el Planificador semanal</button></div>`;
+  h += CL.ed ? `<div class="vBtns izq"><button id="clEd" class="mark set">${entIco('ok')}Terminar de editar</button></div>`
+    : `<div class="vBtns izq"><button id="clDar" class="mark set">${entIco('play')}Dar la clase</button><button id="clEd">${entIco('editar')}Editar la clase</button>`
+      + `<button id="clGuardaMis">${entIco('nota')}${R.mid ? 'Guardar los cambios' : 'Guardar en Mis clases'}</button><button id="clComp">Compartir la clase</button></div>`;
+  if (esC || athlete()) h += `<div class="entForm clForm clPlan"><label>Fecha<input type="date" id="clFecha" value="${dayKey(Date.now())}"></label>${entParaOps().length ? `<label>Para${`<select id="clParaP">${entParaOps().map(([k, n]) => `<option value="${k}"${k === R.o.para ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`}</label>` : ''}</div><div class="vBtns izq"><button id="clPlanif">Ponerla en el Planificador semanal</button></div>`;
   if (CL.msg) h += `<p class="entNota">${entIco('ok')}${esc(CL.msg)}</p>`;
   h += `<p class="mut">Es una propuesta de partida basada en la ciencia del entrenamiento: ajústala a tu grupo. Ímpetu no sustituye a un entrenador ni a un profesional de la salud.</p></div>`;
   return h;
@@ -526,12 +626,14 @@ function clLee() {
 function clArmaAuto() { const a = athlete(), A = clAuto(a); if (!A) return null; CL.seed = 0; CL.r = clGenera({ ...A.o, a, seed: 0 }); CL.r.auto = A; return CL.r; }
 function clArma() {
   const f = clLee(), a = athlete(); CL.o = f; localStorage.setItem(CL_KEY, JSON.stringify({ o: f }));
-  CL.r = clGenera({ ...f, a: f.para === 'a' ? a : null, seed: CL.seed }); CL.msg = '';
+  CL.r = clGenera({ ...f, a: f.para === 'a' ? a : null, seed: CL.seed }); CL.msg = ''; CL.ed = false;
+  if (f.para === 'todos' || f.para?.startsWith('g:')) CL.r.eq = entObjetivo(f.para).map(x => x.id);
 }
 function clTexto(R) {
   const o = R.o; let t = `${CL_OBJ[o.obj][0]} · ${SPORTS[o.sport]?.n} · ${CL_NIV[o.nivel].n}\n${R.dur} min · RPE ${R.rpe}/10 · ${R.ua} UA\n`;
   t += `Vías: ${CL_VIAS.map(([n], j) => `${n.split(' (')[0]} ${R.E[j]} %`).join(', ')}\n`;
-  let i = 0; R.B.forEach(b => { t += `\n${b.n.toUpperCase()} (${b.min} min)\n`; b.f.forEach(f => { i++; t += `${i}. ${f.ex}: ${f.rep}${f.d || f.pr ? `, descanso ${clT(f.d || f.pr)}` : ''}. ${f.int}. ${f.carga}. Vía: ${CL_VIAS[clDomina(f.e)][0]}.\n`; }); });
+  let i = 0; R.B.forEach(b => { t += `\n${b.n.toUpperCase()} (${b.min} min)\n`; b.f.forEach(f => { i++; t += `${i}. ${f.ex}: ${f.rep}${f.d || f.pr ? `, descanso ${clT(f.d || f.pr)}` : ''}. ${f.int}. ${f.carga}. Vía: ${CL_VIAS[clDomina(f.e)][0]}.\n`;
+    if (R.eq?.length && clEqUsa(f, R)) t += clEqDe(R).map(a => `   · ${a.name}: ${clPorAtleta(f, a) ?? '—'}\n`).join(''); }); });
   return t + '\nImpetu';
 }
 function clEnlaza(c) {
@@ -542,6 +644,22 @@ function clEnlaza(c) {
   c.querySelectorAll('.clForm:not(.clPlan) select, .clForm:not(.clPlan) input').forEach(x => x.onchange = () => { CL.o = clLee(); localStorage.setItem(CL_KEY, JSON.stringify({ o: CL.o }));
     const L = CL_NIV[CL.o.nivel], d = $('#clNivD'); if (d && L) d.innerHTML = `<b>${esc(T(L.n))}</b> · <span>${esc(T(L.d))}</span>`; });
   on('#clDar', () => clDar(CL.r));
+  // editar la clase
+  const R = CL.r, recalc = () => { R.edit = true; clResumen(R); entDibuja(); };
+  on('#clEd', () => { CL.ed = !CL.ed; CL.msg = ''; if (R) { R.edit = true; clResumen(R); } entDibuja(); });
+  c.querySelectorAll('.clEd [data-k]').forEach(x => x.onchange = () => { const d = x.closest('.clEd'); clEdCambia(R, +d.dataset.b, +d.dataset.f, x.dataset.k, x.value); recalc(); });
+  c.querySelectorAll('.clEd [data-cmov]').forEach(x => x.onclick = () => { const d = x.closest('.clEd'), F = R.B[+d.dataset.b].f, i = +d.dataset.f, j = i + +x.dataset.cmov;
+    if (j < 0 || j >= F.length) return; [F[i], F[j]] = [F[j], F[i]]; recalc(); });
+  c.querySelectorAll('.clEd [data-cdel]').forEach(x => x.onclick = () => { const d = x.closest('.clEd'); R.B[+d.dataset.b].f.splice(+d.dataset.f, 1); recalc(); });
+  c.querySelectorAll('[data-cadd]').forEach(x => x.onchange = () => { if (!x.value) return; const b = R.B[+x.dataset.cadd]; b.f.push(clEdNuevo(x.value, b.k)); recalc(); });
+  // mis clases
+  on('#clGuardaMis', () => { if (!R) return; let n = R.mn;
+    if (!R.mid) { n = prompt(T('Nombre de la clase'), `${T(CL_OBJ[R.o.obj][0])} · ${T(SPORTS[R.o.sport]?.n || '')}`); if (n == null) return; n = n.trim().slice(0, 50) || T(CL_OBJ[R.o.obj][0]); }
+    const nueva = !R.mid; clGuarda(R, n); CL.msg = nueva ? `Guardada en Mis clases como «${n}». Queda en este teléfono.` : 'Cambios guardados en Mis clases.';
+    if (typeof sonido === 'function') sonido('ok'); entDibuja(); });
+  c.querySelectorAll('[data-clabre]').forEach(x => x.onclick = () => { const r = clAbre(x.dataset.clabre); if (!r) return; CL.r = r; CL.ed = false; CL.msg = ''; entDibuja(); $('.clVista')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  c.querySelectorAll('[data-clborra]').forEach(x => x.onclick = () => { const L = clMis(), k = L.find(z => z.id === x.dataset.clborra); if (!k) return;
+    if (!confirm(T('¿Borrar «{}» de Mis clases?').replace('{}', () => k.n))) return; clMisSet(L.filter(z => z.id !== k.id)); if (CL.r?.mid === k.id) { delete CL.r.mid; delete CL.r.mn; } entDibuja(); });
   on('#clComp', async () => { const t = clTexto(CL.r); try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); CL.msg = 'Clase copiada: pégala donde quieras.'; entDibuja(); } } catch {} });
   on('#clPlanif', () => {
     const R = CL.r, d = $('#clFecha').value, para = $('#clParaP')?.value || 'a:' + athlete()?.id, A = entObjetivo(para), u = Date.now(); if (!d || !A.length) return;
@@ -562,6 +680,26 @@ function clVaria(R) {
     b.f.forEach(f => { const x = CL_ALT[f.ex]; if (x) { f.ex = x; if (CL_ALT_CARGA[x]) f.carga = CL_ALT_CARGA[x]; } }); });
 }
 
+// ---------- voz durante la clase: anuncia cada ejercicio, las series, los descansos y la cuenta atrás ----------
+const CL_VOZ = 'saltolab_clvoz';
+const clVozOn = () => localStorage.getItem(CL_VOZ) !== '0';
+function clHabla(t, corta = true) {
+  if (!clVozOn() || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
+  try { if (corta) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = document.documentElement.lang || 'es'; u.rate = 1.05; speechSynthesis.speak(u); } catch {}
+}
+const clTr = s => typeof T === 'function' ? T(s) : s, clPon = (k, ...v) => v.reduce((t, x) => t.replace('{}', () => x), clTr(k));
+// tiempo dicho en voz: "1 minuto y 30 segundos"
+function clTv(s) { const m = Math.floor(s / 60), r = Math.round(s % 60);
+  if (!m) return clPon(r === 1 ? '{} segundo' : '{} segundos', r);
+  return r ? clPon(m === 1 ? '1 minuto y {} segundos' : '{} minutos y {} segundos', ...(m === 1 ? [r] : [m, r])) : clPon(m === 1 ? '{} minuto' : '{} minutos', m); }
+// el volumen dicho en voz: "3 × 10" → "3 series de 10"
+function clRepV(rep) { const x = clTr(rep).replace(/(\d+) min\b/g, (_, n) => clPon(n === '1' ? '{} minuto' : '{} minutos', n)).replace(/(\d+) s\b/g, (_, n) => clPon('{} segundos', n)).replace(/(\d+) m\b/g, (_, n) => clPon('{} metros', n));
+  const m = /^(\d+) × (.+)$/.exec(x); return m ? clPon('{} series de {}', m[1], m[2]) : x; }
+function clDiPaso(r) {
+  const p = r.P[r.i]; if (!p) return clHabla(clTr('Clase terminada. ¡Buen trabajo!'));
+  const f = p.f; clHabla(p.s > 1 ? clPon('Serie {} de {}. {}', p.s, p.de, clTr(f.ex)) : `${clTr(f.ex)}. ${clRepV(f.rep)}`);
+}
+
 // ---------- dar la clase: paso a paso con cronómetro de trabajo y de descanso ----------
 function clDar(R) {
   const P = [];
@@ -569,14 +707,16 @@ function clDar(R) {
     const series = f.cont ? 1 : f.s;
     for (let s = 1; s <= series; s++) P.push({ f, b: b.n, s, de: series, trab: f.cont || f.w >= 10 ? f.set : 0, desc: s < series ? f.d || 0 : 0 });
   }));
-  CL.run = { P, i: 0, t0: Date.now(), fin: 0, modo: '' };
-  clDibRun(); if (!$('#lvDlg').open) $('#lvDlg').showModal();
+  CL.run = { P, i: 0, t0: Date.now(), fin: 0, modo: '', dur: 0, uc: 99 };
+  clDibRun(); if (!$('#lvDlg').open) $('#lvDlg').showModal(); clDiPaso(CL.run);
   clearInterval(CL.iv); CL.iv = setInterval(() => {
     const r = CL.run; if (!r || !$('#lvDlg').open) return clearInterval(CL.iv);
     const k = $('#clClk'); if (k) k.textContent = mmss((Date.now() - r.t0) / 1000);
     const cd = $('#clCd'); if (cd && r.fin) { const left = (r.fin - Date.now()) / 1000; cd.textContent = mmss(Math.max(0, left));
-      if (left <= 0) { const era = r.modo; r.fin = 0; r.modo = ''; navigator.vibrate?.([300, 100, 300]); if (typeof sonido === 'function') sonido('ok'); say(era === 'desc' ? 'A trabajar' : 'Tiempo', true);
-        if (era === 'desc') { r.i++; } clDibRun(); } }
+      const seg = Math.ceil(left);   // cuenta atrás en voz: "10 segundos" y 3, 2, 1
+      if (seg < r.uc && seg > 0) { r.uc = seg; if (seg === 10 && r.dur > 15) clHabla(clTr('10 segundos')); else if (seg <= 3) clHabla(String(seg)); }
+      if (left <= 0) { const era = r.modo; r.fin = 0; r.modo = ''; r.uc = 99; navigator.vibrate?.([300, 100, 300]); if (typeof sonido === 'function') sonido('ok');
+        if (era === 'desc') { r.i++; clDiPaso(r); } else clHabla(clTr('Tiempo')); clDibRun(); } }
   }, 400);
 }
 function clDibRun() {
@@ -584,7 +724,7 @@ function clDibRun() {
   if (r.i >= r.P.length) {
     $('#lvBody').innerHTML = `<p class="mut" style="margin:0">Clase · <b id="clClk">${mmss((Date.now() - r.t0) / 1000)}</b></p><h2 style="margin:8px 0">¡Clase terminada!</h2>`
       + `<label>RPE de la sesión (0 = reposo, 10 = máximo) <select id="clRpe">${[...Array(11).keys()].map(i => `<option${i === R.rpe ? ' selected' : ''}>${i}</option>`).join('')}</select></label>`
-      + `<label>Guardar para<select id="clSavePara">${entParaOps().map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></label>`
+      + `<label>Guardar para<select id="clSavePara">${entParaOps().map(([k, n]) => `<option value="${k}"${k === R.o.para ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`
       + `<div class="row"><button id="clSave" class="mark set" style="flex:1">Guardar la sesión</button></div><div class="row"><button id="clCerrar" style="flex:1">Cerrar sin guardar</button></div>`;
     $('#clSave').onclick = () => { const min = Math.max(1, Math.round((Date.now() - r.t0) / 6e4)), rpe = +$('#clRpe').value, A = entObjetivo($('#clSavePara').value);
       A.forEach(a => db.sessions.push({ id: uid(), u: Date.now(), athlete: a.id, date: new Date().toISOString(), min, rpe, load: min * rpe, type: CL_OBJ[R.o.obj][1] }));
@@ -595,17 +735,22 @@ function clDibRun() {
   }
   const p = r.P[r.i], f = p.f, sig = r.P[r.i + 1];
   const enDesc = r.modo === 'desc';
-  $('#lvBody').innerHTML = `<p class="mut" style="margin:0">Clase · ${esc(p.b)} · <b id="clClk">${mmss((Date.now() - r.t0) / 1000)}</b></p>`
+  const tab = !enDesc && R.eq?.length && clEqUsa(f, R) ? `<p class="mut" style="margin:0">Para cada deportista</p>${clEqTabla(f, R)}` : '';
+  $('#lvBody').innerHTML = `<div class="clRunT"><p class="mut" style="margin:0">Clase · ${esc(p.b)} · <b id="clClk">${mmss((Date.now() - r.t0) / 1000)}</b></p>`
+    + `<button id="clVoz" class="clVozB" aria-pressed="${clVozOn()}">${entIco(clVozOn() ? 'mic' : 'prohibido')}${clVozOn() ? 'Voz: sí' : 'Voz: no'}</button></div>`
     + `<p class="mut" style="margin:8px 0 0">Paso ${r.i + 1} de ${r.P.length}${p.de > 1 ? ` · serie ${p.s} de ${p.de}` : ''}</p>`
     + `<h2 style="margin:2px 0 6px">${esc(enDesc ? 'Descanso' : f.ex)}</h2>`
     + (enDesc ? `<p class="clGrande"><b id="clCd"></b></p><p>Siguiente: <b>${esc(sig ? sig.f.ex : '')}</b>${sig && sig.de > 1 ? ` · serie ${sig.s} de ${sig.de}` : ''}</p><p class="mut">${esc(f.dw || '')}</p>`
-      : `<p><b>${esc(f.rep)}</b> · ${esc(f.int)}</p><p>${esc(f.desc || clDesc(f.ex))}</p><p class="mut">${esc(f.carga)} · ${esc(CL_VIAS[clDomina(f.e)][0])}</p>`
+      : `<p><b>${esc(f.rep)}</b> · ${esc(f.int)}</p><p>${esc(f.desc || clDesc(f.ex))}</p><p class="mut">${esc(f.carga)} · ${esc(CL_VIAS[clDomina(f.e)][0])}</p>` + tab
         + (r.modo === 'trab' ? `<p class="clGrande"><b id="clCd"></b></p>` : ''))
     + `<div class="row">${!enDesc && p.trab && r.modo !== 'trab' ? `<button id="clTrab" class="mark set" style="flex:1">Empezar ${clT(p.trab)}</button>` : ''}`
     + `${!enDesc ? `<button id="clHecho" style="flex:1"${p.trab && r.modo !== 'trab' ? '' : ' class="mark set"'}>${p.desc ? `Serie hecha: descansar ${clT(p.desc)}` : r.i + 1 < r.P.length ? 'Hecho: siguiente' : 'Terminar'}</button>` : `<button id="clSaltar" style="flex:1">Saltar el descanso</button>`}</div>`
     + `<div class="row"><button id="clAtras" style="flex:1"${r.i ? '' : ' disabled'}>Paso anterior</button></div>`;
-  $('#clTrab')?.addEventListener('click', () => { r.modo = 'trab'; r.fin = Date.now() + p.trab * 1000; clDibRun(); });
-  $('#clHecho')?.addEventListener('click', () => { if (p.desc) { r.modo = 'desc'; r.fin = Date.now() + p.desc * 1000; } else { r.modo = ''; r.fin = 0; r.i++; } clDibRun(); });
-  $('#clSaltar')?.addEventListener('click', () => { r.modo = ''; r.fin = 0; r.i++; clDibRun(); });
-  $('#clAtras')?.addEventListener('click', () => { r.modo = ''; r.fin = 0; r.i = Math.max(0, r.i - 1); clDibRun(); });
+  $('#clVoz')?.addEventListener('click', () => { const on = !clVozOn(); localStorage.setItem(CL_VOZ, on ? '1' : '0'); if (!on) try { speechSynthesis.cancel(); } catch {} clDibRun(); if (on) clHabla(clTr('Voz activada')); });
+  $('#clTrab')?.addEventListener('click', () => { r.modo = 'trab'; r.dur = p.trab; r.uc = 99; r.fin = Date.now() + p.trab * 1000; clHabla(clTr('A trabajar')); clDibRun(); });
+  $('#clHecho')?.addEventListener('click', () => { r.uc = 99; if (p.desc) { r.modo = 'desc'; r.dur = p.desc; r.fin = Date.now() + p.desc * 1000; const sg = r.P[r.i + 1];
+      clHabla(clPon('Descanso de {}. Siguiente: {}', clTv(p.desc), sg ? (sg.f === p.f ? clPon('serie {} de {}', sg.s, sg.de) : clTr(sg.f.ex)) : clTr('terminar'))); }
+    else { r.modo = ''; r.fin = 0; r.i++; clDiPaso(r); } clDibRun(); });
+  $('#clSaltar')?.addEventListener('click', () => { r.modo = ''; r.fin = 0; r.uc = 99; r.i++; clDiPaso(r); clDibRun(); });
+  $('#clAtras')?.addEventListener('click', () => { r.modo = ''; r.fin = 0; r.uc = 99; r.i = Math.max(0, r.i - 1); clDiPaso(r); clDibRun(); });
 }
