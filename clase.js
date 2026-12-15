@@ -594,7 +594,7 @@ function clVista(R, esC) {
     b.f.forEach(f => {
       num++; const dom = clDomina(f.e), pc = f.d || f.pr ? Math.round(clRecPcr(f.d || f.pr) * 100) : null;
       h += `<details class="clEj" style="--vc:${CL_VIAS[dom][1]};--k:${num}"><summary><b><span class="clNum">${num}</span>${esc(f.ex)}</b><small><span>${esc(f.rep)}</span>${f.d || f.pr ? `<span> · descanso ${clT(f.d || f.pr)}</span>` : ''}</small>${clBarra(f.e, 5)}</summary>`
-        + `<p>${esc(f.desc || clDesc(f.ex))}</p>`
+        + ejFoto(f.ex) + `<p>${esc(f.desc || clDesc(f.ex))}</p>`
         + `<dl class="clDl">`
         + `<dt>Para qué</dt><dd>${esc(f.por)}</dd>`
         + `<dt>Manifestación</dt><dd>${esc(f.man)}</dd>`
@@ -740,6 +740,7 @@ function clDibRun() {
     + `<button id="clVoz" class="clVozB" aria-pressed="${clVozOn()}">${entIco(clVozOn() ? 'mic' : 'prohibido')}${clVozOn() ? 'Voz: sí' : 'Voz: no'}</button></div>`
     + `<p class="mut" style="margin:8px 0 0">Paso ${r.i + 1} de ${r.P.length}${p.de > 1 ? ` · serie ${p.s} de ${p.de}` : ''}</p>`
     + `<h2 style="margin:2px 0 6px">${esc(enDesc ? 'Descanso' : f.ex)}</h2>`
+    + (enDesc ? (sig ? ejFoto(sig.f.ex, 'ejSig') : '') : ejFoto(f.ex))
     + (enDesc ? `<p class="clGrande"><b id="clCd"></b></p><p>Siguiente: <b>${esc(sig ? sig.f.ex : '')}</b>${sig && sig.de > 1 ? ` · serie ${sig.s} de ${sig.de}` : ''}</p><p class="mut">${esc(f.dw || '')}</p>`
       : `<p><b>${esc(f.rep)}</b> · ${esc(f.int)}</p><p>${esc(f.desc || clDesc(f.ex))}</p><p class="mut">${esc(f.carga)} · ${esc(CL_VIAS[clDomina(f.e)][0])}</p>` + tab
         + (r.modo === 'trab' ? `<p class="clGrande"><b id="clCd"></b></p>` : ''))
