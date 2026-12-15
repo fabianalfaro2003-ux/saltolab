@@ -392,7 +392,7 @@ function entHoyHtml() {
       + rows.map(([ex, d, s], i) => `<details class="entPaso"${st.nivel === 'nuevo' && i === 0 ? ' open' : ''}><summary><b>${S.warm ? i + 2 : i + 1}. ${esc(ex)}</b><small><span>${esc(d)}</span>${s ? `<span> · descanso ${s >= 120 ? s / 60 + ' min' : s + ' s'}</span>` : ''}</small></summary><p>${esc(ENT_EJ[ex] || (rt ? 'Ejercicio de la rutina de tu entrenador.' : d))}</p></details>`).join('')
       + (S.warm ? `<details class="entPaso"><summary><b>${rows.length + 2}. Vuelta a la calma</b><small>5–10 min</small></summary><p>Trote o pedaleo muy suave y estiramientos suaves de lo que más trabajaste. Bebe agua.</p></details>` : '')
       + (S.nota || S.pre ? `<p class="entNota">${entIco('nota')}${S.pre ? `<b>${esc(S.pre)}</b> ` : ''}${esc(S.nota)}</p>` : '')
-      + (p.type !== 'Descanso' && !done ? `<div class="vBtns izq"><button class="mark set" data-egs>${entIco('play')}Empezar la sesión guiada</button></div>` : '')
+      + (p.type !== 'Descanso' && !done ? `<div class="vBtns izq"><button class="mark set" data-egs>${entIco('play')}Empezar la sesión guiada</button><button data-eclase>${entIco('pesa')}Ver la clase completa de hoy</button></div>` : '')
       + '</div>';
   }
   // esta semana
@@ -508,6 +508,7 @@ function entEnlaza(c) {
     if (k === 'cmj') return VACIO_ACC.cmj();
     const t = TOOLS.find(x => x.t.startsWith(k === 'calent' ? 'Calentamiento preventivo' : 'Bienestar diario')); vIr('tools'); if (t) toolOpen(t); });
   on('[data-egs]', () => entGuiada(athlete()));
+  on('[data-eclase]', () => { ENT.v = 'clase'; ENT.msg = ''; if (typeof clArmaAuto === 'function') clArmaAuto(); entDibuja(); scrollTo({ top: 0 }); });
   // plan
   c.querySelectorAll('.entForm:not(.clForm) select, .entForm:not(.clForm) input').forEach(x => x.onchange = () => { ENT.f = entLee(); ENT.prev = null; ENT.msg = '';
     if (x.id === 'entPara') { ENT.f = { para: ENT.f.para }; }

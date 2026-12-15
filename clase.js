@@ -406,10 +406,67 @@ function clForm() {
   const a = athlete(), st = clSt(), g = a && db.groups.find(x => x.id === a.grp);
   return { sport: sportOf(a) || g?.sport || 'general', nivel: 'ama', edad: 'adu', obj: 'fuerza', min: 75, jug: g ? db.athletes.filter(x => x.grp === g.id).length || 12 : 12, mat: 'mancuernas', para: 'a', ...st.o, ...CL.o };
 }
+// ---------- clase automática del día: plan, fase del macrociclo, cómo llega y carga de las últimas semanas ----------
+const CL_TIPO = { Fuerza: 'fuerza', 'Pliometría': 'potencia', Velocidad: 'velocidad', Resistencia: 'aerobica', 'Técnica': 'tecnica', Otro: 'prevencion' };
+const CL_NIVS = ['ini', 'ama', 'comp', 'alto'];
+const CL_FASE_OBJ = { G: ['fuerza', 'aerobica', 'tecnica', 'potencia'], E: ['fuerza', 'potencia', 'velocidad', 'aerobica', 'tecnica'], P: ['velocidad', 'potencia', 'tecnica', 'anaerobica'],
+  C: ['tecnica', 'velocidad', 'fuerza', 'potencia'], T: ['velocidad', 'tecnica'], X: ['prevencion'] };
+const clDur = m => CL_DUR.reduce((b, x) => Math.abs(x - m) < Math.abs(b - m) ? x : b, CL_DUR[0]);
+const clFechaC = d => eFecha(d, { weekday: 'long', day: 'numeric', month: 'long' });
+function clAuto(a) {
+  if (!a) return null;
+  const td = dayKey(Date.now()), base = clForm(), st = clSt(), why = [];
+  const pl = d => db.plans.find(x => x.id === planId(d, a.id));
+  const compite = d => pl(d)?.type === 'Partido' || db.events.some(x => x.type === 'Competición' && dayKey(x.date) === d && (x.athlete === a.id || x.athlete === 'equipo'));
+  const nivel0 = st.o?.nivel || { nuevo: 'ini', medio: 'ama', avanzado: 'comp' }[entSt().nivel] || 'ama';
+  const edad = a.age ? (a.age < 12 ? 'inf' : a.age < 18 ? 'juv' : a.age >= 40 ? 'mas' : 'adu') : base.edad;
+  const ctx = entFaseDe(a, td), p = pl(td);
+  let obj = null, min = base.min, nivel = nivel0, descanso = false;
+  if (ctx) why.push(['fase', `Fase del macrociclo: ${ENT_FASES[ctx.f].n}${ctx.desc ? ', semana de descarga' : ''}.`]);
+  if (compite(td)) { obj = 'activacion'; min = 45; why.push(['plan', 'Hoy compite: solo una activación corta que despierte sin cansar.']); }
+  else if (compite(eMas(td, 1))) { obj = 'activacion'; min = 45; why.push(['plan', 'Mañana compite: activación corta con estímulos rápidos y nada de fatiga.']); }
+  else if (compite(eMas(td, -1))) { obj = 'prevencion'; min = 45; why.push(['plan', 'Ayer compitió: hoy toca recuperar.']); }
+  else if (p && p.type !== 'Descanso') {
+    obj = CL_TIPO[p.type] || 'tecnica';
+    if (obj === 'aerobica' && (p.rpe || 0) >= 8 && SPORTS[sportOf(a)]?.t === 'eq' && nivel !== 'ini') obj = 'anaerobica';
+    if (p.min) min = clDur(p.min);
+    why.push(['plan', `El plan de hoy dice: ${p.type}${p.min ? `, ${p.min} min` : ''}${p.rpe ? `, RPE ${p.rpe}/10` : ''}.`]);
+  } else if (p) { descanso = true; obj = 'prevencion'; min = 45; why.push(['plan', 'El plan de hoy es descanso. Si quieres moverte, aquí tienes una sesión suave de recuperación.']); }
+  else {
+    // sin plan: lo que lleva más tiempo sin trabajarse, entre lo que pide la fase
+    const ops = ctx ? CL_FASE_OBJ[ctx.f] : ['fuerza', 'velocidad', 'aerobica', 'tecnica', 'potencia'];
+    const ult = o => Math.max(0, ...db.sessions.filter(s => s.athlete === a.id && s.type === CL_OBJ[o][1]).map(s => Date.parse(s.date)));
+    obj = ops.slice().sort((x, y) => ult(x) - ult(y))[0];
+    const u = ult(obj);
+    if (ctx) min = clDur(base.min * ENT_FASES[ctx.f].vol * (ctx.desc ? .75 : 1));
+    why.push(['plan', `No hay nada planificado hoy. Elegí «${CL_OBJ[obj][0]}» porque es lo que lleva más tiempo sin trabajarse${u ? ` (última vez el ${clFechaC(dayKey(u))})` : ''}.`]);
+  }
+  // cómo llega hoy (CMJ, bienestar, carga aguda:crónica, VFC, molestias, lesión)
+  const rd = readiness(a.id), r = acwrAt(a.id, Date.now());
+  if (isFinite(r)) why.push(['carga', r > 1.5 ? `Carga de la última semana muy por encima de lo habitual (relación aguda:crónica ${fx(r, 2)}).`
+    : r > 1.3 ? `Carga de la última semana algo por encima de lo habitual (relación aguda:crónica ${fx(r, 2)}).`
+    : r < .8 ? `Carga de la última semana por debajo de lo habitual (relación aguda:crónica ${fx(r, 2)}): se puede subir poco a poco.`
+    : `Carga de la última semana en zona segura (relación aguda:crónica ${fx(r, 2)}).`]);
+  if (!rd.why.length) why.push(['estado', 'No sé cómo llega hoy: con el bienestar de 1 minuto o un CMJ ajusto la clase a su estado.']);
+  else if (rd.lv === 0 && obj !== 'activacion') { obj = 'prevencion'; min = 45; why.push(['estado', `Llega bastante por debajo de lo normal (${rd.why.filter(x => x[0] === 0).map(x => x[1]).join('; ')}): hoy solo recuperación y prevención.`]); }
+  else if (rd.lv === 1 && obj !== 'activacion' && obj !== 'prevencion') {
+    const i = CL_NIVS.indexOf(nivel); if (i > 0) nivel = CL_NIVS[i - 1]; min = Math.max(45, clDur(min * .85));
+    why.push(['estado', `Llega un poco por debajo de lo normal (${rd.why.filter(x => x[0] === 1).map(x => x[1]).join('; ')}): bajé el volumen y la duración.`]); }
+  else why.push(['estado', 'Llega bien: la clase va como está planificada.']);
+  return { o: { ...base, edad, nivel, obj, min, para: 'a' }, why, descanso };
+}
+const CL_WHY = { plan: 'cal', fase: 'brujula', carga: 'prog', estado: 'corazon' };
+function clAutoHtml(A) {
+  return `<ul class="clPor">${A.why.map(([k, t]) => `<li>${entIco(CL_WHY[k] || 'nota')}<span>${esc(t)}</span></li>`).join('')}</ul>`;
+}
 function clHtml() {
   const a = athlete(), f = clForm(), esC = perf === 'coach' || esCoach();
   const sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, n]) => `<option value="${k}"${String(k) === String(v) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
-  let h = `<p class="mut">Elige el deporte, el nivel y el objetivo. Ímpetu arma la sesión entera: calentamiento, parte principal, técnica y táctica y vuelta a la calma. Cada ejercicio trae su vía energética, el descanso necesario y el tipo de carga.</p>`
+  const A = a && clAuto(a);
+  let h = A ? `<div class="clHoy"><div class="clHoyT"><small>${entIco('rayo')}Clase automática</small><h3>${A.descanso ? 'Hoy toca descanso' : `Hoy: ${esc(CL_OBJ[A.o.obj][0])}`} <span class="mut">· ${A.o.min} min</span></h3></div>`
+    + clAutoHtml(A) + `<div class="vBtns izq"><button id="clAuto" class="mark set">${entIco('play')}${A.descanso ? 'Armar la sesión suave' : 'Armar la clase de hoy'}</button></div></div>`
+    + `<h3 class="entH3">O ármala a tu medida</h3>` : '';
+  h += `<p class="mut">Elige el deporte, el nivel y el objetivo. Ímpetu arma la sesión entera: calentamiento, parte principal, técnica y táctica y vuelta a la calma. Cada ejercicio trae su vía energética, el descanso necesario y el tipo de carga.</p>`
     + `<div class="entForm clForm">`
     + `<label>Deporte${sel('clDep', Object.entries(SPORTS).map(([k, x]) => [k, x.n]), f.sport)}</label>`
     + `<label>Nivel de los deportistas${sel('clNiv', Object.entries(CL_NIV).map(([k, x]) => [k, x.n]), f.nivel)}</label>`
@@ -432,6 +489,7 @@ function clVista(R, esC) {
     + `<div class="clEner"><div class="clEnerF"><div class="clDona" style="background:conic-gradient(${CL_VIAS[0][1]} 0 ${R.E[0]}%, ${CL_VIAS[1][1]} 0 ${R.E[0] + R.E[1]}%, ${CL_VIAS[2][1]} 0)"><span><b>${R.E[clDomina(R.E)]} %</b>${esc(['aláctica', 'láctica', 'aeróbica'][clDomina(R.E)])}</span></div>`
     + `<div><p><b>Vías energéticas de la sesión</b></p><div class="entLey">${CL_VIAS.map(([n, c], j) => `<span><i style="background:${c}"></i>${esc(n)}: <b>${R.E[j]} %</b></span>`).join('')}</div></div></div>`
     + `<p class="mut">Estimación según la duración, la intensidad y las pausas de cada ejercicio (Gastin 2001). Domina la ${esc(CL_VIAS[clDomina(R.E)][0].toLowerCase())}.</p></div>`
+    + (R.auto ? `<div class="clHoy clHoyV"><p><b>Por qué esta clase hoy</b></p>${clAutoHtml(R.auto)}</div>` : '')
     + (R.avisos.length ? R.avisos.map(t => `<p class="entAviso">${entIco('alerta', 'aw')}${esc(t)}</p>`).join('') : '');
   let num = 0;
   R.B.forEach(b => {
@@ -465,6 +523,7 @@ function clLee() {
   const v = id => $('#' + id)?.value;
   return { sport: v('clDep'), nivel: v('clNiv'), edad: v('clEdad'), obj: v('clObj'), min: +v('clMin'), jug: Math.max(1, Math.min(40, +v('clJug') || 1)), mat: v('clMat'), para: v('clPara') || 'n' };
 }
+function clArmaAuto() { const a = athlete(), A = clAuto(a); if (!A) return null; CL.seed = 0; CL.r = clGenera({ ...A.o, a, seed: 0 }); CL.r.auto = A; return CL.r; }
 function clArma() {
   const f = clLee(), a = athlete(); CL.o = f; localStorage.setItem(CL_KEY, JSON.stringify({ o: f }));
   CL.r = clGenera({ ...f, a: f.para === 'a' ? a : null, seed: CL.seed }); CL.msg = '';
@@ -477,8 +536,9 @@ function clTexto(R) {
 }
 function clEnlaza(c) {
   const on = (s, f) => c.querySelectorAll(s).forEach(b => b.onclick = f);
+  on('#clAuto', () => { if (!clArmaAuto()) return; CL.msg = ''; entDibuja(); $('.clVista')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   on('#clVer', () => { clArma(); entDibuja(); $('.clVista')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  on('#clOtra', () => { CL.seed++; clArma(); if (CL.seed % 2) clVaria(CL.r); else { CL.r.B.forEach(b => { if (b.k === 'tec' && b.f.length > 1) b.f.unshift(b.f.pop()); }); } entDibuja(); });
+  on('#clOtra', () => { CL.seed++; const au = CL.r?.auto; if (au) { CL.r = clGenera({ ...au.o, a: athlete(), seed: CL.seed }); CL.r.auto = au; } else clArma(); if (CL.seed % 2) clVaria(CL.r); else { CL.r.B.forEach(b => { if (b.k === 'tec' && b.f.length > 1) b.f.unshift(b.f.pop()); }); } entDibuja(); });
   c.querySelectorAll('.clForm:not(.clPlan) select, .clForm:not(.clPlan) input').forEach(x => x.onchange = () => { CL.o = clLee(); localStorage.setItem(CL_KEY, JSON.stringify({ o: CL.o }));
     const L = CL_NIV[CL.o.nivel], d = $('#clNivD'); if (d && L) d.innerHTML = `<b>${esc(T(L.n))}</b> · <span>${esc(T(L.d))}</span>`; });
   on('#clDar', () => clDar(CL.r));
