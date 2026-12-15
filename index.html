@@ -874,9 +874,6 @@
     #fabMenu:popover-open .fabGrid button { animation:fabFicha .5s cubic-bezier(.2,1.4,.4,1) backwards; animation-delay:calc(70ms + var(--i, 0) * 38ms); }
     #fabMenu:popover-open .fabGrid .ico { animation:fabIcono .6s cubic-bezier(.2,1.8,.4,1) backwards; animation-delay:calc(160ms + var(--i, 0) * 38ms); }
   }
-  .fabGrid button:nth-child(2) { --i:1; } .fabGrid button:nth-child(3) { --i:2; } .fabGrid button:nth-child(4) { --i:3; }
-  .fabGrid + .fabSec + .fabGrid button { --i:4; } .fabGrid + .fabSec + .fabGrid button:nth-child(2) { --i:5; }
-  .fabGrid + .fabSec + .fabGrid button:nth-child(3) { --i:6; } .fabGrid + .fabSec + .fabGrid button:nth-child(4) { --i:7; }
   @keyframes fabGira { to { --fabAng:360deg; } }
   @keyframes fabBrillo { 0%, 70% { background-position:160% 0, 0 0; } 100% { background-position:-60% 0, 0 0; } }
   @keyframes fabRespira { 0% { opacity:.55; scale:1; } 70%, 100% { opacity:0; scale:1.6; } }

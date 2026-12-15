@@ -7600,7 +7600,8 @@ $('#meMBk').onclick = () => meTool('Copia de seguridad');
     calent: () => { if (mode !== 'tools') tabHist.push(mode); lesTool('Calentamiento preventivo'); scrollTo({ top: 0 }); } };
   menu.addEventListener('beforetoggle', e => { if (e.newState !== 'open') return;
     menu.querySelector('[data-fab="atleta"]').classList.toggle('hide', !esCoach());
-    $('#fabEqL').textContent = $('#teamLbl').textContent; });
+    $('#fabEqL').textContent = $('#teamLbl').textContent;
+    menu.querySelectorAll('.fabGrid button:not(.hide)').forEach((b, i) => b.style.setProperty('--i', i)); });   // orden de la cascada
   menu.addEventListener('toggle', e => { const abre = e.newState === 'open'; fab.classList.toggle('abierto', abre);
     if (abre) { fab.classList.remove('boom'); void fab.offsetWidth; fab.classList.add('boom'); }   // reinicia la onda en cada apertura
     sonido(abre ? 'fabAbre' : 'fabCierra'); });
