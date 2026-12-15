@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Protección CSP: lista de los únicos sitios desde los que la app puede cargar código y datos.
      Si agregas un servicio nuevo (otra API, otro CDN, otro mapa), añade su dirección aquí o el navegador lo bloqueará. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org; media-src 'self' data: blob:; connect-src 'self' data: blob: https://vropwhnzmdqiigrtiapr.supabase.co https://world.openfoodfacts.org https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://storage.googleapis.com https://tiles.openfreemap.org https://ibasemaps-api.arcgis.com https://s3.amazonaws.com; frame-src https://www.youtube-nocookie.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org https://upload.wikimedia.org https://thumb.wikimedia.org; media-src 'self' data: blob:; connect-src 'self' data: blob: https://vropwhnzmdqiigrtiapr.supabase.co https://world.openfoodfacts.org https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://storage.googleapis.com https://tiles.openfreemap.org https://ibasemaps-api.arcgis.com https://s3.amazonaws.com; frame-src https://www.youtube-nocookie.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script src="lang.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ímpetu</title>
@@ -642,6 +642,12 @@
   .lesD summary .mut { font-size:12px; } .lesD[open] { padding-bottom:12px; }
   .lesM { font-size:11px; } .lesM.rig { background:rgba(255,255,255,.08); } .lesM.ela { background:rgba(255,181,71,.16); color:var(--warn); } .lesM.kt { background:rgba(115,226,167,.14); color:var(--acc); }
   .lesFoto { width:100%; max-width:420px; height:auto; aspect-ratio:4/3; object-fit:cover; display:block; margin:6px auto 10px; border-radius:12px; background:var(--raise); }
+  .lesReal { display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; margin:0 auto 12px; max-width:420px; }
+  .lesRealBtn { display:inline-flex; align-items:center; gap:6px; }
+  .lesRealFig { margin:0; width:100%; }
+  .lesRealFig img { width:100%; max-height:420px; object-fit:contain; display:block; border-radius:12px; background:#000; }
+  .lesRealFig figcaption { font-size:12px; color:var(--mut, inherit); opacity:.85; margin-top:6px; line-height:1.4; }
+  .lesRealFig figcaption a { color:inherit; text-decoration:underline; }
   .lesP { display:flex; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); } .lesP:last-child { border-bottom:0; }
   .lesP .ico { flex:none; display:grid; place-items:center; width:36px; height:36px; border-radius:10px; background:rgba(115,226,167,.12); color:var(--acc); }
   #wuList { list-style:none; padding-left:0 !important; } #wuList li { display:flex; align-items:center; gap:10px; padding:3px 0; cursor:pointer; }

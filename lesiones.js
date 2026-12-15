@@ -239,9 +239,40 @@ const LES_LV = { 3: ['lv0', 'Urgente', 'Llama a emergencias o ve a urgencias aho
 const LES_REG = { cabeza: 'Cabeza', hombro: 'Hombro', codo: 'Codo / muñeca', muneca: 'Codo / muñeca', espalda: 'Lumbar', cadera: 'Cadera / ingle', musloA: 'Cuádriceps', musloP: 'Isquiotibiales', rodilla: 'Rodilla', pierna: 'Gemelo / Aquiles', tobillo: 'Tobillo', pie: 'Pie' };
 
 // --- pantalla ---
+// Foto real de cada lesión, de Wikimedia Commons (libre uso, con su autor). Se carga de internet al tocar el aviso; no queda guardada sin conexión.
+// [carpeta, archivo, ¿miniatura de 960 px?, autor, licencia, descripción]
+const LES_REAL = {
+  esguince: ['3/33', 'Schwellung_Bluterguss_Baenderirss.JPG', 1, 'Usien', 'CC BY-SA 3.0', 'Rotura de ligamento del tobillo: hinchazón y hematoma en el pie.'],
+  lca: ['b/bd', 'VKB-Riss_MRT_T1_PDW_sag.jpg', 1, 'Hellerhoff', 'CC BY-SA 3.0', 'Resonancia magnética: rotura del ligamento cruzado anterior.'],
+  menisco: ['b/b0', 'Tear_of_medial_meniscus.jpg', 0, 'Arthroscopist', 'CC BY-SA 4.0', 'Artroscopia: rotura del menisco interno con un fragmento suelto.'],
+  luxacion: ['b/bd', 'Inferiourdislocation.JPG', 1, 'James Heilman, MD', 'CC BY-SA 3.0', 'Radiografía: el hombro se ha salido hacia abajo.'],
+  dedo: ['b/b4', 'Mallet_Finger_Injury.jpg', 1, 'Clappstar', 'CC BY-SA 4.0', 'Dedo en martillo: la punta del dedo medio no se puede estirar.'],
+  distension: ['7/76', '2010-10-02_pulled_hamstring.jpg', 1, 'Daniel.Cardenas', 'CC BY 3.0', 'Hematoma 4 días después de una rotura de isquiotibiales.'],
+  contusion: ['6/63', 'Pferdekuss.jpg', 0, 'Ribelle2289', 'CC0', 'Gran hematoma en el muslo tras un golpe.'],
+  tendinopatia: ['5/57', 'Tendinitis_der_Patellarsehne_am_patellaren_Ansatz_Jumpers_Knee_54M_-_MR_PDW_FS_sagittal_-_001_-_Annotation.jpg', 1, 'Hellerhoff', 'CC BY-SA 4.0', 'Resonancia magnética: tendinopatía rotuliana (rodilla del saltador).'],
+  aquiles: ['c/cb', 'Ruptured_achilles_tendon.jpg', 1, 'SSgt. Derrick C. Goode, U.S. Air Force', 'Dominio público', 'Cirugía para reparar un tendón de Aquiles roto.'],
+  fascitis: ['8/8e', 'Projectional_radiography_of_calcaneal_spur.jpg', 1, 'Lucien Monfils', 'CC BY-SA 3.0', 'Radiografía del talón con fascitis plantar y espolón.'],
+  fractura: ['7/7d', 'Armbreak_-_Spiral_Fracture.jpg', 1, 'ProfessorHD', 'CC BY-SA 4.0', 'Radiografía: fractura en espiral del húmero.'],
+  estres: ['5/5d', 'Stress_fracture_of_the_second_metatarsal_bone1.jpg', 0, 'Personalo', 'CC BY-SA 3.0', 'Radiografía: fractura por estrés antigua del segundo metatarsiano.'],
+  periostitis: ['6/65', 'Shinsplint-mri.jpg', 0, 'MBq', 'CC BY-SA 3.0', 'Resonancia magnética: inflamación alrededor de la tibia.'],
+  conmocion: ['a/ad', 'Yadier_Molina_with_a_concussion_in_June_2008.jpg', 1, 'shgmom56 (Flickr)', 'CC BY-SA 2.0', 'Un receptor de béisbol inmovilizado tras una conmoción en pleno partido.'],
+  lumbalgia: ['6/63', 'L4-l5-disc-herniation.png', 0, 'Edave', 'CC BY-SA 3.0', 'Resonancia magnética: hernia de disco L4-L5 que presiona un nervio.'],
+  herida: ['b/b7', 'Abrasion_on_hand_20050906.jpg', 1, 'Berteun', 'Dominio público', 'Raspadura en la mano tras una caída en bicicleta.']
+};
+const lesRealSrc = ([d, f, th]) => th ? `https://thumb.wikimedia.org/wikipedia/commons/thumb/${d}/${f}/960px-${f}` : `https://upload.wikimedia.org/wikipedia/commons/${d}/${f}`;
+const lesRealBtn = x => LES_REAL[x.id] ? `<div class="lesReal" data-real="${x.id}"><button type="button" class="lesRealBtn"><svg class="ic"><use href="#i-alerta"/></svg><span>Ver foto real</span></button><span class="mut">Imagen médica explícita</span></div>` : '';
+function lesRealOpen(box) {
+  const r = LES_REAL[box.dataset.real]; if (!r) return;
+  box.innerHTML = `<figure class="lesRealFig"><img alt="" referrerpolicy="no-referrer" decoding="async"><p class="mut lesRealErr hide">Necesitas conexión a internet para ver esta foto.</p>
+    <figcaption><span>${esc(r[5])}</span> <span>Foto:</span> <a translate="no" href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(r[1])}" target="_blank" rel="noopener">${esc(r[3])}</a>, <span>${esc(r[4])}</span>, <span translate="no">Wikimedia Commons</span>.</figcaption></figure>`;
+  const img = box.querySelector('img');
+  img.alt = T(r[5]);
+  img.onerror = () => { img.classList.add('hide'); box.querySelector('.lesRealErr').classList.remove('hide'); };
+  img.src = lesRealSrc(r);
+}
 const lesUl = xs => `<ul class="lesUl">${xs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
 const lesFicha = x => `<details class="lesD" id="lesC-${x.id}"><summary><b>${esc(x.n)}</b><span class="mut">${esc(x.g)}</span></summary>
-  <img class="lesFoto" src="lesiones/${x.id}.webp" alt="${esc(T(x.n))}" width="800" height="600" loading="lazy" decoding="async">
+  <img class="lesFoto" src="lesiones/${x.id}.webp" alt="${esc(T(x.n))}" width="800" height="600" loading="lazy" decoding="async">${lesRealBtn(x)}
   <p>${esc(x.what)}</p><h3>Cómo se reconoce</h3>${lesUl(x.signs)}<h3>Qué hacer</h3>${lesUl(x.first)}<h3>Tiempo orientativo</h3><p>${esc(x.time)}</p>
   <h3>Consulta a un profesional si</h3>${lesUl(x.doc)}${x.tape ? `<div class="row">${x.tape.map(t => `<button data-tape="${t}"><svg class="ic"><use href="#i-mano"/></svg>${esc(LES_TAPE.find(y => y.id === t).n)}</button>`).join('')}</div>` : ''}</details>`;
 const lesGuia = x => `<details class="lesD" id="lesT-${x.id}"><summary><b>${esc(x.n)}</b><span class="badge lesM ${x.mat}">${esc(LES_MAT[x.mat])}</span></summary>
@@ -281,6 +312,7 @@ function lesRender() {
   lesBind(document);
 }
 function lesBind(root) {
+  root.querySelectorAll('[data-real] .lesRealBtn').forEach(b => b.onclick = () => lesRealOpen(b.parentElement));
   root.querySelectorAll('[data-tape]').forEach(b => b.onclick = () => lesGo(LES_SEC.vend, 'lesT-' + b.dataset.tape));
   root.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => lesGo(LES_SEC.tipos, 'lesC-' + b.dataset.cat));
   root.querySelectorAll('[data-lestool]').forEach(b => b.onclick = () => lesTool(b.dataset.lestool));
