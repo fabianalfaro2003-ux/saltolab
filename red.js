@@ -333,6 +333,7 @@ function redEnlaza() {
   on('[data-rl]', async e => { const b = e.currentTarget, id = b.dataset.rl, si = !b.classList.contains('on');
     b.classList.toggle('on', si); b.setAttribute('aria-pressed', si); const s = b.querySelector('span'); s.textContent = +s.textContent + (si ? 1 : -1);
     if (si && typeof sonido === 'function') sonido('guardado');
+    b.classList.remove('pum'); if (si) { void b.offsetWidth; b.classList.add('pum'); if (typeof estalla === 'function') estalla(b, 'cor'); }
     try { const n = await redRpc('red_like', { tipo: 'post', objetivo: id, si }); s.textContent = n;
       [RED.post, ...(RED.feed || []), ...(RED.perfil?.posts || [])].filter(x => x?.id === id).forEach(x => { x.yo = si; x.likes = n; }); }
     catch (er) { b.classList.toggle('on', !si); s.textContent = +s.textContent + (si ? -1 : 1); alert(T(er.message)); } });
@@ -348,11 +349,12 @@ function redEnlaza() {
   on('#redSol', redAbreSolic);
   on('[data-racep],[data-rrech]', async e => { const b = e.currentTarget, si = 'racep' in b.dataset, uid = b.dataset.racep || b.dataset.rrech;
     try { await redRpc('red_responder', { o: uid, si }); RED.sol = RED.sol.filter(p => p.uid !== uid); RED.yo.solicitudes = RED.sol.length; redDibuja(); } catch (er) { alert(T(er.message)); } });
-  on('#redSeguir', async () => { const p = RED.perfil;
+  on('#redSeguir', async e => { const p = RED.perfil, bt = e.currentTarget;
     if (p.sigo !== 'no' && !confirm(T(p.sigo === 'si' ? '¿Dejar de seguir?' : '¿Cancelar la solicitud?'))) return;
-    try { p.sigo = await redRpc('red_seguir', { o: p.uid, si: p.sigo === 'no' }); redAbrePerfil(p.uid, true); if (p.sigo === 'si' && typeof sonido === 'function') sonido('guardado'); } catch (er) { alert(T(er.message)); } });
+    try { p.sigo = await redRpc('red_seguir', { o: p.uid, si: p.sigo === 'no' }); if (p.sigo !== 'no' && typeof estalla === 'function') estalla(bt, 'seg'); redAbrePerfil(p.uid, true); if (p.sigo === 'si' && typeof sonido === 'function') sonido('guardado'); } catch (er) { alert(T(er.message)); } });
   on('#redLikeP', async e => { const p = RED.perfil, si = !p.yo_like;
-    try { p.likes = await redRpc('red_like', { tipo: 'perfil', objetivo: p.uid, si }); p.yo_like = si; redDibuja(); if (si && typeof sonido === 'function') sonido('guardado'); } catch (er) { alert(T(er.message)); } });
+    try { p.likes = await redRpc('red_like', { tipo: 'perfil', objetivo: p.uid, si }); p.yo_like = si; redDibuja(); if (si && typeof sonido === 'function') sonido('guardado');
+      if (si) { const b = $('#redLikeP'); b?.classList.add('pum'); if (typeof estalla === 'function') estalla(b, 'cor'); } } catch (er) { alert(T(er.message)); } });
   on('#redMas', () => redOpciones());
   on('#redDesbloq', async () => { try { await redRpc('red_bloquear', { o: RED.perfil.uid, si: false }); redAbrePerfil(RED.perfil.uid, true); } catch (er) { alert(T(er.message)); } });
   const sube = c.querySelector('#redSubeIn'); if (sube) sube.onchange = () => redPublica(sube.files[0]);

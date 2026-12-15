@@ -944,6 +944,65 @@
     #fabMenu:popover-open .fabGrid button { animation:fabFicha .5s cubic-bezier(.2,1.4,.4,1) backwards; animation-delay:calc(70ms + var(--i, 0) * 38ms); }
     #fabMenu:popover-open .fabGrid .ico { animation:fabIcono .6s cubic-bezier(.2,1.8,.4,1) backwards; animation-delay:calc(160ms + var(--i, 0) * 38ms); }
   }
+  /* entrada: el logo sale en menos de un segundo al abrir la app (no tapa nada: no recibe toques) */
+  #intro { display:none; }
+  @media (prefers-reduced-motion:no-preference) {
+    #intro { position:fixed; inset:0; z-index:10000; display:grid; place-items:center; pointer-events:none; overflow:hidden;
+      background:radial-gradient(60% 45% at 50% 50%, color-mix(in srgb, var(--acc) 14%, var(--bg)) 0, var(--bg) 70%); animation:introSale .3s cubic-bezier(.5,0,.75,0) .78s forwards; }
+    #intro svg { width:min(62vw, 300px); height:auto; overflow:visible; animation:introZoom 1.08s cubic-bezier(.2,.7,.3,1) both; }
+    #intro .iBar rect { transform-box:fill-box; transform-origin:50% 100%; animation:introBarra .46s cubic-bezier(.3,1.7,.5,1) backwards; filter:drop-shadow(0 0 10px color-mix(in srgb, var(--acc) 70%, transparent)); }
+    #intro .iBar rect:nth-child(2) { animation-delay:.05s; } #intro .iBar rect:nth-child(3) { animation-delay:.1s; }
+    #intro .iBar rect:nth-child(4) { animation-delay:.15s; } #intro .iBar rect:nth-child(5) { animation-delay:.2s; }
+    #intro .iPal > * { stroke-dasharray:1; stroke-dashoffset:1; animation:traza .42s cubic-bezier(.4,.1,.2,1) .22s forwards; }
+    #intro .iPal > :nth-child(n+5) { animation-delay:.3s; }
+    #intro .iLuz { position:absolute; top:0; bottom:0; width:38%; left:-40%; background:linear-gradient(100deg, transparent, color-mix(in srgb, var(--cyan) 22%, transparent), transparent);
+      animation:introLuz .55s ease-in-out .34s both; }
+  }
+  @keyframes introBarra { from { scale:1 0; opacity:0; } 60% { opacity:1; } }
+  @keyframes introZoom { from { scale:.86; } to { scale:1.04; } }
+  @keyframes introLuz { from { left:-40%; } to { left:110%; } }
+  @keyframes introSale { to { opacity:0; scale:1.06; visibility:hidden; } }
+  /* más animaciones propias: pestañas que saltan, corazones, avisos, ranking y pantallas vacías */
+  .estalla { position:fixed; z-index:9999; width:0; height:0; pointer-events:none; }
+  .estalla i { position:absolute; left:-22px; top:-22px; width:44px; height:44px; border-radius:50%; border:2px solid #ff5c7a; opacity:0; animation:estAnillo .55s cubic-bezier(.2,.7,.3,1) forwards; }
+  .estalla b { position:absolute; left:-6px; top:-6px; width:12px; height:12px; opacity:0; animation:estSale .75s cubic-bezier(.15,.7,.3,1) forwards; }
+  .estalla b svg { display:block; width:100%; height:100%; fill:#ff5c7a; }
+  .estalla b:nth-of-type(3n) svg { fill:#ff9fb2; } .estalla b:nth-of-type(3n+1) { width:9px; height:9px; left:-4.5px; top:-4.5px; }
+  .estalla.seg i { border-color:var(--acc); box-shadow:0 0 14px var(--acc); }
+  .estalla.seg b { left:-2px; top:-7px; width:4px; height:14px; border-radius:2px; background:var(--acc); box-shadow:0 0 8px var(--acc); }
+  .estalla.seg b:nth-of-type(even) { background:var(--cyan); box-shadow:0 0 8px var(--cyan); }
+  .redRkF { position:relative; overflow:hidden; }
+  @media (prefers-reduced-motion:no-preference) {
+    #tabbar button.on:not(.tabMain) .ic { animation:tabSalta .55s cubic-bezier(.3,1.4,.5,1); }
+    #tabbar button.tabMain.on .tabOrb .ic { animation:tabOrbe .6s cubic-bezier(.3,1.5,.5,1); }
+    #tabbar button.on::before { animation:tabLinea .4s cubic-bezier(.2,.8,.3,1); }
+    .redLike.pum .ic { animation:corLate .55s cubic-bezier(.3,1.9,.5,1); }
+    .redN { animation:avisoLlega .5s cubic-bezier(.3,1.9,.5,1) backwards; }
+    .redN::after { content:''; position:absolute; inset:0; border-radius:inherit; box-shadow:0 0 0 2px var(--bad, #ff6b6b); animation:avisoOnda 1.6s ease-out .3s 2 backwards; pointer-events:none; }
+    .redN { position:relative; } .redTi .redN { position:absolute; }
+    #meBtn.redPunto::after { animation:avisoLlega .5s cubic-bezier(.3,1.9,.5,1) backwards; }
+    .redRk .redRkF { animation:rkEntra .45s cubic-bezier(.2,.8,.3,1) backwards; }
+    .redRk .redRkF:nth-child(2) { animation-delay:.05s; } .redRk .redRkF:nth-child(3) { animation-delay:.1s; } .redRk .redRkF:nth-child(4) { animation-delay:.15s; }
+    .redRk .redRkF:nth-child(5) { animation-delay:.2s; } .redRk .redRkF:nth-child(6) { animation-delay:.25s; } .redRk .redRkF:nth-child(n+7) { animation-delay:.3s; }
+    .redRk .redRkF:nth-child(1)::after { content:''; position:absolute; top:0; bottom:0; width:40%; left:-45%; pointer-events:none;
+      background:linear-gradient(100deg, transparent, color-mix(in srgb, var(--gold, #f5c84b) 30%, transparent), transparent); animation:rkBrillo 2.8s ease-in-out .5s infinite; }
+    .redRk .redRkF:nth-child(-n+3) .redPos { animation:rkMedalla .5s cubic-bezier(.3,1.9,.5,1) .35s backwards; }
+    .vacio .vIco { position:relative; animation:vacFlota 3.2s ease-in-out infinite; }
+    .vacio .vIco::after { content:''; position:absolute; inset:-6px; border-radius:50%; border:1.5px dashed color-mix(in srgb, var(--acc) 45%, transparent); animation:gira 14s linear infinite; }
+    .estalla:not(.seg) b, .estalla.seg b { will-change:transform, opacity; }
+  }
+  @keyframes tabSalta { 0% { translate:0 0; scale:1; } 30% { translate:0 -7px; scale:.9 1.14; } 55% { translate:0 0; scale:1.14 .86; } 75% { scale:.96 1.05; } 100% { translate:0 0; scale:1; } }
+  @keyframes tabOrbe { 0% { rotate:0; scale:1; } 35% { rotate:-14deg; scale:1.22; } 65% { rotate:8deg; scale:.94; } 100% { rotate:0; scale:1; } }
+  @keyframes tabLinea { from { scale:0 1; opacity:0; } }
+  @keyframes corLate { 0% { scale:1; } 25% { scale:.7; } 55% { scale:1.45; } 100% { scale:1; } }
+  @keyframes estAnillo { from { opacity:.9; scale:.3; } to { opacity:0; scale:1.6; } }
+  @keyframes estSale { 0% { opacity:1; transform:rotate(var(--a)) translateY(0) scale(.4); } 70% { opacity:1; } 100% { opacity:0; transform:rotate(var(--a)) translateY(calc(-1 * var(--d, 44px))) scale(1); } }
+  @keyframes avisoLlega { from { scale:0; } 60% { scale:1.3; } }
+  @keyframes avisoOnda { from { opacity:.8; scale:1; } to { opacity:0; scale:1.9; } }
+  @keyframes rkEntra { from { opacity:0; translate:-18px 0; } }
+  @keyframes rkBrillo { 0% { left:-45%; } 45%, 100% { left:110%; } }
+  @keyframes rkMedalla { from { scale:0; rotate:-30deg; } }
+  @keyframes vacFlota { 0%, 100% { translate:0 0; } 50% { translate:0 -5px; } }
   @keyframes fabGira { to { --fabAng:360deg; } }
   @keyframes fabBrillo { 0%, 70% { background-position:160% 0, 0 0; } 100% { background-position:-60% 0, 0 0; } }
   @keyframes fabRespira { 0% { opacity:.55; scale:1; } 70%, 100% { opacity:0; scale:1.6; } }
@@ -957,6 +1016,7 @@
 </style>
 </head>
 <body>
+<div id="intro" aria-hidden="true"><svg viewBox="-20 14 880 246" xmlns="http://www.w3.org/2000/svg"><g class="iBar" fill="#73e2a7" transform="translate(-25.7 -0.5) scale(.95)"><rect x="27" y="123" width="26" height="88" rx="13"/><rect x="71" y="65" width="26" height="88" rx="13"/><rect x="115" y="46" width="26" height="88" rx="13"/><rect x="159" y="65" width="26" height="88" rx="13"/><rect x="203" y="123" width="26" height="88" rx="13"/></g><g transform="translate(244 0)"><g class="iPal" fill="none" stroke="#f3f7f5" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M20 111V189"/><path pathLength="1" d="M15 75L35 47" stroke-width="19"/><path pathLength="1" d="M68 111V189M68 140a25 25 0 0 1 50 0V189M118 140a25 25 0 0 1 50 0V189"/><path pathLength="1" d="M216 111V238"/><circle pathLength="1" cx="255" cy="150" r="39"/><path pathLength="1" d="M338 150H416A39 39 0 1 0 406 176"/><path pathLength="1" d="M464 74V172a18 18 0 0 0 18 18H494M446 111H492"/><path pathLength="1" d="M536 111V164a25 25 0 0 0 50 0M586 111V189"/></g></g></svg><i class="iLuz"></i></div>
 <div id="splash" aria-hidden="true"><svg viewBox="0 0 256 256"><rect x="30" y="112" width="48" height="112" rx="24"/><rect x="104" y="32" width="48" height="112" rx="24"/><rect x="178" y="112" width="48" height="112" rx="24"/></svg></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-equipo" viewBox="0 0 18 18"><path d="M9 6a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0ZM2.25 15v-1.5a4.5 4.5 0 0 1 9 0V15M12 3.75a2.25 2.25 0 0 1 0 4.5M13.5 10.5a3.75 3.75 0 0 1 2.25 3V15"/></symbol>

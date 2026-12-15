@@ -7755,6 +7755,20 @@ setTimeout(() => { const s = $('#splash'); if (!s) return; s.classList.add('fuer
 
 // ---------- animaciones: destello de récord y toque de luz (nada de esto corre con «reducir movimiento») ----------
 const quieta = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function estalla(el, tipo = 'cor') {   // «me gusta»: corazones que saltan del botón; «seguir»: anillo y chispas de color
+  if (!el || quieta()) return;
+  const r = (el.querySelector('.ic') || el).getBoundingClientRect(); if (!r.width) return;
+  const d = document.createElement('div'); d.className = 'estalla ' + tipo; d.setAttribute('aria-hidden', 'true');
+  d.style.left = r.left + r.width / 2 + 'px'; d.style.top = r.top + r.height / 2 + 'px';
+  d.append(document.createElement('i'));
+  const n = tipo === 'cor' ? 7 : 10;
+  for (let i = 0; i < n; i++) { const b = document.createElement('b'); b.style.setProperty('--a', (i * 360 / n + (Math.random() * 18 - 9)) + 'deg');
+    b.style.setProperty('--d', (34 + Math.random() * 22) + 'px'); b.style.animationDelay = Math.random() * 60 + 'ms';
+    if (tipo === 'cor') b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.2 5.2 3 1.6-1.8 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21Z"/></svg>';
+    d.append(b); }
+  document.body.append(d); setTimeout(() => d.remove(), 1000);
+}
+setTimeout(() => $('#intro')?.remove(), 1300);   // el logo de entrada ya terminó (y con «menos movimiento» ni se ve)
 function destello(el) {   // ondas de luz y chispas que salen del número al guardar una marca nueva
   if (el) sonido('record');
   if (!el || quieta()) return;
