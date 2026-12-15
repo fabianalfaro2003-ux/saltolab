@@ -505,6 +505,25 @@
   .vBtns.izq { justify-content:flex-start; margin-top:10px; }
   .vBtns button { padding:10px 14px; }
   /* comunidad */
+  #entApp { display:grid; gap:10px; } #entApp h2 { margin:0; } #entApp h3 { margin:0 0 6px; } #entApp p { margin:4px 0; }
+  .entSeg { flex:none; } .entSeg button { display:grid; justify-items:center; gap:3px; padding:7px 2px; font-size:11px; min-width:0; } .entSeg .ic { width:19px; height:19px; }
+  .entCab { display:flex; justify-content:space-between; align-items:flex-end; gap:10px; flex-wrap:wrap; } .entCab small { color:var(--mut); text-transform:capitalize; }
+  .entNiv { display:grid; font-size:12px; color:var(--mut); } .entNiv select { margin-top:2px; }
+  .entChip { display:inline-block; font-size:12px; font-weight:600; padding:2px 9px; border-radius:99px; margin:0 6px 4px 0; color:var(--tx); background:color-mix(in srgb, var(--fc) 22%, transparent); border:1px solid color-mix(in srgb, var(--fc) 55%, transparent); }
+  .entFase { border-left:3px solid var(--fc); padding:6px 0 6px 10px; } .entFase small { color:var(--mut); } details.entFase summary { cursor:pointer; list-style:none; display:flex; flex-wrap:wrap; align-items:center; gap:4px; } details.entFase summary::-webkit-details-marker { display:none; }
+  .entEst, .entSes { background:var(--raise); border:1px solid var(--line); border-radius:12px; padding:10px 12px; } .entEst .ic, .entNota .ic, .entSes h3 .ic, .entAviso .ic { width:16px; height:16px; vertical-align:-3px; margin-right:6px; }
+  .entEst .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:0; } .entEst .dot.g { background:#3ecf8e; } .entEst .dot.y { background:#ffd166; } .entEst .dot.r { background:#ff6b6b; }
+  .entTipo { font-size:12px; color:var(--mut); text-transform:uppercase; letter-spacing:.04em; } .entOk { color:var(--acc); text-transform:none; letter-spacing:0; margin-left:6px; } .entOk .ic { width:14px; height:14px; vertical-align:-2px; }
+  .entDatos { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 2px; } .entDatos span { display:grid; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:6px 12px; min-width:84px; } .entDatos small { color:var(--mut); font-size:11px; } .entDatos b { font-size:17px; }
+  .entPaso { border-top:1px solid var(--line); padding:8px 0; } .entPaso summary { cursor:pointer; display:grid; gap:1px; } .entPaso summary small { color:var(--mut); } .entPaso p { color:var(--tx); }
+  .entNota { font-size:13px; color:var(--mut); border-top:1px solid var(--line); padding-top:8px; } .entMsg { color:var(--acc); font-weight:600; } .entMini { padding:4px 10px; font-size:13px; }
+  .entSem { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:4px; } .entSem > div { background:var(--raise); border:1px solid var(--line); border-radius:9px; padding:5px 4px; display:grid; gap:1px; font-size:11px; min-width:0; } .entSem > div b { font-size:11.5px; overflow:hidden; text-overflow:ellipsis; } .entSem small { color:var(--mut); font-size:10px; }
+  .entSem > div.libre { opacity:.55; } .entSem > div.hoy { border-color:var(--acc); } .entSem .ic { width:13px; height:13px; }
+  .entForm { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px,1fr)); gap:8px 12px; } .entForm label { display:grid; font-size:13px; } .entForm :is(input, select) { width:100%; margin-top:3px; }
+  .entGrafBox { overflow-x:auto; } .entGraf { width:100%; min-width:320px; height:auto; display:block; }
+  .entLey { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12px; } .entLey i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; } .entLey i.lin { height:0; border-top:2px dashed var(--tx); border-radius:0; vertical-align:3px; } .entLey .ic { width:13px; height:13px; vertical-align:-2px; margin-right:4px; }
+  .entFases { display:grid; gap:6px; } .entBarras { display:grid; grid-template-columns:repeat(8, 1fr); gap:6px; align-items:end; height:120px; } .entBarras > div { display:grid; grid-template-rows:1fr auto auto; height:100%; text-align:center; font-size:10px; color:var(--mut); } .entBarras span { align-self:end; background:var(--acc); border-radius:4px 4px 0 0; min-height:2px; } .entBarras b { color:var(--tx); font-size:12px; }
+  .entAviso { font-size:13px; }
   #redApp { display:grid; gap:10px; }
   #redApp h2 { margin:0; } #redApp h3 { margin:6px 0 0; }
   .redSeg { flex:none; } .redSeg button { display:grid; justify-items:center; gap:3px; padding:7px 2px; font-size:11px; min-width:0; } .redSeg button > span:last-child { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
@@ -962,6 +981,7 @@
   <div class="fabGrid">
     <button role="menuitem" data-fab="atleta"><span class="ico"><svg class="ic"><use href="#i-atleta"/></svg></span><b>Añadir atleta</b><small>Nombre, peso y estatura</small></button>
     <button role="menuitem" data-fab="equipo"><span class="ico"><svg class="ic"><use href="#i-equipo"/></svg></span><b id="fabEqL">Equipos</b><small>Invitaciones y sincronización</small></button>
+    <button role="menuitem" data-fab="entreno"><span class="ico"><svg class="ic"><use href="#i-brujula"/></svg></span><b>Entrenador</b><small>Qué toca hoy y el plan</small></button>
     <button role="menuitem" data-fab="calent"><span class="ico"><svg class="ic"><use href="#i-fuego"/></svg></span><b>Calentamiento</b><small>Para prevenir lesiones</small></button>
     <button role="menuitem" data-fab="red" id="fabRed"><span class="ico redTi"><svg class="ic"><use href="#i-coment"/></svg></span><b>Comunidad</b><small>Fotos, retos y ranking</small></button>
   </div>
@@ -1175,7 +1195,7 @@
 <main>
   <section class="card hide" id="remind"><div class="row" style="margin-top:0;justify-content:space-between;align-items:center;flex-wrap:nowrap">
     <div id="remTxt"></div><button id="remOff">Ocultar hoy</button></div></section>
-  <div class="hero hide" data-show="fv gps prog cmp tools sci nutri lesion red" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="gps">Actividad con GPS</span><span data-show="prog">Progreso</span><span data-show="cmp">Todo el equipo</span><span data-show="tools">Herramientas</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span><span data-show="lesion">Lesiones</span><span data-show="red">Comunidad</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="gps">Carrera, bici o caminata: ruta, ritmo, parciales y pulso.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado, y las herramientas del equipo.</span><span data-show="tools">Nutrición, calculadoras, tests y registros, ordenados por tema.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span><span data-show="lesion">Prevenirlas, reconocerlas y tratarlas.</span><span data-show="red">Perfiles, marcas, fotos y seguidores.</span></p></div>
+  <div class="hero hide" data-show="fv gps prog cmp tools sci nutri lesion red entreno" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="gps">Actividad con GPS</span><span data-show="prog">Progreso</span><span data-show="cmp">Todo el equipo</span><span data-show="tools">Herramientas</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span><span data-show="lesion">Lesiones</span><span data-show="red">Comunidad</span><span data-show="entreno">Entrenador</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="gps">Carrera, bici o caminata: ruta, ritmo, parciales y pulso.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado, y las herramientas del equipo.</span><span data-show="tools">Nutrición, calculadoras, tests y registros, ordenados por tema.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span><span data-show="lesion">Prevenirlas, reconocerlas y tratarlas.</span><span data-show="red">Perfiles, marcas, fotos y seguidores.</span><span data-show="entreno">Qué toca hoy, cómo hacerlo y por qué.</span></p></div>
   <div id="subBack" class="hide" data-show="prog cmp nutri lesion" style="grid-column:1/-1"><button id="subBackB"></button></div>
   <div id="nTop" class="hide" data-show="nutri" style="grid-column:1/-1"><div id="nStrip" class="nstrip"></div><div id="nMini" class="nmini"></div></div>
   <nav id="subHub" class="hide cmpList" data-show="prog cmp nutri lesion" style="grid-column:1/-1"></nav>
@@ -2453,6 +2473,7 @@
     <p class="mut" style="margin-top:16px">El temporizador de intervalos, el metrónomo, la calculadora de discos, los pitidos y los recordatorios son utilidades prácticas: no usan fórmulas que necesiten respaldo.</p>
   </section>
   <section class="card hide" data-show="red" id="redApp" style="grid-column:1/-1" aria-live="polite"></section>
+  <section class="card hide" data-show="entreno" id="entApp" style="grid-column:1/-1"></section>
 </main>
 <footer class="more">
   <p class="foot"><b>ÍMPETU</b> / ANÁLISIS DEL RENDIMIENTO</p>
@@ -2463,5 +2484,6 @@
 <script src="app.js"></script>
 <script src="lesiones.js"></script>
 <script src="red.js"></script>
+<script src="entreno.js"></script>
 </body>
 </html>

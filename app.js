@@ -348,13 +348,14 @@ function setMode(m) {
   const prev = mode; mode = m;
   $$('nav.seg button').forEach(x => x.classList.toggle('on', x.dataset.mode === m));
   $$('#tabbar button').forEach(x => { const t = x.dataset.mode;
-    x.classList.toggle('on', t === m || t === 'measure' && MEASURE.includes(m) || t === 'tools' && (m === 'sci' || m === 'lesion' || m === 'red' || m === 'nutri' && $('#tabbar [data-mode="nutri"]').classList.contains('hide'))); });
+    x.classList.toggle('on', t === m || t === 'measure' && MEASURE.includes(m) || t === 'tools' && (m === 'sci' || m === 'lesion' || m === 'red' || m === 'entreno' || m === 'nutri' && $('#tabbar [data-mode="nutri"]').classList.contains('hide'))); });
   $$('[data-show]').forEach(el => el.classList.toggle('hide', !el.dataset.show.split(' ').includes(mode)));
   if (localStorage.getItem('saltolab_perfil') === 'atleta') $('#progSeg').classList.add('hide');   // un atleta no compara equipos
   refresh();
   toolView(); subView(); renderCoachCard(); renderWall();
   if (m === 'home' && prev !== 'home') requestAnimationFrame(escanea);
   if (m === 'red' && typeof redShow === 'function') redShow();
+  if (m === 'entreno' && typeof entShow === 'function') entShow();
   particulas();
 }
 const tabHist = [];   // pestañas visitadas, para que el botón «atrás» del teléfono vuelva a la anterior
@@ -4158,7 +4159,7 @@ function renderHome() {
   // primer uso: sin saltos, directo a medir un CMJ con la cámara
   const first = !db.jumps.some(mine); $('#hFirst').classList.toggle('hide', !first);
   $('#hFirst').onclick = () => { setMode('jump'); $('#type').value = 'CMJ'; $('#type').onchange(); $('#liveBtn').click(); };
-  $('#hToday').innerHTML = first ? '' : blkTxt(a) + todaySug(a);
+  $('#hToday').innerHTML = (first ? '' : blkTxt(a) + todaySug(a)) + (typeof entBoton === 'function' ? entBoton() : '');
   $('[data-adj]')?.addEventListener('click', () => { const q = db.plans.find(x => x.id === planId(dayKey(Date.now()), a.id)); if (!q) return;
     Object.assign(q, { min: Math.round(q.min * 0.75), rpe: Math.max(2, q.rpe - 2), u: Date.now() }); localStorage.setItem('saltolab_adj', q.id); persist(); refresh(); });
   $('[data-gs]')?.addEventListener('click', () => gsOpen(a));
@@ -5729,6 +5730,13 @@ const SCI = [
   ['Plantillas de rutinas (% del 1RM)', 'Series, repeticiones e intensidad según el objetivo.', [
     'American College of Sports Medicine (2009). Progression models in resistance training for healthy adults. Medicine & Science in Sports & Exercise, 41(3), 687–708.']],
   ['Fuerza relativa (DOTS)', 'Fórmula creada en la comunidad de powerlifting (Konertz, 2019) y adoptada por varias federaciones. No está publicada en una revista científica.', []],
+  ['Entrenador y macrociclo', 'Fases de preparación general, específica y precompetitiva, competición y transición; mesociclos de 3 semanas de carga y 1 de descarga; puesta a punto con la mitad de volumen y la misma intensidad; semana de partido organizada alrededor del día de juego.', [
+    'Matveyev LP (1981). Fundamentals of sports training. Moscú: Progress.',
+    'Bompa TO, Buzzichelli C (2018). Periodization: theory and methodology of training (6.ª ed.). Champaign: Human Kinetics.',
+    'Issurin VB (2010). New horizons for the methodology and physiology of training periodization. Sports Medicine, 40(3), 189–206.',
+    'Bosquet L, Montpetit J, Arvisais D, Mujika I (2007). Effects of tapering on performance: a meta-analysis. Medicine & Science in Sports & Exercise, 39(8), 1358–1365.',
+    'Helgerud J, Høydal K, Wang E, et al. (2007). Aerobic high-intensity intervals improve VO2max more than moderate training. Medicine & Science in Sports & Exercise, 39(4), 665–671.',
+    'Gabbett TJ (2016). The training–injury prevention paradox: should athletes be training smarter and harder? British Journal of Sports Medicine, 50(5), 273–280.']],
   ['Carga de entrenamiento y planificador', 'Carga = RPE de sesión × minutos; monotonía; relación aguda:crónica (7 / 28 días).', [
     'Foster C (1998). Monitoring training in athletes with reference to overtraining syndrome. Medicine & Science in Sports & Exercise, 30(7), 1164–1168.',
     'Foster C, Florhaug JA, Franklin J, et al. (2001). A new approach to monitoring exercise training. Journal of Strength and Conditioning Research, 15(1), 109–115.',
@@ -6997,7 +7005,8 @@ function renderToolHub() {
   const fo = q ? [] : obTools();
   const rec = q ? [] : [...new Set([...fo, ...(sp ? sp.tools : [])])].map(n => TOOLS.findIndex(x => x.t.startsWith(n))).filter(i => i >= 0);
   const hit = w => !q || nrm(w).includes(q) || nrm(w).split(' ').some(x => x.startsWith(q));
-  const secs = [$('#tabbar [data-mode="nutri"]').classList.contains('hide') && hit('nutricion comida calorias dieta menu ayuno agua') && ['nutri', 'nutri', 'Nutrición', 'Calorías, comidas, menú, agua y ayuno.'],
+  const secs = [hit('entrenador entrenar entrenamiento plan planificar periodizar periodizacion macrociclo mesociclo microciclo temporada pretemporada rutina sesion coach') && ['entreno', 'brujula', 'Entrenador', 'Qué toca hoy y cómo hacerlo, y el macrociclo de la temporada según el deporte.'],
+    $('#tabbar [data-mode="nutri"]').classList.contains('hide') && hit('nutricion comida calorias dieta menu ayuno agua') && ['nutri', 'nutri', 'Nutrición', 'Calorías, comidas, menú, agua y ayuno.'],
     hit('lesiones lesion prevencion prevenir dolor esguince torcedura golpe vendaje vendar esparadrapo kinesiotape tape primeros auxilios conmocion foto') && ['lesion', 'curita', 'Lesiones', 'Qué hacer, tipos, prevención, vendajes y orientación con foto.'],
     hit('comunidad red social perfil perfiles seguir seguidores amigos fotos me gusta like deportistas') && ['red', 'equipo', 'Comunidad', 'Perfiles de otros deportistas, sus marcas, fotos, me gusta y seguidores.']].filter(Boolean);
   $('#toolCats').innerHTML = (secs.length ? `<div class="cmpList tl2" id="toolSecs">${secs.map(([m, ic, n, d]) => `<button data-go="${m}"><span class="ico"><svg class="ic"><use href="#i-${ic}"/></svg></span><span><b>${n}</b><small>${d}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>`).join('')}</div>` : '') + (rec.length ? `<h3>${fo.length ? 'Recomendado para ti' : `Recomendado para ${esc(sp.n)}`}</h3>${sp ? `<p class="mut" style="margin:0 0 6px">Pruebas sugeridas: ${esc(sp.tests)}.</p>` : ''}<div class="cmpList tl2">${rec.map(i => toolBtn(i, TOOLS[i].t)).join('')}</div>` : '') + ([...catOrder(), 'Otras'].map(cat => {
@@ -7245,7 +7254,7 @@ function renderCoachCard() {
       return `<tr><td>${esc(ex)}</td><td>${sets} × ${esc(reps)}</td><td>${pct ? (rm ? `<b>${fx(CALC.round25(rm.kg * pct / 100), 1, 'kg')}</b>` : fx(pct, 0, '% 1RM')) : ''}</td></tr>`; }).join('')}</tbody></table>`; };
   $('#ccToday').innerHTML = !today ? '<p class="mut" style="margin:0">Hoy no tienes nada planificado.</p>'
     : today.type === 'Descanso' ? '<p style="margin:0"><b>Hoy: descanso.</b></p>'
-    : `<p style="margin:0"><b>Hoy: ${esc(today.type)}</b>${today.min ? ` · ${today.min} min` : ''}${today.rpe ? ` · esfuerzo objetivo ${today.rpe}/10` : ''}</p>${rtHTML(today)}`
+    : `<p style="margin:0"><b>Hoy: ${esc(today.type)}</b>${today.min ? ` · ${today.min} min` : ''}${today.rpe ? ` · esfuerzo objetivo ${today.rpe}/10` : ''}</p>${rtHTML(today)}${typeof entBoton === 'function' ? entBoton() : ''}`
       + (done ? '<p style="margin:8px 0 0;color:var(--acc);font-weight:600">Sesión de hoy enviada ✓</p>'
         : `<div class="row" style="align-items:flex-end"><label>Minutos<input type="number" id="ccMin" min="1" inputmode="numeric" value="${today.min || ''}" style="width:80px"></label>
            <label>¿Qué tan duro fue? (RPE)<select id="ccRpe">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<option${n === (today.rpe || 5) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -7587,7 +7596,7 @@ $('#meMBk').onclick = () => meTool('Copia de seguridad');
 (() => {
   const fab = $('#fab'), menu = $('#fabMenu'); if (!fab || !menu) return;
   const ACC = { cmj: VACIO_ACC.cmj, sprint: () => vIr('sprint'), gps: VACIO_ACC.gps, bienestar: VACIO_ACC.bienestar, atleta: VACIO_ACC.atleta,
-    equipo: () => $('#teamBtn').click(), red: () => vIr('red'),
+    equipo: () => $('#teamBtn').click(), red: () => vIr('red'), entreno: () => vIr('entreno'),
     calent: () => { if (mode !== 'tools') tabHist.push(mode); lesTool('Calentamiento preventivo'); scrollTo({ top: 0 }); } };
   menu.addEventListener('beforetoggle', e => { if (e.newState !== 'open') return;
     menu.querySelector('[data-fab="atleta"]').classList.toggle('hide', !esCoach());
