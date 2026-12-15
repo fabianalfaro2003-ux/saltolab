@@ -412,14 +412,14 @@ function clHtml() {
   let h = `<p class="mut">Elige el deporte, el nivel y el objetivo. Ímpetu arma la sesión entera: calentamiento, parte principal, técnica y táctica y vuelta a la calma. Cada ejercicio trae su vía energética, el descanso necesario y el tipo de carga.</p>`
     + `<div class="entForm clForm">`
     + `<label>Deporte${sel('clDep', Object.entries(SPORTS).map(([k, x]) => [k, x.n]), f.sport)}</label>`
-    + `<label>Nivel de los deportistas${sel('clNiv', Object.entries(CL_NIV).map(([k, x]) => [k, `${x.n}: ${x.d}`]), f.nivel)}</label>`
+    + `<label>Nivel de los deportistas${sel('clNiv', Object.entries(CL_NIV).map(([k, x]) => [k, x.n]), f.nivel)}</label>`
     + `<label>Edad${sel('clEdad', Object.entries(CL_EDAD), f.edad)}</label>`
     + `<label>Objetivo de la sesión${sel('clObj', Object.entries(CL_OBJ).map(([k, x]) => [k, x[0]]), f.obj)}</label>`
     + `<label>Duración${sel('clMin', CL_DUR.map(m => [m, `${m} min`]), f.min)}</label>`
     + `<label>Deportistas en la clase<input type="number" id="clJug" min="1" max="40" value="${f.jug}"></label>`
     + `<label>Material${sel('clMat', Object.entries(CL_MAT), f.mat)}</label>`
     + (a ? `<label>Calcular pesos y ritmos con los datos de${sel('clPara', [['a', a.name], ['n', 'Nadie (solo porcentajes)']], f.para)}</label>` : '')
-    + `</div><div class="vBtns izq"><button id="clVer" class="mark set">${entIco('play')}Armar la clase</button>${CL.r ? '<button id="clOtra">Otra variante</button>' : ''}</div>`;
+    + `</div><p class="mut" id="clNivD"><b>${esc(CL_NIV[f.nivel]?.n || '')}</b> · <span>${esc(CL_NIV[f.nivel]?.d || '')}</span></p><div class="vBtns izq"><button id="clVer" class="mark set">${entIco('play')}Armar la clase</button>${CL.r ? '<button id="clOtra">Otra variante</button>' : ''}</div>`;
   if (CL.r) h += clVista(CL.r, esC);
   return h;
 }
@@ -479,7 +479,8 @@ function clEnlaza(c) {
   const on = (s, f) => c.querySelectorAll(s).forEach(b => b.onclick = f);
   on('#clVer', () => { clArma(); entDibuja(); $('.clVista')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   on('#clOtra', () => { CL.seed++; clArma(); if (CL.seed % 2) clVaria(CL.r); else { CL.r.B.forEach(b => { if (b.k === 'tec' && b.f.length > 1) b.f.unshift(b.f.pop()); }); } entDibuja(); });
-  c.querySelectorAll('.clForm:not(.clPlan) select, .clForm:not(.clPlan) input').forEach(x => x.onchange = () => { CL.o = clLee(); localStorage.setItem(CL_KEY, JSON.stringify({ o: CL.o })); });
+  c.querySelectorAll('.clForm:not(.clPlan) select, .clForm:not(.clPlan) input').forEach(x => x.onchange = () => { CL.o = clLee(); localStorage.setItem(CL_KEY, JSON.stringify({ o: CL.o }));
+    const L = CL_NIV[CL.o.nivel], d = $('#clNivD'); if (d && L) d.innerHTML = `<b>${esc(T(L.n))}</b> · <span>${esc(T(L.d))}</span>`; });
   on('#clDar', () => clDar(CL.r));
   on('#clComp', async () => { const t = clTexto(CL.r); try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); CL.msg = 'Clase copiada: pégala donde quieras.'; entDibuja(); } } catch {} });
   on('#clPlanif', () => {
