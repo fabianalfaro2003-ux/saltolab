@@ -245,7 +245,14 @@ const EJ_FOTO = { 'Sentadilla trasera': 'e1', 'Sentadilla': 'e1', 'Sentadilla go
   'Copenhagen': 'e15', 'Elevación de talones': 'e16', 'Paseo del granjero': 'e18',
   'Trote suave': 'c1', 'Carrera continua': 'c1', 'Plancha': 'c7', 'Plancha lateral': 'c8', 'Nórdico': 'c9', 'Equilibrio a una pierna': 'c10',
   'Sentadilla con peso corporal': 'c11', 'Sentadilla con salto': 'c12', 'Saltos laterales a una pierna': 'c13', 'Aterrizaje pegado': 'c14',
-  'Aceleraciones progresivas': 'c15', 'Progresivos': 'c15', 'Cambios de dirección 5-0-5': 'c17' };
+  'Aceleraciones progresivas': 'c15', 'Progresivos': 'c15', 'Cambios de dirección 5-0-5': 'c17',
+  'Sentadilla con salto con barra': 'e19', 'Salto con mancuernas': 'e20', 'Cargada colgante': 'e21', 'Lanzamiento de balón medicinal': 'e22',
+  'Saltos al cajón': 'e23', 'Contraste: sentadilla + saltos al cajón': 'e23', 'Drop jump': 'e24', 'Saltos de vallas bajas': 'e25', 'Salto horizontal': 'e26',
+  'Salto a una pierna hacia delante': 'e27', 'Saltos a la comba': 'e28', 'Saltitos de tobillo': 'e29', 'Saltos de activación': 'e29',
+  'Skipping A': 'e30', 'Técnica de carrera': 'e30', 'Talones al glúteo': 'e31', 'Aceleraciones desde parado': 'e32', 'Sprint resistido en cuesta': 'e33',
+  'Intervalos 15-15': 'e35', 'Intervalos 4 × 4': 'e36', 'Series de tolerancia': 'e36', 'Relevos de reacción': 'e37', 'Juego de persecución': 'e38',
+  'Movilidad dinámica': 'e39', 'Activación de glúteos y tronco': 'e40', 'Movilidad de tobillo y cadera': 'e41', 'Trote y estiramientos suaves': 'e42',
+  'Movilidad y respiración': 'e43', 'Rodillo de espuma': 'e44' };
 const ejFotoSrc = ex => { const k = EJ_FOTO[ex]; return k ? `${k[0] === 'e' ? 'ejercicios' : 'calentamiento'}/${k.slice(1)}.webp` : ''; };
 const ejFoto = (ex, cl = '') => { const s = ejFotoSrc(ex); return s ? `<img class="ejFoto${cl ? ' ' + cl : ''}" src="${s}" alt="${esc(typeof T === 'function' ? T(ex) : ex)}" width="800" height="600" loading="lazy" decoding="async">` : ''; };
 const ENT_EXTRA = { futbol: ['Copenhagen', '2 × 6 por lado', 60], futsal: ['Copenhagen', '2 × 6 por lado', 60], ultimate: ['Copenhagen', '2 × 6 por lado', 60],
