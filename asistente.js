@@ -423,7 +423,7 @@ async function asisIA(btn) {
     const c = e.target.closest('[data-aq],[data-ago],[data-aia]'); if (!c) return;
     if (c.dataset.aq) asisPregunta(c.dataset.aq); else if (c.dataset.ago) asisIr(c.dataset.ago); else asisIA(c);
   });
-  $('#fabAsis')?.addEventListener('click', () => { try { $('#fabMenu').hidePopover(); } catch {} asisAbre(); });
+  const bf = $('#asisFab'); if (bf) { bf.setAttribute('aria-label', aT('tit')); bf.title = aT('tit'); bf.onclick = () => asisAbre(); }
   $('#meMAsis')?.addEventListener('click', () => { meClose(); asisAbre(); });
   // Más pudo pintarse antes de cargar este archivo: añadir el acceso si falta
   setTimeout(() => { if ($('#toolCats')?.children.length && !$('#toolAsis')) asisHub($('#toolQ')?.value.trim() ?? ''); });

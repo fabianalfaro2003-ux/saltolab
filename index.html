@@ -1042,12 +1042,27 @@
   .asisBar { display:flex; align-items:center; gap:12px; width:100%; margin:0 0 12px; padding:12px; text-align:left; border-radius:var(--r); background:color-mix(in srgb, var(--acc) 9%, var(--raise)); border:1px solid color-mix(in srgb, var(--acc) 35%, var(--line)); color:var(--tx); }
   .asisBar > span:nth-child(2) { flex:1; min-width:0; display:grid; gap:2px; } .asisBar small { color:var(--mut); font-weight:400; font-size:12.5px; }
   .asisBar .chev { color:var(--mut); transform:rotate(-90deg); }
-  #fabAsis { display:flex; align-items:center; gap:10px; width:100%; margin:0 0 4px; padding:10px 12px; min-height:0; border-radius:999px; text-align:left; background:var(--raise); border:1px solid color-mix(in srgb, var(--acc) 35%, var(--line)); color:var(--mut); font-weight:400; }
-  #fabAsis .asisOrb { width:28px; height:28px; } #fabAsis .asisOrb .ic { width:16px; height:16px; }
+  /* botón flotante del asistente: redondo, encima del + y centrado con él, más pequeño para que el + siga mandando */
+  #asisFab { position:fixed; right:calc(24px + env(safe-area-inset-right)); bottom:calc(94px + env(safe-area-inset-bottom)); z-index:61; width:44px; height:44px; min-height:0; padding:0; border-radius:50%; display:grid; place-items:center;
+    color:var(--acc); background:var(--card); border:1px solid color-mix(in srgb, var(--acc) 50%, var(--line)); box-shadow:0 8px 20px rgba(0,0,0,.32), 0 0 0 4px color-mix(in srgb, var(--acc) 9%, transparent);
+    transition:transform .22s var(--ease), opacity .2s var(--ease), scale .2s var(--ease), border-color .2s var(--ease); }
+  #asisFab .ic { width:22px; height:22px; }
+  #asisFab:hover, #asisFab:focus-visible { border-color:var(--acc); } #asisFab:active { transform:scale(.9); }
+  body.vFull #asisFab { display:none; }
+  body:has(#fabMenu:popover-open) #asisFab { opacity:0; scale:.6; pointer-events:none; }
+  footer.more { padding-bottom:150px; }
+  @media (max-width:860px) {
+    #asisFab { right:calc(23px + env(safe-area-inset-right)); bottom:calc(148px + env(safe-area-inset-bottom)); width:42px; height:42px; }
+    .more { padding-bottom:calc(206px + env(safe-area-inset-bottom)) !important; }
+  }
   @media (prefers-reduced-motion:no-preference) {
     .asisB { animation:asisEntra .28s var(--ease) backwards; }
     #asisDlg[open] { animation:asisSube .32s var(--ease); }
+    #asisFab { animation:asisFabLlega .7s cubic-bezier(.2,1.6,.4,1) .75s backwards; }
+    #asisFab .ic { animation:asisFabHola 7s ease-in-out 2.5s infinite; transform-origin:30% 90%; }
   }
+  @keyframes asisFabLlega { from { opacity:0; scale:0; translate:0 30px; } }
+  @keyframes asisFabHola { 0%, 88%, 100% { rotate:0deg; } 91% { rotate:-14deg; } 94% { rotate:10deg; } 97% { rotate:-5deg; } }
   @keyframes asisEntra { from { opacity:0; translate:0 8px; } }
   @keyframes asisSube { from { opacity:0; translate:0 24px; scale:.97; } }
 </style>
@@ -1173,10 +1188,10 @@
   <button data-mode="nutri" class="hide"><svg class="ic"><use href="#i-nutri"/></svg>Nutrición</button>
   <button data-mode="tools"><svg class="ic"><use href="#i-menu"/></svg>Más</button>
 </nav>
+<button id="asisFab" type="button" aria-label="Asistente de Ímpetu" title="Asistente de Ímpetu"><svg class="ic"><use href="#i-asis"/></svg></button>
 <button id="fab" popovertarget="fabMenu" aria-label="Acciones rápidas" title="Acciones rápidas"><span class="fabAura" aria-hidden="true"></span><span class="fabOnda" aria-hidden="true"></span><svg class="ic"><use href="#i-mas"/></svg></button>
 <div id="fabMenu" popover role="menu" aria-label="Acciones rápidas">
   <div class="fabTop"><b>Acciones rápidas</b><button id="fabX" popovertarget="fabMenu" popovertargetaction="hide" aria-label="Cerrar" title="Cerrar"><svg class="ic"><use href="#i-no"/></svg></button></div>
-  <button role="menuitem" id="fabAsis"><span class="asisOrb"><svg class="ic"><use href="#i-asis"/></svg></span>Pregúntale algo al asistente…</button>
   <p class="fabSec">Medir</p>
   <div class="fabGrid">
     <button role="menuitem" data-fab="cmj"><span class="ico"><svg class="ic"><use href="#i-sube"/></svg></span><b>Medir un salto</b><small>CMJ, squat jump y drop jump</small></button>
