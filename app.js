@@ -7033,6 +7033,7 @@ function renderToolHub() {
   }).join('') || '<p class="mut">No hay herramientas con ese nombre.</p>');
   $$('[data-go]').forEach(b => b.onclick = () => { const was = mode; setMode(b.dataset.go); tabHist.push(was); scrollTo({ top: 0 }); });
   $$('[data-tool]').forEach(b => b.onclick = () => b.dataset.tool === 'sci' ? (setMode('sci'), scrollTo({ top: 0 })) : toolOpen(TOOLS[+b.dataset.tool]));
+  if (typeof asisHub === 'function') asisHub($('#toolQ').value.trim());   // asistente: acceso arriba o, con búsqueda, se le pasa la pregunta
 }
 $('#toolQ').addEventListener('input', renderToolHub);   // se dibuja al aplicar el perfil
 $('#toolBackB').onclick = () => history.state?.tool ? history.back() : toolOpen(null);

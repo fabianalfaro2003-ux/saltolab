@@ -1013,6 +1013,42 @@
   @keyframes fabTexto { from { opacity:0; translate:-10px 0; } }
   @keyframes fabFicha { from { opacity:0; translate:0 22px; scale:.7; } }
   @keyframes fabIcono { from { scale:0; rotate:-90deg; } }
+  /* ---------- asistente ---------- */
+  #asisDlg { padding:0 !important; width:min(520px, calc(100vw - 20px)); max-width:none; height:min(680px, calc(100dvh - 40px)); max-height:none; border-radius:var(--r-l) !important; overflow:hidden; }
+  #asisDlg[open] { display:flex; flex-direction:column; }
+  .asisHead { display:flex; align-items:center; gap:10px; padding:14px 14px 12px; border-bottom:1px solid var(--line); }
+  .asisHead b { flex:1; font-size:16px; }
+  #asisX { background:none; border:0; padding:6px; min-height:0; color:var(--mut); }
+  .asisOrb { display:grid; place-items:center; width:34px; height:34px; flex:none; border-radius:50%; color:var(--onacc); background:conic-gradient(from 200deg, var(--acc), var(--cyan), var(--acc)); box-shadow:var(--glow); }
+  .asisOrb .ic { width:19px; height:19px; }
+  #asisLog { flex:1; overflow:auto; padding:14px; display:flex; flex-direction:column; gap:10px; overscroll-behavior:contain; }
+  .asisB { max-width:88%; padding:10px 12px; border-radius:16px; line-height:1.45; font-size:15px; }
+  .asisB p { margin:0 0 6px; } .asisB p:last-child { margin-bottom:0; }
+  .asisB.yo { align-self:flex-start; background:var(--raise); border:1px solid var(--line); border-bottom-left-radius:6px; }
+  .asisB.tu { align-self:flex-end; background:var(--acc); color:var(--onacc); border-bottom-right-radius:6px; font-weight:500; }
+  .asisB ol { margin:6px 0; padding-left:20px; } .asisB li { margin:3px 0; }
+  .asisTit { display:flex; align-items:center; gap:6px; margin-bottom:6px; } .asisTit .ic { width:18px; height:18px; color:var(--acc); }
+  .asisB > small { display:block; margin:-4px 0 6px; }
+  .asisGo { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 2px; } .asisGo button { min-height:36px; padding:6px 12px; font-size:14px; }
+  .asisChips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .asisChips button { min-height:0; padding:6px 10px; font-size:13px; border-radius:999px; background:none; border:1px solid var(--line2); color:var(--tx); text-align:left; }
+  .asisChips button:hover, .asisChips button:focus-visible { border-color:var(--acc); color:var(--acc); }
+  .asisRelT { margin:10px 0 0 !important; font-size:13px; } .asisNota { font-size:12.5px; margin-top:6px !important; }
+  .asisPiensa { color:var(--mut); }
+  #asisForm { display:flex; gap:8px; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:var(--card); }
+  #asisQ { flex:1; min-width:0; border-radius:999px; padding-left:16px; }
+  #asisEnv { flex:none; width:44px; padding:0; border-radius:50%; display:grid; place-items:center; }
+  .asisBar { display:flex; align-items:center; gap:12px; width:100%; margin:0 0 12px; padding:12px; text-align:left; border-radius:var(--r); background:color-mix(in srgb, var(--acc) 9%, var(--raise)); border:1px solid color-mix(in srgb, var(--acc) 35%, var(--line)); color:var(--tx); }
+  .asisBar > span:nth-child(2) { flex:1; min-width:0; display:grid; gap:2px; } .asisBar small { color:var(--mut); font-weight:400; font-size:12.5px; }
+  .asisBar .chev { color:var(--mut); }
+  #fabAsis { display:flex; align-items:center; gap:10px; width:100%; margin:0 0 4px; padding:10px 12px; min-height:0; border-radius:999px; text-align:left; background:var(--raise); border:1px solid color-mix(in srgb, var(--acc) 35%, var(--line)); color:var(--mut); font-weight:400; }
+  #fabAsis .asisOrb { width:28px; height:28px; } #fabAsis .asisOrb .ic { width:16px; height:16px; }
+  @media (prefers-reduced-motion:no-preference) {
+    .asisB { animation:asisEntra .28s var(--ease) backwards; }
+    #asisDlg[open] { animation:asisSube .32s var(--ease); }
+  }
+  @keyframes asisEntra { from { opacity:0; translate:0 8px; } }
+  @keyframes asisSube { from { opacity:0; translate:0 24px; scale:.97; } }
 </style>
 </head>
 <body>
@@ -1050,6 +1086,7 @@
   <symbol id="i-no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
   <symbol id="i-camara" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3"/></symbol>
   <symbol id="i-coment" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+  <symbol id="i-asis" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M12 7.5l1.1 2.6 2.6 1.1-2.6 1.1L12 14.9l-1.1-2.6-2.6-1.1 2.6-1.1Z"/></symbol>
   <symbol id="i-campana" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
   <symbol id="i-medalla" viewBox="0 0 24 24"><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15M11 12 5.12 2.2M13 12l5.88-9.8M8 7h8"/><circle cx="12" cy="17" r="5"/></symbol>
@@ -1094,6 +1131,7 @@
     <div id="meMenu" popover role="menu" aria-label="Mi perfil">
       <div class="mhead"><span class="av" id="meMAv"></span><div style="min-width:0"><b id="meMName"></b><span id="meMMail"></span></div></div>
       <button role="menuitem" id="meMEdit">Mi perfil</button>
+      <button role="menuitem" id="meMAsis">Ayuda: pregúntale al asistente</button>
       <button role="menuitem" id="meMRed">Comunidad</button>
       <button role="menuitem" id="meMSport"></button>
       <button role="menuitem" id="meMRole"></button>
@@ -1137,6 +1175,7 @@
 <button id="fab" popovertarget="fabMenu" aria-label="Acciones rápidas" title="Acciones rápidas"><span class="fabAura" aria-hidden="true"></span><span class="fabOnda" aria-hidden="true"></span><svg class="ic"><use href="#i-mas"/></svg></button>
 <div id="fabMenu" popover role="menu" aria-label="Acciones rápidas">
   <div class="fabTop"><b>Acciones rápidas</b><button id="fabX" popovertarget="fabMenu" popovertargetaction="hide" aria-label="Cerrar" title="Cerrar"><svg class="ic"><use href="#i-no"/></svg></button></div>
+  <button role="menuitem" id="fabAsis"><span class="asisOrb"><svg class="ic"><use href="#i-asis"/></svg></span>Pregúntale algo al asistente…</button>
   <p class="fabSec">Medir</p>
   <div class="fabGrid">
     <button role="menuitem" data-fab="cmj"><span class="ico"><svg class="ic"><use href="#i-sube"/></svg></span><b>Medir un salto</b><small>CMJ, squat jump y drop jump</small></button>
@@ -2648,10 +2687,16 @@
 <div id="report"></div>
 <div id="scanBox" class="hide"><div><video id="scanV" playsinline muted></video></div><p id="scanMsg"></p><button id="scanClose">Cerrar</button></div>
 
+<dialog id="asisDlg" aria-labelledby="asisTit">
+  <div class="asisHead"><span class="asisOrb" aria-hidden="true"><svg class="ic"><use href="#i-asis"/></svg></span><b id="asisTit">Asistente de Ímpetu</b><button id="asisX" type="button" aria-label="Cerrar" title="Cerrar"><svg class="ic"><use href="#i-no"/></svg></button></div>
+  <div id="asisLog" aria-live="polite"></div>
+  <form id="asisForm"><input id="asisQ" type="text" enterkeyhint="send" autocomplete="off" maxlength="300" placeholder="Escribe tu pregunta…" aria-label="Pregunta"><button id="asisEnv" class="mark set" aria-label="Enviar" title="Enviar"><svg class="ic"><use href="#i-flecha"/></svg></button></form>
+</dialog>
 <script src="app.js"></script>
 <script src="lesiones.js"></script>
 <script src="red.js"></script>
 <script src="entreno.js"></script>
 <script src="clase.js"></script>
+<script src="asistente.js"></script>
 </body>
 </html>
