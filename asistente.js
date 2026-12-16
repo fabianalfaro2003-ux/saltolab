@@ -65,7 +65,7 @@ const ASIS_GUIA = [
       ['Faça saltos com várias cargas em Medir › Salto (por exemplo 0, 20, 40 e 60 kg) informando a «Carga extra» em «Mais ajustes».', 'Depois abra Medir › Perfil F-V e informe a distância de impulso (hpo): você verá F0, V0, potência máxima e se falta força ou velocidade.']],
     go: [['m:fv', ['Ir al Perfil F-V', 'Go to F-V profile', 'Ir ao Perfil F-V']]], rel: ['salto'] },
   { id: 'gps', ic: 'pin', t: ['Grabar una carrera o salida con GPS', 'Record a run or ride with GPS', 'Gravar uma corrida ou pedal com GPS'],
-    k: 'gps grabar carrera correr bici ciclismo caminata ruta mapa ritmo distancia km actividad strava garmin gpx reloj segmentos retos run ride walk route map pace corrida pedal',
+    k: 'gps grabar carrera correr bici ciclismo caminata ruta mapa ritmo distancia km actividad strava garmin polar coros suunto watch gpx reloj segmentos retos run ride walk route map pace corrida pedal',
     a: [['Abre Medir › GPS y toca «Grabar actividad». Sirve para carrera, bici o caminata: ruta, ritmo, parciales, desnivel y pulso.', 'Deja la pantalla encendida: en la versión web el teléfono para el GPS si la apagas o cambias de app.', 'Ahí mismo tienes metas semanales, retos del equipo, mejores marcas y segmentos. Para traer actividades de Strava o Garmin usa «Importar actividades del reloj» en Más.'],
       ['Open Measure › GPS and tap “Record activity”. It works for running, cycling or walking: route, pace, splits, elevation and heart rate.', 'Keep the screen on: in the web version the phone stops GPS if you turn it off or switch apps.', 'There you also have weekly goals, team challenges, best efforts and segments. To bring activities from Strava or Garmin use “Import watch activities” in More.'],
       ['Abra Medir › GPS e toque em «Gravar atividade». Serve para corrida, bike ou caminhada: rota, ritmo, parciais, desnível e pulso.', 'Deixe a tela ligada: na versão web o celular para o GPS se você desligar a tela ou trocar de app.', 'Ali mesmo há metas semanais, desafios da equipe, melhores marcas e segmentos. Para trazer atividades do Strava ou Garmin use «Importar atividades do relógio» em Mais.']],
@@ -285,7 +285,7 @@ const ASIS_GUIA = [
 const ASIS_SUG = { home: ['hoy', 'disponibilidad', 'salto'], jump: ['grabar', 'marcar', 'lenta'], sprint: ['sprint', 'vbt', 'grabar'], fv: ['fv', 'salto'], gps: ['gps', 'offline'],
   prog: ['progreso', 'disponibilidad', 'carga'], cmp: ['tests', 'invitar', 'equipo'], nutri: ['nutricion', 'ia', 'ayuno'], lesion: ['lesion', 'vendajes', 'calentamiento'],
   red: ['comunidad', 'compartir', 'bloquear'], entreno: ['entrenador', 'clase', 'calentamiento'], tools: ['herramientas', 'copia', 'carga'], sci: ['ciencia'] };
-const ASIS_STOP = new Set(('a al como con cual cuales cuando de del donde el en es esta este esto hay hacer hace la las le lo los me mi mis mucho muy no o para pero por puedo puede que se si sin sobre su sus te tengo tu un una y ya necesito ayuda ayudame favor algo yo quiero saber como se hace funciona sirve ' +
+const ASIS_STOP = new Set(('a al como con cual cuales cuando de del donde el en es esta este esto hay hacer hace la las le lo los me mi mis mucho muy no o para pero por puedo puede que se si sin sobre su sus te tengo tu un una y ya necesito ayuda ayudame favor algo usar uso app aplicacion yo quiero saber como se hace funciona sirve ' +
   'the a an and are can do does how i in is it my of on or the to what where which with why you your me want know ' +
   'o os as um uma de do da dos das no na em e eu meu minha para por que como onde qual quero posso fazer faz se').split(' '));
 const asisTok = s => nrm(String(s)).replace(/[^a-z0-9ñ+ ]+/g, ' ').split(/\s+/).filter(w => w && !ASIS_STOP.has(w)).map(w => w.length > 4 ? w.replace(/(es|s)$/, '') : w);
@@ -356,6 +356,7 @@ const ASIS_TX = {
   piensa: ['Pensando…', 'Thinking…', 'Pensando…'],
   iaDe: ['Respuesta de la IA: revísala, puede equivocarse.', 'AI answer: check it, it can be wrong.', 'Resposta da IA: confira, ela pode errar.'],
   quedan: ['Te quedan {} usos este mes.', 'You have {} uses left this month.', 'Restam {} usos este mês.'],
+  noEra: ['¿No era esto? Preguntar a la IA', 'Not what you meant? Ask the AI', 'Não era isso? Perguntar à IA'],
   entrar: ['Entrar', 'Sign in', 'Entrar'], preg: ['Preguntar al asistente', 'Ask the assistant', 'Perguntar ao assistente'] };
 const aT = k => aL(ASIS_TX[k]);
 let asisUlt = '';   // última pregunta sin respuesta en la guía (para la IA)
@@ -375,13 +376,15 @@ function asisSaludo() {
   const s = ASIS_SUG[mode] ?? ['salto', 'invitar', 'disponibilidad'];
   asisBurbuja('yo', `<p>${aT('hola')}</p><p class="mut">${aT('sug')}</p>${asisChips([...new Set([...s, 'salto', 'invitar', 'ia'])].slice(0, 4))}`);
 }
-function asisRespuesta(g, otros = []) {
+function asisRespuesta(g, otros = [], q = '') {
   const lin = g.a[ASIS_L] ?? g.a[0], pasos = lin.filter(l => /^\d+\. /.test(l)), resto = lin.filter(l => !/^\d+\. /.test(l));
   const cuerpo = (pasos.length ? `<ol>${pasos.map(l => `<li>${esc(l.replace(/^\d+\. /, ''))}</li>`).join('')}</ol>` : '') + resto.map(l => `<p>${esc(l)}</p>`).join('');
   const bot = g.go.length ? `<div class="asisGo">${g.go.map(([a, l], i) => `<button data-ago="${esc(a)}"${i ? '' : ' class="mark set"'}>${esc(aL(l))}</button>`).join('')}</div>` : '';
   const sigue = [...new Set([...(g.rel ?? []), ...otros])].filter(x => x !== g.id).slice(0, 3);
   asisBurbuja('yo', `<b class="asisTit"><svg class="ic"><use href="#i-${esc(g.ic || 'ok')}"/></svg>${esc(aL(g.t))}</b>${g.cat ? `<small class="mut">${esc(g.cat)}</small>` : ''}${cuerpo}${bot}`
-    + (sigue.length ? `<p class="mut asisRelT">${aT('rel')}</p>${asisChips(sigue)}` : ''));
+    + (sigue.length ? `<p class="mut asisRelT">${aT('rel')}</p>${asisChips(sigue)}` : '')
+    // si la guía acertó a medias, la pregunta escrita puede ir a la IA (solo con cuenta e internet)
+    + (q && navigator.onLine && auth() ? `<p class="asisOtra"><button class="asisLnk" data-aia="1" data-q="${esc(q)}">${aT('noEra')}</button></p>` : ''));
 }
 function asisPregunta(id) {
   const inp = $('#asisQ'), q = id ? null : inp.value.trim(); if (!id && !q) return;
@@ -389,7 +392,7 @@ function asisPregunta(id) {
   const g = id && (ASIS_GUIA.find(x => x.id === id) ?? (ASIS_IDX ?? asisIndice()).find(x => x.g.id === id)?.g);
   if (g) { asisBurbuja('tu', `<p>${esc(aL(g.t))}</p>`); return asisRespuesta(g); }
   const r = asisBusca(q);
-  if (asisBueno(r[0])) return asisRespuesta(r[0].d.g, r.slice(1, 4).filter(asisBueno).map(x => x.d.g.id));
+  if (asisBueno(r[0])) return asisRespuesta(r[0].d.g, r.slice(1, 4).filter(asisBueno).map(x => x.d.g.id), q);
   asisUlt = q;
   const cerca = r.slice(0, 3).filter(x => x.s >= 1.2).map(x => x.d.g.id);
   const ia = !navigator.onLine ? `<p class="mut">${aT('iaOff')}</p>` : !auth() ? `<p class="mut">${aT('iaCta')}</p><div class="asisGo"><button data-ago="login">${aT('entrar')}</button></div>`
@@ -397,7 +400,7 @@ function asisPregunta(id) {
   asisBurbuja('yo', `<p>${aT('no')}</p>${ia}${cerca.length ? `<p class="mut asisRelT">${aT('quizas')}</p>${asisChips(cerca)}` : ''}`);
 }
 async function asisIA(btn) {
-  const q = asisUlt; if (!q) return; btn.disabled = true;
+  const q = btn.dataset.q || asisUlt; if (!q) return; btn.disabled = true;
   const b = asisBurbuja('yo', `<p class="asisPiensa">${aT('piensa')}</p>`);
   // la IA recibe las partes de la guía más cercanas a la pregunta, para responder con lo que la app tiene de verdad
   const guia = asisBusca(q).slice(0, 6).map(x => ({ id: x.d.g.id, t: x.d.g.t[0], a: x.d.g.a[0].join(' ') }));
@@ -407,7 +410,7 @@ async function asisIA(btn) {
     b.innerHTML = `${String(j.txt ?? '').split(/\n+/).filter(Boolean).map(l => `<p>${esc(l)}</p>`).join('')}`
       + (ir.length ? `<div class="asisGo">${ir.map((g, i) => `<button data-ago="${esc(g.go[0]?.[0] ?? '')}"${i ? '' : ' class="mark set"'}>${esc(aL(g.t))}</button>`).join('')}</div>` : '')
       + `<p class="mut asisNota">${aT('iaDe')}${j.left != null ? ' ' + aT('quedan').replace('{}', j.left) : ''}</p>`;
-    btn.closest('.asisGo')?.remove(); asisUlt = '';
+    (btn.closest('.asisGo') ?? btn.closest('.asisOtra'))?.remove(); if (!btn.dataset.q) asisUlt = '';
   } catch (e) { b.innerHTML = `<p>${esc(e.message)}</p>`; btn.disabled = false; }
 }
 (() => {
