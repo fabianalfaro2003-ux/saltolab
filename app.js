@@ -828,11 +828,14 @@ const TESTS = {
     help: 'Circuito de 10 × 5 m con 4 conos centrales en zigzag; sale tumbado boca abajo. Marca el primer movimiento y cuando cruza la llegada.' },
 };
 const sTest = () => $('#sTest').value;
-const EXTRA_TESTS = { broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance', grip: 'Prensión manual', nav: 'Course Navette', ift: '30-15 IFT', hrv: 'VFC (rMSSD)', less: 'LESS (aterrizaje)', tuck: 'Tuck jump', chrono: 'Cronómetro', ostrc: 'Molestias semanales (OSTRC)', warm: 'Calentamiento preventivo', vstat: 'Estadísticas de voleibol', mat: 'Maduración', mjump: 'Saltos en un partido', sway: 'Equilibrio a una pierna', mbt: 'Lanzamiento de balón medicinal', disc: 'Lanzamiento de disco', cop: 'Copenhagen (aductores)', slb: 'Puente a una pierna', bronco: 'Test Bronco' };
+const EXTRA_TESTS = { tec: 'Nota técnica', broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance', grip: 'Prensión manual', nav: 'Course Navette', ift: '30-15 IFT', hrv: 'VFC (rMSSD)', less: 'LESS (aterrizaje)', tuck: 'Tuck jump', chrono: 'Cronómetro', ostrc: 'Molestias semanales (OSTRC)', warm: 'Calentamiento preventivo', vstat: 'Estadísticas de voleibol', mat: 'Maduración', mjump: 'Saltos en un partido', sway: 'Equilibrio a una pierna', mbt: 'Lanzamiento de balón medicinal', disc: 'Lanzamiento de disco', cop: 'Copenhagen (aductores)', slb: 'Puente a una pierna', bronco: 'Test Bronco' };
 const HOPS = { single: { name: 'Salto simple a una pierna', unit: 'cm' }, cmj1: { name: 'CMJ a una pierna', unit: 'cm' }, cross: { name: 'Triple salto cruzado', unit: 'cm' }, timed: { name: 'Salto 6 m cronometrado', unit: 's', time: true } };
 const MOB = { lunge: { name: 'Rodilla a la pared', unit: 'cm' }, lungeA: { name: 'Inclinación de la tibia', unit: '°' }, slr: { name: 'Elevación de pierna recta', unit: '°' } };
-const testName = x => x.test === 'vbt' ? `VBT ${esc(x.ex ?? '')}` : x.test === 'vbtset' ? `Serie ${esc(x.ex ?? '')}` : x.test === 'mob' ? MOB[x.ex]?.name ?? 'Movilidad' : x.test === 'hop' ? HOPS[x.ex]?.name ?? 'Salto a una pierna' : TESTS[x.test]?.name ?? EXTRA_TESTS[x.test] ?? x.test;
+// nota técnica (1–5) de un aspecto del deporte, guardada como «deporte:aspecto»
+const tecNom = ex => { const [sp, k] = String(ex ?? '').split(':'); return ((typeof clAspDe === 'function' && clAspDe(sp, k)?.n) || k || 'técnica').toLowerCase(); };
+const testName = x => x.test === 'tec' ? `Técnica: ${esc(tecNom(x.ex))}` : x.test === 'vbt' ? `VBT ${esc(x.ex ?? '')}` : x.test === 'vbtset' ? `Serie ${esc(x.ex ?? '')}` : x.test === 'mob' ? MOB[x.ex]?.name ?? 'Movilidad' : x.test === 'hop' ? HOPS[x.ex]?.name ?? 'Salto a una pierna' : TESTS[x.test]?.name ?? EXTRA_TESTS[x.test] ?? x.test;
 function testCells(x) {
+  if (x.test === 'tec') return `<td><b>${x.v} de 5</b></td><td></td>`;
   if (x.test === 'vbt') return `<td><b>${fx(x.v, 2, 'm/s')}</b></td><td>${fx(x.kg, 1, 'kg')}</td>`;
   if (x.test === 'vbtset') return `<td><b>−${fx(x.loss, 1, '%')}</b></td><td>${fx(x.kg, 1, 'kg')} · ${x.n} reps</td>`;
   if (x.test === 'stride') return `<td><b>${fx(x.freq, 2, 'p/s')}</b></td><td>${fx(x.len, 2, 'm')}</td>`;
@@ -2204,6 +2207,7 @@ function metrics(id = athlete().id, D = db) {
     body('IMC', 'bmi', null, '', 1), body('Cintura', 'waist', false, 'cm', 1),
     { label: 'Bienestar (sobre 25)', items: D.wellness.filter(w => w.athlete === id), get: w => w.score, up: true, unit: '', dec: 0, last: true });
   const T = D.tests.filter(x => x.athlete === id);
+  list.push(...[...new Set(T.filter(x => x.test === 'tec').map(x => x.ex))].map(ex => ({ label: `Técnica: ${tecNom(ex)}`, items: T.filter(x => x.test === 'tec' && x.ex === ex), get: x => x.v, up: true, unit: 'de 5', dec: 0 })));
   list.push({ label: 'Sprint lanzado 10 m (velocidad)', items: T.filter(x => x.test === 'flying'), get: x => 36 / x.t, up: true, unit: 'km/h', dec: 1 },
     ...['505', 'pro', 'T', 'illinois'].map(k => ({ label: TESTS[k].name, items: T.filter(x => x.test === k), get: x => x.t, up: false, unit: 's', dec: 2 })),
     { label: 'Déficit de cambio de dirección (5-0-5)', items: T.filter(x => x.test === '505' && isFinite(codDef(x, D.sprints))), get: x => codDef(x, D.sprints), up: false, unit: 's', dec: 2 },
@@ -4250,14 +4254,14 @@ function clean(kind, d, id, u) {
   if (!o.athlete || !o.date) return null;
   if (kind === 'body') return o.kg !== undefined ? o : null;
   if (kind === 'test') {
-    const k = d.test, ok = k === 'vbt' ? o.v > 0 && o.kg > 0 : k === 'vbtset' ? o.v > 0 && o.kg > 0 && o.n >= 2 && o.loss >= 0 && o.loss < 100 : k === 'stride' ? o.freq > 0 && o.len > 0 : k === 'broad' ? o.dist > 0
+    const k = d.test, ok = k === 'tec' ? o.v >= 1 && o.v <= 5 && /^[a-z]{2,15}:[a-z]{2,15}$/.test(d.ex) : k === 'vbt' ? o.v > 0 && o.kg > 0 : k === 'vbtset' ? o.v > 0 && o.kg > 0 && o.n >= 2 && o.loss >= 0 && o.loss < 100 : k === 'stride' ? o.freq > 0 && o.len > 0 : k === 'broad' ? o.dist > 0
       : k === 'triple' ? o.left > 0 && o.right > 0 : k === 'ybal' ? o.left > 0 && o.right > 0 && o.d >= 0
       : k === 'mob' ? o.left > 0 && o.right > 0 && Object.hasOwn(MOB, d.ex) : k === 'grip' ? o.left > 0 && o.right > 0
       : k === 'nav' ? o.n > 0 : k === 'ift' || k === 'hrv' ? o.v > 0 : k === 'gct' ? o.ct > 0 && o.n >= 1 : k === 'chrono' ? o.t > 0 && o.n >= 1 : k === 'less' ? o.n >= 0 && o.n <= 19 : k === 'tuck' ? o.n >= 0 && o.n <= 10
       : k === 'kasr' ? o.v > 0 && o.v < 3 : k === 'sway' ? o.left > 0 && o.right > 0 && o.n >= 0 : k === 'mbt' ? o.v > 0 && o.v < 30 && o.kg > 0 : k === 'hop' ? o.left > 0 && o.right > 0 && Object.hasOwn(HOPS, d.ex)
       : k === 'disc' ? o.left > 0 && o.right > 0 && [o.pb, o.pf].every(p => p === undefined || p >= 0 && p <= 10)
       : k === 'cop' || k === 'slb' ? o.left >= 0 && o.right >= 0 && o.left + o.right > 0 : k === 'bronco' ? o.t > 0 : TESTS[k] && o.t > 0;
-    if (k === 'mob' || k === 'hop') o.ex = d.ex;
+    if (k === 'mob' || k === 'hop' || k === 'tec') o.ex = d.ex;
     if (k === 'vbt' || k === 'vbtset') o.ex = Object.keys(MVT).includes(d.ex) ? d.ex : 'Otro';
     return ok ? (o.test = k, o) : null;
   }

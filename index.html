@@ -565,6 +565,21 @@
   .clOpO { display:flex; flex-direction:column; gap:3px; padding:12px; border-radius:14px; border:1px solid var(--line); background:var(--raise); }
   .clOpO small { font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--eb); } .clOpO b { font-size:16px; } .clOpO .mut { font-size:12.5px; }
   .clOpO button { margin-top:auto; align-self:flex-start; display:inline-flex; align-items:center; gap:6px; }
+  .clJug { display:grid; gap:4px; max-height:46vh; overflow:auto; margin:4px 0; } .clJugF { display:flex; align-items:center; gap:10px; margin:0; padding:6px 10px; border-radius:10px; background:var(--raise); }
+  .clNt, .clPt { margin-top:12px; } .clNtRes { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px; } .clNtRes span { display:flex; flex-direction:column; padding:6px 10px; border-radius:10px; background:var(--raise); border:1px solid var(--line); }
+  .clNtRes small { font-size:11.5px; color:color-mix(in srgb, var(--tx) 70%, transparent); } .clNtRes b { font-size:16px; } .clNtRes .bajo { border-color:var(--eb); background:color-mix(in srgb, var(--eb) 12%, var(--raise)); }
+  .clNtL { display:grid; gap:4px; margin:8px 0; } .clNtJ { display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:10px; background:var(--raise); } .clNtJ > span { flex:1; font-size:14px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .clNtJ > small { width:34px; text-align:center; } .clNtB { display:flex; gap:3px; } .clNtB button { width:34px; height:34px; padding:0; border-radius:9px; font-weight:700; }
+  .clNtB button[aria-pressed="true"] { background:var(--eb); color:#fff; border-color:var(--eb); } .clNtLey { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12px; } .clNtLey b { color:var(--eb); }
+  .clPtP { margin:8px 0 12px; padding:12px; border-radius:14px; border:1px solid var(--line); background:var(--raise); } .clPtC { display:flex; flex-direction:column; gap:2px; margin-bottom:6px; } .clPtC b { font-size:16px; }
+  .clPtS { list-style:none; margin:0; padding:0; display:grid; gap:6px; } .clPtS li { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; border:1px solid var(--line); }
+  .clPtS li > div { flex:1; display:flex; flex-direction:column; gap:1px; min-width:0; } .clPtS li small { font-size:11.5px; color:color-mix(in srgb, var(--tx) 70%, transparent); } .clPtS li .mut { font-size:12.5px; }
+  .clPtS li.hoy { border-color:var(--eb); background:color-mix(in srgb, var(--eb) 10%, transparent); } .clPtS li.hecha { opacity:.6; } .clPtS li button { flex:none; display:inline-flex; align-items:center; gap:6px; }
+  .clDib { margin:6px 0 10px; } .clDib svg { display:block; width:100%; max-width:520px; height:auto; border-radius:12px; } .clDib.ejSig { opacity:.75; } .clDib.ejSig svg { max-width:300px; }
+  .clDib figcaption { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:4px; font-size:11.5px; color:color-mix(in srgb, var(--tx) 70%, transparent); } .clDib figcaption span { display:inline-flex; align-items:center; gap:5px; }
+  .clDib i { display:inline-block; } .clDib .cdA, .clDib .cdB { width:10px; height:10px; border-radius:50%; background:#ff7a1a; } .clDib .cdB { background:#2457c5; }
+  .clDib .cdL, .clDib .cdP { width:18px; border-top:2px solid currentColor; } .clDib .cdP { border-top-style:dashed; }
+  .clJugF span { flex:1; font-size:14px; } .clJugF select { width:auto; margin:0; padding:4px 8px; } .clJugF input:not(:checked) + span { opacity:.45; text-decoration:line-through; }
   .clSem { list-style:none; margin:0; padding:0; display:grid; gap:4px; } .clSem li { display:flex; gap:10px; font-size:13.5px; } .clSem b { flex:none; min-width:64px; text-transform:capitalize; }
   .clEner { background:color-mix(in srgb, var(--raise) 82%, transparent); border:1px solid color-mix(in srgb, var(--ec) 25%, var(--line)); border-radius:12px; padding:10px 12px; }
   .clLinea { display:flex; gap:3px; margin:6px 0 2px; } .clLinea div { flex:var(--m) 1 0; min-width:0; border-radius:8px; padding:6px 7px; font-size:11px; background:color-mix(in srgb, var(--bc) 22%, transparent); border:1px solid color-mix(in srgb, var(--bc) 55%, transparent); overflow:hidden; } .clLinea b { display:block; font-size:12.5px; } .clLinea small { color:var(--mut); white-space:nowrap; }
