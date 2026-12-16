@@ -72,6 +72,7 @@ function T(s) {
       if (m) { const b = T(m[2]); if (b !== m[2]) r = m[1] + b; }
       else if ((m = /^(.+?)(\s+[\d.,]+)$/.exec(k))) { const a = T(m[1]); if (a !== m[1]) r = a + m[2]; }
       else if ((m = /^(.+?)\s*(\([^()]*\))$/.exec(k))) { const a = T(m[1]), b = T(m[2]); if (a !== m[1] || b !== m[2]) r = a + ' ' + b; } }
+    if (r == null && /^\p{Ll}/u.test(k)) { const up = k[0].toUpperCase() + k.slice(1), t = T(up); if (t !== up) r = t[0].toLowerCase() + t.slice(1); }   // «pase y control» dentro de una frase: se traduce como «Pase y control»
     I18N.cache.set(k, r);
   }
   return r == null ? s : s.match(/^\s*/)[0] + r + s.match(/\s*$/)[0];
