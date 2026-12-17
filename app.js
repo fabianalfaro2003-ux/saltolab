@@ -349,7 +349,7 @@ function setMode(m) {
   const prev = mode; mode = m;
   $$('nav.seg button').forEach(x => x.classList.toggle('on', x.dataset.mode === m));
   $$('#tabbar button').forEach(x => { const t = x.dataset.mode;
-    x.classList.toggle('on', t === m || t === 'measure' && MEASURE.includes(m) || t === 'tools' && (m === 'sci' || m === 'lesion' || m === 'red' || m === 'entreno' || m === 'nutri' && $('#tabbar [data-mode="nutri"]').classList.contains('hide'))); });
+    x.classList.toggle('on', t === m || t === 'measure' && MEASURE.includes(m) || t === 'tools' && (m === 'sci' || m === 'lesion' || m === 'red' || m === 'entreno' || m === 'psico' || m === 'nutri' && $('#tabbar [data-mode="nutri"]').classList.contains('hide'))); });
   $$('[data-show]').forEach(el => el.classList.toggle('hide', !el.dataset.show.split(' ').includes(mode)));
   if (localStorage.getItem('saltolab_perfil') === 'atleta') $('#progSeg').classList.add('hide');   // un atleta no compara equipos
   refresh();
@@ -357,6 +357,7 @@ function setMode(m) {
   if (m === 'home' && prev !== 'home') requestAnimationFrame(escanea);
   if (m === 'red' && typeof redShow === 'function') redShow();
   if (m === 'entreno' && typeof entShow === 'function') entShow();
+  if (m === 'psico' && typeof psiShow === 'function') psiShow();
   particulas();
 }
 const tabHist = [];   // pestañas visitadas, para que el botón «atrás» del teléfono vuelva a la anterior
@@ -828,7 +829,7 @@ const TESTS = {
     help: 'Circuito de 10 × 5 m con 4 conos centrales en zigzag; sale tumbado boca abajo. Marca el primer movimiento y cuando cruza la llegada.' },
 };
 const sTest = () => $('#sTest').value;
-const EXTRA_TESTS = { tec: 'Nota técnica', broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance', grip: 'Prensión manual', nav: 'Course Navette', ift: '30-15 IFT', hrv: 'VFC (rMSSD)', less: 'LESS (aterrizaje)', tuck: 'Tuck jump', chrono: 'Cronómetro', ostrc: 'Molestias semanales (OSTRC)', warm: 'Calentamiento preventivo', vstat: 'Estadísticas de voleibol', mat: 'Maduración', mjump: 'Saltos en un partido', sway: 'Equilibrio a una pierna', mbt: 'Lanzamiento de balón medicinal', disc: 'Lanzamiento de disco', cop: 'Copenhagen (aductores)', slb: 'Puente a una pierna', bronco: 'Test Bronco' };
+const EXTRA_TESTS = { tec: 'Nota técnica', broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance', grip: 'Prensión manual', nav: 'Course Navette', ift: '30-15 IFT', hrv: 'VFC (rMSSD)', less: 'LESS (aterrizaje)', tuck: 'Tuck jump', chrono: 'Cronómetro', ostrc: 'Molestias semanales (OSTRC)', psico: 'Perfil mental', parq: 'Salud antes de entrenar', warm: 'Calentamiento preventivo', vstat: 'Estadísticas de voleibol', mat: 'Maduración', mjump: 'Saltos en un partido', sway: 'Equilibrio a una pierna', mbt: 'Lanzamiento de balón medicinal', disc: 'Lanzamiento de disco', cop: 'Copenhagen (aductores)', slb: 'Puente a una pierna', bronco: 'Test Bronco' };
 const HOPS = { single: { name: 'Salto simple a una pierna', unit: 'cm' }, cmj1: { name: 'CMJ a una pierna', unit: 'cm' }, cross: { name: 'Triple salto cruzado', unit: 'cm' }, timed: { name: 'Salto 6 m cronometrado', unit: 's', time: true } };
 const MOB = { lunge: { name: 'Rodilla a la pared', unit: 'cm' }, lungeA: { name: 'Inclinación de la tibia', unit: '°' }, slr: { name: 'Elevación de pierna recta', unit: '°' } };
 // nota técnica (1–5) de un aspecto del deporte, guardada como «deporte:aspecto»
@@ -853,6 +854,8 @@ function testCells(x) {
   if (x.test === 'sway') return `<td><b>I ${fx(x.left, 1)} · D ${fx(x.right, 1)} cm</b></td><td>${x.n} apoyos</td>`;
   if (x.test === 'warm') return '<td><b>hecho</b></td><td></td>';
   if (x.test === 'vstat') return `<td><b>${esc(x.name || 'Partido')}</b></td><td>${Object.entries(x.c).map(([k, v]) => `${VS_SK[k]} ${vsTxt(v)}`).join(' · ')}</td>`;
+  if (x.test === 'psico') return `<td><b>${typeof psiMedia === 'function' && x.s ? psiMedia(x.s) : '—'}/100</b></td><td>media de 8 habilidades</td>`;
+  if (x.test === 'parq') return `<td><b>${x.ok ? 'apto' : x.med ? 'visto bueno médico' : 'consultar a un médico'}</b></td><td></td>`;
   if (x.test === 'ostrc') return `<td><b>${x.v}/100</b></td><td>${x.sub ? '<svg class="ic t aw" aria-hidden="true"><use href="#i-alerta"/></svg>problema importante' : x.v ? 'problema leve' : 'sin problemas'}</td>`;
   if (x.test === 'mat') return `<td><b>${x.off > 0 ? '+' : ''}${fx(x.off, 1, 'años')}</b></td><td>${matBand(x.off)}</td>`;
   if (x.test === 'mjump') return `<td><b>${x.n} saltos</b></td><td>media ${fx(x.h, 1, 'cm')} · máx. ${fx(x.max, 1, 'cm')}</td>`;
@@ -6946,7 +6949,7 @@ $$('nav button').forEach(b => b.addEventListener('click', showGuideV));
 
 // ---------- índice de herramientas: una a la vez, por categorías y con buscador ----------
 const TOOL_CATS = [
-  ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Molestias semanales', 'Ciclo menstrual', 'Suplementos con evidencia', 'Energía y nutrición diaria', 'Maduración', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Registro de lesiones']],
+  ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Molestias semanales', 'Ciclo menstrual', 'Suplementos con evidencia', 'Energía y nutrición diaria', 'Maduración', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Registro de lesiones', 'Salud antes de entrenar']],
   ['Fuerza y potencia', ['Fuerza máxima', 'Fuerza relativa', 'Índices de salto', 'Saltos en un video de partido', 'Salto horizontal', 'Lanzamiento de disco', 'Prensión manual', 'Calculadora de discos']],
   ['Velocidad y resistencia', ['Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Test Bronco', 'Tiempo de reacción']],
   ['Movimiento y vuelta al deporte', ['Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad', 'Copenhagen y puente', 'Calentamiento preventivo']],
@@ -6974,6 +6977,7 @@ const TOOL_D = {   // ícono y para qué sirve cada herramienta (por el comienzo
   'Somatotipo': ['atleta', 'Forma del cuerpo: endo, meso y ectomorfia.'],
   'Bienestar diario': ['corazon', 'Sueño, energía y otras sensaciones, cada mañana.'],
   'Molestias semanales': ['curita', 'Cuestionario OSTRC de molestias y lesiones.'],
+  'Salud antes de entrenar': ['escudo', 'Cuestionario tipo PAR-Q: ¿puede empezar a entrenar con seguridad?'],
   'Ciclo menstrual': ['luna', 'Fases del ciclo y síntomas, solo en este teléfono.'],
   'Suplementos con evidencia': ['matraz', 'Qué funciona, en qué dosis y qué no.'],
   'Energía y nutrición diaria': ['fuego', 'Calorías y macronutrientes según el entrenamiento.'],
@@ -7030,6 +7034,7 @@ function renderToolHub() {
   const secs = [hit('entrenador entrenar entrenamiento plan planificar periodizar periodizacion macrociclo mesociclo microciclo temporada pretemporada rutina sesion coach') && ['entreno', 'brujula', 'Entrenador', 'Qué toca hoy y cómo hacerlo, y el macrociclo de la temporada según el deporte.'],
     $('#tabbar [data-mode="nutri"]').classList.contains('hide') && hit('nutricion comida calorias dieta menu ayuno agua') && ['nutri', 'nutri', 'Nutrición', 'Calorías, comidas, menú, agua y ayuno.'],
     hit('lesiones lesion prevencion prevenir dolor esguince torcedura golpe vendaje vendar esparadrapo kinesiotape tape primeros auxilios conmocion foto') && ['lesion', 'curita', 'Lesiones', 'Qué hacer, tipos, prevención, vendajes y orientación con foto.'],
+    hit('psicologia psicologo mente mental mentalidad motivacion confianza concentracion ansiedad nervios presion test perfil habilidades') && ['psico', 'mente', 'Psicología del deporte', 'Test de habilidades mentales para tus jugadores y cómo entrenar la mente.'],
     hit('comunidad red social perfil perfiles seguir seguidores amigos fotos me gusta like deportistas') && ['red', 'equipo', 'Comunidad', 'Perfiles de otros deportistas, sus marcas, fotos, me gusta y seguidores.']].filter(Boolean);
   $('#toolCats').innerHTML = (secs.length ? `<div class="cmpList tl2" id="toolSecs">${secs.map(([m, ic, n, d]) => `<button data-go="${m}"><span class="ico"><svg class="ic"><use href="#i-${ic}"/></svg></span><span><b>${n}</b><small>${d}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>`).join('')}</div>` : '') + (rec.length ? `<h3>${fo.length ? 'Recomendado para ti' : `Recomendado para ${esc(sp.n)}`}</h3>${sp ? `<p class="mut" style="margin:0 0 6px">Pruebas sugeridas: ${esc(sp.tests)}.</p>` : ''}<div class="cmpList tl2">${rec.map(i => toolBtn(i, TOOLS[i].t)).join('')}</div>` : '') + ([...catOrder(), 'Otras'].map(cat => {
     const xs = TOOLS.map((x, i) => [x, i]).filter(([x]) => x.cat === cat && (!q || x.q.includes(q)));
