@@ -519,6 +519,10 @@
   .entNota { font-size:13px; color:var(--mut); border-top:1px solid var(--line); padding-top:8px; } .entMsg { color:var(--acc); font-weight:600; } .entMini { padding:4px 10px; font-size:13px; }
   .entSem { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:4px; } .entSem > div { background:var(--raise); border:1px solid var(--line); border-radius:9px; padding:5px 4px; display:grid; gap:1px; font-size:11px; min-width:0; } .entSem > div b { font-size:11.5px; overflow:hidden; text-overflow:ellipsis; } .entSem small { color:var(--mut); font-size:10px; }
   .entSem > div.libre { opacity:.55; } .entSem > div.hoy { border-color:var(--acc); } .entSem .ic { width:13px; height:13px; }
+  .entComps { margin:10px 0 4px; padding:10px; border:1px solid var(--line); border-radius:12px; background:var(--card); } .entCompsT { font-weight:600; font-size:14px; margin:0 0 4px; } .entCompsT small { color:var(--mut); font-weight:400; }
+  .entComp { display:grid; grid-template-columns:minmax(130px,150px) minmax(120px,1fr) minmax(110px,130px) 34px; gap:6px; align-items:center; margin:6px 0; } .entComp :is(input, select) { width:100%; min-width:0; } .entCx { width:34px; height:34px; padding:0; display:grid; place-items:center; } .entCx svg { width:16px; height:16px; }
+  @media (max-width:520px) { .entComp { grid-template-columns:1fr 1fr 34px; } .entComp .cN { grid-column:1 / -1; grid-row:1; } }
+  .entTab td.nom { font-weight:600; white-space:normal; min-width:70px; }
   .entForm { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px,1fr)); gap:8px 12px; } .entForm label { display:grid; font-size:13px; } .entForm :is(input, select) { width:100%; margin-top:3px; }
   .entGrafBox { overflow-x:auto; } .entGraf { width:100%; min-width:320px; height:auto; display:block; }
   .entLey { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12px; } .entLey i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; } .entLey i.lin { height:0; border-top:2px dashed var(--tx); border-radius:0; vertical-align:3px; } .entLey .ic { width:13px; height:13px; vertical-align:-2px; margin-right:4px; }

@@ -56,28 +56,59 @@ const ENT_NIV = { nuevo: ['Principiante', 'Nunca o casi nunca he entrenado con u
 const r5 = x => Math.max(15, Math.min(180, Math.round(x / 5) * 5));
 
 function entTipo(o) { return SPORTS[o.sport]?.t || 'pot'; }
+// competencias del plan, ordenadas: [{ d, n, p }] (p: 'A' principal, 'B' secundaria). Son opcionales.
+// Los planes guardados antes tenían una sola (meta y metaNom).
+const ENT_MAXC = 12;
+function entComps(o) {
+  const L = Array.isArray(o.comps) ? o.comps : o.meta ? [{ d: o.meta, n: o.metaNom || '', p: 'A' }] : [], vista = new Set();
+  return L.filter(c => c && /^\d{4}-\d\d-\d\d$/.test(c.d || '') && !vista.has(c.d) && vista.add(c.d))
+    .map(c => ({ d: c.d, n: String(c.n || '').trim().slice(0, 30), p: c.p === 'B' ? 'B' : 'A' })).sort((x, y) => x.d < y.d ? -1 : 1);
+}
+const entSem = (ini, d) => Math.round((eD(eLunes(d)) - eD(eLunes(ini))) / 6048e5);
 function entValida(o) {
-  if (!o.ini || !o.meta) return 'Elige la fecha de inicio y la de la competición.';
-  const W = Math.round((eD(eLunes(o.meta)) - eD(eLunes(o.ini))) / 6048e5);
-  if (W < 2) return 'La competición tiene que ser al menos 2 semanas después del inicio.';
-  if (o.fin && o.fin <= o.meta) return 'El fin de la temporada tiene que ser después del primer partido.';
-  const tot = Math.round((eD(eLunes(o.fin || o.meta)) - eD(eLunes(o.ini))) / 6048e5) + 3;
+  if (!o.ini) return 'Elige la fecha de inicio.';
+  if ((o.comps || []).some(c => c && !c.d && (c.n || '').trim())) return 'Pon la fecha de cada competencia.';
+  const C = entComps(o);
+  if (C.length > ENT_MAXC) return `Puedes poner hasta ${ENT_MAXC} competencias.`;
+  if (!C.length && !o.fin) return 'Pon la fecha en que termina el plan o agrega una competencia.';
+  if (C.some(c => c.d < o.ini)) return 'Hay una competencia antes de la fecha de inicio.';
+  const A = C.find(c => c.p === 'A') || C[0];
+  if (A && entSem(o.ini, A.d) < 2) return 'La competencia principal tiene que ser al menos 2 semanas después del inicio.';
+  if (o.fin && C.length && o.fin <= C.at(-1).d) return 'La fecha de fin tiene que ser después de la última competencia.';
+  if (o.fin && !C.length && entSem(o.ini, o.fin) < 3) return 'El plan tiene que durar al menos 4 semanas.';
+  const tot = entSem(o.ini, o.fin || C.at(-1).d) + 3;
   if (tot > 56) return 'El plan pasa de un año. Acorta las fechas (máximo 52 semanas).';
   return '';
 }
-// semanas del macrociclo: fase, mesociclo, descarga, factor de volumen y sesiones
+// semanas del macrociclo: fase, mesociclo, descarga, factor de volumen y sesiones.
+// Una competencia principal: preparación general, específica y precompetitiva, y puesta a punto. Con varias principales: si entre dos
+// hay 10 semanas o más, una semana de transición y otro ciclo de preparación (doble periodización); si están más cerca, periodo
+// competitivo con la puesta a punto en la semana de cada una. Las secundarias no cambian las fases: el día antes es de activación
+// y el siguiente, de recuperación. Sin competencias: preparación general y específica hasta la fecha de fin.
 function entGenera(o) {
-  const t = entTipo(o), ini = eLunes(o.ini), mL = eLunes(o.meta), W = Math.round((eD(mL) - eD(ini)) / 6048e5);
-  const temporada = t === 'eq' && o.fin && o.fin > o.meta, nivel = ENT_NIV[o.nivel] ? o.nivel : 'medio';
-  const tw = temporada ? 0 : W >= 6 ? (t === 'res' || W >= 12 ? 2 : 1) : 1, prep = temporada ? W : W + 1 - tw;
+  const t = entTipo(o), ini = eLunes(o.ini), C = entComps(o), sem = d => entSem(ini, d), nivel = ENT_NIV[o.nivel] ? o.nivel : 'medio';
+  const temporada = t === 'eq' && !!o.fin && C.length > 0 && o.fin > C[0].d;
   const w = { pot: [.4, .35, .25], eq: [.45, .35, .2], res: [.5, .3, .2] }[t];
-  let g = 0, e = 0, p = prep;
-  if (prep >= 3) { g = Math.max(1, Math.round(prep * w[0])); p = Math.max(1, Math.round(prep * w[2])); e = prep - g - p; if (e < 1) { e = 1; g = prep - e - p; } }
-  else if (prep === 2) { e = 1; p = 1; }
-  const F = [...Array(g).fill('G'), ...Array(e).fill('E'), ...Array(p).fill('P'), ...Array(tw).fill('T')];
-  const finW = temporada || o.fin > o.meta ? Math.round((eD(eLunes(o.fin)) - eD(ini)) / 6048e5) : W;
-  for (let i = F.length; i <= finW; i++) F.push('C');
-  F.push('X', 'X');
+  const twDe = W => W >= 6 ? (t === 'res' || W >= 12 ? 2 : 1) : 1;
+  // len semanas que terminan con tw semanas de puesta a punto
+  const parte = (len, tw, wt) => { const prep = len - tw; let g = 0, e = 0, p = prep;
+    if (prep >= 3) { g = Math.max(1, Math.round(prep * wt[0])); p = Math.max(1, Math.round(prep * wt[2])); e = prep - g - p; if (e < 1) { e = 1; g = prep - e - p; } }
+    else if (prep === 2) { e = 1; p = 1; }
+    return [...Array(g).fill('G'), ...Array(e).fill('E'), ...Array(p).fill('P'), ...Array(tw).fill('T')]; };
+  const A = C.filter(c => c.p === 'A'), anc = A[0] || C[0], finW = Math.max(o.fin ? sem(o.fin) : 0, C.length ? sem(C.at(-1).d) : 0);
+  let F = [];
+  if (!anc) { const N = finW + 1; let g = N >= 2 ? Math.max(1, Math.round(N * w[0] / (w[0] + w[1]))) : N; if (N >= 2 && N - g < 1) g = N - 1;
+    F = [...Array(g).fill('G'), ...Array(N - g).fill('E')]; }
+  else if (temporada || anc.p === 'B') F = parte(sem(anc.d), 0, w);
+  else {
+    F = parte(sem(anc.d) + 1, twDe(sem(anc.d)), w);
+    const w2 = [w[0] / 2, w[1] + w[0] / 2, w[2]];
+    A.slice(1).forEach(a => { const g = sem(a.d) - (F.length - 1); if (g <= 0) return;
+      if (g >= 10) F.push('X', ...parte(g - 1, twDe(g - 2), w2));
+      else { for (let k = 1; k < g; k++) F.push('C'); F.push('T'); } });
+  }
+  while (F.length <= finW) F.push('C');
+  if (anc) F.push('X', 'X');   // sin competencias el plan termina en la fecha de fin
   // mesociclos: 3 semanas de carga + 1 de descarga (2 + 1 en principiantes); en competición, bloques de 4 sin descarga
   const L = nivel === 'nuevo' ? 3 : 4, S = []; let meso = 0;
   for (let i = 0; i < F.length;) {
@@ -92,15 +123,17 @@ function entGenera(o) {
     }
     i += n;
   }
-  const nf = ENT_NIV[nivel][2], md = Number.isInteger(+o.md) ? +o.md : 5;
+  const nf = ENT_NIV[nivel][2], md = Number.isInteger(+o.md) ? +o.md : 5, C0 = C[0]?.d || '9999';
+  const cDia = Object.fromEntries(C.map(c => [c.d, c])), cSes = (d, c) => ({ d, type: 'Partido', min: t === 'eq' ? 90 : 60, rpe: 8, meta: c.p === 'A' ? 1 : 2, nom: c.n });
   S.forEach(s => {
-    const R = ENT_RES[t][s.f] || [5, 5, 5], ses = [], cnt = {};
+    const R = ENT_RES[t][s.f] || [5, 5, 5], ses = [], cnt = {}, dom = eMas(s.lunes, 6), cSem = C.filter(c => c.d >= s.lunes && c.d <= dom);
     const add = (d, type) => {
-      if (s.lunes <= o.meta && d > o.meta && !temporada) return;   // después de la competición principal ya no se entrena esa semana
+      if (!temporada && cSem.some(c => c.p === 'A' && d > c.d)) return;   // después de una competición principal ya no se entrena esa semana
       const n = cnt[type] = (cnt[type] ?? -1) + 1, Fz = ENT_FASES[s.f];
-      if (d === o.meta) return ses.push({ d, type: 'Partido', min: t === 'eq' ? 90 : 60, rpe: 8, meta: 1 });
-      if (temporada && s.f === 'C' && eDia(d) === md && d > o.meta) return ses.push({ d, type: 'Partido', min: 90, rpe: 8 });
-      if (eMas(d, 1) === o.meta) return ses.push({ d, type: 'Técnica', min: 30, rpe: 3, act: 1 });
+      if (cDia[d]) return ses.push(cSes(d, cDia[d]));
+      if (temporada && s.f === 'C' && eDia(d) === md && d > C0) return ses.push({ d, type: 'Partido', min: 90, rpe: 8 });
+      if (cDia[eMas(d, 1)]) return ses.push({ d, type: 'Técnica', min: 30, rpe: 3, act: 1 });
+      if (!temporada && s.f !== 'X' && cDia[eMas(d, -1)]) return ses.push({ d, type: 'Otro', min: r5(o.min * .6 * nf), rpe: 3, rec: 1 });   // el día después de competir: recuperación
       let mt = { Resistencia: t === 'res' ? (n === 1 ? 1.5 : 1.1) : 1, Velocidad: .75, Pliometría: .6, Otro: .8 }[type] ?? 1;
       let rpe = type === 'Resistencia' ? R[Math.min(n, 2)] : Fz.rpe + ({ Técnica: -2, Otro: -1 }[type] ?? 0);
       if (s.f === 'X') rpe = 3;
@@ -112,13 +145,12 @@ function entGenera(o) {
     if (s.f === 'X') ENT_DIAS[Math.min(+o.dias, 3)].forEach((x, j) => add(eMas(s.lunes, x), ['Otro', 'Resistencia', 'Otro'][j]));
     else if (temporada && s.f === 'C') {
       ENT_MD.slice(0, +o.dias).forEach(([off, ty]) => { const x = (md + off + 7) % 7; add(eMas(s.lunes, x), ty); });
-      const pd = eMas(s.lunes, md); if (pd > o.meta && !ses.some(z => z.d === pd)) ses.push({ d: pd, type: 'Partido', min: 90, rpe: 8 });
-      if (s.lunes === mL && !ses.some(z => z.d === o.meta)) ses.push({ d: o.meta, type: 'Partido', min: 90, rpe: 8, meta: 1 });
+      const pd = eMas(s.lunes, md); if (pd > C0 && !cDia[pd] && !ses.some(z => z.d === pd)) ses.push({ d: pd, type: 'Partido', min: 90, rpe: 8 });
     } else {
       const ty = ENT_MICRO[t][s.f === 'T' ? 'P' : s.f], dd = ENT_DIAS[+o.dias] || ENT_DIAS[3];
       dd.forEach((x, j) => add(eMas(s.lunes, x), ty[j]));
-      if (s.lunes === mL && !ses.some(z => z.d === o.meta)) ses.push({ d: o.meta, type: 'Partido', min: t === 'eq' ? 90 : 60, rpe: 8, meta: 1 });
     }
+    cSem.forEach(c => { if (!ses.some(z => z.d === c.d && z.meta)) ses.push(cSes(c.d, c)); });
     // dos sesiones el mismo día no: gana el partido
     s.ses = ses.filter((z, i) => !ses.some((y, j) => j !== i && y.d === z.d && (y.type === 'Partido' && z.type !== 'Partido' || (y.type === z.type || z.type !== 'Partido') && j < i))).sort((x, y) => x.d < y.d ? -1 : 1);
     s.ua = s.ses.reduce((a, z) => a + z.min * z.rpe, 0); s.min = s.ses.reduce((a, z) => a + z.min, 0);
@@ -126,7 +158,13 @@ function entGenera(o) {
   });
   // fases seguidas para el calendario
   const fases = []; S.forEach(s => { const l = fases.at(-1); if (l?.f === s.f) { l.hasta = eMas(s.lunes, 6); l.n++; } else fases.push({ f: s.f, desde: s.lunes, hasta: eMas(s.lunes, 6), n: 1 }); });
-  return { o: { ...o, nivel }, t, S, fases, fin: eMas(S.at(-1).lunes, 6), mesos: meso };
+  const { meta, metaNom, ...oo } = o;
+  return { o: { ...oo, nivel, comps: C }, t, C, temporada, S, fases, fin: eMas(S.at(-1).lunes, 6), mesos: meso };
+}
+// nombre de una competencia para mostrarla (las que no tienen nombre se numeran)
+function entCompNom(G, c, tx = x => x) {
+  if (c.n) return c.n; const i = G.C.findIndex(x => x.d === c.d);
+  return G.temporada && i === 0 ? tx('Primer partido') : G.C.length === 1 ? tx(c.p === 'A' ? 'Competición principal' : 'Competición') : `${tx('Competición')} ${i + 1}`;
 }
 
 // --- a quién se aplica ---
@@ -185,7 +223,7 @@ function entAplica(G) {
     db.events.push(e); ids.e.push(e.id); };
   G.fases.forEach(x => ev(ENT_FASES[x.f].ev, ENT_FASES[x.f].n, x.desde, x.hasta));
   G.S.filter(s => s.desc).forEach(s => ev('Semana de descarga', `Descarga · mesociclo ${s.meso}`, s.lunes, eMas(s.lunes, 6)));
-  if (!db.events.some(x => x.type === 'Competición' && dayKey(x.date) === o.meta)) ev('Competición', o.metaNom || (G.t === 'eq' && o.fin ? 'Primer partido' : 'Competición principal'), o.meta, o.meta);
+  G.C.forEach(c => { if (!db.events.some(x => x.type === 'Competición' && dayKey(x.date) === c.d)) ev('Competición', entCompNom(G, c), c.d, c.d); });
   st.macros[o.para] = { para: o.para, o, ids, apl: u }; entGuarda(st); ENT_C.clear();
   persist(); refresh();
   return '';
@@ -428,9 +466,23 @@ function entForm() {
   const m = st.macros[para]?.o, g = para?.startsWith('g:') && db.groups.find(x => x.id === para.slice(2));
   const sport = ENT.f?.sport ?? m?.sport ?? (g?.sport || sportOf(a) || 'general');
   const td = dayKey(Date.now()), lunesSig = eMas(eLunes(td), 7);
-  const comp = db.events.filter(x => x.type === 'Competición' && dayKey(x.date) > eMas(td, 14)).sort((x, y) => x.date < y.date ? -1 : 1)[0];
-  return { para, sport, nivel: m?.nivel ?? st.nivel, ini: m?.ini ?? lunesSig, meta: m?.meta ?? (comp ? dayKey(comp.date) : eMas(lunesSig, 16 * 7 - 2)), metaNom: m?.metaNom ?? comp?.name ?? '',
-    fin: m?.fin ?? '', dias: m?.dias ?? 3, md: m?.md ?? 5, min: m?.min ?? 60, ...ENT.f };
+  // sin plan guardado: las competencias que ya están en el Calendario de temporada (dentro de un año)
+  const cal = db.events.filter(x => x.type === 'Competición' && dayKey(x.date) > eMas(td, 14) && dayKey(x.date) < eMas(td, 360)).sort((x, y) => x.date < y.date ? -1 : 1)
+    .slice(0, ENT_MAXC).map(x => ({ d: dayKey(x.date), n: (x.name || '').slice(0, 30), p: 'A' }));
+  const comps = m ? entComps(m) : cal;
+  return { para, sport, nivel: m?.nivel ?? st.nivel, ini: m?.ini ?? lunesSig, comps, fin: m?.fin ?? (comps.length ? '' : eMas(lunesSig, 16 * 7 - 1)),
+    dias: m?.dias ?? 3, md: m?.md ?? 5, min: m?.min ?? 60, ...ENT.f };
+}
+// lista de competencias del formulario: fecha, nombre e importancia de cada una (todas opcionales)
+function entCompsHtml(f, t) {
+  const L = f.comps || [];
+  return `<div class="entComps" id="entComps"><p class="entCompsT"><b>${t === 'eq' ? 'Competencias y partidos clave' : 'Competencias'}</b> <small class="mut">(opcional)</small></p>`
+    + `<p class="mut">${t === 'eq' ? 'Agrega torneos o partidos importantes con su fecha y su nombre. La primera marca el inicio de la competición y, si pones el fin de la temporada, Ímpetu añade un partido cada semana en el día habitual. El día antes de cada una es de activación.'
+      : 'Agrega las competencias de la temporada con su fecha y su nombre. Principal: llegas en tu mejor forma, con puesta a punto. Secundaria: se entrena a través de ella; el día antes es de activación y el siguiente, de recuperación.'}</p>`
+    + L.map((c, i) => `<div class="entComp"><input type="date" class="cD" aria-label="Fecha" value="${esc(c.d || '')}"><input class="cN" maxlength="30" aria-label="Nombre" placeholder="Nombre, ej. Torneo regional" value="${esc(c.n || '')}">`
+      + `<select class="cP" aria-label="Importancia"><option value="A"${c.p !== 'B' ? ' selected' : ''}>Principal</option><option value="B"${c.p === 'B' ? ' selected' : ''}>Secundaria</option></select>`
+      + `<button class="entCx" data-cx="${i}" aria-label="Quitar">${entIco('no')}</button></div>`).join('')
+    + (L.length < ENT_MAXC ? `<button id="entCMas" class="entMini">+ Añadir competencia</button>` : '') + '</div>';
 }
 function entPlanHtml() {
   const a = athlete(); if (!a) return '';
@@ -446,12 +498,12 @@ function entPlanHtml() {
     + `<label>Deporte${sel('entDep', Object.entries(SPORTS).map(([k, x]) => [k, x.n]), f.sport)}</label>`
     + `<label>Nivel${sel('entNiv', Object.entries(ENT_NIV).map(([k, [n, d]]) => [k, `${n}: ${d}`]), f.nivel)}</label>`
     + `<label>Empieza el<input type="date" id="entIni" value="${f.ini}"></label>`
-    + `<label>${t === 'eq' ? 'Primer partido de la temporada' : 'Competición más importante'}<input type="date" id="entMeta" value="${f.meta}"></label>`
-    + `<label>Nombre (opcional)<input id="entMetaN" maxlength="30" value="${esc(f.metaNom)}" placeholder="ej. Torneo regional"></label>`
-    + (t === 'eq' ? `<label>Fin de la temporada (opcional)<input type="date" id="entFin" value="${f.fin}"></label><label>Día de partido habitual${sel('entMd', DSEM.map((d, i) => [i, d]), f.md)}</label>` : '')
+    + `<label>${t === 'eq' ? 'Fin de la temporada' : 'Termina el'}<input type="date" id="entFin" value="${f.fin || ''}"><small class="mut">${f.comps?.length ? 'Opcional si pones competencias' : 'Sin competencias, el plan llega hasta esta fecha'}</small></label>`
+    + (t === 'eq' ? `<label>Día de partido habitual${sel('entMd', DSEM.map((d, i) => [i, d]), f.md)}</label>` : '')
     + `<label>Días de entrenamiento por semana${sel('entDias', [2, 3, 4, 5, 6].map(n => [n, String(n)]), f.dias)}</label>`
     + `<label>Minutos por sesión${sel('entMin', [30, 45, 60, 75, 90, 120].map(n => [n, `${n} min`]), f.min)}</label>`
-    + `</div><div class="vBtns izq"><button class="mark set" id="entVer">Ver el plan</button>${guardado ? '<button id="entQuitar">Quitar el macrociclo</button>' : ''}</div>`;
+    + `</div>` + entCompsHtml(f, t)
+    + `<div class="vBtns izq"><button class="mark set" id="entVer">Ver el plan</button>${guardado ? '<button id="entQuitar">Quitar el macrociclo</button>' : ''}</div>`;
   if (ENT.msg) h += `<p class="entMsg">${ENT.msg}</p>`;
   const G = ENT.prev || (guardado && entGenCache(guardado));
   if (G) h += entVista(G, !ENT.prev && !!guardado);
@@ -477,13 +529,13 @@ function entVista(G, aplicado) {
   G.S.forEach((s, i) => { const h = s.ua / mx * H, x = X0 + i * Wd;
     svg += `<rect x="${x + 1.5}" y="${top + H - h}" width="${Wd - 3}" height="${h}" rx="2" fill="${ENT_FASES[s.f].c}" opacity="${s.desc ? .45 : .95}"><title>${esc(eFecha(s.lunes))}: ${Math.round(s.ua)} UA</title></rect>`;
     const ms = eFecha(s.lunes, { month: 'short' }); if (ms !== mes) { mes = ms; svg += `<text x="${x + 1}" y="${top + H + 11}" font-size="7.5" fill="var(--mut)">${esc(ms)}</text>`; }
-    if (s.ses.some(z => z.meta)) svg += `<path d="M${x + Wd / 2} ${top + H + 15} l0 14 M${x + Wd / 2} ${top + H + 15} l7 3 l-7 3" stroke="var(--tx)" stroke-width="1.2" fill="var(--tx)"/>`; });
+    if (s.ses.some(z => z.meta)) svg += `<path d="M${x + Wd / 2} ${top + H + 15} l0 14 M${x + Wd / 2} ${top + H + 15} l7 3 l-7 3" stroke="var(--tx)" stroke-width="1.2" fill="var(--tx)" opacity="${s.ses.some(z => z.meta === 1) ? 1 : .45}"/>`; });
   const pts = G.S.map((s, i) => `${X0 + i * Wd + Wd / 2},${top + H - s.rpe / 10 * H}`).join(' ');
   svg += `<polyline points="${pts}" fill="none" stroke="var(--tx)" stroke-width="1.2" stroke-dasharray="3 2" opacity=".8"/></svg>`;
   const totS = G.S.reduce((x, s) => x + s.ses.filter(z => z.type !== 'Partido').length, 0), pico = G.S.reduce((x, s) => s.ua > x.ua ? s : x);
   let h = `<div class="entVista"><h3 class="entH3">${aplicado ? 'Macrociclo aplicado' : 'Vista previa'}</h3>`
     + `<div class="entDatos"><span><small>Semanas</small><b>${n}</b></span><span><small>Mesociclos</small><b>${G.mesos}</b></span><span><small>Sesiones</small><b>${totS}</b></span><span><small>Semana más cargada</small><b>${Math.round(pico.ua)} UA</b></span></div>`
-    + `<div class="entGrafBox">${svg}</div><p class="mut entLey"><span><i style="background:var(--mut)"></i>Barras: carga de la semana (minutos × RPE). Más claras: semanas de descarga.</span><span><i class="lin"></i>Línea: intensidad media (RPE).</span><span>${entIco('bandera')}<b>${esc(o.metaNom || (G.t === 'eq' && o.fin ? 'Primer partido' : 'Competición principal'))}</b>, ${esc(eFecha(o.meta))}</span></p>`;
+    + `<div class="entGrafBox">${svg}</div><p class="mut entLey"><span><i style="background:var(--mut)"></i>Barras: carga de la semana (minutos × RPE). Más claras: semanas de descarga.</span><span><i class="lin"></i>Línea: intensidad media (RPE).</span>${G.C.map(c => `<span>${entIco('bandera')}<b${c.n ? ' translate="no"' : ''}>${esc(entCompNom(G, c))}</b>, <span translate="no">${esc(eFecha(c.d))}</span>${c.p === 'B' ? ' <small>(secundaria)</small>' : ''}</span>`).join('')}${G.C.length ? '' : '<span>Sin competencias: preparación general y específica hasta el final del plan.</span>'}</p>`;
   h += '<h3 class="entH3">Fases</h3><div class="entFases">' + G.fases.map(x => {
     const S = G.S.filter(s => s.f === x.f && s.lunes >= x.desde && s.lunes <= x.hasta), w0 = S.find(s => !s.desc) || S[0], ms = [...new Set(S.map(s => s.meso))], nd = S.filter(s => s.desc).length;
     return `<details class="entFase" style="--fc:${ENT_FASES[x.f].c}"><summary>${entChip(x.f)}<small>${esc(eFecha(x.desde))} – ${esc(eFecha(x.hasta))} · ${x.n} ${x.n === 1 ? 'semana' : 'semanas'}</small></summary>`
@@ -511,7 +563,8 @@ const ENT_LECC = [
   ['Subir poco a poco', 'Los saltos bruscos de carga de una semana a otra se asocian a más lesiones. Ímpetu sube la carga de forma gradual y te avisa cuando la carga de los últimos 7 días es mucho mayor que la de las 4 semanas anteriores.'],
   ['Dormir y comer', 'Dormir 7–9 horas (más si eres adolescente) y comer suficiente, con carbohidratos alrededor del entrenamiento y proteína en cada comida, es parte del plan. Sin eso, el entrenamiento rinde menos.'],
   ['Cuándo parar', 'Para si sientes un dolor agudo o que va a más, mareo, falta de aire fuera de lo normal o dolor en el pecho, y consulta a un profesional de la salud. Las molestias musculares de los días siguientes son normales; el dolor en una articulación no lo es.'],
-  ['Cómo arma Ímpetu el macrociclo', 'Divide el tiempo hasta tu competición en preparación general, específica y precompetitiva (más larga la general en deportes de resistencia), con mesociclos de 3 semanas de carga y 1 de descarga (2 + 1 en principiantes). Antes de la competición importante baja el volumen a la mitad manteniendo la intensidad (puesta a punto, Bosquet 2007). En deportes de equipo, la semana de temporada se organiza alrededor del partido: fuerza 4 días antes, lo más intenso 3 días antes y activación corta el día anterior. Es una propuesta de partida: el entrenador la ajusta.']];
+  ['Cómo arma Ímpetu el macrociclo', 'Divide el tiempo hasta tu competición en preparación general, específica y precompetitiva (más larga la general en deportes de resistencia), con mesociclos de 3 semanas de carga y 1 de descarga (2 + 1 en principiantes). Antes de la competición importante baja el volumen a la mitad manteniendo la intensidad (puesta a punto, Bosquet 2007). En deportes de equipo, la semana de temporada se organiza alrededor del partido: fuerza 4 días antes, lo más intenso 3 días antes y activación corta el día anterior. Es una propuesta de partida: el entrenador la ajusta.'],
+  ['Varias competencias o ninguna', 'Puedes poner todas las competencias de la temporada, cada una con su nombre y su fecha. Las principales son las que importan: llegas a ellas con puesta a punto, y si entre dos principales hay 10 semanas o más, el plan descansa y vuelve a construir la forma (doble pico). Las secundarias se usan como entrenamiento: el día antes es suave y el siguiente, de recuperación. Si no pones ninguna, el plan es solo de preparación hasta la fecha de fin.']];
 function entAprendeHtml() {
   return `<div class="entCab"><div><small>Para entender tu entrenamiento</small><h2>Aprende</h2></div></div>` + ENT_LECC.map(([t, p], i) => `<details class="entPaso"${i ? '' : ' open'}><summary><b>${esc(t)}</b></summary><p>${esc(p)}</p></details>`).join('')
     + '<p class="mut">Ímpetu orienta y no sustituye a un entrenador ni a un profesional de la salud.</p>';
@@ -520,7 +573,8 @@ function entAprendeHtml() {
 // ---------- acciones ----------
 function entLee() {
   const v = id => $('#' + id)?.value;
-  return { para: v('entPara') ?? entForm().para, sport: v('entDep'), nivel: v('entNiv'), ini: v('entIni'), meta: v('entMeta'), metaNom: (v('entMetaN') || '').trim().slice(0, 30),
+  const comps = [...document.querySelectorAll('#entComps .entComp')].map(r => ({ d: r.querySelector('.cD').value, n: r.querySelector('.cN').value.slice(0, 30), p: r.querySelector('.cP').value }));
+  return { para: v('entPara') ?? entForm().para, sport: v('entDep'), nivel: v('entNiv'), ini: v('entIni'), comps,
     fin: v('entFin') || '', dias: +v('entDias'), md: v('entMd') != null ? +v('entMd') : 5, min: +v('entMin') };
 }
 function entEnlaza(c) {
@@ -534,9 +588,16 @@ function entEnlaza(c) {
   on('[data-egs]', () => entGuiada(athlete()));
   on('[data-eclase]', () => { ENT.v = 'clase'; ENT.msg = ''; if (typeof clArmaAuto === 'function') clArmaAuto(); entDibuja(); scrollTo({ top: 0 }); });
   // plan
+  // en la lista de competencias no se redibuja al cambiar un campo, así el toque en el siguiente campo no se pierde
+  c.querySelectorAll('#entComps input, #entComps select').forEach(x => x.onchange = () => { ENT.f = entLee(); ENT.msg = ''; c.querySelector('.entMsg')?.remove();
+    if (ENT.prev) { ENT.prev = null; c.querySelector('.entVista')?.remove(); } });
   c.querySelectorAll('.entForm:not(.clForm) select, .entForm:not(.clForm) input').forEach(x => x.onchange = () => { ENT.f = entLee(); ENT.prev = null; ENT.msg = '';
     if (x.id === 'entPara') { ENT.f = { para: ENT.f.para }; }
     entDibuja(); });
+  on('#entCMas', () => { const o = entLee(), L = o.comps, u = [...L].map(c => c.d).filter(Boolean).sort().at(-1);
+    if (L.length >= ENT_MAXC) return; L.push({ d: u ? eMas(u, 21) : eMas(eLunes(o.ini || dayKey(Date.now())), 12 * 7 + 5), n: '', p: 'A' });
+    ENT.f = o; ENT.prev = null; ENT.msg = ''; entDibuja(); [...document.querySelectorAll('#entComps .cN')].pop()?.focus(); });
+  on('[data-cx]', e => { const o = entLee(); o.comps.splice(+e.currentTarget.dataset.cx, 1); ENT.f = o; ENT.prev = null; ENT.msg = ''; entDibuja(); });
   on('#entVer', () => { const o = entLee(), err = entValida(o); ENT.f = o; ENT.msg = err; ENT.prev = err ? null : entGenera(o); entDibuja();
     if (!err) $('.entVista')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   on('#entApl', () => { const G = ENT.prev || entGenCache(entSt().macros[entForm().para]); if (!G) return;
@@ -582,7 +643,7 @@ function entTabla(G) {
   const idx = f => S.findIndex(s => s.f === f), ult = f => S.findLastIndex(s => s.f === f), en = i => i >= 0 && i < n;
   const mxMin = Math.max(1, ...S.map(s => s.min)), mxUa = Math.max(1, ...S.map(s => s.ua));
   const sinPartido = s => s.ses.filter(z => z.type !== 'Partido');
-  const iMeta = S.findIndex(s => s.ses.some(z => z.meta)), m0 = S[0].meso;
+  const iMeta = S.findIndex(s => s.ses.some(z => z.meta === 1)), m0 = S[0].meso;
   const mesoTipo = s => s.f === 'G' ? (s.meso === m0 ? 'Entrante' : 'Básico desarrollador') : s.f === 'E' ? (s.meso === m0 ? 'Entrante' : 'Básico estabilizador')
     : s.f === 'P' ? 'Precompetitivo' : s.f === 'T' ? 'Puesta a punto' : s.f === 'C' ? 'Competitivo' : 'Recuperación';
   const microTipo = (s, i) => s.desc || s.f === 'X' ? 'Recuperación' : s.ses.some(z => z.type === 'Partido') ? 'Competitivo' : s.f === 'T' ? 'Aproximación'
@@ -593,15 +654,21 @@ function entTabla(G) {
   const marca = (...L) => { const z = new Set(); L.flat().forEach(i => { if (en(i)) z.add(i); }); return S.map((_, i) => z.has(i) ? 1 : 0); };
   const descs = [], c0 = idx('C'), cMid = [];   // test en descarga: al cerrar cada etapa o si pasaron 7 semanas o más desde el anterior
   S.forEach((s, i) => { if (s.desc && (i - (descs.at(-1) ?? 0) >= 7 || !S.slice(i + 1).some(y => y.desc && y.f === s.f))) descs.push(i); });
-  if (c0 >= 0) for (let i = c0 + 5; i < n && S[i].f === 'C'; i += 6) cMid.push(i);
-  const preComp = idx('T') >= 0 ? idx('T') : iMeta >= 1 ? iMeta - 1 : -1, x0 = idx('X');
-  const tFis = marca(0, descs, cMid, x0), tTec = marca(0, ult('G'), ult('E'), ult('P'), x0), tBio = marca(0, idx('E'), preComp);
-  const partidos = S.map(s => s.ses.filter(z => z.type === 'Partido' && !z.meta).length), fund = S.map(s => s.ses.some(z => z.meta) ? 1 : 0);
+  // tramos seguidos de cada fase (con varias competencias puede haber más de un ciclo de preparación)
+  const tramos = []; S.forEach((s, i) => { const l = tramos.at(-1); if (l?.f === s.f) l.b = i; else tramos.push({ f: s.f, a: i, b: i }); });
+  const de = f => tramos.filter(x => x.f === f), x0x = S.findIndex((s, i) => s.f === 'X' && S.slice(i).every(y => y.f === 'X')), x0 = x0x < 0 && !G.C.length ? S.length - 1 : x0x;
+  de('C').forEach(x => { for (let i = x.a + 5; i <= x.b; i += 6) cMid.push(i); });
+  const xMid = de('X').map(x => x.a).filter(i => i !== x0x), finEt = ['G', 'E', 'P'].flatMap(f => de(f).map(x => x.b));
+  const preComp = idx('T') >= 0 ? idx('T') : iMeta >= 1 ? iMeta - 1 : -1;
+  const tFis = marca(0, descs, cMid, xMid, x0), tTec = marca(0, finEt, xMid, x0), tBio = marca(0, de('E').map(x => x.a), preComp);
+  const partidos = S.map(s => s.ses.filter(z => z.type === 'Partido' && !z.meta).length), fund = S.map(s => s.ses.filter(z => z.meta === 1).length);
+  const secund = S.map(s => s.ses.filter(z => z.meta === 2).length), nomC = S.map(s => s.ses.filter(z => z.meta).map(z => G.C.find(c => c.d === z.d)).filter(Boolean).map(c => entCompNom(G, c, tx)).join(' · '));
   const okPrep = i => i >= 2 && en(i) && !S[i].desc && !partidos[i] && !fund[i];
   const prepE = ult('E'), prepP = S.findIndex((s, i) => s.f === 'P' && okPrep(i) && i < iMeta - 1 && i >= prepE + 2);
-  const prepar = eq && partidos.some(Boolean) ? S.map(() => 0) : marca(okPrep(prepE) ? prepE : -1, prepP);
-  const pIni = idx('P') >= 0 ? idx('P') : c0;
-  const cMed = marca(0, pIni, x0), cNut = marca(0, pIni, c0 >= 0 && c0 !== pIni ? c0 : -1), cFis = marca(descs, x0), cPsi = marca(0, pIni, iMeta >= 1 ? iMeta - 1 : -1);
+  // competencia de preparación sugerida solo si no pusiste otras
+  const prepar = eq && partidos.some(Boolean) || G.C.length !== 1 ? S.map(() => 0) : marca(okPrep(prepE) ? prepE : -1, prepP);
+  const pIni = idx('P') >= 0 ? idx('P') : c0, aSem = fund.map((x, i) => x ? i : -1).filter(i => i >= 1);
+  const cMed = marca(0, de('P').map(x => x.a), pIni, x0), cNut = marca(0, pIni, c0 >= 0 && c0 !== pIni ? c0 : -1), cFis = marca(descs, x0), cPsi = marca(0, pIni, aSem.map(i => i - 1));
   const cap = k => S.map(s => s.ses.filter(z => z.type === k).reduce((a, z) => a + z.min, 0)), totMin = S.reduce((a, s) => a + s.min, 0);
   const sum = v => v.reduce((a, x) => a + (+x || 0), 0), media = v => { const w = v.filter(x => x); return w.length ? sum(w) / w.length : 0; };
   const fc = S.map(s => ENT_FASES[s.f].c), mesoMin = {}, mesoUa = {};
@@ -635,16 +702,19 @@ function entTabla(G) {
   fila('Test físicos', tFis, { tot: 'sum', mark: 1 });
   fila('Test técnico', tTec, { tot: 'sum', mark: 1 });
   fila('Salto y aterrizaje en vídeo', tBio, { tot: 'sum', mark: 1 });
-  sec('Competencias');
+  if (sum(prepar) + sum(partidos) + sum(fund) + sum(secund)) sec('Competencias');
   if (sum(prepar)) fila('Competencia de preparación (sugerida)', prepar, { tot: 'sum', mark: 1 });
   if (sum(partidos)) fila(eq ? 'Partidos' : 'Competencias', partidos, { tot: 'sum', mark: 1 });
-  fila(eq && o.fin ? 'Primer partido de la temporada' : 'Competición principal', fund, { tot: 'sum', mark: 2 });
+  if (sum(fund)) fila(G.temporada && G.C.length === 1 ? 'Primer partido de la temporada' : sum(fund) > 1 ? 'Competencias principales' : 'Competición principal', fund, { tot: 'sum', mark: 2 });
+  if (sum(secund)) fila('Competencias secundarias', secund, { tot: 'sum', mark: 1 });
+  if (nomC.some(Boolean)) fila('Nombre de la competencia', nomC, { notr: 1 });
   sec('Controles');
   fila('Médico', cMed, { tot: 'sum', mark: 1 }); fila('Nutricionista', cNut, { tot: 'sum', mark: 1 });
   fila('Fisioterapia', cFis, { tot: 'sum', mark: 1 }); fila('Psicología', cPsi, { tot: 'sum', mark: 1 });
   R.forEach(r => { if (!r.v) return; if (r.tot === 'sum') r.t = sum(r.v); else if (r.tot === 'media') r.t = Math.round(media(r.v) * 10) / 10; else if (r.tot === 'mediap') r.t = media(r.v); });
   const quien = entObjetivo(o.para), nom = o.para?.startsWith('g:') ? `${tx('Equipo')} ${entParaNom(o.para)}` : o.para === 'todos' ? tx('Todos los atletas') : quien[0]?.name || '';
-  const meta = `${o.metaNom || tx(eq && o.fin ? 'Primer partido' : 'Competición principal')}: ${eFecha(o.meta, { day: 'numeric', month: 'long', year: 'numeric' })}`;
+  const meta = !G.C.length ? tx('Sin competencias') : G.C.length === 1 ? `${entCompNom(G, G.C[0], tx)}: ${eFecha(G.C[0].d, { day: 'numeric', month: 'long', year: 'numeric' })}`
+    : `${G.C.length} ${tx('competencias')}: ${G.C.map(c => `${entCompNom(G, c, tx)} (${eFecha(c.d)}${c.p === 'B' ? ', ' + tx('secundaria') : ''})`).join(', ')}`;
   return { G, S, R, tx,
     titulo: `${tx('Macrociclo')} · ${tx(sp.n)}${nom ? ' · ' + nom : ''}`,
     info: [`${tx('Nivel')}: ${tx(ENT_NIV[o.nivel][0])}`, `${tx('Del')} ${eFecha(S[0].lunes, { day: 'numeric', month: 'short', year: 'numeric' })} ${tx('al')} ${eFecha(G.fin, { day: 'numeric', month: 'short', year: 'numeric' })}`,
@@ -654,7 +724,7 @@ function entTabla(G) {
       ['Test físicos', tx(sp.tests) + '. ' + tx('En la semana 1 para saber de dónde partes, en la descarga que cierra cada etapa (como mucho cada 8 semanas), cada 6 semanas en competición y al terminar. Hazlos descansado, el mismo día de la semana y a la misma hora.')],
       ['Test técnico', tx('Una tarea fija de tu deporte con nota de 1 a 5 por aspecto (en Progreso). Al empezar y al final de cada etapa de preparación.')],
       ['Salto y aterrizaje en vídeo', tx('Salto en Medir y Valoración del aterrizaje (rodillas que se van hacia dentro). Al empezar, al pasar a la etapa específica y antes de competir.')],
-      ['Controles', tx('Médico antes de empezar y antes de competir. Nutricionista al empezar y al pasar a competir. Fisioterapia en las semanas de descarga. Psicología al empezar, al pasar a competir y la semana antes de la competición.')],
+      ['Controles', tx('Médico antes de empezar y antes de competir. Nutricionista al empezar y al pasar a competir. Fisioterapia en las semanas de descarga. Psicología al empezar, al pasar a competir y la semana antes de cada competición principal.')],
       ['Cómo leer la tabla', ''],
       ['Volumen y carga', tx('El volumen son los minutos de la semana; la carga, minutos × RPE (Foster). Los porcentajes comparan cada semana con la semana más alta del macrociclo.')],
       ['Intensidad', tx('RPE medio de las sesiones de 0 a 10; el porcentaje es el RPE × 10.')],
@@ -680,7 +750,7 @@ function entTablaHtml(M, a = 0, b = M.S.length) {
     if (r.sec) return h += `<tr class="sec"><th class="k" colspan="${b - a + 2}">${esc(r.sec)}</th></tr>`;
     h += `<tr${r.b ? ' class="b"' : ''}><th class="k">${esc(r.k)}</th>` + entSpans(r, a, b).map(([i, c]) => {
       const v = r.v[i], st = r.fill ? ` style="--fc:${r.fill[i]}" class="f"` : r.mark && v ? ` class="m${r.mark}"` : r.light?.[i] ? ' class="l"' : '';
-      return `<td${c > 1 ? ` colspan="${c}"` : ''}${st}>${esc(entVal(r, v))}</td>`; }).join('')
+      return `<td${c > 1 ? ` colspan="${c}"` : ''}${st}${r.notr ? ' translate="no" class="nom"' : ''}>${esc(entVal(r, v))}</td>`; }).join('')
       + `<td class="tot">${r.t == null ? '' : esc(r.tot === 'mediap' ? entPct(r.t) : fx(r.t, r.tot === 'media' ? 1 : 0))}${r.pct != null ? ` <small>(${entPct(r.pct)})</small>` : ''}</td></tr>`;
   });
   return h + '</tbody></table>';
