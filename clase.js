@@ -102,7 +102,7 @@ const CL_EJ = {
   'Bicicleta o remo suave': 'Pedaleo o remo a ritmo muy cómodo para que la sangre circule y se recupere.',
   'Rodillo de espuma': '30–60 s por zona (gemelos, cuádriceps, isquios, glúteos), presión cómoda.'
 };
-const clDesc = ex => CL_EJ[ex] || (typeof ENT_EJ === 'object' ? ENT_EJ[ex] : '') || '';
+const clDesc = ex => CL_EJ[ex] || (typeof CL_CAL_EJ === 'object' ? CL_CAL_EJ[ex] : '') || (typeof ENT_EJ === 'object' ? ENT_EJ[ex] : '') || '';
 
 // ---------- técnica y táctica por deporte: [nombre, cómo, trabajo (s), series, descanso (s), intensidad (0–1), vía [PCr, glu, aer] o null] ----------
 // En los juegos reducidos «{n}» es el número por equipo y «{c}» el tamaño del campo
@@ -189,17 +189,68 @@ function clFila(f) {
   return f;
 }
 
-// ---------- calentamiento (RAMP: elevar, activar y movilizar, potenciar) ----------
+// ---------- calentamiento dinámico (RAMP de Jeffreys: elevar, activar y movilizar, potenciar) ----------
+// cada fase elige entre varias tareas según el deporte, la edad y si la sesión es en grupo; cambia de una clase a otra
+const CL_CAL_EJ = {
+  'Carrera con cambios de dirección': 'Trote por el espacio y, a cada palmada, cambia de dirección: adelante, atrás, de lado y en diagonal. Cada vez un poco más rápido.',
+  'Rondo de calentamiento': 'Rueda de 4–5 jugadores con 1–2 en el medio: se pasan el balón a uno o dos toques y el que pierde el balón entra al medio. Sube el pulso jugando.',
+  'Conducción libre': 'Cada uno con su balón por el espacio: conduce con las dos piernas, cambia de ritmo y de dirección y esquiva a los demás sin chocar.',
+  'Bote libre': 'Cada uno con su balón por el espacio: bota con las dos manos, cambia de mano, de ritmo y de dirección sin mirar el balón.',
+  'Pases en movimiento': 'En parejas o tríos, trotando por el espacio: pases sin parar, cada vez más rápido y a más distancia.',
+  'Juego del pañuelo': 'Dos equipos numerados frente a frente. Se dice un número y salen los dos jugadores a por el pañuelo del centro: quien lo lleva a su campo sin que lo pillen gana el punto.',
+  'Relevos con balón': 'Equipos en fila: cada uno lleva el balón hasta un cono y vuelve para dársela al siguiente. Cambia la forma cada ronda: botando, conduciendo, de espaldas o saltando.',
+  'Juego de animales': 'Desplazamientos imitando animales: oso (manos y pies), cangrejo (boca arriba), rana (saltos) y canguro. Activa piernas, brazos y tronco jugando.',
+  'Escalera de coordinación': 'Escalera en el suelo (o líneas de tiza): un pie en cada hueco, dos pies en cada hueco, lateral y entrar-salir. Primero bien, después rápido.',
+  'Movilidad en desplazamiento (FIFA 11+)': 'Del calentamiento FIFA 11+: avanzando entre conos, cadera hacia fuera, cadera hacia dentro, rodeo del compañero y saltos con choque de hombros.',
+  'Zancada con giro de tronco': 'Zancada larga adelante y gira el tronco hacia el lado de la pierna de delante con los brazos estirados. Alterna 6–8 por lado.',
+  'Sombra de boxeo': 'En guardia, moviéndote sin parar: golpes al aire, esquivas y desplazamientos, de suave a rápido.',
+  'Movilidad de hombros con banda': 'Banda elástica sujeta con las manos separadas: pásala por encima de la cabeza hacia atrás y vuelve, sin doblar los codos. Después rotaciones de hombro.',
+  'Nado suave con técnica': 'Nado suave variando estilos y con ejercicios de técnica (brazo estirado, respiración cada 3), subiendo el ritmo al final.',
+  'Saltos a la comba': 'Saltos a la comba suaves sobre la parte delantera del pie: pies juntos, alternos y al final unos segundos rápidos.' };
+// gestos del deporte a ritmo creciente: lo último del calentamiento se parece a lo que viene
+const CL_GESTO = { futbol: 'Pases, controles y conducciones de suave a rápido, con un remate al final de cada ronda.', futsal: 'Pases cortos, controles con la planta y conducciones en espacio reducido, de suave a rápido.',
+  baloncesto: 'Entradas, pases picados y tiros cercanos, cada ronda más rápida.', voleibol: 'Toques de dedos y antebrazos en parejas, después ataques suaves y saques, cada vez con más fuerza.',
+  balonmano: 'Pases en carrera y lanzamientos a portería al 50, 70 y 90 %.', rugby: 'Pases en línea corriendo y cambios de ritmo, de suave a rápido.', ultimate: 'Pases de revés y de derecha en carrera, cada vez más largos.',
+  raqueta: 'Peloteo suave desde cerca y cada vez desde más lejos, con desplazamientos.', combate: 'Golpes y técnicas al aire o con el compañero, de suave a rápido.', beisbol: 'Lanzamientos cortos y cada vez más largos y swings suaves que suben de velocidad.',
+  natacion: 'Series cortas del estilo de competición de suave a rápido, con salida y viraje.', gimnasia: 'Elementos básicos del ejercicio (rodadas, giros, saltos) de sencillos a completos.',
+  ciclismo: 'En la bici, 3–4 aceleraciones de 10 s, cada una más fuerte, con pedaleo suave entre ellas.', lanzamiento: 'Lanzamientos con poco impulso y cada vez más completos, con un implemento ligero.', saltos: 'Batidas cortas y saltos con pocos pasos, cada vez más rápidos.', pesas: 'El movimiento de competición con la barra sola y después con cargas ligeras.' };
+const clHash = t => [...String(t)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 function clCalent(o, min) {
-  const k = o.sport, inf = o.edad === 'inf', F = [];
-  const elevar = inf && !o.ind ? 'Juego de persecución' : 'Trote suave';
+  const k = o.sport, t = SPORTS[k]?.t || 'pot', inf = o.edad === 'inf', grupo = !o.ind && (o.jug || 0) >= 4, F = [];
+  const sal = clHash(`${k}|${o.obj}|${o.cat || o.edad}|${o.fase || ''}`) + (o.seed || 0) * 3 + (o.v || 0) * 5;
+  const elige = (L, j) => L[(sal + j) % L.length];
   const tE = Math.max(3, Math.round(min * .35)), tM = Math.max(3, Math.round(min * .35)), tP = Math.max(2, min - tE - tM);
-  F.push(clFila({ ex: elevar, b: 'cal', s: 1, rep: `${tE} min`, w: tE * 60, i: .5, cont: 1, int: 'Suave: se puede hablar', carga: 'Peso corporal', man: 'Elevar la temperatura y el pulso', por: 'Sube la temperatura del músculo y el pulso: el cuerpo rinde más y se lesiona menos.', cambio: 15 }));
-  F.push(clFila({ ex: 'Movilidad dinámica', b: 'cal', s: 1, rep: `${Math.ceil(tM / 2)} min`, w: Math.ceil(tM / 2) * 60, i: .35, cont: 1, int: 'Muy suave', carga: 'Peso corporal', man: 'Movilizar', por: 'Mueve las articulaciones en el rango que pedirá la sesión.', cambio: 15 }));
-  F.push(clFila({ ex: 'Activación de glúteos y tronco', b: 'cal', s: 1, rep: `${Math.floor(tM / 2) || 1} min`, w: (Math.floor(tM / 2) || 1) * 60, i: .45, cont: 1, int: 'Suave', carga: 'Peso corporal o banda elástica', man: 'Activar', por: 'Enciende los músculos que estabilizan la rodilla, la cadera y la espalda. El calentamiento preventivo (FIFA 11+) reduce las lesiones.', cambio: 15 }));
-  const rapido = ['fuerza', 'potencia', 'velocidad', 'anaerobica', 'activacion'].includes(o.obj) || ['pot', 'eq'].includes(SPORTS[k]?.t);
-  F.push(clFila(rapido
-    ? { ex: o.obj === 'potencia' || o.obj === 'fuerza' ? 'Saltos de activación' : 'Aceleraciones progresivas', b: 'cal', s: 1, n: 4, rep: o.obj === 'potencia' || o.obj === 'fuerza' ? '4 saltos' : '4 × 30 m', w: o.obj === 'potencia' || o.obj === 'fuerza' ? 3 : 6, pr: 30, i: .85, int: 'Del 70 al 95 %, cada una más rápida', carga: 'Peso corporal', man: 'Potenciar', por: 'Prepara el sistema nervioso para lo rápido que viene después (potenciación).', cambio: 30 }
+  const balonPie = ['futbol', 'futsal', 'hockey'].includes(k), balonMano = ['baloncesto', 'balonmano'].includes(k);
+  // 1. elevar: subir la temperatura y el pulso, con balón y jugando si se puede
+  let E;
+  if (k === 'natacion') E = ['Nado suave con técnica'];
+  else if (k === 'ciclismo') E = ['Bicicleta o remo suave'];
+  else if (inf && grupo) E = ['Juego de persecución', 'Juego del pañuelo', 'Relevos con balón', 'Juego de animales'];
+  else if (inf) E = ['Juego de animales', 'Carrera con cambios de dirección'];
+  else if (k === 'combate') E = ['Saltos a la comba', 'Sombra de boxeo', 'Trote suave'];
+  else if (t === 'eq' && grupo) E = [...(balonPie ? ['Rondo de calentamiento', 'Conducción libre'] : balonMano ? ['Bote libre', 'Pases en movimiento'] : k === 'raqueta' ? [] : ['Pases en movimiento']), 'Carrera con cambios de dirección', 'Juego de persecución'];
+  else if (t === 'eq') E = [balonPie ? 'Conducción libre' : balonMano ? 'Bote libre' : 'Carrera con cambios de dirección', 'Trote suave'];
+  else E = ['Trote suave', 'Carrera con cambios de dirección', 'Escalera de coordinación'];
+  const ex1 = elige(E, 0), jueg = /Juego|Rondo|Relevos/.test(ex1);
+  F.push(clFila({ ex: ex1, b: 'cal', s: 1, rep: `${tE} min`, w: tE * 60, i: jueg ? .6 : .5, cont: 1, int: jueg ? 'Suave a moderado, jugando' : 'Suave: se puede hablar', carga: /balón|Rondo|Bote|Conducción|Pases/.test(ex1) ? 'Peso corporal y balón' : 'Peso corporal',
+    man: 'Elevar la temperatura y el pulso', por: jueg ? 'Sube la temperatura y el pulso jugando: más motivación y ya se toman decisiones como en el deporte.' : 'Sube la temperatura del músculo y el pulso: el cuerpo rinde más y se lesiona menos.', cambio: 15 }));
+  // 2. movilizar y activar
+  const M = ['Movilidad dinámica', 'Zancada con giro de tronco', ...(t === 'eq' && grupo && !inf ? ['Movilidad en desplazamiento (FIFA 11+)'] : [])];
+  if (['raqueta', 'voleibol', 'natacion', 'combate', 'lanzamiento', 'beisbol', 'pesas'].includes(k)) M.unshift('Movilidad de hombros con banda');
+  const ex2 = inf ? 'Movilidad dinámica' : elige(M, 1);
+  F.push(clFila({ ex: ex2, b: 'cal', s: 1, rep: `${Math.ceil(tM / 2)} min`, w: Math.ceil(tM / 2) * 60, i: .35, cont: 1, int: 'Muy suave', carga: /banda/.test(ex2) ? 'Banda elástica' : 'Peso corporal', man: 'Movilizar', por: 'Mueve las articulaciones en el rango que pedirá la sesión.', cambio: 15 }));
+  const ex3 = inf ? (ex1 === 'Juego de animales' ? 'Equilibrio a una pierna' : 'Juego de animales') : 'Activación de glúteos y tronco';
+  F.push(clFila({ ex: ex3, b: 'cal', s: 1, rep: `${Math.floor(tM / 2) || 1} min`, w: (Math.floor(tM / 2) || 1) * 60, i: .45, cont: 1, int: 'Suave', carga: inf ? 'Peso corporal' : 'Peso corporal o banda elástica', man: 'Activar', por: 'Enciende los músculos que estabilizan la rodilla, la cadera y la espalda. El calentamiento preventivo (FIFA 11+) reduce las lesiones.', cambio: 15 }));
+  // 3. potenciar: lo rápido, o el gesto del deporte cada vez más rápido
+  const rapido = ['fuerza', 'potencia', 'velocidad', 'anaerobica', 'activacion'].includes(o.obj) || ['pot', 'eq'].includes(t), salto = o.obj === 'potencia' || o.obj === 'fuerza';
+  const gesto = CL_GESTO[k] && !(o.ind && t === 'eq');
+  const P = rapido ? [salto ? 'salto' : 'acel', ...(gesto && !salto ? ['gesto'] : []), ...(t === 'eq' && !inf && o.obj !== 'fuerza' ? ['505'] : [])] : ['natacion', 'ciclismo'].includes(k) ? ['gesto'] : [gesto ? 'gesto' : 'tec', 'tec', ...(inf ? [] : ['esc'])];
+  const p = elige(P, 2);
+  F.push(clFila(p === 'salto' ? { ex: 'Saltos de activación', b: 'cal', s: 1, n: 4, rep: '4 saltos', w: 3, pr: 30, i: .85, int: 'Del 70 al 95 %, cada uno más alto', carga: 'Peso corporal', man: 'Potenciar', por: 'Prepara el sistema nervioso para lo rápido que viene después (potenciación).', cambio: 30 }
+    : p === 'acel' ? { ex: 'Aceleraciones progresivas', b: 'cal', s: 1, n: 4, rep: '4 × 30 m', w: 6, pr: 30, i: .85, int: 'Del 70 al 95 %, cada una más rápida', carga: 'Peso corporal', man: 'Potenciar', por: 'Prepara el sistema nervioso para lo rápido que viene después (potenciación).', cambio: 30 }
+    : p === '505' ? { ex: 'Cambios de dirección 5-0-5', b: 'cal', s: 1, n: 4, rep: '4 repeticiones', w: 4, pr: 30, i: .85, int: 'Del 70 al 95 %, frenando bien', carga: 'Peso corporal', man: 'Potenciar', por: 'Frenar y cambiar de dirección rápido, como en el partido, con el cuerpo ya caliente.', cambio: 30 }
+    : p === 'gesto' ? { ex: 'Gestos del deporte a ritmo creciente', desc: CL_GESTO[k], b: 'cal', s: 1, rep: `${tP} min`, w: tP * 60, i: .7, cont: 1, int: 'De suave a casi competición', carga: 'Material del deporte', man: 'Potenciar con el gesto', por: 'El final del calentamiento se parece a lo que viene: el cuerpo y la cabeza llegan listos.', cambio: 15 }
+    : p === 'esc' ? { ex: 'Escalera de coordinación', b: 'cal', s: 1, rep: `${tP} min`, w: tP * 60, i: .6, cont: 1, int: 'Primero bien, después rápido', carga: 'Escalera o líneas en el suelo', man: 'Coordinación', por: 'Pies rápidos y coordinados antes del trabajo principal.', cambio: 15 }
     : { ex: 'Técnica de carrera', b: 'cal', s: 1, rep: `${tP} min`, w: tP * 60, i: .6, cont: 1, int: 'Moderado', carga: 'Peso corporal', man: 'Coordinación', por: 'Afina la técnica antes del trabajo principal.', cambio: 15 }));
   return F;
 }
@@ -349,7 +400,7 @@ function clTecnica(o, minDisp, modo) {
     const ee = e || (juego ? [Math.round(14 + (5 - n) * 2), Math.round(22 + (5 - n) * 3), 0].map((v, j, A) => j < 2 ? v : 100 - A[0] - A[1]) : null);
     const sF = Math.max(1, Math.round(s * Math.min(1.2, .7 + iLv * .17)));
     const cont = w >= 60;
-    return clFila({ ex: nombre, solo: o.ind || undefined, desc: como.replace(/\{n\}/g, n).replace(/\{c\}/g, campo || 'un espacio reducido'), b: 'tec', s: cont ? sF : 1, n: cont ? 1 : sF,
+    return clFila({ ex: nombre, ex0: ex, solo: o.ind || undefined, jug: juego || /rondo|partido|juego|puntos de|\d+ contra \d+/i.test(nombre) ? 1 : 0, asp: o.asp || undefined, esp: juego && campo ? campo : undefined, desc: como.replace(/\{n\}/g, n).replace(/\{c\}/g, campo || 'un espacio reducido'), b: 'tec', s: cont ? sF : 1, n: cont ? 1 : sF,
       rep: cont ? `${sF} × ${clT(w)}` : `${sF} repeticiones`, w, pr: cont ? 0 : d, d: cont ? d : 0, i: ii, e: ee,
       int: ii >= .9 ? 'Alta, como en competición' : ii >= .7 ? 'Media-alta' : 'Media, con atención a la técnica',
       carga: juego ? 'Interna: FC y RPE; se regula con el tamaño del campo, el número de jugadores y las reglas' : 'Técnica del deporte',
@@ -398,7 +449,7 @@ function clIntegra(o, minDisp) {
     const regla = o.ind ? (nino && CL_INT_SOLO_NINO[o.obj]) || CL_INT_SOLO[o.obj] || X.reglaS
       : nino && CL_INT_NINO[o.obj] ? CL_INT_NINO[o.obj] : juego ? X.regla : sinDuelo && CL_INT_SOLO[o.obj] && o.obj === 'fuerza' ? CL_INT_SOLO.fuerza : X.reglaS, ii = Math.min(1, t.i - (nino ? .05 : 0));
     const row = t.cont ? { s: t.s, n: 1, w: t.w, pr: 0, d: t.d, rep: `${t.s} × ${clT(t.w)}` } : { s: t.s, n: t.n, w: t.w, pr: t.pr, d: t.d, rk: 'sxn', rep: t.s > 1 ? `${t.s} × ${t.n} repeticiones` : `${t.n} repeticiones` };
-    return clFila({ ex: ex.replace(/\{n\}/g, n), solo: o.ind || undefined, desc: `${como.replace(/\{n\}/g, n).replace(/\{c\}/g, campo || 'un espacio reducido')} ${regla}`, b: 'fis', ...row, i: ii,
+    return clFila({ ex: ex.replace(/\{n\}/g, n), solo: o.ind || undefined, tar: 1, jug: juego ? 1 : 0, asp: o.asp || undefined, esp: juego && campo ? campo : undefined, desc: `${como.replace(/\{n\}/g, n).replace(/\{c\}/g, campo || 'un espacio reducido')} ${regla}`, b: 'fis', ...row, i: ii,
       int: ii >= .9 ? 'Alta, como en competición' : ii >= .75 ? 'Media-alta' : 'Media',
       carga: juego ? 'Interna: FC y RPE; se regula con el espacio, los jugadores y las reglas' : XS ? 'Banda elástica, chaleco lastrado o cuesta' : CL_INT_CARGA[o.obj], man: X.man, por: XS?.por || X.por, dw: XS?.dw || X.dw });
   });
@@ -411,6 +462,36 @@ const clPrevCorta = () => [clFila({ ex: 'Nórdico', b: 'fis', s: 2, n: 4, rep: '
 function clCalma(o, min) {
   return [clFila({ ex: o.obj === 'prevencion' ? 'Movilidad y respiración' : 'Trote y estiramientos suaves', b: 'cal2', s: 1, rep: `${min} min`, w: min * 60, i: .3, cont: 1, int: 'Muy suave', carga: 'Peso corporal', man: 'Recuperación', por: 'Baja el pulso poco a poco, se estira suave y se habla de la sesión. Después: agua y una comida con carbohidratos y proteína.', cambio: 0 })];
 }
+
+// ---------- modelo de enseñanza de la parte técnico-táctica ----------
+// global (enseñanza comprensiva, TGfU: Bunker y Thorpe 1982): juego → preguntas → tarea → juego; mixto: juego → tarea → juego; analítico: de lo simple a lo complejo
+const CL_ENS = {
+  global: ['Modelo global (enseñanza comprensiva)', 'Bunker y Thorpe 1982', 'Se empieza jugando un juego modificado para que aparezca el problema táctico. Se para, se pregunta al grupo qué pasó y cómo resolverlo, se practica el gesto que hacía falta y se vuelve al juego para usarlo. Es el modelo que más se recomienda en deportes de equipo: aprenden a decidir, no solo a ejecutar.'],
+  mixto: ['Modelo mixto (juego, tarea, juego)', 'Método integrado', 'Se juega, se para a practicar el gesto concreto y se vuelve a jugar. Va bien en deportes de raqueta y de combate, donde la técnica pesa mucho pero siempre hay un rival.'],
+  analitico: ['Modelo analítico (de lo simple a lo complejo)', 'Progresión técnica', 'Primero el gesto despacio y sin oposición, después más rápido y con más dificultad, y al final en una situación real. Es el que mejor funciona en deportes individuales y cuando el gesto es nuevo.'] };
+function clEnsDe(o) {
+  if (CL_ENS[o.ens]) return o.ens;
+  const t = SPORTS[o.sport]?.t;
+  return o.ind ? 'analitico' : ['combate', 'raqueta'].includes(o.sport) ? 'mixto' : t === 'eq' ? 'global' : 'analitico';
+}
+const CL_FZ = { ju: 'Juego aplicado', jm: 'Juego modificado', pr: 'Preguntas al grupo', ta: 'Tarea', jf: 'Juego final', pg: 'Progresión' };
+function clEnsena(o, F) {
+  const m = clEnsDe(o), grande = f => /\{n\}/.test(f.ex0 || '') || /partido|juego|puntos de/i.test(f.ex), G = F.filter(grande), D = F.filter(f => !grande(f));
+  if (m === 'analitico' || !G.length) { D.sort((x, y) => x.i - y.i); D.forEach((f, i) => f.fz = D.length > 1 ? `${CL_FZ.pg} ${i + 1}` : CL_FZ.ta); G.forEach((f, i) => f.fz = i === G.length - 1 ? CL_FZ.jf : CL_FZ.ju); return [...D, ...G]; }
+  let ini = G[0], fin = G.slice(1);
+  // un solo juego y alguna tarea: el juego se parte, una parte al principio y otra al final
+  const k = ini.s >= 2 ? 's' : (ini.n || 1) >= 6 ? 'n' : '';
+  if (!fin.length && D.length && k) {
+    const b = { ...ini, [k]: Math.floor(ini[k] / 2) }; ini[k] -= b[k];
+    [ini, b].forEach(f => { f.rep = f.w >= 60 ? `${f.s} × ${clT(f.w)}` : f.rk === 'sxn' && f.s > 1 ? `${f.s} × ${f.n} repeticiones` : `${f.n} repeticiones`; clFila(f); }); fin = [b];
+  }
+  ini.fz = CL_FZ.jm; D.forEach(f => f.fz = CL_FZ.ta); fin.forEach(f => f.fz = CL_FZ.jf);
+  return [ini, ...(m === 'global' ? [clPreg(o)] : []), ...D, ...fin];
+}
+// pausa para preguntar al grupo (enseñanza comprensiva)
+const clPreg = o => clFila({ ex: 'Preguntas al grupo', preg: 1, b: 'tec', s: 1, rep: '2 min', w: 120, i: .2, cont: 1, rpe: 2, e: [0, 0, 100], fz: CL_FZ.pr, solo: o.ind || undefined,
+  desc: 'Para el juego y reúne al grupo cerca. Pregunta qué problema tuvieron y cómo podrían resolverlo; que respondan ellos. Después se practica eso.', int: 'Descanso activo', carga: 'Ninguna', man: 'Comprensión táctica',
+  por: 'Entender el porqué antes de practicar el cómo: así aprenden a decidir en el partido (enseñanza comprensiva).', cambio: 0 });
 
 // ---------- la clase completa ----------
 const CL_FZ_N = { G: 'Fuerza general', E: 'Fuerza máxima', P: 'Fuerza explosiva', T: 'Fuerza explosiva', C: 'Fuerza de mantenimiento' };
@@ -444,11 +525,14 @@ function clGenera(o0) {
     const apF = clTecnica(o, tAp, 'aprende'), tAp2 = apF.reduce((x, f) => x + f.t, 0) / 60;
     const inF = clIntegra(o, Math.max(8, resto - tAp2 - tPrev));
     if (apF.length) B.push({ k: 'tec', n: `${tecN}: aprender el gesto`, f: apF });
+    // modelo global (periodización táctica): una pausa para preguntar antes del juego con carga
+    if (o.ens === 'global' && !o.ind && inF.length) apF.length ? apF.push(clPreg(o)) : inF.splice(Math.min(1, inF.length), 0, clPreg(o));
     B.push({ k: 'fis', n: `${asp.n} con ${CL_OBJ[o.obj][0].toLowerCase()}: técnica y físico juntos`, f: [...inF, ...prev] });
   } else {
     const tecF = o.obj === 'tecnica' || tTec >= 8 ? clTecnica(o, tTec, o.etapa === 'aprende' ? 'aprende' : o.etapa === 'partido' || o.etapa === 'evalua' ? 'juego' : undefined) : [];
     const fisB = { k: 'fis', n: o.obj === 'tecnica' ? 'Prevención y condición física' : `Parte principal: ${(o.obj === 'fuerza' && CL_FZ_N[o.fase] || CL_OBJ[o.obj][0]).toLowerCase()}`, f: fisF };
-    const tecB = { k: 'tec', n: tecN, f: tecF };
+    o.ens = clEnsDe(o);
+    const tecB = { k: 'tec', n: tecN, f: tecF.length ? clEnsena(o, tecF) : tecF };
     if (o.obj === 'tecnica') { if (tecF.length) B.push(tecB); if (fisF.length) B.push(fisB); }
     else { if (fisF.length) B.push(fisB); if (tecF.length) B.push(tecB); }
   }
@@ -884,6 +968,7 @@ function clHtml() {
     + `<label>Objetivo de la sesión${sel('clObj', Object.entries(CL_OBJ).map(([k, x]) => [k, x[0]]), f.obj)}</label>`
     + `<label>Aspecto técnico a mejorar${sel('clAsp', [['', 'Lo general del deporte'], ...(CL_ASP[f.sport] || CL_ASP.general).map(x => [x.k, x.n])], f.asp)}</label>`
     + (f.asp && CL_INT[f.obj] ? `<label>Técnica y condición física${sel('clMod', [['sep', 'Por separado'], ['int', 'Juntas en los mismos ejercicios']], f.mod)}</label>` : '')
+    + (CL_ENS ? `<label>Modelo de enseñanza${sel('clEns', [['auto', 'Automático según el deporte'], ...Object.entries(CL_ENS).map(([k, x]) => [k, x[0]])], f.ens || 'auto')}</label>` : '')
     + `<label>Duración${sel('clMin', CL_DUR.map(m => [m, `${m} min`]), f.min)}</label>`
     + (ind ? '' : `<label>Deportistas en la clase<input type="number" id="clJug" min="1" max="40" value="${f.jug}"></label>`)
     + (ind ? `<label>${yo ? 'Dónde entrenas' : 'Dónde entrena'}${sel('clMat', Object.entries(CL_MAT_IND), f.mat)}</label>` : `<label>Material${sel('clMat', Object.entries(CL_MAT), f.mat)}</label>`)
@@ -912,6 +997,7 @@ function clVista(R, esC) {
     + (R.eq?.length ? `<p class="entNota">${entIco('equipo')}Clase para ${R.eq.length} deportistas: en cada ejercicio con pesos, metros o pulsaciones verás lo que le toca a cada uno.</p>` : '')
     + (R.mn ? `<p class="entNota">${entIco('nota')}De Mis clases: <b translate="no">${esc(R.mn)}</b></p>` : '')
     + (R.auto ? `<div class="clHoy clHoyV"><p><b>Por qué esta clase hoy</b></p>${clAutoHtml(R.auto)}</div>` : '')
+    + (CL_ENS[R.o.ens] && R.B.some(b => b.f.some(f => f.fz)) ? `<details class="entPaso clEns"><summary>${entIco('brujula')}<b>${esc(CL_ENS[R.o.ens][0])}</b> <small class="mut">${esc(CL_ENS[R.o.ens][1])}</small></summary><p>${esc(CL_ENS[R.o.ens][2])}</p></details>` : '')
     + (R.avisos.length ? R.avisos.map(t => `<p class="entAviso">${entIco('alerta', 'aw')}${esc(t)}</p>`).join('') : '');
   let num = 0;
   if (CL.ed) {
@@ -925,8 +1011,8 @@ function clVista(R, esC) {
     h += `<h3 class="entH3">${esc(b.n)} <small class="mut">· ${b.min} min</small></h3>`;
     b.f.forEach(f => {
       num++; const dom = clDomina(f.e), pc = f.d || f.pr ? Math.round(clRecPcr(f.d || f.pr) * 100) : null;
-      h += `<details class="clEj" style="--vc:${CL_VIAS[dom][1]};--k:${num}"><summary><b><span class="clNum">${num}</span>${esc(f.ex)}</b><small><span>${esc(f.rep)}</span>${f.d || f.pr ? `<span> · descanso ${clT(f.d || f.pr)}</span>` : ''}</small>${clBarra(f.e, 5)}</summary>`
-        + clFoto(f, o.sport) + `<p>${esc(f.desc || clDesc(f.ex))}</p>`
+      h += `<details class="clEj" style="--vc:${CL_VIAS[dom][1]};--k:${num}"><summary>${f.fz ? `<i class="clFz">${esc(f.fz)}</i>` : ''}<b><span class="clNum">${num}</span>${esc(f.ex)}</b><small><span>${esc(f.rep)}</span>${f.d || f.pr ? `<span> · descanso ${clT(f.d || f.pr)}</span>` : ''}</small>${clBarra(f.e, 5)}</summary>`
+        + clMedia(f, o.sport) + `<p>${esc(f.desc || clDesc(f.ex))}</p>` + (typeof ejGuiaHtml === 'function' ? ejGuiaHtml(f, o) : '')
         + `<dl class="clDl">`
         + `<dt>Para qué</dt><dd>${esc(f.por)}</dd>`
         + `<dt>Manifestación</dt><dd>${esc(f.man)}</dd>`
@@ -953,7 +1039,7 @@ function clVista(R, esC) {
 }
 function clLee() {
   const v = id => $('#' + id)?.value;
-  const r = { sport: v('clDep'), nivel: v('clNiv'), edad: v('clEdad'), obj: v('clObj'), min: +v('clMin'), jug: Math.max(1, Math.min(40, +v('clJug') || 1)), mat: v('clMat'), para: v('clPara') || 'n', asp: v('clAsp') || '', mod: v('clMod') || 'sep',
+  const r = { sport: v('clDep'), nivel: v('clNiv'), edad: v('clEdad'), obj: v('clObj'), min: +v('clMin'), jug: Math.max(1, Math.min(40, +v('clJug') || 1)), mat: v('clMat'), para: v('clPara') || 'n', asp: v('clAsp') || '', mod: v('clMod') || 'sep', ens: v('clEns') || 'auto',
     tipo: clEsC() ? v('clTipo') || 'grupo' : 'ind', quien: clEsC() ? v('clQuien') || CL.o?.quien : athlete()?.id };
   if (r.tipo === 'ind') { r.jug = 1; r.para = clEsC() ? (r.quien ? 'a:' + r.quien : 'n') : 'a'; }
   return r;
@@ -1282,6 +1368,9 @@ function clDib(f, sport, cl = '') {
   return `<figure class="clDib${cl ? ' ' + cl : ''}">${svg}<figcaption><span><i class="cdA"></i>${solo ? 'Tú' : 'Tu equipo'}</span>${/fill="#2457c5"/.test(svg) ? '<span><i class="cdB"></i>Rivales o compañeros</span>' : ''}<span><i class="cdL"></i>Carrera</span><span><i class="cdP"></i>Pase o balón</span></figcaption></figure>`;
 }
 const clFoto = (f, sport, cl = '') => ejFoto(f.ex, cl) || clDib(f, sport, cl);
+// foto y figura animada juntas; si no hay ninguna de las dos, el dibujo de la tarea en el campo
+const clMedia = (f, sport) => { const fo = ejFoto(f.ex), an = typeof ejAnim === 'function' ? ejAnim(f.ex) : '';
+  return fo || an ? `<div class="clMedia${fo && an ? ' dos' : ''}">${fo}${an}</div>` : clDib(f, sport); };
 
 // ---------- clases del macrociclo: la clase completa de cada sesión del plan, según su tipo, la fase y la semana del mesociclo ----------
 const CL_NIV_ENT = { nuevo: 'ini', medio: 'ama', avanzado: 'comp' };
@@ -1303,9 +1392,10 @@ function clMacroO(G, s, z, P) {
   const ASP = (CL_ASP[sp] || []).filter(x => clAspEj(sp, x.k, P.cat).length), asp = ASP.length ? ASP[(s.meso - 1) % ASP.length].k : '';
   const W = G.S.filter(x => x.meso === s.meso && !x.desc), k = W.indexOf(s);
   const etapa = !asp || s.f === 'X' || ['activacion', 'prevencion'].includes(obj) ? '' : s.desc ? 'evalua' : ['C', 'T'].includes(s.f) ? 'partido' : k <= 0 ? 'aprende' : k >= W.length - 1 ? 'partido' : 'presion';
-  const mod = asp && CL_INT[obj] && obj !== 'fuerza' && ['presion', 'partido'].includes(etapa) && (s.i + j) % 2 === 0 ? 'int' : 'sep';
+  // periodización táctica: todo jugando, técnica y físico juntos siempre que se pueda
+  const tac = G.mod === 'tac' && G.t === 'eq', mod = asp && CL_INT[obj] && (tac ? !['activacion', 'prevencion'].includes(obj) && !nino : obj !== 'fuerza' && ['presion', 'partido'].includes(etapa) && (s.i + j) % 2 === 0) ? 'int' : 'sep';
   return { sport: sp, nivel, cat: P.cat, edad: P.cat, obj, min: Math.max(30, z.min || 60), jug: P.jug, mat: P.mat, para: G.o.para, asp, mod, etapa, tipo: P.tipo, quien: P.quien,
-    fase: s.f, desc: !!s.desc, v: (s.i + j) % 3 };
+    fase: z.fz || s.f, desc: !!s.desc, v: (s.i + j) % 3, ...(tac ? { ens: 'global', pr: s.pr } : {}) };
 }
 // variante del día: ejercicios equivalentes u otro orden de las tareas técnicas
 function clMacroVar(R, v) {
@@ -1314,6 +1404,11 @@ function clMacroVar(R, v) {
 }
 function clMacroWhy(G, s, z, o) {
   const why = [['plan', `Sesión del plan: ${z.type}, ${z.min} min, RPE ${z.rpe}/10.`], ['fase', `Fase del macrociclo: ${ENT_FASES[s.f].n}${s.desc ? ', semana de descarga' : ''}.`]];
+  const md = typeof ENT_MOD === 'object' && G.mod && G.mod !== 'tra' && ENT_MOD[G.mod];
+  if (md) why.push(['ciencia', `Modelo de planificación: ${md[0]} (${md[1]}).`]);
+  if (s.bl && ENT_BL[s.f]) why.push(['fase', `Bloque de ${ENT_BL[s.f][0].toLowerCase()}: ${ENT_BL[s.f][1]}`]);
+  if (s.pr) why.push(['nota', `Momento del juego de este mesociclo: ${s.pr}. Las tareas y las preguntas giran alrededor de él.`]);
+  if (z.fz && ENT_FZD[z.fz]) why.push(['carga', `Día de ${ENT_FZD[z.fz].toLowerCase()} dentro de la semana ondulante.`]);
   if (z.act) why.push(['plan', 'Mañana compite: activación corta con estímulos rápidos y nada de fatiga.']);
   else if (z.rec) why.push(['plan', 'Ayer compitió: hoy toca recuperar.']);
   const a = o.asp && clAspDe(o.sport, o.asp);
@@ -1366,6 +1461,12 @@ function clMacroHtml(G) {
     + `<p class="mut">«Abrir la clase completa» la lleva a Clase: con fotos y dibujos de cada ejercicio, vías energéticas, cronómetro y voz, y la puedes editar o guardar. El Excel del macrociclo trae también una hoja con todas las clases.</p>`;
   return h;
 }
+// puntos clave o preguntas de un ejercicio, en una línea, para el PDF
+function clGuiaCorta(f, o) {
+  const g = typeof ejGuia === 'function' && ejGuia(f, o); if (!g) return '';
+  const L = g.q?.length && f.preg ? ['Preguntas', g.q] : g.k?.length ? ['Claves', g.k.slice(0, 2)] : null;
+  return L ? `<br><small><b>${esc(L[0])}</b>: ${L[1].map(x => `<span>${esc(x)}</span>`).join(' · ')}</small>` : '';
+}
 // imprimir o guardar en PDF las clases de una semana
 function clMacroImprime(G, w) {
   const s = G.S[w], P = clMacroP(G), tx = entTx, sp = SPORTS[G.o.sport]?.n || '';
@@ -1379,7 +1480,7 @@ function clMacroImprime(G, w) {
     h += `<div class="entClRepS"><h2>${esc(dia)} · ${esc(CL_OBJ[R.o.obj][0])}</h2><p>${R.dur} min · RPE ${R.rpe}/10 · ${R.ua} UA${a ? ` · ${esc(a.n)}` : ''}</p>`
       + `<ul>${R.auto.why.slice(1).map(([, t]) => `<li>${esc(t)}</li>`).join('')}${R.avisos.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`
       + `<table class="entClTab"><thead><tr><th>Ejercicio</th><th>Volumen</th><th>Intensidad</th><th>Descanso</th><th>Tipo de carga</th></tr></thead><tbody>`
-      + R.B.map(b => `<tr class="blq"><th colspan="5">${esc(b.n)} · ${b.min} min</th></tr>` + b.f.map(f => `<tr><td><b>${esc(f.ex)}</b><br><small>${esc(f.desc || clDesc(f.ex))}</small></td><td>${esc(f.rep)}</td><td>${esc(f.int)}</td><td>${f.d || f.pr ? clT(f.d || f.pr) : ''}</td><td>${esc(f.carga)}</td></tr>`).join('')).join('')
+      + R.B.map(b => `<tr class="blq"><th colspan="5">${esc(b.n)} · ${b.min} min</th></tr>` + b.f.map(f => `<tr><td>${f.fz ? `<i>${esc(f.fz)}</i> ` : ''}<b>${esc(f.ex)}</b><br><small>${esc(f.desc || clDesc(f.ex))}</small>${clGuiaCorta(f, R.o)}</td><td>${esc(f.rep)}</td><td>${esc(f.int)}</td><td>${f.d || f.pr ? clT(f.d || f.pr) : ''}</td><td>${esc(f.carga)}</td></tr>`).join('')).join('')
       + '</tbody></table></div>';
   });
   h += `<p style="color:#888;font-size:9px">${esc(tx('Generado con Ímpetu el'))} ${new Date().toLocaleDateString(typeof LOC === 'string' ? LOC : undefined)}.</p></div>`;

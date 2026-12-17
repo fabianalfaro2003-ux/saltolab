@@ -807,6 +807,29 @@
   .wuFig figcaption { font-weight:600; margin-top:6px; }
   .ejFoto { display:block; width:100%; max-width:420px; height:auto; aspect-ratio:4/3; object-fit:cover; border-radius:12px; margin:8px 0 4px; background:var(--raise); }
   .ejFoto.ejSig { max-width:200px; opacity:.85; }
+  /* figuras animadas de los ejercicios y guía paso a paso */
+  .clMedia { display:grid; gap:8px; margin:8px 0 4px; } .clMedia.dos { grid-template-columns:3fr 2fr; align-items:stretch; } .clMedia .ejFoto { margin:0; height:100%; }
+  .ejAnim { margin:0; display:grid; gap:2px; background:color-mix(in srgb, var(--vc, var(--acc)) 9%, var(--raise)); border:1px solid var(--line); border-radius:12px; padding:6px 6px 4px; color:var(--tx); }
+  .clMedia:not(.dos) .ejAnim { max-width:300px; }
+  .ejAnim svg { display:block; width:100%; height:auto; max-height:240px; } .ejAnim figcaption { font-size:11px; color:var(--mut); text-align:center; }
+  .eaM { fill:none; stroke:currentColor; stroke-width:4.2; stroke-linecap:round; stroke-linejoin:round; } .eaM.f { opacity:.45; }
+  .eaH { fill:currentColor; } .eaB, .eaDb { fill:var(--vc, var(--acc)); stroke:var(--vc, var(--acc)); stroke-width:3.5; stroke-linecap:round; }
+  .eaS { stroke:var(--mut); stroke-width:2; stroke-linecap:round; fill:none; } .eaP { fill:color-mix(in srgb, var(--mut) 40%, transparent); stroke:var(--mut); stroke-width:1.2; }
+  .eaL { stroke:var(--mut); stroke-width:2.4; fill:none; stroke-linecap:round; } .eaC { fill:#ffb020; } .eaCu { fill:none; stroke:var(--vc, var(--acc)); stroke-width:1.6; }
+  .eaN { font-size:15px; font-weight:700; fill:var(--vc, var(--acc)); }
+  .ejPasos { display:grid; grid-template-columns:repeat(auto-fit, minmax(70px, 1fr)); gap:4px; margin:6px 0; color:var(--tx); } .ejPasos svg { width:100%; height:auto; border:1px solid var(--line); border-radius:8px; }
+  .ejGuia { display:grid; gap:2px; margin:4px 0 8px; font-size:13.5px; } .ejG { margin:2px 0; } .ejG b { margin-right:4px; }
+  .ejGt { margin:8px 0 2px; font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--vc, var(--acc)); }
+  .ejGuia ol, .ejGuia ul { margin:0; padding-left:20px; display:grid; gap:2px; } .ejPasosL li::marker { font-weight:700; color:var(--vc, var(--acc)); }
+  .ejOk, .ejMal, .ejPreg { list-style:none; padding-left:0 !important; } .ejOk li, .ejMal li, .ejPreg li { position:relative; padding-left:22px; }
+  .ejOk li::before { content:"✓"; position:absolute; left:2px; color:#73e2a7; font-weight:700; } .ejMal li::before { content:"✕"; position:absolute; left:3px; color:#ff6b6b; font-weight:700; }
+  .ejPreg li::before { content:"?"; position:absolute; left:4px; color:var(--vc, var(--acc)); font-weight:800; }
+  .ejVar { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; } .ejVar span { display:grid; gap:1px; padding:6px 8px; border-radius:10px; background:var(--raise); border:1px solid var(--line); font-size:12.5px; }
+  .clFz { display:inline-block; width:max-content; font-style:normal; font-size:10.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; padding:1px 7px; border-radius:999px; background:color-mix(in srgb, var(--vc) 25%, transparent); color:var(--tx); }
+  .clEns summary { display:flex; align-items:center; gap:6px; flex-wrap:wrap; } .clEns summary svg { width:18px; height:18px; color:var(--acc); }
+  .ejVar small { font-weight:700; color:var(--mut); font-size:11px; text-transform:uppercase; letter-spacing:.04em; }
+  @media (max-width:420px) { .clMedia.dos { grid-template-columns:1fr 1fr; } .ejVar { grid-template-columns:1fr; } }
+  @media print { .ejAnim, .ejPasos svg { border-color:#bbb; } .eaM, .eaH { color:#111; } }
   .aterr { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0; } .aterr figure { margin:0; }
   .aterr img { width:100%; height:auto; aspect-ratio:4/3; object-fit:cover; display:block; border-radius:10px; background:var(--raise); }
   .aterr figcaption { font-size:12.5px; line-height:1.35; margin-top:4px; font-weight:600; } .aterr .ok { color:var(--acc); } .aterr .bad { color:var(--bad); }
@@ -2777,6 +2800,7 @@
 <script src="red.js"></script>
 <script src="entreno.js"></script>
 <script src="tecnica.js"></script>
+<script src="guia.js"></script>
 <script src="clase.js"></script>
 <script src="asistente.js"></script>
 </body>

@@ -56,6 +56,28 @@ const ENT_NIV = { nuevo: ['Principiante', 'Nunca o casi nunca he entrenado con u
 const r5 = x => Math.max(15, Math.min(180, Math.round(x / 5) * 5));
 
 function entTipo(o) { return SPORTS[o.sport]?.t || 'pot'; }
+// modelos de planificación: [nombre, autor, cómo es, para qué sirve]
+const ENT_MOD = {
+  tra: ['Periodización tradicional', 'Matveyev', 'La temporada va de lo general a lo específico: primero mucho volumen a intensidad moderada y después menos volumen y más intensidad, en mesociclos de 3 semanas de carga y 1 de descarga.', 'Es la más segura para quien empieza y sirve para llegar en la mejor forma a una competición importante.'],
+  atr: ['Periodización por bloques (ATR)', 'Issurin', 'La preparación se divide en bloques cortos, cada uno centrado en pocas capacidades: Acumulación (volumen y base), Transformación (trabajo específico e intenso) y Realización (velocidad y puesta en forma). El ciclo se repite antes de cada competición importante.', 'Sirve cuando hay varias competencias en la temporada y en deportistas con experiencia, que necesitan estímulos más concentrados para seguir mejorando.'],
+  tac: ['Periodización táctica', 'Vítor Frade', 'Todo se entrena jugando: cada sesión trabaja la forma de jugar del equipo con tareas reales del juego. La semana es un morfociclo que se repite: el día después del partido se recupera, a mitad de semana se trabaja la tensión (fuerza en espacios reducidos), luego la duración (espacios grandes) y la velocidad, y la víspera se activa. Cada mesociclo se centra en un momento del juego.', 'Sirve en deportes de equipo con partido cada semana, porque el físico, la técnica, la táctica y la cabeza se entrenan juntos, como pasan en el partido.'],
+  ond: ['Periodización ondulante', 'Rhea y Baker', 'La carga cambia de una semana a otra y de un día a otro: una semana media, una suave y una fuerte, y en la fuerza se alternan días de resistencia muscular, de fuerza máxima y de potencia.', 'Sirve cuando no hay una competición fija y para mejorar la fuerza y la potencia sin estancarse, porque el cuerpo recibe estímulos distintos.'] };
+const ENT_BL = { G: ['Acumulación', 'Mucho volumen a intensidad moderada: base aeróbica, fuerza general y técnica.'], E: ['Transformación', 'Menos volumen y más intensidad: fuerza máxima, resistencia específica y técnica a ritmo de competición.'],
+  P: ['Realización', 'Poco volumen y mucha calidad: velocidad, potencia y simulaciones de la competición, para llegar fresco.'] };
+const ENT_PRIN = ['Organización ofensiva', 'Organización defensiva', 'Transición defensa-ataque', 'Transición ataque-defensa'];
+// morfociclo de la periodización táctica: días antes (−) o después (+) del partido
+const ENT_MD_PT = [[-4, 'Fuerza'], [-3, 'Resistencia'], [-2, 'Velocidad'], [-1, 'Técnica'], [-5, 'Técnica'], [1, 'Otro']];
+const ENT_FZD = { G: 'Resistencia muscular', E: 'Fuerza máxima', P: 'Potencia' };
+// modelo del plan: los planes guardados antes no tienen y siguen como estaban (tradicional)
+function entModDe(o, t, C, nivel) {
+  if (!o.mod) return 'tra';
+  if (ENT_MOD[o.mod] && (o.mod !== 'tac' || t === 'eq')) return o.mod;
+  const A = C.filter(c => c.p === 'A');
+  if (t === 'eq' && (nivel !== 'nuevo' || (o.fin && C.length))) return 'tac';
+  if (A.length >= 2 || (nivel === 'avanzado' && C.length)) return 'atr';
+  if (t === 'pot' && !C.length) return 'ond';
+  return 'tra';
+}
 // competencias del plan, ordenadas: [{ d, n, p }] (p: 'A' principal, 'B' secundaria). Son opcionales.
 // Los planes guardados antes tenían una sola (meta y metaNom).
 const ENT_MAXC = 12;
@@ -109,16 +131,35 @@ function entGenera(o) {
   }
   while (F.length <= finW) F.push('C');
   if (anc) F.push('X', 'X');   // sin competencias el plan termina en la fecha de fin
+  // bloques ATR: cada tramo de preparación se reparte en ciclos de unas 6 semanas (acumulación, transformación y realización)
+  const mod = entModDe(o, t, C, nivel), bl = F.map(() => '');
+  if (mod === 'atr') for (let i = 0; i < F.length;) {
+    if (!['G', 'E', 'P'].includes(F[i])) { i++; continue; }
+    let n = 0; while (['G', 'E', 'P'].includes(F[i + n])) n++;
+    const nc = Math.max(1, Math.round(n / 6));
+    for (let c = 0, p = i; c < nc; c++) {
+      const m = Math.round(n * (c + 1) / nc) - Math.round(n * c / nc); let a = m, tr = 0, r = 0;
+      if (m >= 3) { a = Math.max(1, Math.round(m * .45)); tr = Math.max(1, Math.round(m * .35)); r = m - a - tr; if (r < 1) { r = 1; a = m - tr - r; } }
+      else if (m === 2) { a = 1; r = 1; }
+      [...Array(a).fill('G'), ...Array(tr).fill('E'), ...Array(r).fill('P')].forEach((f, j) => { F[p + j] = f; bl[p + j] = f; });
+      p += m;
+    }
+    i += n;
+  }
   // mesociclos: 3 semanas de carga + 1 de descarga (2 + 1 en principiantes); en competición, bloques de 4 sin descarga
-  const L = nivel === 'nuevo' ? 3 : 4, S = []; let meso = 0;
+  // ATR: cada bloque es un mesociclo, sin descarga; ondulante: semana media, suave y fuerte, y luego descarga
+  const L0 = nivel === 'nuevo' ? 3 : 4, S = []; let meso = 0;
   for (let i = 0; i < F.length;) {
     const f = F[i]; let n = 0; while (F[i + n] === f) n++;
+    const blq = !!bl[i], L = blq ? n : L0;
     for (let b = 0; b * L < n || (b === 0 && n === 0); b++) {
       const len = Math.min(L, n - b * L); meso++;
-      const conDesc = ['G', 'E', 'P'].includes(f) && len >= 3 && !(f === 'P' && b * L + len === n && F[i + n] === 'T'), k = len - (conDesc ? 1 : 0);
+      const conDesc = !blq && ['G', 'E', 'P'].includes(f) && len >= 3 && !(f === 'P' && b * L + len === n && F[i + n] === 'T'), k = len - (conDesc ? 1 : 0);
       for (let j = 0; j < len; j++) {
-        const desc = conDesc && j === len - 1, wf = desc ? .6 : ['C', 'X', 'T'].includes(f) || k === 1 ? 1 : .9 + .2 * j / (k - 1);
-        S.push({ i: i + b * L + j, lunes: eMas(ini, 7 * (i + b * L + j)), f, meso, desc, wf });
+        const desc = conDesc && j === len - 1;
+        const wf = desc ? .6 : blq ? { G: 1, E: .9, P: .8 }[f] : mod === 'ond' && ['G', 'E', 'P'].includes(f) ? [1, .85, 1.1][j % 3]
+          : ['C', 'X', 'T'].includes(f) || k === 1 ? 1 : .9 + .2 * j / (k - 1);
+        S.push({ i: i + b * L + j, lunes: eMas(ini, 7 * (i + b * L + j)), f, meso, desc, wf, ...(blq ? { bl: 1 } : {}), ...(mod === 'tac' && f !== 'X' ? { pr: ENT_PRIN[(meso - 1) % 4] } : {}) });
       }
     }
     i += n;
@@ -139,13 +180,16 @@ function entGenera(o) {
       if (s.f === 'X') rpe = 3;
       if (s.desc) rpe -= 1;
       if (temporada && s.f === 'C' && eDia(d) === (md + 6) % 7) { rpe = Math.min(rpe, 5); mt *= .7; }   // día antes del partido: corto y rápido, sin fatiga
+      // ondulante: los días de fuerza alternan resistencia muscular, fuerza máxima y potencia
+      const fz = mod === 'ond' && type === 'Fuerza' && ['G', 'E', 'P'].includes(s.f) && !s.desc ? ['G', 'E', 'P'][(n + s.i) % 3] : '';
+      if (fz) { rpe += { G: -1, E: 1, P: 0 }[fz]; mt *= { G: 1.1, E: .9, P: .8 }[fz]; }
       if (nivel === 'nuevo') rpe = Math.min(rpe, 7);
-      ses.push({ d, type, min: r5(o.min * mt * Fz.vol * s.wf * nf), rpe: Math.max(2, Math.min(9, rpe)) });
+      ses.push({ d, type, min: r5(o.min * mt * Fz.vol * s.wf * nf), rpe: Math.max(2, Math.min(9, rpe)), ...(fz ? { fz } : {}) });
     };
     if (s.f === 'X') ENT_DIAS[Math.min(+o.dias, 3)].forEach((x, j) => add(eMas(s.lunes, x), ['Otro', 'Resistencia', 'Otro'][j]));
-    else if (temporada && s.f === 'C') {
-      ENT_MD.slice(0, +o.dias).forEach(([off, ty]) => { const x = (md + off + 7) % 7; add(eMas(s.lunes, x), ty); });
-      const pd = eMas(s.lunes, md); if (pd > C0 && !cDia[pd] && !ses.some(z => z.d === pd)) ses.push({ d: pd, type: 'Partido', min: 90, rpe: 8 });
+    else if (temporada && s.f === 'C' || mod === 'tac') {
+      (mod === 'tac' ? ENT_MD_PT : ENT_MD).slice(0, +o.dias).forEach(([off, ty]) => { const x = (md + off + 7) % 7; add(eMas(s.lunes, x), ty); });
+      const pd = eMas(s.lunes, md); if (temporada && s.f === 'C' && pd > C0 && !cDia[pd] && !ses.some(z => z.d === pd)) ses.push({ d: pd, type: 'Partido', min: 90, rpe: 8 });
     } else {
       const ty = ENT_MICRO[t][s.f === 'T' ? 'P' : s.f], dd = ENT_DIAS[+o.dias] || ENT_DIAS[3];
       dd.forEach((x, j) => add(eMas(s.lunes, x), ty[j]));
@@ -159,7 +203,7 @@ function entGenera(o) {
   // fases seguidas para el calendario
   const fases = []; S.forEach(s => { const l = fases.at(-1); if (l?.f === s.f) { l.hasta = eMas(s.lunes, 6); l.n++; } else fases.push({ f: s.f, desde: s.lunes, hasta: eMas(s.lunes, 6), n: 1 }); });
   const { meta, metaNom, ...oo } = o;
-  return { o: { ...oo, nivel, comps: C }, t, C, temporada, S, fases, fin: eMas(S.at(-1).lunes, 6), mesos: meso };
+  return { o: { ...oo, nivel, comps: C }, t, C, temporada, mod, S, fases, fin: eMas(S.at(-1).lunes, 6), mesos: meso };
 }
 // nombre de una competencia para mostrarla (las que no tienen nombre se numeran)
 function entCompNom(G, c, tx = x => x) {
@@ -471,7 +515,7 @@ function entForm() {
     .slice(0, ENT_MAXC).map(x => ({ d: dayKey(x.date), n: (x.name || '').slice(0, 30), p: 'A' }));
   const comps = m ? entComps(m) : cal;
   return { para, sport, nivel: m?.nivel ?? st.nivel, ini: m?.ini ?? lunesSig, comps, fin: m?.fin ?? (comps.length ? '' : eMas(lunesSig, 16 * 7 - 1)),
-    dias: m?.dias ?? 3, md: m?.md ?? 5, min: m?.min ?? 60, ...ENT.f };
+    dias: m?.dias ?? 3, md: m?.md ?? 5, min: m?.min ?? 60, mod: m ? m.mod || 'tra' : 'auto', ...ENT.f };
 }
 // lista de competencias del formulario: fecha, nombre e importancia de cada una (todas opcionales)
 function entCompsHtml(f, t) {
@@ -497,6 +541,7 @@ function entPlanHtml() {
     + (esC && entParaOps().length > 1 ? `<label>Para${sel('entPara', entParaOps(), f.para)}</label>` : '')
     + `<label>Deporte${sel('entDep', Object.entries(SPORTS).map(([k, x]) => [k, x.n]), f.sport)}</label>`
     + `<label>Nivel${sel('entNiv', Object.entries(ENT_NIV).map(([k, [n, d]]) => [k, `${n}: ${d}`]), f.nivel)}</label>`
+    + `<label>Modelo de planificación${sel('entMod', [['auto', 'Automático: el que mejor encaja'], ...Object.entries(ENT_MOD).filter(([k]) => k !== 'tac' || t === 'eq').map(([k, [n, a]]) => [k, `${n} (${a})`])], f.mod === 'tac' && t !== 'eq' ? 'auto' : f.mod)}</label>`
     + `<label>Empieza el<input type="date" id="entIni" value="${f.ini}"></label>`
     + `<label>${t === 'eq' ? 'Fin de la temporada' : 'Termina el'}<input type="date" id="entFin" value="${f.fin || ''}"><small class="mut">${f.comps?.length ? 'Opcional si pones competencias' : 'Sin competencias, el plan llega hasta esta fecha'}</small></label>`
     + (t === 'eq' ? `<label>Día de partido habitual${sel('entMd', DSEM.map((d, i) => [i, d]), f.md)}</label>` : '')
@@ -523,7 +568,7 @@ function entVista(G, aplicado) {
   const o = G.o, n = G.S.length, mx = Math.max(...G.S.map(s => s.ua), 1), Wd = 12, X0 = 26, H = 110, top = 18;
   let svg = `<svg class="entGraf" viewBox="0 0 ${X0 + n * Wd + 6} ${top + H + 34}" role="img" aria-label="Carga semanal del macrociclo">`;
   G.fases.forEach(x => { const i0 = G.S.findIndex(s => s.lunes === x.desde); svg += `<rect x="${X0 + i0 * Wd}" y="0" width="${x.n * Wd}" height="12" rx="3" fill="${ENT_FASES[x.f].c}" opacity=".85"/>`
-    + (x.n >= 3 ? `<text x="${X0 + i0 * Wd + 3}" y="9" font-size="8" fill="#06231a">${x.f === 'T' ? 'P. a punto' : x.f === 'G' ? 'General' : x.f === 'E' ? 'Específica' : x.f === 'P' ? 'Precomp.' : x.f === 'C' ? 'Competitiva' : 'Transición'}</text>` : ''); });
+    + (x.n >= 3 ? `<text x="${X0 + i0 * Wd + 3}" y="9" font-size="8" fill="#06231a">${G.mod === 'atr' && ENT_BL[x.f] ? (x.n >= 5 ? ENT_BL[x.f][0] : ENT_BL[x.f][0].slice(0, 5) + '.') : x.f === 'T' ? 'P. a punto' : x.f === 'G' ? 'General' : x.f === 'E' ? 'Específica' : x.f === 'P' ? 'Precomp.' : x.f === 'C' ? 'Competitiva' : 'Transición'}</text>` : ''); });
   [0, .5, 1].forEach(v => svg += `<line x1="${X0}" x2="${X0 + n * Wd}" y1="${top + H - v * H}" y2="${top + H - v * H}" stroke="var(--line)" stroke-width=".5"/><text x="${X0 - 3}" y="${top + H - v * H + 3}" font-size="7" text-anchor="end" fill="var(--mut)">${Math.round(mx * v)}</text>`);
   let mes = '';
   G.S.forEach((s, i) => { const h = s.ua / mx * H, x = X0 + i * Wd;
@@ -535,11 +580,12 @@ function entVista(G, aplicado) {
   const totS = G.S.reduce((x, s) => x + s.ses.filter(z => z.type !== 'Partido').length, 0), pico = G.S.reduce((x, s) => s.ua > x.ua ? s : x);
   let h = `<div class="entVista"><h3 class="entH3">${aplicado ? 'Macrociclo aplicado' : 'Vista previa'}</h3>`
     + `<div class="entDatos"><span><small>Semanas</small><b>${n}</b></span><span><small>Mesociclos</small><b>${G.mesos}</b></span><span><small>Sesiones</small><b>${totS}</b></span><span><small>Semana más cargada</small><b>${Math.round(pico.ua)} UA</b></span></div>`
-    + `<div class="entGrafBox">${svg}</div><p class="mut entLey"><span><i style="background:var(--mut)"></i>Barras: carga de la semana (minutos × RPE). Más claras: semanas de descarga.</span><span><i class="lin"></i>Línea: intensidad media (RPE).</span>${G.C.map(c => `<span>${entIco('bandera')}<b${c.n ? ' translate="no"' : ''}>${esc(entCompNom(G, c))}</b>, <span translate="no">${esc(eFecha(c.d))}</span>${c.p === 'B' ? ' <small>(secundaria)</small>' : ''}</span>`).join('')}${G.C.length ? '' : '<span>Sin competencias: preparación general y específica hasta el final del plan.</span>'}</p>`;
+    + entModHtml(G) + `<div class="entGrafBox">${svg}</div><p class="mut entLey"><span><i style="background:var(--mut)"></i>Barras: carga de la semana (minutos × RPE). Más claras: semanas de descarga.</span><span><i class="lin"></i>Línea: intensidad media (RPE).</span>${G.C.map(c => `<span>${entIco('bandera')}<b${c.n ? ' translate="no"' : ''}>${esc(entCompNom(G, c))}</b>, <span translate="no">${esc(eFecha(c.d))}</span>${c.p === 'B' ? ' <small>(secundaria)</small>' : ''}</span>`).join('')}${G.C.length ? '' : '<span>Sin competencias: preparación general y específica hasta el final del plan.</span>'}</p>`;
   h += '<h3 class="entH3">Fases</h3><div class="entFases">' + G.fases.map(x => {
     const S = G.S.filter(s => s.f === x.f && s.lunes >= x.desde && s.lunes <= x.hasta), w0 = S.find(s => !s.desc) || S[0], ms = [...new Set(S.map(s => s.meso))], nd = S.filter(s => s.desc).length;
     return `<details class="entFase" style="--fc:${ENT_FASES[x.f].c}"><summary>${entChip(x.f)}<small>${esc(eFecha(x.desde))} – ${esc(eFecha(x.hasta))} · ${x.n} ${x.n === 1 ? 'semana' : 'semanas'}</small></summary>`
-      + `<p><b>${esc(ENT_FASES[x.f].que)}.</b> ${esc(ENT_FASES[x.f].por)}</p>`
+      + (G.mod === 'atr' && ENT_BL[x.f] && S[0]?.bl ? `<p><b>${esc(entTx('Bloque de ' + ENT_BL[x.f][0].toLowerCase()))}.</b> ${esc(ENT_BL[x.f][1])}</p>` : `<p><b>${esc(ENT_FASES[x.f].que)}.</b> ${esc(ENT_FASES[x.f].por)}</p>`)
+      + (S[0]?.pr ? `<p class="mut">${esc(entTx('Momento del juego'))}: ${[...new Set(S.map(z => z.pr))].map(z => esc(entTx(z))).join(' · ')}.</p>` : '')
       + (ms.length > 1 || nd ? `<p class="mut">${ms.length} ${ms.length === 1 ? 'mesociclo' : 'mesociclos'}${nd ? `, ${nd} ${nd === 1 ? 'semana' : 'semanas'} de descarga` : ''}.</p>` : '')
       + `<p class="mut" style="margin-bottom:4px">Semana tipo (microciclo):</p><div class="entSem">${[...Array(7).keys()].map(i => { const z = w0.ses.find(y => eDia(y.d) === i);
         return `<div class="${z ? '' : 'libre'}"><small>${DSEM3[i]}</small><b>${z ? esc(z.type === 'Partido' ? (G.t === 'eq' ? 'Partido' : 'Competición') : z.type) : 'Descanso'}</b>${z ? `<small>${z.min} min · ${z.rpe}/10</small>` : ''}</div>`; }).join('')}</div></details>`;
@@ -555,6 +601,16 @@ function entVista(G, aplicado) {
   return h;
 }
 
+// tarjeta del modelo de planificación del plan
+function entModHtml(G) {
+  const m = ENT_MOD[G.mod || 'tra']; if (!m) return '';
+  let x = '';
+  if (G.mod === 'atr') x = `<ul class="ejPasosL">${Object.values(ENT_BL).map(([n, d]) => `<li><b>${esc(n)}:</b> ${esc(d)}</li>`).join('')}</ul>`;
+  else if (G.mod === 'tac') x = `<p class="mut">${esc('Morfociclo: día +1 recuperación · −4 tensión (fuerza en espacio reducido) · −3 duración (espacio grande) · −2 velocidad · −1 activación · partido.')}</p>`
+    + `<p class="mut">${esc('Momentos del juego, uno por mesociclo')}: ${ENT_PRIN.map(esc).join(' · ')}.</p>`;
+  else if (G.mod === 'ond') x = `<p class="mut">${esc('Días de fuerza')}: ${Object.values(ENT_FZD).map(esc).join(' · ')}.</p>`;
+  return `<details class="entPaso entModC"><summary>${entIco('brujula')}<b>${esc(m[0])}</b> <small class="mut">(${esc(m[1])})</small></summary><p>${esc(m[2])}</p><p><b>${esc(entTx('Por qué este modelo'))}:</b> ${esc(m[3])}</p>${x}</details>`;
+}
 const ENT_LECC = [
   ['¿Qué es periodizar?', 'Es ordenar el entrenamiento en el tiempo para llegar en tu mejor forma al momento importante. No se entrena igual todo el año: primero se construye la base, luego se lleva a lo que pide tu deporte, se afina y se compite. Después se descansa y se empieza otro ciclo.'],
   ['Macrociclo, mesociclo y microciclo', 'El macrociclo es la temporada entera (o el camino hasta una competición). Se divide en mesociclos de 3–4 semanas con un objetivo cada uno, y cada mesociclo en microciclos: las semanas, con sus sesiones día a día.'],
@@ -565,7 +621,8 @@ const ENT_LECC = [
   ['Dormir y comer', 'Dormir 7–9 horas (más si eres adolescente) y comer suficiente, con carbohidratos alrededor del entrenamiento y proteína en cada comida, es parte del plan. Sin eso, el entrenamiento rinde menos.'],
   ['Cuándo parar', 'Para si sientes un dolor agudo o que va a más, mareo, falta de aire fuera de lo normal o dolor en el pecho, y consulta a un profesional de la salud. Las molestias musculares de los días siguientes son normales; el dolor en una articulación no lo es.'],
   ['Cómo arma Ímpetu el macrociclo', 'Divide el tiempo hasta tu competición en preparación general, específica y precompetitiva (más larga la general en deportes de resistencia), con mesociclos de 3 semanas de carga y 1 de descarga (2 + 1 en principiantes). Antes de la competición importante baja el volumen a la mitad manteniendo la intensidad (puesta a punto, Bosquet 2007). En deportes de equipo, la semana de temporada se organiza alrededor del partido: fuerza 4 días antes, lo más intenso 3 días antes y activación corta el día anterior. Es una propuesta de partida: el entrenador la ajusta.'],
-  ['Varias competencias o ninguna', 'Puedes poner todas las competencias de la temporada, cada una con su nombre y su fecha. Las principales son las que importan: llegas a ellas con puesta a punto, y si entre dos principales hay 10 semanas o más, el plan descansa y vuelve a construir la forma (doble pico). Las secundarias se usan como entrenamiento: el día antes es suave y el siguiente, de recuperación. Si no pones ninguna, el plan es solo de preparación hasta la fecha de fin.']];
+  ['Varias competencias o ninguna', 'Puedes poner todas las competencias de la temporada, cada una con su nombre y su fecha. Las principales son las que importan: llegas a ellas con puesta a punto, y si entre dos principales hay 10 semanas o más, el plan descansa y vuelve a construir la forma (doble pico). Las secundarias se usan como entrenamiento: el día antes es suave y el siguiente, de recuperación. Si no pones ninguna, el plan es solo de preparación hasta la fecha de fin.'],
+  ['Modelos de planificación', 'No hay una sola forma de periodizar. La tradicional (Matveyev) va de lo general a lo específico y es la más segura para empezar. La de bloques ATR (Issurin) concentra el trabajo en bloques cortos de acumulación, transformación y realización, y encaja con varias competencias. La periodización táctica (Frade) entrena todo jugando, con una semana tipo que se repite alrededor del partido. La ondulante cambia la carga de un día a otro y va bien para la fuerza sin competición fija. Ímpetu elige el modelo según tu deporte, tu nivel y tus competencias, y puedes cambiarlo en «Modelo de planificación».']];
 function entAprendeHtml() {
   return `<div class="entCab"><div><small>Para entender tu entrenamiento</small><h2>Aprende</h2></div></div>` + ENT_LECC.map(([t, p], i) => `<details class="entPaso"${i ? '' : ' open'}><summary><b>${esc(t)}</b></summary><p>${esc(p)}</p></details>`).join('')
     + '<p class="mut">Ímpetu orienta y no sustituye a un entrenador ni a un profesional de la salud.</p>';
@@ -576,7 +633,7 @@ function entLee() {
   const v = id => $('#' + id)?.value;
   const comps = [...document.querySelectorAll('#entComps .entComp')].map(r => ({ d: r.querySelector('.cD').value, n: r.querySelector('.cN').value.slice(0, 30), p: r.querySelector('.cP').value }));
   return { para: v('entPara') ?? entForm().para, sport: v('entDep'), nivel: v('entNiv'), ini: v('entIni'), comps,
-    fin: v('entFin') || '', dias: +v('entDias'), md: v('entMd') != null ? +v('entMd') : 5, min: +v('entMin') };
+    fin: v('entFin') || '', dias: +v('entDias'), md: v('entMd') != null ? +v('entMd') : 5, min: +v('entMin'), mod: v('entMod') || 'auto' };
 }
 function entEnlaza(c) {
   const on = (s, f) => c.querySelectorAll(s).forEach(b => b.onclick = f);
@@ -653,7 +710,7 @@ function entTabla(G) {
   const mxMin = Math.max(1, ...S.map(s => s.min)), mxUa = Math.max(1, ...S.map(s => s.ua));
   const sinPartido = s => s.ses.filter(z => z.type !== 'Partido');
   const iMeta = S.findIndex(s => s.ses.some(z => z.meta === 1)), m0 = S[0].meso;
-  const mesoTipo = s => s.f === 'G' ? (s.meso === m0 ? 'Entrante' : 'Básico desarrollador') : s.f === 'E' ? (s.meso === m0 ? 'Entrante' : 'Básico estabilizador')
+  const mesoTipo = s => s.bl && ENT_BL[s.f] ? ENT_BL[s.f][0] : s.f === 'G' ? (s.meso === m0 ? 'Entrante' : 'Básico desarrollador') : s.f === 'E' ? (s.meso === m0 ? 'Entrante' : 'Básico estabilizador')
     : s.f === 'P' ? 'Precompetitivo' : s.f === 'T' ? 'Puesta a punto' : s.f === 'C' ? 'Competitivo' : 'Recuperación';
   const microTipo = (s, i) => s.desc || s.f === 'X' ? 'Recuperación' : s.ses.some(z => z.type === 'Partido') ? 'Competitivo' : s.f === 'T' ? 'Aproximación'
     : S[i + 1]?.desc && S[i + 1].meso === s.meso ? 'Choque' : 'Ordinario';
@@ -685,10 +742,13 @@ function entTabla(G) {
   const R = [];
   const sec = k => R.push({ sec: tx(k) }), fila = (k, v, x = {}) => R.push({ k: tx(k), v, ...x });
   sec('Estructura');
+  fila('Modelo de planificación', S.map(() => tx(ENT_MOD[G.mod || 'tra'][0])), { merge: 1, b: 1 });
   fila('Periodo', S.map(s => tx(ENT_PER[s.f])), { merge: 1, fill: fc, b: 1 });
   fila('Etapa', S.map(s => tx(ENT_FASES[s.f].n)), { merge: 1, fill: fc });
   fila('Mesociclo', S.map(s => s.meso), { merge: 1, key: S.map(s => s.meso), fill: fc, b: 1 });
   fila('Tipo de mesociclo', S.map(s => tx(mesoTipo(s))), { merge: 1, key: S.map(s => s.meso), fill: fc });
+  if (S.some(s => s.pr)) fila('Momento del juego', S.map(s => s.pr ? tx(s.pr) : '—'), { merge: 1, key: S.map(s => s.meso) });
+  if (S.some(s => s.ses.some(z => z.fz))) fila('Días de fuerza', S.map(s => s.ses.filter(z => z.fz).map(z => tx(ENT_FZD[z.fz])).join(' · ') || '—'));
   fila('Tipo de microciclo', S.map((s, i) => tx(microTipo(s, i))), { light: S.map(s => s.desc) });
   fila('Orientación de la carga', S.map(s => tx(s.desc ? 'Recuperación' : ENT_ORI[s.f])), { merge: 1 });
   sec('Volumen, intensidad y densidad');
