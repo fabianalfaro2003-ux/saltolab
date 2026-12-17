@@ -23,6 +23,7 @@ const CL_OBJ = {
   tecnica: ['Técnica y táctica', 'Técnica'], prevencion: ['Prevención y recuperación', 'Otro'], activacion: ['Activación antes de competir', 'Técnica']
 };
 const CL_MAT = { gym: 'Gimnasio con barras y discos', mancuernas: 'Mancuernas, balones medicinales y conos', campo: 'Solo campo, pista o cancha' };
+const CL_MAT_IND = { gym: 'En el gimnasio', mancuernas: 'En casa con mancuernas o material', campo: 'En la cancha, la pista o el parque, sin pesas' };
 const CL_DUR = [45, 60, 75, 90, 120];
 
 // ---------- vía energética ----------
@@ -88,6 +89,7 @@ const CL_EJ = {
   'Remo invertido': 'Colgado de una barra baja o una mesa firme, cuerpo recto. Tira del pecho hacia la barra y baja despacio.',
   'Equilibrio a una pierna': 'De pie sobre una pierna con la rodilla un poco doblada. Aguanta; para más difícil, cierra los ojos o pasa un balón.',
   'Movilidad de tobillo y cadera': 'Rodilla hacia la pared sin levantar el talón (tobillo) y 90/90 sentado (cadera), despacio.',
+  'Salidas de reacción': 'Salidas de 10 m al máximo desde distintas posiciones: de pie, sentado, tumbado o de espaldas. Sal cuando quieras, como si sonara una señal.',
   'Relevos de reacción': 'En parejas, a la señal (palmada, color o número) salen corriendo 10 m. Juego para entrenar la reacción y la aceleración.',
   'Sprint resistido en cuesta': 'Sprint de 10–15 m cuesta arriba, con el cuerpo inclinado y brazos potentes. Vuelve caminando.',
   'Contraste: sentadilla + saltos al cajón': 'Una serie pesada de sentadilla y, a los 3–4 min, saltos al cajón al máximo. La serie pesada «despierta» los músculos y el salto sale más potente (potenciación).',
@@ -190,7 +192,7 @@ function clFila(f) {
 // ---------- calentamiento (RAMP: elevar, activar y movilizar, potenciar) ----------
 function clCalent(o, min) {
   const k = o.sport, inf = o.edad === 'inf', F = [];
-  const elevar = inf ? 'Juego de persecución' : 'Trote suave';
+  const elevar = inf && !o.ind ? 'Juego de persecución' : 'Trote suave';
   const tE = Math.max(3, Math.round(min * .35)), tM = Math.max(3, Math.round(min * .35)), tP = Math.max(2, min - tE - tM);
   F.push(clFila({ ex: elevar, b: 'cal', s: 1, rep: `${tE} min`, w: tE * 60, i: .5, cont: 1, int: 'Suave: se puede hablar', carga: 'Peso corporal', man: 'Elevar la temperatura y el pulso', por: 'Sube la temperatura del músculo y el pulso: el cuerpo rinde más y se lesiona menos.', cambio: 15 }));
   F.push(clFila({ ex: 'Movilidad dinámica', b: 'cal', s: 1, rep: `${Math.ceil(tM / 2)} min`, w: Math.ceil(tM / 2) * 60, i: .35, cont: 1, int: 'Muy suave', carga: 'Peso corporal', man: 'Movilizar', por: 'Mueve las articulaciones en el rango que pedirá la sesión.', cambio: 15 }));
@@ -269,7 +271,7 @@ function clFisico(o, D) {
     F.push({ nota: `Volumen de saltos: unos ${Math.round(cont)} contactos en total, adecuado para el nivel ${CL_NIV[L].n.toLowerCase()} (Chu).` });
   } else if (o.obj === 'velocidad') {
     const metros = [150, 200, 300, 400][iLv] * (mas ? .8 : 1), d10 = s => Math.max(90, Math.min(240, s * 6));
-    if (inf) F.push(clFila({ ex: 'Relevos de reacción', b: 'fis', s: 3, n: 4, rep: '3 × 4 salidas de 10 m', w: 2.5, pr: 30, i: .95, d: 90, int: 'Al máximo, en juego', carga: 'Peso corporal', man: 'Reacción y aceleración', por: 'En niños la velocidad se entrena jugando: reacción, salidas y relevos.', dw: 'Pausas largas para que cada salida sea rápida.' }));
+    if (inf) F.push(clFila({ ex: o.ind ? 'Salidas de reacción' : 'Relevos de reacción', b: 'fis', s: 3, n: 4, rep: '3 × 4 salidas de 10 m', w: 2.5, pr: 30, i: .95, d: 90, int: 'Al máximo, en juego', carga: 'Peso corporal', man: 'Reacción y aceleración', por: 'En niños la velocidad se entrena jugando: reacción, salidas y relevos.', dw: 'Pausas largas para que cada salida sea rápida.' }));
     else {
       F.push(clFila({ ex: 'Aceleraciones desde parado', b: 'fis', s: 2, n: 4, rep: '2 × 4 × 15 m', w: 2.5, pr: 90, i: 1, d: 180, int: iLv ? 'Al máximo' : 'Al 90 %', carga: 'Peso corporal', man: 'Aceleración', por: 'Los primeros metros deciden la mayoría de las jugadas.', dw: '1 min por cada 10 m: recuperas más del 90 % de la fosfocreatina y cada sprint sale igual de rápido.' }));
       if (iLv >= 1 && corre) F.push(clFila({ ex: 'Sprint resistido en cuesta', b: 'fis', s: 1, n: 4, rep: '4 × 15 m en cuesta suave', w: 3, pr: 120, i: 1, d: 0, int: 'Al máximo', carga: 'Pendiente del 5–10 % (o trineo con ~10 % del peso)', man: 'Fuerza aplicada a la aceleración', por: 'La cuesta obliga a empujar más el suelo con el cuerpo inclinado.', dw: 'Vuelta caminando: 2 min.' }));
@@ -288,7 +290,7 @@ function clFisico(o, D) {
       if (iLv >= 2) F.push(clFila({ ex: 'Carrera continua', b: 'fis', s: 1, rep: `15 min ${modo} suave`, w: 900, i: .65, cont: 1, int: `Zona 2${fcTxt(65, 75)}`, carga: 'Interna', man: 'Base aeróbica', por: 'Suma volumen aeróbico sin fatiga extra.' }));
     }
   } else if (o.obj === 'anaerobica') {
-    if (inf) F.push(clFila({ ex: 'Relevos de reacción', b: 'fis', s: 3, n: 5, rep: '3 × 5 relevos', w: 4, pr: 20, i: .9, d: 120, int: 'En juego', carga: 'Peso corporal', man: 'Repetir esfuerzos jugando', por: 'En niños no se entrena el lactato a propósito: se juega a relevos con pausas.', dw: '2 min entre rondas.' }));
+    if (inf) F.push(clFila({ ex: o.ind ? 'Salidas de reacción' : 'Relevos de reacción', b: 'fis', s: 3, n: 5, rep: o.ind ? '3 × 5 salidas de 10 m' : '3 × 5 relevos', w: 4, pr: 20, i: .9, d: 120, int: 'En juego', carga: 'Peso corporal', man: 'Repetir esfuerzos jugando', por: 'En niños no se entrena el lactato a propósito: se juega a relevos con pausas.', dw: '2 min entre rondas.' }));
     else {
       const sp = iLv >= 2 ? 30 : 20, ser = [2, 2, 3, 3][iLv];
       F.push(clFila({ ex: 'Repetición de sprints', b: 'fis', s: ser, n: 6, rep: `${ser} × 6 × ${sp} m (salida cada 25 s)`, w: sp / 6.5, pr: Math.round(25 - sp / 6.5), i: 1, d: 240, int: 'Cada sprint al máximo', carga: 'Peso corporal', man: 'Capacidad de repetir sprints', por: 'Mejora la capacidad de repetir esfuerzos máximos con poca pausa, como en un partido (Bishop 2011).', dw: 'Entre sprints la pausa es corta a propósito (~20 s: recuperas solo ~40 % de la fosfocreatina). Entre series, 4 min.' }));
@@ -322,7 +324,7 @@ function clAspPara(sp, k, cat) {
 function clTecnica(o, minDisp, modo) {
   const k = CL_TEC[o.sport] ? o.sport : 'general', L = o.nivel, iLv = { ini: 0, ama: 1, comp: 2, alto: 3 }[L] ?? 1;
   const cat = clCat(o.cat), n = Math.max(2, Math.min(Math.min(5, cat.jug || 5), Math.floor((o.jug || 10) / 2))), campo = clCampo(k, n);
-  const asp = o.asp && clAspDe(o.sport, o.asp), base = asp ? clAspPara(o.sport, o.asp, o.cat) : CL_TEC[k];
+  const asp = o.asp && clAspDe(o.sport, o.asp), base = o.ind ? clSoloPara(o.sport, asp ? o.asp : '', o.cat) : asp ? clAspPara(o.sport, o.asp, o.cat) : CL_TEC[k];
   let D = base.slice();
   if (modo === 'aprende') D = base.filter(x => !/\{n\}/.test(x[0])).sort((x, y) => x[5] - y[5]).slice(0, 2);
   else if (modo === 'juego') { const J = base.filter(x => /\{n\}/.test(x[0])); D = J.length ? J : base.filter(x => x[5] >= .8); }
@@ -332,7 +334,7 @@ function clTecnica(o, minDisp, modo) {
   if (!D.length) D = base.slice(0, 1);
   if ((o.jug || 0) < 4) D = D.filter(x => !/\{n\}/.test(x[0]));
   if (!D.length) D = base.filter(x => !/\{n\}/.test(x[0])).slice(0, 1);
-  if (!D.length) D = CL_TEC[k].slice(0, 1);
+  if (!D.length) D = (o.ind ? base : CL_TEC[k]).slice(0, 1);
   const F = D.map(([ex, como, w, s, d, i, e]) => {
     const exN = ex.replace(/\{n\}/g, n), nombre = exN, juego = /\{n\}/.test(ex);
     // juegos reducidos: menos jugadores y campo más pequeño = más intensidad (Hill-Haas 2011)
@@ -340,7 +342,7 @@ function clTecnica(o, minDisp, modo) {
     const ee = e || (juego ? [Math.round(14 + (5 - n) * 2), Math.round(22 + (5 - n) * 3), 0].map((v, j, A) => j < 2 ? v : 100 - A[0] - A[1]) : null);
     const sF = Math.max(1, Math.round(s * Math.min(1.2, .7 + iLv * .17)));
     const cont = w >= 60;
-    return clFila({ ex: nombre, desc: como.replace(/\{n\}/g, n).replace(/\{c\}/g, campo || 'un espacio reducido'), b: 'tec', s: cont ? sF : 1, n: cont ? 1 : sF,
+    return clFila({ ex: nombre, solo: o.ind || undefined, desc: como.replace(/\{n\}/g, n).replace(/\{c\}/g, campo || 'un espacio reducido'), b: 'tec', s: cont ? sF : 1, n: cont ? 1 : sF,
       rep: cont ? `${sF} × ${clT(w)}` : `${sF} repeticiones`, w, pr: cont ? 0 : d, d: cont ? d : 0, i: ii, e: ee,
       int: ii >= .9 ? 'Alta, como en competición' : ii >= .7 ? 'Media-alta' : 'Media, con atención a la técnica',
       carga: juego ? 'Interna: FC y RPE; se regula con el tamaño del campo, el número de jugadores y las reglas' : 'Técnica del deporte',
@@ -375,19 +377,23 @@ const CL_INT_CARGA = { fuerza: 'Oposición del compañero o banda elástica', po
 function clIntegra(o, minDisp) {
   const X = CL_INT[o.obj], iLv = { ini: 0, ama: 1, comp: 2, alto: 3 }[o.nivel] ?? 1, cat = clCat(o.cat), nino = clNino(o.cat);
   const nMax = Math.min(o.obj === 'aerobica' ? 6 : 5, cat.jug || 6), n0 = Math.max(2, Math.min(nMax, Math.floor((o.jug || 10) / 2)));
-  let E = clAspPara(o.sport, o.asp, o.cat);
+  const pool = () => o.ind ? clSoloPara(o.sport, o.asp, o.cat) : clAspPara(o.sport, o.asp, o.cat);
+  let E = pool();
   if ((o.jug || 0) < 4) E = E.filter(x => !/\{n\}/.test(x[0]));
-  if (!E.length) E = clAspPara(o.sport, o.asp, o.cat).slice(0, 1);
+  if (!E.length) E = pool().slice(0, 1);
+  // solo o en deportes sin duelos, la fuerza es el gesto contra resistencia
+  const sinDuelo = o.ind || clIntSinDuelo(o.sport), XS = sinDuelo && CL_INT_SOLO_X[o.obj];
   const F = E.slice(0, 3).map(([ex, como, w, s, d, i]) => {
     const juego = /\{n\}/.test(ex), n = juego ? Math.max(1, Math.min(nMax, n0 + X.n)) : n0, campo = clCampo(CL_AREA[o.sport] ? o.sport : 'futbol', Math.max(2, n));
     let t = X.T(w, s, d, i, w >= 60, iLv, juego);
     // con niños nada de lactato: esfuerzos cortos con pausa completa
     if (nino && o.obj === 'anaerobica') t = { w: 10, s: 2, n: 5, pr: 50, d: 150, i: .9 };
-    const regla = nino && CL_INT_NINO[o.obj] ? CL_INT_NINO[o.obj] : juego ? X.regla : X.reglaS, ii = Math.min(1, t.i - (nino ? .05 : 0));
+    const regla = o.ind ? (nino && CL_INT_SOLO_NINO[o.obj]) || CL_INT_SOLO[o.obj] || X.reglaS
+      : nino && CL_INT_NINO[o.obj] ? CL_INT_NINO[o.obj] : juego ? X.regla : sinDuelo && CL_INT_SOLO[o.obj] && o.obj === 'fuerza' ? CL_INT_SOLO.fuerza : X.reglaS, ii = Math.min(1, t.i - (nino ? .05 : 0));
     const row = t.cont ? { s: t.s, n: 1, w: t.w, pr: 0, d: t.d, rep: `${t.s} × ${clT(t.w)}` } : { s: t.s, n: t.n, w: t.w, pr: t.pr, d: t.d, rk: 'sxn', rep: t.s > 1 ? `${t.s} × ${t.n} repeticiones` : `${t.n} repeticiones` };
-    return clFila({ ex: ex.replace(/\{n\}/g, n), desc: `${como.replace(/\{n\}/g, n).replace(/\{c\}/g, campo || 'un espacio reducido')} ${regla}`, b: 'fis', ...row, i: ii,
+    return clFila({ ex: ex.replace(/\{n\}/g, n), solo: o.ind || undefined, desc: `${como.replace(/\{n\}/g, n).replace(/\{c\}/g, campo || 'un espacio reducido')} ${regla}`, b: 'fis', ...row, i: ii,
       int: ii >= .9 ? 'Alta, como en competición' : ii >= .75 ? 'Media-alta' : 'Media',
-      carga: juego ? 'Interna: FC y RPE; se regula con el espacio, los jugadores y las reglas' : CL_INT_CARGA[o.obj], man: X.man, por: X.por, dw: X.dw });
+      carga: juego ? 'Interna: FC y RPE; se regula con el espacio, los jugadores y las reglas' : XS ? 'Banda elástica, chaleco lastrado o cuesta' : CL_INT_CARGA[o.obj], man: X.man, por: XS?.por || X.por, dw: XS?.dw || X.dw });
   });
   return clAjusta(F, minDisp);
 }
@@ -403,6 +409,7 @@ function clCalma(o, min) {
 function clGenera(o0) {
   // categoría de edad (sub-8 … máster): o.cat guarda la categoría y o.edad el grupo que usa el generador físico
   const o = { ...o0 }; o.cat = o.cat || o.edad || 'adu'; o.edad = clCat(o.cat).b;
+  o.ind = o.tipo === 'ind'; if (o.ind) o.jug = 1; else delete o.tipo;   // sesión individual: un solo deportista, sin compañeros ni rivales
   const asp = o.asp && clAspDe(o.sport, o.asp); if (!asp) o.asp = '';
   const integ = !!(asp && o.mod === 'int' && CL_INT[o.obj]); if (!integ) o.mod = 'sep';
   const lv = CL_NIV[o.nivel] || CL_NIV.ama, D = clDatos(o.a), cat = clCat(o.cat);
@@ -435,7 +442,10 @@ function clGenera(o0) {
     else { if (fisF.length) B.push(fisB); if (tecF.length) B.push(tecB); }
   }
   B.push({ k: 'cal2', n: 'Vuelta a la calma', f: clCalma(o, calma) });
+  if (o.ind) B.forEach(b => b.f.forEach(f => { f.solo = true; }));
   const av0 = [...notas];
+  if (o.ind) av0.push(o.edad === 'inf' ? 'Sesión individual para un niño: que un adulto esté cerca y que sea más juego que ejercicio.'
+    : 'Sesión individual: todo se hace solo. Si un ejercicio pide una pared, una portería, un aro o un saco, búscalo antes de empezar.');
   if (cat.t) av0.push(cat.t);
   else if (o.edad === 'inf') av0.push('Con niños: más juego que ejercicio, sin cargas máximas ni series de lactato, y cada uno a su ritmo de maduración.');
   else if (o.edad === 'juv') av0.push('Con jóvenes: la técnica antes que el peso, y atención al estirón (crecen rápido y se lesionan más en esa etapa).');
@@ -469,10 +479,15 @@ function clResumen(R) {
 }
 
 // ---------- pantalla ----------
+const clEsC = () => perf === 'coach' || esCoach();
 function clForm() {
   const a = athlete(), st = clSt(), g = a && db.groups.find(x => x.id === a.grp);
-  const r = { sport: sportOf(a) || g?.sport || 'general', nivel: 'ama', edad: 'adu', obj: 'fuerza', min: 75, jug: g ? db.athletes.filter(x => x.grp === g.id).length || 12 : 12, mat: 'mancuernas', para: 'a', asp: '', mod: 'sep', ...st.o, ...CL.o };
+  const r = { sport: sportOf(a) || g?.sport || 'general', nivel: 'ama', edad: 'adu', obj: 'fuerza', min: 75, jug: g ? db.athletes.filter(x => x.grp === g.id).length || 12 : 12, mat: 'mancuernas', para: 'a', asp: '', mod: 'sep', tipo: 'grupo', ...st.o, ...CL.o };
   if (!CL_CAT[r.edad]) r.edad = { inf: 'sub10', juv: 'sub16' }[r.edad] || 'adu';
+  // el atleta solo entrena de forma individual; el entrenador elige clase de grupo o individual para un deportista
+  if (!clEsC()) { r.tipo = 'ind'; r.jug = 1; r.para = 'a'; r.quien = a?.id; if (!st.o?.edad && !CL.o?.edad && a?.age) r.edad = clCatDeEdad(+a.age); }
+  else if (r.tipo === 'ind') { const q = db.athletes.find(x => x.id === r.quien) || a; r.quien = q?.id; r.jug = 1; r.para = q ? 'a:' + q.id : 'n'; }
+  else r.tipo = 'grupo';
   if (r.asp && !clAspDe(r.sport, r.asp)) r.asp = '';
   return r;
 }
@@ -523,7 +538,7 @@ function clAuto(a) {
     const i = CL_NIVS.indexOf(nivel); if (i > 0) nivel = CL_NIVS[i - 1]; min = Math.max(45, clDur(min * .85));
     why.push(['estado', `Llega un poco por debajo de lo normal (${rd.why.filter(x => x[0] === 1).map(x => x[1]).join('; ')}): bajé el volumen y la duración.`]); }
   else why.push(['estado', 'Llega bien: la clase va como está planificada.']);
-  return { o: { ...base, edad, nivel, obj, min, para: 'a' }, why, descanso };
+  return { o: { ...base, edad, nivel, obj, min, para: 'a', quien: a.id }, why, descanso };
 }
 const CL_WHY = { plan: 'cal', fase: 'brujula', carga: 'prog', estado: 'corazon', nota: 'nota', ciencia: 'ciencia' };
 function clAutoHtml(A) {
@@ -833,38 +848,45 @@ function clParaOps() {
   O.push(['n', 'Nadie (solo porcentajes)']); return O;
 }
 function clHtml() {
-  const a = athlete(), f = clForm(), esC = perf === 'coach' || esCoach();
+  const a = athlete(), f = clForm(), esC = clEsC();
   const sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, n]) => `<option value="${k}"${String(k) === String(v) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
   const A = a && clAuto(a);
   let h = A ? `<div class="clHoy"><div class="clHoyT"><small>${entIco('rayo')}Clase automática</small><h3>${A.descanso ? 'Hoy toca descanso' : `Hoy: ${esc(CL_OBJ[A.o.obj][0])}`} <span class="mut">· ${A.o.min} min</span></h3></div>`
     + clAutoHtml(A) + `<div class="vBtns izq"><button id="clAuto" class="mark set">${entIco('play')}${A.descanso ? 'Armar la sesión suave' : 'Armar la clase de hoy'}</button></div></div>` : '';
   const op = esC ? clOpHtml() + clPtHtml() + clNotaHtml() : ''; h += op;
   if (A || op) h += `<h3 class="entH3">O ármala a tu medida</h3>`;
-  h += `<p class="mut">Elige el deporte, el nivel y el objetivo. Ímpetu arma la sesión entera: calentamiento, parte principal, técnica y táctica y vuelta a la calma. Cada ejercicio trae su vía energética, el descanso necesario y el tipo de carga.</p>`
+  const ind = f.tipo === 'ind', yo = !esC;
+  h += (yo ? `<p class="mut">Tu sesión individual: entrenas solo, en el gimnasio o con ejercicios específicos de tu deporte. Ímpetu la arma entera: calentamiento, parte principal, técnica y vuelta a la calma, con la vía energética, el descanso y el tipo de carga de cada ejercicio.</p>`
+      : `<p class="mut">Arma una clase para tu grupo según el deporte y las edades, o una sesión individual para un deportista. Ímpetu la arma entera: calentamiento, parte principal, técnica y táctica y vuelta a la calma. Cada ejercicio trae su vía energética, el descanso necesario y el tipo de carga.</p>`)
     + `<div class="entForm clForm">`
-    + `<label>Deporte${sel('clDep', Object.entries(SPORTS).map(([k, x]) => [k, x.n]), f.sport)}</label>`
-    + `<label>Nivel de los deportistas${sel('clNiv', Object.entries(CL_NIV).map(([k, x]) => [k, x.n]), f.nivel)}</label>`
-    + `<label>Edad o categoría${sel('clEdad', Object.entries(CL_CAT).map(([k, x]) => [k, x.n]), f.edad)}</label>`
+    + (esC ? `<label>Tipo de clase${sel('clTipo', [['grupo', 'Para el grupo'], ['ind', 'Individual para un deportista']], f.tipo)}</label>` : '')
+    + (esC && ind ? `<label>Deportista${sel('clQuien', db.athletes.filter(x => x.id !== selfId() || db.athletes.length === 1).map(x => [x.id, x.name]), f.quien)}</label>` : '')
+    + `<label>${yo ? 'Tu deporte' : 'Deporte'}${sel('clDep', Object.entries(SPORTS).map(([k, x]) => [k, x.n]), f.sport)}</label>`
+    + `<label>${yo ? 'Tu nivel' : ind ? 'Nivel del deportista' : 'Nivel de los deportistas'}${sel('clNiv', Object.entries(CL_NIV).map(([k, x]) => [k, x.n]), f.nivel)}</label>`
+    + `<label>${yo ? 'Tu categoría' : ind ? 'Edad o categoría del deportista' : 'Edad o categoría'}${sel('clEdad', Object.entries(CL_CAT).map(([k, x]) => [k, x.n]), f.edad)}</label>`
     + `<label>Objetivo de la sesión${sel('clObj', Object.entries(CL_OBJ).map(([k, x]) => [k, x[0]]), f.obj)}</label>`
     + `<label>Aspecto técnico a mejorar${sel('clAsp', [['', 'Lo general del deporte'], ...(CL_ASP[f.sport] || CL_ASP.general).map(x => [x.k, x.n])], f.asp)}</label>`
     + (f.asp && CL_INT[f.obj] ? `<label>Técnica y condición física${sel('clMod', [['sep', 'Por separado'], ['int', 'Juntas en los mismos ejercicios']], f.mod)}</label>` : '')
     + `<label>Duración${sel('clMin', CL_DUR.map(m => [m, `${m} min`]), f.min)}</label>`
-    + `<label>Deportistas en la clase<input type="number" id="clJug" min="1" max="40" value="${f.jug}"></label>`
-    + `<label>Material${sel('clMat', Object.entries(CL_MAT), f.mat)}</label>`
-    + (clParaOps().length > 1 ? `<label>Calcular pesos y ritmos con los datos de${sel('clPara', clParaOps(), f.para)}</label>` : '')
+    + (ind ? '' : `<label>Deportistas en la clase<input type="number" id="clJug" min="1" max="40" value="${f.jug}"></label>`)
+    + (ind ? `<label>${yo ? 'Dónde entrenas' : 'Dónde entrena'}${sel('clMat', Object.entries(CL_MAT_IND), f.mat)}</label>` : `<label>Material${sel('clMat', Object.entries(CL_MAT), f.mat)}</label>`)
+    + (!ind && clParaOps().length > 1 ? `<label>Calcular pesos y ritmos con los datos de${sel('clPara', clParaOps(), f.para)}</label>` : '')
     + `</div><p class="mut" id="clNivD"><b>${esc(CL_NIV[f.nivel]?.n || '')}</b> · <span>${esc(CL_NIV[f.nivel]?.d || '')}</span></p>`
     + (CL_CAT[f.edad]?.et ? `<p class="mut clCatD"><b>${esc(CL_CAT[f.edad].et)}</b> · <span>${esc(CL_CAT[f.edad].t.replace(/^[^:]+: /, ''))}</span></p>` : '')
     + (f.asp ? `<p class="mut clCatD"><b>${esc(clAspDe(f.sport, f.asp).n)}</b> · <span>${esc(clAspDe(f.sport, f.asp).d)}</span></p>` : '')
     + (f.asp && f.mod === 'int' && CL_INT[f.obj] ? `<p class="mut clCatD"><b>Juntas</b> · <span>${esc(CL_INT[f.obj].por)}</span></p>` : '')
-    + `<div class="vBtns izq"><button id="clVer" class="mark set">${entIco('play')}Armar la clase</button>${CL.r && !CL.r.mid ? '<button id="clOtra">Otra variante</button>' : ''}</div>`;
+    + `<div class="vBtns izq"><button id="clVer" class="mark set">${entIco('play')}${f.tipo === 'ind' ? (esC ? 'Armar la sesión individual' : 'Armar mi sesión') : 'Armar la clase'}</button>${CL.r && !CL.r.mid ? '<button id="clOtra">Otra variante</button>' : ''}</div>`;
   h += clMisHtml();
   if (CL.r) h += clVista(CL.r, esC);
   return h;
 }
 const clBarra = (E, alto = 10) => `<div class="clBarra" style="height:${alto}px" role="img" aria-label="${E.map((v, j) => `${CL_VIAS[j][0]} ${v} %`).join(', ')}">${E.map((v, j) => v ? `<i style="width:${v}%;background:${CL_VIAS[j][1]}"></i>` : '').join('')}</div>`;
+// a quién se le puede poner o guardar la clase: con la individual, ese deportista primero
+function clParaDe(R) { const O = entParaOps(), q = R?.o?.quien && db.athletes.find(x => x.id === R.o.quien);
+  if (q && R.o.tipo === 'ind') return [['a:' + q.id, clPon('Solo {}', q.name)], ...O.filter(([k]) => k !== 'a:' + q.id)]; return O; }
 function clVista(R, esC) {
   const o = R.o, sp = SPORTS[o.sport]?.n || '';
-  let h = `<div class="entVista clVista"><div class="entCab"><div><small>${esc(sp)} · ${esc(CL_NIV[o.nivel].n)} · ${esc(clCat(o.cat || o.edad).n)}${o.asp && clAspDe(o.sport, o.asp) ? ` · ${esc(clAspDe(o.sport, o.asp).n)}` : ''}</small><h2>${esc(CL_OBJ[o.obj][0])}</h2></div></div>`
+  let h = `<div class="entVista clVista"><div class="entCab"><div><small>${esc(sp)} · ${esc(CL_NIV[o.nivel].n)} · ${esc(clCat(o.cat || o.edad).n)}${o.asp && clAspDe(o.sport, o.asp) ? ` · ${esc(clAspDe(o.sport, o.asp).n)}` : ''}</small><h2>${esc(CL_OBJ[o.obj][0])}</h2>${o.tipo === 'ind' ? `<p class="clInd">${entIco('atleta')}${esc(T('Sesión individual'))}${R.quienN ? ` · <b translate="no">${esc(R.quienN)}</b>` : ''}</p>` : ''}</div></div>`
     + `<div class="entDatos"><span><small>Duración</small><b>${R.dur} min</b></span><span><small>Trabajo efectivo</small><b>${R.trab} min</b></span><span><small>Densidad</small><b>${R.dens} %</b></span><span><small>RPE previsto</small><b>${R.rpe}/10</b></span><span><small>Carga (min × RPE)</small><b>${R.ua} UA</b></span></div>`
     + `<div class="clLinea">${R.B.map(b => `<div style="--m:${Math.max(1, b.min)};--bc:${CL_BLQ[b.k]}"><b>${b.min} min</b><small>${esc(CL_BLQN[b.k])}</small></div>`).join('')}</div>`
     + `<div class="clEner"><div class="clEnerF"><div class="clDona" style="background:conic-gradient(${CL_VIAS[0][1]} 0 ${R.E[0]}%, ${CL_VIAS[1][1]} 0 ${R.E[0] + R.E[1]}%, ${CL_VIAS[2][1]} 0)"><span><b>${R.E[clDomina(R.E)]} %</b>${esc(['aláctica', 'láctica', 'aeróbica'][clDomina(R.E)])}</span></div>`
@@ -907,19 +929,24 @@ function clVista(R, esC) {
   h += CL.ed ? `<div class="vBtns izq"><button id="clEd" class="mark set">${entIco('ok')}Terminar de editar</button></div>`
     : `<div class="vBtns izq"><button id="clDar" class="mark set">${entIco('play')}Dar la clase</button><button id="clEd">${entIco('editar')}Editar la clase</button>`
       + `<button id="clGuardaMis">${entIco('nota')}${R.mid ? 'Guardar los cambios' : 'Guardar en Mis clases'}</button><button id="clComp">Compartir la clase</button></div>`;
-  if (esC || athlete()) h += `<div class="entForm clForm clPlan"><label>Fecha<input type="date" id="clFecha" value="${dayKey(Date.now())}"></label>${entParaOps().length ? `<label>Para${`<select id="clParaP">${entParaOps().map(([k, n]) => `<option value="${k}"${k === R.o.para ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`}</label>` : ''}</div><div class="vBtns izq"><button id="clPlanif">Ponerla en el Planificador semanal</button></div>`;
+  if (esC || athlete()) h += `<div class="entForm clForm clPlan"><label>Fecha<input type="date" id="clFecha" value="${dayKey(Date.now())}"></label>${clParaDe(R).length ? `<label>Para${`<select id="clParaP">${clParaDe(R).map(([k, n]) => `<option value="${k}"${k === R.o.para ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`}</label>` : ''}</div><div class="vBtns izq"><button id="clPlanif">Ponerla en el Planificador semanal</button></div>`;
   if (CL.msg) h += `<p class="entNota">${entIco('ok')}${esc(CL.msg)}</p>`;
   h += `<p class="mut">Es una propuesta de partida basada en la ciencia del entrenamiento: ajústala a tu grupo. Ímpetu no sustituye a un entrenador ni a un profesional de la salud.</p></div>`;
   return h;
 }
 function clLee() {
   const v = id => $('#' + id)?.value;
-  return { sport: v('clDep'), nivel: v('clNiv'), edad: v('clEdad'), obj: v('clObj'), min: +v('clMin'), jug: Math.max(1, Math.min(40, +v('clJug') || 1)), mat: v('clMat'), para: v('clPara') || 'n', asp: v('clAsp') || '', mod: v('clMod') || 'sep' };
+  const r = { sport: v('clDep'), nivel: v('clNiv'), edad: v('clEdad'), obj: v('clObj'), min: +v('clMin'), jug: Math.max(1, Math.min(40, +v('clJug') || 1)), mat: v('clMat'), para: v('clPara') || 'n', asp: v('clAsp') || '', mod: v('clMod') || 'sep',
+    tipo: clEsC() ? v('clTipo') || 'grupo' : 'ind', quien: clEsC() ? v('clQuien') || CL.o?.quien : athlete()?.id };
+  if (r.tipo === 'ind') { r.jug = 1; r.para = clEsC() ? (r.quien ? 'a:' + r.quien : 'n') : 'a'; }
+  return r;
 }
 function clArmaAuto() { const a = athlete(), A = clAuto(a); if (!A) return null; CL.seed = 0; CL.r = clGenera({ ...A.o, a, seed: 0 }); CL.r.auto = A; return CL.r; }
 function clArma() {
   const f = clLee(), a = athlete(); CL.o = f; localStorage.setItem(CL_KEY, JSON.stringify({ o: f }));
-  CL.r = clGenera({ ...f, a: f.para === 'a' ? a : null, seed: CL.seed }); CL.msg = ''; CL.ed = false;
+  const q = f.para?.startsWith('a:') ? db.athletes.find(x => x.id === f.para.slice(2)) : null;
+  CL.r = clGenera({ ...f, a: f.para === 'a' ? a : q, seed: CL.seed }); CL.msg = ''; CL.ed = false;
+  if (f.tipo === 'ind') { const w = q || a; if (w) { CL.r.o.quien = w.id; CL.r.o.para = 'a:' + w.id; if (clEsC()) CL.r.quienN = w.name; } }
   if (f.para === 'todos' || f.para?.startsWith('g:')) CL.r.eq = entObjetivo(f.para).map(x => x.id);
 }
 function clTexto(R) {
@@ -935,7 +962,10 @@ function clEnlaza(c) {
   on('#clVer', () => { clArma(); entDibuja(); $('.clVista')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   on('#clOtra', () => { CL.seed++; const au = CL.r?.auto; if (au) { const eq = au.o.para === 'todos' || au.o.para?.startsWith('g:'); CL.r = clGenera({ ...au.o, a: eq ? null : athlete(), seed: CL.seed }); CL.r.auto = au; if (eq) CL.r.eq = entObjetivo(au.o.para).map(x => x.id); } else clArma(); if (CL.seed % 2) clVaria(CL.r); else { CL.r.B.forEach(b => { if (b.k === 'tec' && b.f.length > 1) b.f.unshift(b.f.pop()); }); } entDibuja(); });
   c.querySelectorAll('.clForm:not(.clPlan):not(.clOpF):not(.clNtF):not(.clPtF) select, .clForm:not(.clPlan):not(.clOpF):not(.clNtF):not(.clPtF) input').forEach(x => x.onchange = () => { CL.o = clLee(); localStorage.setItem(CL_KEY, JSON.stringify({ o: CL.o }));
-    if (['clDep', 'clObj', 'clAsp', 'clEdad', 'clMod'].includes(x.id)) return entDibuja();
+    if (x.id === 'clTipo' || x.id === 'clQuien') { const q = CL.o.tipo === 'ind' && (db.athletes.find(z => z.id === CL.o.quien) || athlete());
+      if (q) { CL.o.quien = q.id; CL.o.sport = sportOf(q) || CL.o.sport; if (q.age) CL.o.edad = clCatDeEdad(+q.age); if (!clAspDe(CL.o.sport, CL.o.asp)) CL.o.asp = '';
+        if (!CL_MAT_IND[CL.o.mat]) CL.o.mat = 'mancuernas'; localStorage.setItem(CL_KEY, JSON.stringify({ o: CL.o })); } }
+    if (['clDep', 'clObj', 'clAsp', 'clEdad', 'clMod', 'clTipo', 'clQuien'].includes(x.id)) return entDibuja();
     const L = CL_NIV[CL.o.nivel], d = $('#clNivD'); if (d && L) d.innerHTML = `<b>${esc(T(L.n))}</b> · <span>${esc(T(L.d))}</span>`; });
   // opinión del entrenador para el equipo
   c.querySelectorAll('.clOpF select').forEach(x => x.onchange = () => { CL.opEq = $('#clOpEq')?.value; CL.opCu = x.id === 'clOpEq' ? '' : $('#clOpCu')?.value; CL.op = null; entDibuja(); });
@@ -993,7 +1023,7 @@ const CL_ALT = { 'Saltos al cajón': 'Salto horizontal', 'Salto horizontal': 'Sa
 const CL_ALT_CARGA = { 'Remo invertido': 'Peso corporal' };
 function clVaria(R) {
   R.B.forEach(b => { if (b.k === 'tec' && b.f.length > 1) b.f.push(b.f.shift());
-    b.f.forEach(f => { const x = CL_ALT[f.ex]; if (x) { f.ex = x; if (CL_ALT_CARGA[x]) f.carga = CL_ALT_CARGA[x]; } }); });
+    b.f.forEach(f => { const x = CL_ALT[f.ex]; if (x && !(R.o.ind && x === 'Juego de persecución')) { f.ex = x; if (CL_ALT_CARGA[x]) f.carga = CL_ALT_CARGA[x]; } }); });
 }
 
 // ---------- voz durante la clase: anuncia cada ejercicio, las series, los descansos y la cuenta atrás ----------
@@ -1050,7 +1080,7 @@ function clDibRun() {
     const ops = n => [...Array(11).keys()].map(i => `<option${i === n ? ' selected' : ''}>${i}</option>`).join('');
     $('#lvBody').innerHTML = `<p class="mut" style="margin:0">Clase · <b id="clClk">${mmss((Date.now() - r.t0) / 1000)}</b></p><h2 style="margin:8px 0">¡Clase terminada!</h2>`
       + `<label>RPE de la sesión (0 = reposo, 10 = máximo) <select id="clRpe">${ops(R.rpe)}</select></label>`
-      + `<label>Guardar para<select id="clSavePara">${entParaOps().map(([k, n]) => `<option value="${k}"${k === R.o.para ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`
+      + `<label>Guardar para<select id="clSavePara">${clParaDe(R).map(([k, n]) => `<option value="${k}"${k === R.o.para ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`
       + `<div id="clJugs"></div>`
       + `<div class="row"><button id="clSave" class="mark set" style="flex:1">Guardar la sesión</button></div><div class="row"><button id="clCerrar" style="flex:1">Cerrar sin guardar</button></div>`;
     // esfuerzo de cada jugador: quién vino y su RPE (por defecto el de la sesión); cada uno guarda su propia carga
@@ -1114,7 +1144,9 @@ function clDib(f, sport, cl = '') {
   const sup = q(/técnica de nado|brazada/) ? 'agua' : q(/técnica de ejercicios básicos|bisagra|técnica con barra/) ? 'tapiz' : CL_SUP[sp];
   const W = 320, H = 190, P = [], fondo = [];
   const col = { A: '#ff7a1a', B: '#2457c5', C: '#f5c518' };
-  const jug = (x, y, e = 'A') => P.push(`<circle cx="${x}" cy="${y}" r="8" fill="${col[e]}" stroke="#fff" stroke-width="2"/>`);
+  // sesión individual: solo el deportista, sin compañeros ni rivales
+  const solo = !!f.solo, soloD = solo && !!CL_SOLO[sp] && (f.b === 'tec' || !!f.desc);
+  const jug = (x, y, e = 'A') => { if (solo && e !== 'A') return; P.push(`<circle cx="${x}" cy="${y}" r="8" fill="${col[e]}" stroke="#fff" stroke-width="2"/>`); };
   const cono = (x, y) => P.push(`<path d="M${x} ${y - 6}L${x + 5} ${y + 4}H${x - 5}Z" fill="#ffb020" stroke="#7a4b00" stroke-width=".8"/>`);
   const balon = (x, y) => P.push(`<circle cx="${x}" cy="${y}" r="4" fill="#fff" stroke="#222" stroke-width="1"/>`);
   const fl = (d, pase) => P.push(`<path d="${d}" fill="none" stroke="${pase ? '#fff7c2' : '#fff'}" stroke-width="2.2"${pase ? ' stroke-dasharray="6 5"' : ''} marker-end="url(#${id}m)"/>`);
@@ -1132,7 +1164,22 @@ function clDib(f, sport, cl = '') {
     : meta === 'linea' ? `<path d="M${x} 10V180" stroke="#fff" stroke-width="3" stroke-dasharray="4 4"/>` : `<rect x="${lado > 0 ? x : x - 8}" y="75" width="8" height="40" fill="none" stroke="#fff" stroke-width="3"/>`);
   const NUM = /(\d+) contra (\d+)/.exec(nm), red = sup === 'red';
   let hecho = true;
-  if (sp === 'beisbol') {
+  if (soloD && !q(/escalera/)) {
+    if (q(/pared|frontón/)) { fondo.push(`<rect x="292" y="20" width="18" height="150" rx="3" fill="#8c8f96" stroke="#fff" stroke-width="2"/>`); jug(110, 95); balon(122, 88); rec(124, 86, 284, 70, true); cur(284, 112, 200, 140, 126, 104, true); }
+    else if (q(/saco|placaje|ruck|goma/)) { P.push(`<rect x="200" y="60" width="26" height="70" rx="10" fill="#c9a46a" stroke="#fff" stroke-width="2"/>`); jug(120, 95); rec(130, 95, 192, 95); }
+    else if (q(/sombra|guardia|esquiva|combinaciones|caídas|técnica de ejercicios/)) { jug(160, 95); cur(150, 85, 110, 60, 125, 120); cur(170, 105, 210, 130, 195, 70); }
+    else if (q(/rebote|elevados|alto|aéreo|toques sin|autopases|autolanz|antebrazos en movimiento|saltos de bloqueo|bloqueo|aproximación/)) {
+      if (meta === 'aro') gol(296, 1); jug(150, 125); balon(150, 62); cur(150, 116, 118, 40, 148, 66, true); if (q(/bloqueo|aproximación|saltos/)) rec(170, 130, 170, 80); }
+    else if (q(/tiro|remate|lanzamiento|diana|patada|saque|zonas|palos|entrada|bateo|lanzar/)) {
+      const dn = q(/diana|zonas|lanzar a/) || !meta;
+      if (meta && !dn) gol(meta === 'aro' ? 296 : 310, 1);
+      else [[262, 60], [262, 130]].forEach(([x, y]) => P.push(`<circle cx="${x}" cy="${y}" r="12" fill="none" stroke="#fff" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="4" fill="#ff5f7e"/>`));
+      jug(110, 95); balon(122, 100); rec(126, 95, dn ? 248 : meta === 'aro' ? 288 : 300, dn ? 66 : 95, true); }
+    else if (q(/conos|conducción|bote|desplaz|cambio|frenar|subida|corte|fintas|regate|estrella|paso|carrera|ida y vuelta|arrancada|contraataque|habilidad|obstáculos|robo|giro|circuito|salida/)) {
+      [80, 120, 160, 200, 240].forEach((x, i) => cono(x, i % 2 ? 115 : 75)); jug(40, 95); fl('M48 95C65 60 95 60 100 95S135 130 140 95 175 60 180 95 215 130 220 95 255 60 270 80');
+      if (q(/conducción|bote|balón|regate|fintas|contraataque/)) balon(52, 104); }
+    else { jug(130, 95); balon(142, 88); cur(140, 84, 170, 40, 200, 90, true); cono(220, 60); cono(220, 130); }
+  } else if (sp === 'beisbol') {
     fondo.push(`<path d="M160 170L240 95L160 20L80 95Z" fill="#b9874f" stroke="#fff" stroke-width="2"/><path d="M160 170L300 30M160 170L20 30" stroke="rgba(255,255,255,.75)" stroke-width="2"/>${[[240, 95], [160, 20], [80, 95]].map(([x, y]) => `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" fill="#fff" transform="rotate(45 ${x} ${y})"/>`).join('')}<circle cx="160" cy="105" r="9" fill="#c99a62"/>`);
     if (q(/bateo/)) { jug(150, 172); jug(160, 103, 'B'); rec(160, 112, 158, 160, true); cur(162, 160, 230, 120, 270, 45, true); if (q(/zonas/)) [[250, 40], [70, 40]].forEach(([x, y]) => cono(x, y)); }
     else if (q(/lanza|mecánica/)) { jug(160, 103); jug(160, 178, 'B'); rec(160, 112, 160, 166, true); if (q(/zonas/)) [[150, 170], [170, 170]].forEach(([x, y]) => cono(x, y)); }
@@ -1144,7 +1191,8 @@ function clDib(f, sport, cl = '') {
     jug(40, 95); balon(52, 88); cur(52, 86, 140, -10, 230, 95, true); [140, 200, 260].forEach(x => cono(x, 95));
   } else if (sup === 'agua') {
     if (q(/viraje/)) { cur(120, 57, 2, 57, 120, 92); jug(130, 57); }
-    else if (q(/salida/)) { rec(20, 57, 200, 57); jug(18, 57); rec(20, 127, 200, 127); jug(18, 127); }
+    else if (q(/salida/)) { if (solo) { rec(20, 92, 200, 92); jug(18, 92); } else { rec(20, 57, 200, 57); jug(18, 57); rec(20, 127, 200, 127); jug(18, 127); } }
+    else if (solo) { rec(30, 92, 290, 92); jug(60, 92); }
     else { rec(30, 57, 290, 57); jug(60, 57); rec(290, 92, 30, 92); jug(250, 92, 'B'); rec(30, 127, 290, 127); jug(110, 127); }
   } else if (sup === 'tapiz') {
     if (sp === 'combate') { jug(130, 95); jug(190, 95, 'B'); cur(138, 90, 160, 70, 180, 88); cur(182, 102, 160, 120, 140, 100, true); }
@@ -1204,7 +1252,7 @@ function clDib(f, sport, cl = '') {
     else if (q(/pared/)) { jug(80, 130); jug(170, 60, 'B'); rec(88, 126, 162, 66, true); rec(88, 136, 230, 130); rec(170, 68, 228, 122, true); balon(94, 126); }
     else { jug(80, 70); jug(240, 70); jug(80, 130); jug(240, 130); rec(90, 66, 230, 66, true); rec(230, 74, 90, 74, true); rec(90, 126, 230, 126, true); rec(230, 134, 90, 134, true); balon(100, 66); [160].forEach(x => { cono(x, 40); cono(x, 160); }); }
   } else if (q(/salida|sprint|aceleraci|cuesta|progresivo|ritmo|carrera|tirones|vallas|series|vueltas|zancadas|cadencia|pedaleo|subida|rodados|curvas|rueda|transición|trote|intervalos|relevos|reacción|persecución|batida|impulso|últimos pasos|pierna de ataque|salto completo|vuelo|foso|saltos a una pierna|montar|acoplada|orientación|arrancada de pie|final rápido|entrar y salir|trineo/)) {
-    const y3 = sup === 'atle' ? [57, 92, 127] : [60, 95, 130];
+    const y3 = solo ? [sup === 'atle' ? 92 : 95] : sup === 'atle' ? [57, 92, 127] : [60, 95, 130];
     if (sup !== 'atle') y3.forEach(y => { cono(40, y + 14); cono(280, y + 14); });
     if (q(/vallas|pierna de ataque/)) y3.forEach(y => [110, 170, 230].forEach(x => P.push(`<path d="M${x} ${y - 10}V${y + 10}" stroke="#fff" stroke-width="4"/>`)));
     if (q(/batida|impulso|últimos pasos|salto completo|vuelo|foso|saltos a una pierna/)) P.push(`<rect x="230" y="40" width="80" height="110" rx="6" fill="#e9d6a8" opacity=".9"/><path d="M222 40V150" stroke="#fff" stroke-width="4"/>`);
@@ -1214,6 +1262,6 @@ function clDib(f, sport, cl = '') {
   if (!hecho && f.b !== 'tec') return '';
   if (!hecho) { jug(90, 95); jug(230, 95, 'B'); rec(100, 90, 220, 90, true); rec(220, 100, 100, 100, true); balon(104, 86); cono(160, 60); cono(160, 130); }
   const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(typeof T === 'function' ? T('Dibujo del ejercicio') : 'Dibujo del ejercicio')}"><defs><marker id="${id}m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker></defs>${fondo.join('')}${P.join('')}</svg>`;
-  return `<figure class="clDib${cl ? ' ' + cl : ''}">${svg}<figcaption><span><i class="cdA"></i>Tu equipo</span>${/fill="#2457c5"/.test(svg) ? '<span><i class="cdB"></i>Rivales o compañeros</span>' : ''}<span><i class="cdL"></i>Carrera</span><span><i class="cdP"></i>Pase o balón</span></figcaption></figure>`;
+  return `<figure class="clDib${cl ? ' ' + cl : ''}">${svg}<figcaption><span><i class="cdA"></i>${solo ? 'Tú' : 'Tu equipo'}</span>${/fill="#2457c5"/.test(svg) ? '<span><i class="cdB"></i>Rivales o compañeros</span>' : ''}<span><i class="cdL"></i>Carrera</span><span><i class="cdP"></i>Pase o balón</span></figcaption></figure>`;
 }
 const clFoto = (f, sport, cl = '') => ejFoto(f.ex, cl) || clDib(f, sport, cl);

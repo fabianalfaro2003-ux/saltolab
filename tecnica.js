@@ -441,3 +441,181 @@ const CL_INT_OBJ = Object.keys(CL_INT);
 // la regla para niños: siempre jugando
 const CL_INT_NINO = { fuerza: 'Fuerza jugando: luchas de empuje y de equilibrio por parejas (sacar al otro de un círculo, robar la cola) antes o durante la tarea técnica.',
   anaerobica: 'Repetir esfuerzos jugando: relevos y retos cortos con la técnica de la tarea, con pausas para recuperar del todo.' };
+
+// ---------- sesión individual: ejercicios que el deportista hace solo (gimnasio o su deporte), sin compañeros ni rivales ----------
+// mismo formato que CL_ASP: [nombre, cómo, trabajo (s), series, descanso (s), intensidad, vía o null, marcas]; «_» es lo general del deporte
+const CL_SOLO = {
+  futbol: {
+    _: [['Toques contra la pared', 'Pasa contra una pared a 5–8 m y controla el rebote con un toque orientado. Alterna pierna y superficie: interior, exterior y planta.', 120, 4, 45, .55, [6, 10, 84], 'j'],
+      ['Conducción entre conos', 'Conducción en zigzag entre 6 u 8 conos separados 1,5 m, con el interior y el exterior de las dos piernas. Vuelve trotando.', 30, 8, 30, .75, null, 'j'],
+      ['Tiro a una zona marcada', 'Desde 16–20 m, tiro a una zona marcada en la pared o en la portería vacía, alternando pierna. Cuenta los aciertos.', 8, 12, 30, .8, null, '']],
+    pase: [['Toques contra la pared', 'Pasa contra una pared a 5–8 m y controla el rebote con un toque orientado. Alterna pierna y superficie: interior, exterior y planta.', 120, 4, 45, .55, [6, 10, 84], 'j'],
+      ['Control orientado y pase', 'Pasa a la pared, controla el rebote orientado hacia un cono a tu lado y vuelve a pasar con la otra pierna, cada vez más rápido.', 90, 4, 45, .6, [6, 10, 84], 'j']],
+    conduccion: [['Conducción entre conos', 'Conducción en zigzag entre 6 u 8 conos separados 1,5 m, con el interior y el exterior de las dos piernas. Vuelve trotando.', 30, 8, 30, .75, null, 'j'],
+      ['Regate ante un cono', 'Conduce hacia un cono como si fuera un defensor, haz un amago (bicicleta, recorte o pisada) y sal acelerando 5 m.', 8, 10, 30, .85, null, 'j']],
+    finalizacion: [['Tiro a una zona marcada', 'Desde 16–20 m, tiro a una zona marcada en la pared o en la portería vacía, alternando pierna. Cuenta los aciertos.', 8, 12, 30, .8, null, ''],
+      ['Conducción y tiro', 'Conduce 10 m a buena velocidad, ajusta el último apoyo y tira a una esquina de la portería. Alterna pierna.', 8, 10, 40, .85, null, 'j']],
+    defensa: [['Pasos defensivos entre conos', 'De perfil y con pasos cortos, sigue una línea de conos: avanza, frena, retrocede y sal hacia un lado sin cruzar los pies.', 20, 8, 40, .8, null, 'j'],
+      ['Frenar y cambiar de dirección', 'Sprint de 5 m, frena en dos pasos bajando la cadera y sal hacia un lado, como si cerraras a un atacante.', 6, 10, 40, .9, null, '']],
+    aereo: [['Control de balón aéreo solo', 'Lanza el balón alto con la mano y contrólalo con el pecho, el muslo o el pie. Sal conduciendo hacia un lado.', 60, 4, 40, .5, [6, 10, 84], 'j'],
+      ['Toques sin que caiga', 'Toques seguidos con los pies y los muslos sin que caiga el balón. Intenta superar tu marca.', 60, 4, 30, .5, [6, 10, 84], 'j']],
+    transicion: [['Arrancada a por el balón', 'De espaldas al balón, date la vuelta cuando quieras, sprint de 10 m hasta él y sal conduciendo rápido hacia un cono.', 8, 8, 45, .95, null, ''],
+      ['Ida y vuelta con balón', 'Conduce rápido 20 m, deja el balón y vuelve corriendo a tu sitio, como en un repliegue. Descansa caminando.', 12, 8, 50, .9, null, '']]
+  },
+  futsal: {
+    _: [['Pases con la planta contra la pared', 'Pasa a una pared a 4–6 m, recibe con la planta, orienta y vuelve a pasar. Alterna pierna.', 90, 4, 40, .55, [6, 10, 84], 'j'],
+      ['Conducción con la planta', 'Conducción en un cuadrado pequeño con la planta: cambios de dirección y pisadas, cada vez más rápido.', 30, 8, 30, .75, null, 'j'],
+      ['Tiro tras conducción', 'Conducción corta y tiro rápido, de puntera o de interior, a una esquina de la portería.', 6, 10, 40, .85, null, '']],
+    pase: [['Pases con la planta contra la pared', 'Pasa a una pared a 4–6 m, recibe con la planta, orienta y vuelve a pasar. Alterna pierna.', 90, 4, 40, .55, [6, 10, 84], 'j'],
+      ['Control orientado y pase', 'Pasa a la pared, controla el rebote orientado hacia un cono a tu lado y vuelve a pasar con la otra pierna, cada vez más rápido.', 60, 4, 40, .6, [6, 10, 84], 'j']],
+    conduccion: [['Conducción con la planta', 'Conducción en un cuadrado pequeño con la planta: cambios de dirección y pisadas, cada vez más rápido.', 30, 8, 30, .75, null, 'j'],
+      ['Fintas ante un cono', 'Conduce hacia un cono, haz una finta (pisada, bicicleta o cambio de dirección) y acelera 5 m.', 6, 10, 30, .85, null, 'j']],
+    finalizacion: [['Tiro tras conducción', 'Conducción corta y tiro rápido, de puntera o de interior, a una esquina de la portería.', 6, 10, 40, .85, null, ''],
+      ['Tiro a los palos', 'Tiros desde 10 m buscando los dos palos, de interior o de puntera. Cuenta los aciertos.', 6, 12, 30, .75, null, 'j']],
+    defensa: [['Pasos defensivos entre conos', 'De perfil y con pasos cortos, sigue una línea de conos: avanza, frena, retrocede y sal hacia un lado sin cruzar los pies.', 20, 8, 40, .8, null, 'j'],
+      ['Frenar y cambiar de dirección', 'Sprint de 5 m, frena en dos pasos bajando la cadera y sal hacia un lado, como si cerraras a un atacante.', 6, 10, 40, .9, null, '']],
+    transicion: [['Arrancada a por el balón', 'De espaldas al balón, date la vuelta cuando quieras, sprint de 10 m hasta él y sal conduciendo rápido hacia un cono.', 8, 8, 45, .95, null, ''],
+      ['Ida y vuelta con balón', 'Conduce rápido 20 m, deja el balón y vuelve corriendo a tu sitio, como en un repliegue. Descansa caminando.', 12, 8, 50, .9, null, '']]
+  },
+  baloncesto: {
+    _: [['Mecánica de tiro cerca del aro', 'Tiros a una mano desde 1–2 m: codo bajo el balón, muñeca que cae y piernas que empujan.', 180, 3, 60, .5, [6, 8, 86], 'j'],
+      ['Tiro tras bote', 'Uno o dos botes hacia un lado y tiro en suspensión desde 5 posiciones.', 180, 3, 60, .65, [10, 15, 75], ''],
+      ['Bote con las dos manos', 'Bote alto, bajo, cambios por delante, entre las piernas y por detrás, primero quieto y luego en movimiento.', 60, 4, 30, .55, [6, 10, 84], 'j']],
+    tiro: [['Mecánica de tiro cerca del aro', 'Tiros a una mano desde 1–2 m: codo bajo el balón, muñeca que cae y piernas que empujan.', 180, 3, 60, .5, [6, 8, 86], 'j'],
+      ['Tiro tras bote', 'Uno o dos botes hacia un lado y tiro en suspensión desde 5 posiciones.', 180, 3, 60, .65, [10, 15, 75], ''],
+      ['Tiros libres con cansancio', 'Carrera de ida y vuelta de la cancha y 2 tiros libres; se cuentan los aciertos.', 20, 8, 40, .8, null, '']],
+    bote: [['Bote con las dos manos', 'Bote alto, bajo, cambios por delante, entre las piernas y por detrás, primero quieto y luego en movimiento.', 60, 4, 30, .55, [6, 10, 84], 'j'],
+      ['Bote entre conos', 'Bote en zigzag entre conos con cambio de mano en cada uno: por delante, entre las piernas y por detrás.', 30, 8, 30, .75, null, 'j']],
+    pase: [['Pases contra la pared', 'Pases de pecho, picado y por encima de la cabeza contra una pared a 3–4 m, primero con las dos manos y luego con una.', 60, 4, 30, .5, [6, 10, 84], 'j'],
+      ['Pase y entrada a canasta', 'Pasa contra la pared en carrera, recibe el rebote sin frenar y termina con una entrada a canasta.', 10, 8, 40, .8, null, '']],
+    defensa: [['Desplazamientos defensivos entre conos', 'Posición baja y desplazamientos laterales de cono a cono sin cruzar los pies, con un cierre hacia atrás en diagonal.', 20, 8, 40, .8, null, 'j'],
+      ['Cierre y salida', 'Desde debajo del aro, sal a un cono en la línea de tres con pasos cortos, frena con las manos arriba y vuelve.', 6, 10, 30, .85, null, '']],
+    rebote: [['Rebote propio', 'Lanza el balón contra el tablero, salta y atrápalo arriba con las dos manos. Cae equilibrado y protege el balón.', 6, 10, 30, .8, null, 'j'],
+      ['Rebote y salida en bote', 'Lanza al tablero, atrapa el rebote arriba, gira hacia fuera y sal en bote rápido hasta medio campo.', 8, 8, 40, .85, null, '']],
+    contraataque: [['Entrada en carrera', 'Bote rápido desde tu campo y entrada a canasta por la derecha y por la izquierda, con dos botes como máximo al final.', 8, 10, 40, .9, null, 'j'],
+      ['Carrera por el carril y tiro', 'Sprint con bote por un carril lateral y tiro en suspensión desde la esquina o la línea de tres.', 8, 8, 45, .9, null, '']]
+  },
+  voleibol: {
+    _: [['Toque de dedos contra la pared', 'Toques de dedos seguidos contra la pared a 1–2 m, manos en triángulo encima de la frente. Luego alterna un toque alto y uno bajo.', 60, 4, 30, .45, [6, 10, 84], 'j'],
+      ['Antebrazos contra la pared', 'Toques de antebrazos contra la pared, piernas flexionadas y brazos juntos. Dirige cada toque a una marca.', 60, 4, 30, .5, [6, 10, 84], 'j'],
+      ['Saque a zonas', 'Se marcan zonas en el campo contrario; cada saque busca una zona concreta.', 180, 3, 60, .5, [20, 15, 65], 'j']],
+    saque: [['Saque a zonas', 'Se marcan zonas en el campo contrario; cada saque busca una zona concreta.', 180, 3, 60, .5, [20, 15, 65], 'j'],
+      ['Saque en salto', 'Carrera de 3 pasos, salto y saque potente. Pocas repeticiones con descanso completo.', 6, 8, 60, .9, null, 'a']],
+    recepcion: [['Antebrazos contra la pared', 'Toques de antebrazos contra la pared, piernas flexionadas y brazos juntos. Dirige cada toque a una marca.', 60, 4, 30, .5, [6, 10, 84], 'j'],
+      ['Antebrazos en movimiento', 'Toques de antebrazos hacia arriba mientras te desplazas adelante, atrás y a los lados, sin que caiga el balón.', 45, 4, 30, .55, [6, 10, 84], 'j']],
+    colocacion: [['Toque de dedos contra la pared', 'Toques de dedos seguidos contra la pared a 1–2 m, manos en triángulo encima de la frente. Luego alterna un toque alto y uno bajo.', 60, 4, 30, .45, [6, 10, 84], 'j'],
+      ['Autopases de dedos', 'Toques de dedos hacia arriba, uno alto y otro bajo, girando el cuerpo hacia zona 4 y hacia zona 2 sin que caiga.', 45, 4, 30, .5, [6, 10, 84], 'j']],
+    ataque: [['Aproximación sin balón', 'Carrera de 3 pasos, brazos atrás y salto con los dos pies, sin balón.', 6, 8, 45, .85, null, 'j'],
+      ['Remate con autolanzamiento', 'Lanza el balón alto delante de ti, aproximación de 3 pasos, salto y remate a una zona del campo contrario.', 8, 8, 90, .9, null, '']],
+    bloqueo: [['Saltos de bloqueo con desplazamiento', 'Junto a la red: paso lateral, salto con las manos firmes por encima de la cinta y caída equilibrada. A los dos lados.', 6, 8, 45, .85, null, 'j'],
+      ['Bloqueo en la red', 'Desplazamiento lateral junto a la red y salto con manos firmes por encima de la cinta.', 6, 8, 45, .9, null, 'a']],
+    defensa: [['Defensa contra la pared', 'Lanza el balón con fuerza contra la pared y levántalo de antebrazos alto y al centro, con la posición baja y el peso adelante.', 45, 4, 40, .65, [10, 15, 75], 'j'],
+      ['Caídas y planchas', 'Caídas laterales y planchas con técnica segura sobre colchoneta, luego con balón.', 30, 6, 45, .75, null, 'a']]
+  },
+  balonmano: {
+    _: [['Pases a una mano contra la pared', 'Pases a una mano contra una pared a 5–6 m, con el brazo alto, y recepción con las dos manos. Primero de pie y luego en carrera.', 60, 4, 30, .55, [6, 10, 84], 'j'],
+      ['Lanzamiento en apoyo', 'Lanzamientos a las cuatro esquinas desde 9 m, con el brazo alto.', 180, 3, 60, .7, [30, 20, 50], 'j'],
+      ['Fintas ante un cono', 'Finta de paso y cambio de dirección ante un cono, y lanzamiento o salida en carrera. A los dos lados.', 6, 10, 30, .85, null, 'j']],
+    pase: [['Pases a una mano contra la pared', 'Pases a una mano contra una pared a 5–6 m, con el brazo alto, y recepción con las dos manos. Primero de pie y luego en carrera.', 60, 4, 30, .55, [6, 10, 84], 'j'],
+      ['Recepción en carrera', 'Lanza el balón contra la pared mientras corres y recíbelo sin frenar. Termina con tres pasos y lanzamiento.', 10, 8, 40, .8, null, '']],
+    lanzamiento: [['Lanzamiento en apoyo', 'Lanzamientos a las cuatro esquinas desde 9 m, con el brazo alto.', 180, 3, 60, .7, [30, 20, 50], 'j'],
+      ['Lanzamiento en salto tras tres pasos', 'Tres pasos, salto y lanzamiento a una esquina de la portería con el brazo alto.', 6, 10, 45, .9, null, '']],
+    uno: [['Fintas ante un cono', 'Finta de paso y cambio de dirección ante un cono, y lanzamiento o salida en carrera. A los dos lados.', 6, 10, 30, .85, null, 'j'],
+      ['Cambio de dirección y lanzamiento', 'Arrancada, cambio de dirección ante un cono a 6 m y lanzamiento a portería.', 6, 8, 45, .9, null, '']],
+    defensa: [['Desplazamientos defensivos', 'Desplazamientos laterales, salir al atacante y volver a la línea de 6 m.', 20, 8, 30, .85, null, 'j'],
+      ['Salida y blocaje', 'Desde la línea de 6 m, sal a un cono a 9 m, salta con los brazos arriba como para tapar un lanzamiento y vuelve.', 6, 8, 45, .85, null, '']],
+    contraataque: [['Contraataque en solitario', 'Sprint de campo a campo botando el balón y lanzamiento a portería al llegar.', 10, 8, 60, .95, null, ''],
+      ['Autopase largo y lanzamiento', 'Lanza el balón alto hacia delante, sprint, recíbelo en carrera y lanza a portería.', 8, 8, 50, .9, null, '']]
+  },
+  rugby: {
+    _: [['Pase de giro contra la pared', 'Pases de giro a una pared a 5–8 m, alternando izquierda y derecha, con las manos hacia el objetivo al soltar.', 60, 4, 30, .5, [6, 10, 84], 'j'],
+      ['Caídas seguras', 'Caer de lado, rodar y levantarse rápido sin apoyar la mano estirada.', 30, 6, 30, .6, null, 'j'],
+      ['Recepción de balón alto solo', 'Lánzate el balón alto o patéalo y atrápalo con los brazos en cesta, girando el cuerpo de lado.', 60, 4, 40, .55, [10, 15, 75], 'j']],
+    pase: [['Pase de giro contra la pared', 'Pases de giro a una pared a 5–8 m, alternando izquierda y derecha, con las manos hacia el objetivo al soltar.', 60, 4, 30, .5, [6, 10, 84], 'j'],
+      ['Pase a una diana', 'Pases de giro en carrera a una diana o un poste a 8–10 m, alternando el lado.', 60, 4, 40, .6, [6, 10, 84], '']],
+    placaje: [['Caídas seguras', 'Caer de lado, rodar y levantarse rápido sin apoyar la mano estirada.', 30, 6, 30, .6, null, 'j'],
+      ['Placaje a un saco', 'Placaje a un saco o escudo apoyado, a baja velocidad: hombro, cabeza al lado y brazos que rodean.', 30, 6, 60, .7, [30, 30, 40], 'a']],
+    ruck: [['Presentación del balón solo', 'Cae al suelo de lado y presenta el balón hacia atrás con los brazos estirados. Levántate rápido.', 5, 10, 30, .7, null, 'j'],
+      ['Postura de ruck contra un saco', 'Entrada baja con la espalda recta y empuje contra un saco o escudo apoyado durante 3–5 s.', 5, 8, 45, .85, null, 'a']],
+    defensa: [['Subida y frenada', 'Sube en línea recta 10 m, frena con pasos cortos y la posición baja, como ante un atacante, y vuelve.', 6, 8, 40, .9, null, 'j'],
+      ['Frenar y cambiar de dirección', 'Sprint de 5 m, frena en dos pasos bajando la cadera y sal hacia un lado, como si cerraras a un atacante.', 6, 10, 40, .9, null, '']],
+    pie: [['Recepción de balón alto solo', 'Lánzate el balón alto o patéalo y atrápalo con los brazos en cesta, girando el cuerpo de lado.', 60, 4, 40, .55, [10, 15, 75], 'j'],
+      ['Patada de despeje', 'Patada larga a la línea lateral con el empeine, alternando pie.', 180, 2, 60, .6, [20, 15, 65], 'a'],
+      ['Patada a seguir', 'Patada corta por encima de la defensa y carrera para recuperar el balón.', 8, 8, 45, .85, null, 'a']]
+  },
+  ultimate: {
+    _: [['Lanzamientos a una diana', 'Revés y derecha a una diana o un poste a 10, 20 y 30 m, con pivote. Varía la altura y la curva.', 300, 2, 60, .4, [5, 5, 90], 'j'],
+      ['Corte en profundidad', 'Amago hacia el disco y corte largo hacia la zona de anotación.', 8, 8, 45, .9, null, ''],
+      ['Cortes con cambio de ritmo', 'Carrera suave, amago y cambio de dirección al máximo durante 5–10 m. Repite hacia cada lado.', 8, 10, 40, .95, null, 'j']],
+    lanzamiento: [['Lanzamientos a una diana', 'Revés y derecha a una diana o un poste a 10, 20 y 30 m, con pivote. Varía la altura y la curva.', 300, 2, 60, .4, [5, 5, 90], 'j'],
+      ['Lanzamiento largo', 'Lanzamientos de 40 m o más hacia una zona marcada.', 180, 2, 60, .55, [10, 10, 80], 'a']],
+    cortes: [['Cortes con cambio de ritmo', 'Carrera suave, amago y cambio de dirección al máximo durante 5–10 m. Repite hacia cada lado.', 8, 10, 40, .95, null, 'j'],
+      ['Corte en profundidad', 'Amago hacia el disco y corte largo hacia la zona de anotación.', 8, 8, 45, .9, null, '']],
+    defensa: [['Pasos defensivos entre conos', 'De perfil y con pasos cortos, sigue una línea de conos: avanza, frena, retrocede y sal hacia un lado sin cruzar los pies.', 20, 8, 40, .8, null, 'j'],
+      ['Frenar y cambiar de dirección', 'Sprint de 5 m, frena en dos pasos bajando la cadera y sal hacia un lado, como si cerraras a un atacante.', 6, 10, 40, .9, null, '']]
+  },
+  raqueta: {
+    _: [['Golpes contra la pared', 'Derechas y reveses contra un frontón o una pared, buscando la misma altura y profundidad en cada golpe.', 120, 4, 45, .55, [8, 12, 80], 'j'],
+      ['Saque a zonas', 'Saques a tres zonas del cuadro, contando los aciertos.', 180, 3, 60, .5, [20, 15, 65], 'j'],
+      ['Paso de ajuste y regreso', 'Salto de ajuste, desplazamiento a cada esquina y vuelta al centro sin pelota.', 20, 8, 40, .85, null, 'j']],
+    fondo: [['Golpes contra la pared', 'Derechas y reveses contra un frontón o una pared, buscando la misma altura y profundidad en cada golpe.', 120, 4, 45, .55, [8, 12, 80], 'j'],
+      ['Golpes en sombra', 'Derecha y revés sin pelota, delante de un espejo o con los apoyos marcados: preparación, golpe y vuelta al centro.', 60, 4, 30, .5, [8, 12, 80], 'j']],
+    saque: [['Saque a zonas', 'Saques a tres zonas del cuadro, contando los aciertos.', 180, 3, 60, .5, [20, 15, 65], 'j'],
+      ['Saque y recuperación', 'Saque a una zona y vuelta enseguida a la posición de espera con un salto de ajuste, como si fueras a jugar el primer golpe.', 10, 10, 30, .75, [40, 25, 35], '']],
+    red: [['Voleas contra la pared', 'Voleas cortas contra la pared a 2–3 m, raqueta delante y golpe corto, alternando derecha y revés.', 45, 4, 30, .6, [8, 12, 80], 'j'],
+      ['Subida a la red en sombra', 'Golpe de aproximación sin pelota, subida a la red con un salto de ajuste y volea en sombra a los dos lados.', 10, 10, 30, .8, null, '']],
+    desplaz: [['Paso de ajuste y regreso', 'Salto de ajuste, desplazamiento a cada esquina y vuelta al centro sin pelota.', 20, 8, 40, .85, null, 'j'],
+      ['Estrella de desplazamientos', 'Desde el centro, ve a 6 puntos marcados de la pista en el orden que quieras, golpea en el aire y vuelve.', 20, 8, 40, .95, null, '']]
+  },
+  combate: {
+    _: [['Técnica en sombra', 'Combinaciones de golpes o desplazamientos sin compañero, a ritmo controlado.', 180, 2, 60, .6, [8, 12, 80], 'j'],
+      ['Trabajo en saco', 'Combinaciones al saco por asaltos: primero precisión y luego velocidad, sin bajar la guardia.', 120, 3, 60, .85, [15, 25, 60], ''],
+      ['Desplazamientos en guardia', 'Pasos adelante, atrás y laterales en guardia, sin cruzar los pies, cambiando de dirección cada pocos segundos.', 60, 4, 30, .6, [10, 14, 76], 'j']],
+    guardia: [['Desplazamientos en guardia', 'Pasos adelante, atrás y laterales en guardia, sin cruzar los pies, cambiando de dirección cada pocos segundos.', 60, 4, 30, .6, [10, 14, 76], 'j'],
+      ['Técnica en sombra', 'Combinaciones de golpes o desplazamientos sin compañero, a ritmo controlado.', 180, 2, 60, .6, [8, 12, 80], 'j']],
+    ataque: [['Trabajo en saco', 'Combinaciones al saco por asaltos: primero precisión y luego velocidad, sin bajar la guardia.', 120, 3, 60, .85, [15, 25, 60], ''],
+      ['Combinaciones en sombra', 'Combinaciones de 2 a 4 golpes o técnicas en sombra, a máxima velocidad, volviendo siempre a la guardia.', 30, 6, 45, .9, null, 'j']],
+    defensa: [['Esquivas en sombra', 'En guardia, esquiva, bloquea y responde en sombra imaginando el ataque del rival. Cambia de lado cada serie.', 60, 4, 40, .7, [10, 15, 75], 'j'],
+      ['Esquiva y contraataque al saco', 'Esquiva o bloqueo imaginario y contraataque inmediato al saco, lo más rápido posible.', 20, 6, 40, .9, null, '']],
+    agarre: [['Caídas seguras', 'Caídas hacia atrás, de lado y rodando sobre el tatami, con la cabeza protegida.', 30, 6, 30, .6, null, 'j'],
+      ['Entradas con goma', 'Entradas de la técnica de proyección con una goma elástica atada a un poste, por series y buscando velocidad.', 20, 6, 45, .8, null, '']]
+  },
+  beisbol: {
+    _: [['Bateo sobre soporte', 'Bateo sobre soporte (tee) buscando contacto limpio y giro de cadera.', 180, 3, 60, .65, [30, 20, 50], 'j'],
+      ['Mecánica de lanzamiento', 'Lanzamientos cortos y progresivos cuidando el brazo; nunca al máximo sin calentar el hombro.', 300, 1, 60, .5, [10, 10, 80], 'j'],
+      ['Robo de base', 'Salida y sprint de 27 m entre bases al máximo.', 4, 6, 120, 1, null, '']],
+    bateo: [['Bateo sobre soporte', 'Bateo sobre soporte (tee) buscando contacto limpio y giro de cadera.', 180, 3, 60, .65, [30, 20, 50], 'j'],
+      ['Bateo en sombra', 'Swing sin pelota delante de un espejo: posición, paso, giro de cadera y acabado. Primero despacio y luego a velocidad.', 30, 6, 30, .5, [10, 10, 80], 'j']],
+    lanzamiento: [['Mecánica de lanzamiento', 'Lanzamientos cortos y progresivos cuidando el brazo; nunca al máximo sin calentar el hombro.', 300, 1, 60, .5, [10, 10, 80], 'j'],
+      ['Lanzar a una diana', 'Lanzamientos a una diana en la pared o en una red, a distintas alturas, contando los lanzamientos y respetando el límite por edad.', 300, 1, 60, .6, [10, 10, 80], '']],
+    fildeo: [['Rodados contra la pared', 'Lanza la pelota contra una pared para que vuelva rodando; atrápala abajo con el guante delante y haz el gesto de lanzar.', 60, 4, 40, .6, [10, 15, 75], 'j'],
+      ['Elevados solo', 'Lánzate la pelota alta y atrápala con las dos manos, colocándote debajo a tiempo.', 60, 4, 40, .55, [10, 15, 75], 'j']],
+    bases: [['Robo de base', 'Salida y sprint de 27 m entre bases al máximo.', 4, 6, 120, 1, null, ''],
+      ['Giro en primera', 'Carrera de home a segunda pisando primera por dentro.', 6, 6, 90, .95, null, 'j']]
+  },
+  general: {
+    _: [['Técnica de ejercicios básicos', 'Sentadilla, bisagra de cadera, empuje y tracción con poco peso, despacio y bien.', 300, 1, 60, .5, [10, 10, 80], 'j'],
+      ['Circuito de coordinación', 'Escalera de agilidad, saltos laterales y lanzamientos de balón.', 30, 6, 30, .7, null, 'j'],
+      ['Juegos de habilidad con balón', 'Retos con un balón: lanzar y atrapar, botar mientras caminas, dar toques sin que caiga. Intenta superar tu marca.', 60, 5, 30, .6, [10, 15, 75], 'j']],
+    juego: [['Juegos de habilidad con balón', 'Retos con un balón: lanzar y atrapar, botar mientras caminas, dar toques sin que caiga. Intenta superar tu marca.', 60, 5, 30, .6, [10, 15, 75], 'j'],
+      ['Carrera de obstáculos', 'Recorrido con conos, aros y vallas bajas: saltar, gatear y correr. Repite intentando hacerlo más rápido.', 30, 6, 45, .8, null, 'j']]
+  }
+};
+// en los deportes individuales se usan sus propios ejercicios, menos los que piden grupo, rival o ayuda
+const CL_SOLO_NO = new Set(['Serie acrobática', 'Cambios de ritmo en grupo', 'Salida en grupo', 'Rueda en grupo', 'Sprint final', 'Reacción a colores', 'Juego en equipo', 'Balón tiro', 'Relevos con balón']);
+function clSoloPara(sp, k, cat) {
+  const S = CL_SOLO[sp], nino = clNino(cat), sinA = E => nino ? E.filter(x => !x[7]?.includes('a')) : E;
+  const gen = (S?._ || (CL_TEC[sp] || CL_TEC.general).filter(x => !CL_SOLO_NO.has(x[0])));
+  let E = S?.[k] || (k && clAspDe(sp, k) ? clAspDe(sp, k).ej.filter(x => !CL_SOLO_NO.has(x[0])) : gen);
+  E = sinA(E);
+  if (E.length < 2) E = E.concat(sinA(gen).filter(x => !E.some(y => y[0] === x[0]))).slice(0, 2);
+  return E.length ? E : gen.slice(0, 1);
+}
+// técnica y físico juntos cuando entrena solo: sin duelos ni juegos con otros
+const CL_INT_SOLO = { fuerza: 'Fuerza: el gesto del deporte contra resistencia (banda elástica, chaleco lastrado, cuesta arriba o arrastre), sin perder la técnica.',
+  velocidad: 'Velocidad: cada acción empieza con una salida o un cambio de ritmo al máximo de 5–15 m y termina con el gesto técnico a toda velocidad. Se vuelve caminando.' };
+const CL_INT_SOLO_NINO = { fuerza: 'Fuerza jugando: saltos, cuadrupedias y equilibrios antes o durante la tarea técnica.',
+  anaerobica: 'Repetir esfuerzos jugando: retos cortos con la técnica de la tarea, con pausas para recuperar del todo.' };
+const CL_INT_SOLO_X = { fuerza: { por: 'Trabaja la fuerza que se usa en el deporte: arrancadas y gestos contra resistencia.', dw: 'Pausa larga: cada repetición contra resistencia debe salir con toda la fuerza.' } };
+// fuerza integrada en deportes sin contacto ni balón: el gesto contra resistencia, no duelos
+const clIntSinDuelo = sp => !['futbol', 'futsal', 'baloncesto', 'voleibol', 'balonmano', 'rugby', 'ultimate', 'combate', 'raqueta', 'beisbol'].includes(sp);

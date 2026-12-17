@@ -358,9 +358,11 @@ function entSesion(p, a, ctx, nivel) {
 function entShow() { if (mode !== 'entreno') return; entDibuja(); }
 const ENT_TABS = { hoy: ['Hoy', 'inicio', 'Qué toca hoy, cómo hacerlo y por qué'], clase: ['Clase', 'pesa', 'Una sesión completa, ejercicio por ejercicio'],
   plan: ['Plan', 'cal', 'La temporada planificada por fases'], aprende: ['Aprende', 'brujula', 'Lo que sabe un entrenador profesional'] };
+// el atleta entrena solo: su pestaña Clase es su sesión individual; el entrenador arma clases de grupo e individuales
+const entTabs = () => perf === 'coach' || esCoach() ? ENT_TABS : { ...ENT_TABS, clase: ['Mi sesión', 'pesa', 'Tu entrenamiento individual: en el gimnasio o con ejercicios de tu deporte'] };
 function entDibuja() {
   const c = $('#entApp'); if (!c || mode !== 'entreno') return;
-  const K = Object.keys(ENT_TABS); if (!K.includes(ENT.v)) ENT.v = 'hoy';
+  const ENT_TABS = entTabs(), K = Object.keys(ENT_TABS); if (!K.includes(ENT.v)) ENT.v = 'hoy';
   const i = K.indexOf(ENT.v), i0 = K.indexOf(ENT.antes ?? ENT.v), nueva = ENT.antes !== ENT.v; ENT.antes = ENT.v;
   const b = v => `<button data-ev="${v}" class="${ENT.v === v ? 'on' : ''}"><svg class="ic"><use href="#i-${ENT_TABS[v][1]}"/></svg><span>${ENT_TABS[v][0]}</span></button>`;
   // pulso que late en la cabecera: una línea de electrocardiograma
@@ -490,6 +492,10 @@ function entVista(G, aplicado) {
       + `<p class="mut" style="margin-bottom:4px">Semana tipo (microciclo):</p><div class="entSem">${[...Array(7).keys()].map(i => { const z = w0.ses.find(y => eDia(y.d) === i);
         return `<div class="${z ? '' : 'libre'}"><small>${DSEM3[i]}</small><b>${z ? esc(z.type === 'Partido' ? (G.t === 'eq' ? 'Partido' : 'Competición') : z.type) : 'Descanso'}</b>${z ? `<small>${z.min} min · ${z.rpe}/10</small>` : ''}</div>`; }).join('')}</div></details>`;
   }).join('') + '</div>';
+  const M = entTabla(G);
+  h += `<h3 class="entH3">Tabla del macrociclo</h3><p class="mut">Todo el plan semana a semana: periodos, mesociclos, volumen, intensidad, carga, densidad, contenidos, días de test y qué test hacer, competencias y controles.</p>`
+    + `<div class="vBtns izq"><button id="entXls">${entIco('descargar')}Descargar en Excel</button><button id="entPdf">${entIco('nota')}Imprimir o guardar en PDF</button></div>`
+    + `<details class="entTabBox"><summary>Ver la tabla aquí</summary><div class="entTabScroll">${entTablaHtml(M)}</div><div class="entTabNotas">${entNotasHtml(M)}</div></details>`;
   const A = entObjetivo(o.para);
   h += `<div class="vBtns izq"><button class="mark set" id="entApl">${aplicado ? 'Volver a aplicar' : A.length > 1 ? `Aplicar a ${A.length} atletas` : 'Aplicar el plan'}</button>${aplicado ? '<button id="entPlanif">Ver el Planificador semanal</button>' : ''}</div>`
     + '<p class="mut">Aplicar pone cada sesión en el Planificador semanal (le llega a la app de cada atleta unido al equipo) y las fases en el Calendario de temporada. Después puedes cambiar cualquier día a mano.</p></div>';
@@ -538,6 +544,9 @@ function entEnlaza(c) {
     ENT.prev = null; ENT.f = null; ENT.msg = err || `Listo: ${ns} sesiones en el Planificador semanal y ${G.fases.length} fases en el Calendario de temporada.`;
     if (!err && typeof sonido === 'function') sonido('sesion'); entDibuja(); });
   on('#entQuitar', () => entQuita(entForm().para));
+  const gVista = () => ENT.prev || entGenCache(entSt().macros[entForm().para]);
+  on('#entXls', () => { const G = gVista(); if (G) entDescarga(G); });
+  on('#entPdf', () => { const G = gVista(); if (G) entImprime(G); });
   on('#entPlanif', () => { const t = TOOLS.find(x => x.t.startsWith('Planificador semanal')); vIr('tools'); if (t) toolOpen(t); });
 }
 // sesión guiada con los pasos explicados (usa el diálogo de la sesión guiada de app.js)
@@ -559,3 +568,210 @@ function entGuiada(a) {
 function entBoton() { return `<div style="margin-top:6px"><button data-ent style="padding:4px 10px">${entIco('brujula')}Tu entrenador: qué toca y cómo hacerlo</button></div>`; }
 document.addEventListener('click', e => { if (e.target.closest?.('[data-ent]')) { ENT.v = 'hoy'; vIr('entreno'); } });
 if (mode === 'home') refresh();
+
+// ---------- Tabla del macrociclo: la misma información en pantalla, en Excel (.xlsx) y para imprimir o guardar en PDF ----------
+// Periodos y tipos de mesociclo y microciclo según la nomenclatura clásica (Matveyev; Bompa y Buzzichelli 2018).
+// Las semanas de test y de controles son una propuesta: semana 1 (diagnóstico), semanas de descarga (control) y antes de competir.
+const ENT_PER = { G: 'Preparatorio', E: 'Preparatorio', P: 'Competitivo', T: 'Competitivo', C: 'Competitivo', X: 'Transitorio' };
+const ENT_ORI = { G: 'Volumen', E: 'Volumen e intensidad', P: 'Intensidad', T: 'Intensidad, poco volumen', C: 'Mantenimiento', X: 'Recuperación' };
+const ENT_DENS = { G: '1:1', E: '1:2', P: '1:3', T: '1:3', C: '1:2', X: '—' };
+const ENT_CAP = [['Fuerza', 'Fuerza'], ['Resistencia', 'Resistencia'], ['Velocidad', 'Velocidad'], ['Pliometría', 'Pliometría'], ['Técnica', 'Técnica y táctica'], ['Otro', 'Recuperación y otros deportes'], ['Partido', 'Partido o competición']];
+const entTx = x => typeof T === 'function' ? T(x) : x;
+function entTabla(G) {
+  const o = G.o, S = G.S, n = S.length, tx = entTx, sp = SPORTS[o.sport] || SPORTS.general, eq = G.t === 'eq';
+  const idx = f => S.findIndex(s => s.f === f), ult = f => S.findLastIndex(s => s.f === f), en = i => i >= 0 && i < n;
+  const mxMin = Math.max(1, ...S.map(s => s.min)), mxUa = Math.max(1, ...S.map(s => s.ua));
+  const sinPartido = s => s.ses.filter(z => z.type !== 'Partido');
+  const iMeta = S.findIndex(s => s.ses.some(z => z.meta)), m0 = S[0].meso;
+  const mesoTipo = s => s.f === 'G' ? (s.meso === m0 ? 'Entrante' : 'Básico desarrollador') : s.f === 'E' ? (s.meso === m0 ? 'Entrante' : 'Básico estabilizador')
+    : s.f === 'P' ? 'Precompetitivo' : s.f === 'T' ? 'Puesta a punto' : s.f === 'C' ? 'Competitivo' : 'Recuperación';
+  const microTipo = (s, i) => s.desc || s.f === 'X' ? 'Recuperación' : s.ses.some(z => z.type === 'Partido') ? 'Competitivo' : s.f === 'T' ? 'Aproximación'
+    : S[i + 1]?.desc && S[i + 1].meso === s.meso ? 'Choque' : 'Ordinario';
+  const nivel = p => p >= .85 ? 'Muy alto' : p >= .65 ? 'Alto' : p >= .4 ? 'Medio' : 'Bajo';
+  const zona = r => !r ? '—' : r <= 3 ? 'Muy bajo' : r <= 5 ? 'Bajo' : r <= 6.5 ? 'Medio' : r <= 7.5 ? 'Alto' : 'Muy alto';
+  // semanas de test, competencias y controles
+  const marca = (...L) => { const z = new Set(); L.flat().forEach(i => { if (en(i)) z.add(i); }); return S.map((_, i) => z.has(i) ? 1 : 0); };
+  const descs = [], c0 = idx('C'), cMid = [];   // test en descarga: al cerrar cada etapa o si pasaron 7 semanas o más desde el anterior
+  S.forEach((s, i) => { if (s.desc && (i - (descs.at(-1) ?? 0) >= 7 || !S.slice(i + 1).some(y => y.desc && y.f === s.f))) descs.push(i); });
+  if (c0 >= 0) for (let i = c0 + 5; i < n && S[i].f === 'C'; i += 6) cMid.push(i);
+  const preComp = idx('T') >= 0 ? idx('T') : iMeta >= 1 ? iMeta - 1 : -1, x0 = idx('X');
+  const tFis = marca(0, descs, cMid, x0), tTec = marca(0, ult('G'), ult('E'), ult('P'), x0), tBio = marca(0, idx('E'), preComp);
+  const partidos = S.map(s => s.ses.filter(z => z.type === 'Partido' && !z.meta).length), fund = S.map(s => s.ses.some(z => z.meta) ? 1 : 0);
+  const okPrep = i => i >= 2 && en(i) && !S[i].desc && !partidos[i] && !fund[i];
+  const prepE = ult('E'), prepP = S.findIndex((s, i) => s.f === 'P' && okPrep(i) && i < iMeta - 1 && i >= prepE + 2);
+  const prepar = eq && partidos.some(Boolean) ? S.map(() => 0) : marca(okPrep(prepE) ? prepE : -1, prepP);
+  const pIni = idx('P') >= 0 ? idx('P') : c0;
+  const cMed = marca(0, pIni, x0), cNut = marca(0, pIni, c0 >= 0 && c0 !== pIni ? c0 : -1), cFis = marca(descs, x0), cPsi = marca(0, pIni, iMeta >= 1 ? iMeta - 1 : -1);
+  const cap = k => S.map(s => s.ses.filter(z => z.type === k).reduce((a, z) => a + z.min, 0)), totMin = S.reduce((a, s) => a + s.min, 0);
+  const sum = v => v.reduce((a, x) => a + (+x || 0), 0), media = v => { const w = v.filter(x => x); return w.length ? sum(w) / w.length : 0; };
+  const fc = S.map(s => ENT_FASES[s.f].c), mesoMin = {}, mesoUa = {};
+  S.forEach(s => { mesoMin[s.meso] = (mesoMin[s.meso] || 0) + s.min; mesoUa[s.meso] = (mesoUa[s.meso] || 0) + s.ua; });
+  const R = [];
+  const sec = k => R.push({ sec: tx(k) }), fila = (k, v, x = {}) => R.push({ k: tx(k), v, ...x });
+  sec('Estructura');
+  fila('Periodo', S.map(s => tx(ENT_PER[s.f])), { merge: 1, fill: fc, b: 1 });
+  fila('Etapa', S.map(s => tx(ENT_FASES[s.f].n)), { merge: 1, fill: fc });
+  fila('Mesociclo', S.map(s => s.meso), { merge: 1, key: S.map(s => s.meso), fill: fc, b: 1 });
+  fila('Tipo de mesociclo', S.map(s => tx(mesoTipo(s))), { merge: 1, key: S.map(s => s.meso), fill: fc });
+  fila('Tipo de microciclo', S.map((s, i) => tx(microTipo(s, i))), { light: S.map(s => s.desc) });
+  fila('Orientación de la carga', S.map(s => tx(s.desc ? 'Recuperación' : ENT_ORI[s.f])), { merge: 1 });
+  sec('Volumen, intensidad y densidad');
+  fila('Frecuencia (sesiones por semana)', S.map(s => sinPartido(s).length), { tot: 'sum' });
+  fila('Volumen de la semana (min)', S.map(s => s.min), { tot: 'sum', b: 1 });
+  fila('Volumen (% de la semana máxima)', S.map(s => s.min / mxMin), { fmt: 'p' });
+  fila('Volumen del mesociclo (min)', S.map(s => mesoMin[s.meso]), { merge: 1, key: S.map(s => s.meso) });
+  fila('Intensidad media (RPE 0-10)', S.map(s => s.rpe ? Math.round(s.rpe * 10) / 10 : 0), { tot: 'media', fmt: 'd' });
+  fila('Intensidad (%)', S.map(s => Math.round(s.rpe * 10) / 100), { fmt: 'p', tot: 'mediap' });
+  fila('Nivel de intensidad', S.map(s => tx(zona(s.rpe))));
+  fila('Carga de la semana (UA = min × RPE)', S.map(s => Math.round(s.ua)), { tot: 'sum', b: 1 });
+  fila('Carga (% de la semana máxima)', S.map(s => s.ua / mxUa), { fmt: 'p' });
+  fila('Nivel de carga', S.map(s => tx(nivel(s.ua / mxUa))));
+  fila('Carga del mesociclo (UA)', S.map(s => Math.round(mesoUa[s.meso])), { merge: 1, key: S.map(s => s.meso) });
+  fila('Densidad semanal (días con sesión : descanso)', S.map(s => { const d = new Set(s.ses.map(z => z.d)).size; return `${d}:${7 - d}`; }));
+  fila('Densidad de la sesión (trabajo : pausa)', S.map(s => ENT_DENS[s.f]), { merge: 1 });
+  sec('Contenidos (minutos por semana)');
+  ENT_CAP.forEach(([k, nom]) => { const v = cap(k); if (sum(v)) fila(eq || k !== 'Partido' ? nom : 'Competición', v, { tot: 'sum', pct: sum(v) / Math.max(1, totMin), cero: 1 }); });
+  sec('Test');
+  fila('Test físicos', tFis, { tot: 'sum', mark: 1 });
+  fila('Test técnico', tTec, { tot: 'sum', mark: 1 });
+  fila('Salto y aterrizaje en vídeo', tBio, { tot: 'sum', mark: 1 });
+  sec('Competencias');
+  if (sum(prepar)) fila('Competencia de preparación (sugerida)', prepar, { tot: 'sum', mark: 1 });
+  if (sum(partidos)) fila(eq ? 'Partidos' : 'Competencias', partidos, { tot: 'sum', mark: 1 });
+  fila(eq && o.fin ? 'Primer partido de la temporada' : 'Competición principal', fund, { tot: 'sum', mark: 2 });
+  sec('Controles');
+  fila('Médico', cMed, { tot: 'sum', mark: 1 }); fila('Nutricionista', cNut, { tot: 'sum', mark: 1 });
+  fila('Fisioterapia', cFis, { tot: 'sum', mark: 1 }); fila('Psicología', cPsi, { tot: 'sum', mark: 1 });
+  R.forEach(r => { if (!r.v) return; if (r.tot === 'sum') r.t = sum(r.v); else if (r.tot === 'media') r.t = Math.round(media(r.v) * 10) / 10; else if (r.tot === 'mediap') r.t = media(r.v); });
+  const quien = entObjetivo(o.para), nom = o.para?.startsWith('g:') ? `${tx('Equipo')} ${entParaNom(o.para)}` : o.para === 'todos' ? tx('Todos los atletas') : quien[0]?.name || '';
+  const meta = `${o.metaNom || tx(eq && o.fin ? 'Primer partido' : 'Competición principal')}: ${eFecha(o.meta, { day: 'numeric', month: 'long', year: 'numeric' })}`;
+  return { G, S, R, tx,
+    titulo: `${tx('Macrociclo')} · ${tx(sp.n)}${nom ? ' · ' + nom : ''}`,
+    info: [`${tx('Nivel')}: ${tx(ENT_NIV[o.nivel][0])}`, `${tx('Del')} ${eFecha(S[0].lunes, { day: 'numeric', month: 'short', year: 'numeric' })} ${tx('al')} ${eFecha(G.fin, { day: 'numeric', month: 'short', year: 'numeric' })}`,
+      meta, `${n} ${tx('semanas')}`, `${G.mesos} ${tx('mesociclos')}`, `${o.dias} ${tx('días por semana')}`, `${o.min} ${tx('min por sesión')}`],
+    mes: S.map(s => eFecha(s.lunes, { month: 'long', year: 'numeric' })), fecha: S.map(s => eFecha(s.lunes)),
+    notas: [['Qué test hacer', ''],
+      ['Test físicos', tx(sp.tests) + '. ' + tx('En la semana 1 para saber de dónde partes, en la descarga que cierra cada etapa (como mucho cada 8 semanas), cada 6 semanas en competición y al terminar. Hazlos descansado, el mismo día de la semana y a la misma hora.')],
+      ['Test técnico', tx('Una tarea fija de tu deporte con nota de 1 a 5 por aspecto (en Progreso). Al empezar y al final de cada etapa de preparación.')],
+      ['Salto y aterrizaje en vídeo', tx('Salto en Medir y Valoración del aterrizaje (rodillas que se van hacia dentro). Al empezar, al pasar a la etapa específica y antes de competir.')],
+      ['Controles', tx('Médico antes de empezar y antes de competir. Nutricionista al empezar y al pasar a competir. Fisioterapia en las semanas de descarga. Psicología al empezar, al pasar a competir y la semana antes de la competición.')],
+      ['Cómo leer la tabla', ''],
+      ['Volumen y carga', tx('El volumen son los minutos de la semana; la carga, minutos × RPE (Foster). Los porcentajes comparan cada semana con la semana más alta del macrociclo.')],
+      ['Intensidad', tx('RPE medio de las sesiones de 0 a 10; el porcentaje es el RPE × 10.')],
+      ['Densidad', tx('Semanal: días con sesión frente a días de descanso. De la sesión: proporción orientativa entre trabajo y pausa en los ejercicios intensos; las pausas crecen al subir la intensidad.')],
+      ['Microciclos', tx('Ordinario: carga normal. Choque: la semana más exigente antes de una descarga. Recuperación: descarga. Aproximación: puesta a punto antes de competir. Competitivo: semana con partido o competición.')],
+      ['', tx('Las fechas de test, competencias de preparación y controles son una propuesta: ajústalas a tu calendario. Ímpetu orienta y no sustituye a un entrenador ni a un profesional de la salud.')]]
+      .map(([a, b]) => [a ? tx(a) : '', b]) };
+}
+// spans de celdas iguales seguidas (por la clave de la fila o por el texto) dentro de [a, b)
+function entSpans(r, a, b) {
+  const k = r.key || r.v, out = []; let i = a;
+  while (i < b) { let j = i + 1; if (r.merge) while (j < b && k[j] === k[i]) j++; out.push([i, j - i]); i = j; }
+  return out;
+}
+const entPct = x => `${Math.round(x * 100)} %`;
+const entVal = (r, v) => r.cero && !v ? '' : r.fmt === 'p' ? entPct(v) : r.mark ? (v ? (r.mark === 2 ? '★' : '●') : '') : typeof v === 'number' ? fx(v, r.fmt === 'd' ? 1 : 0) : String(v);
+function entTablaHtml(M, a = 0, b = M.S.length) {
+  const span = (v, cl) => { const sp = []; let i = a; while (i < b) { let j = i + 1; while (j < b && v[j] === v[i]) j++; sp.push(`<th colspan="${j - i}"${cl ? ` class="${cl}"` : ''}>${esc(v[i])}</th>`); i = j; } return sp.join(''); };
+  let h = `<table class="entTab"><thead><tr><th class="k">${esc(M.tx('Mes'))}</th>${span(M.mes, 'mes')}<th rowspan="3" class="tot">${esc(M.tx('Total'))}</th></tr>`
+    + `<tr><th class="k">${esc(M.tx('Semana del'))}</th>${M.fecha.slice(a, b).map(x => `<th>${esc(x)}</th>`).join('')}</tr>`
+    + `<tr><th class="k">${esc(M.tx('Microciclo'))}</th>${M.S.slice(a, b).map(s => `<th>${s.i + 1}</th>`).join('')}</tr></thead><tbody>`;
+  M.R.forEach(r => {
+    if (r.sec) return h += `<tr class="sec"><th class="k" colspan="${b - a + 2}">${esc(r.sec)}</th></tr>`;
+    h += `<tr${r.b ? ' class="b"' : ''}><th class="k">${esc(r.k)}</th>` + entSpans(r, a, b).map(([i, c]) => {
+      const v = r.v[i], st = r.fill ? ` style="--fc:${r.fill[i]}" class="f"` : r.mark && v ? ` class="m${r.mark}"` : r.light?.[i] ? ' class="l"' : '';
+      return `<td${c > 1 ? ` colspan="${c}"` : ''}${st}>${esc(entVal(r, v))}</td>`; }).join('')
+      + `<td class="tot">${r.t == null ? '' : esc(r.tot === 'mediap' ? entPct(r.t) : fx(r.t, r.tot === 'media' ? 1 : 0))}${r.pct != null ? ` <small>(${entPct(r.pct)})</small>` : ''}</td></tr>`;
+  });
+  return h + '</tbody></table>';
+}
+function entNotasHtml(M) { return M.notas.map(([a, b]) => !b ? `<h4>${esc(a)}</h4>` : `<p>${a ? `<b>${esc(a)}.</b> ` : ''}${esc(b)}</p>`).join(''); }
+function entImprime(G) {
+  const M = entTabla(G), n = M.S.length, P = 13, partes = [];
+  for (let a = 0; a < n; a += P) partes.push([a, Math.min(n, a + P)]);
+  $('#report').innerHTML = `<style>@page { size: A4 landscape; margin: 8mm; }</style><div class="entRep"><h1>${esc(M.titulo)}</h1><p>${M.info.map(esc).join(' · ')}</p>`
+    + partes.map(([a, b], k) => `<section${k ? ' style="break-before:page"' : ''}>${partes.length > 1 ? `<h2>${esc(M.tx('Semanas'))} ${a + 1}–${b}</h2>` : ''}${entTablaHtml(M, a, b)}</section>`).join('')
+    + `<section style="break-before:page">${entNotasHtml(M)}<p style="color:#888;font-size:9px">${esc(M.tx('Generado con Ímpetu el'))} ${new Date().toLocaleDateString(typeof LOC === 'string' ? LOC : undefined)}.</p></section></div>`;
+  const t = document.title; document.title = `${M.titulo} ${dayKey(Date.now())}`;
+  addEventListener('afterprint', () => { document.title = t; $('#report').innerHTML = ''; }, { once: true });
+  window.print();
+}
+
+// --- Excel (.xlsx) sin librerías: hoja con estilos, celdas combinadas y paneles fijos, empaquetada en un zip sin compresión ---
+const ENT_CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function entZip(F) {
+  const te = new TextEncoder(), loc = [], cen = []; let off = 0;
+  F.forEach(([name, txt]) => {
+    const nb = te.encode(name), d = te.encode(txt); let c = 0xFFFFFFFF; for (const x of d) c = ENT_CRC[(c ^ x) & 255] ^ (c >>> 8); c = (c ^ 0xFFFFFFFF) >>> 0;
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(12, 0x21, true);
+    h.setUint32(14, c, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, nb.length, true);
+    const z = new DataView(new ArrayBuffer(46)); z.setUint32(0, 0x02014b50, true); z.setUint16(4, 20, true); z.setUint16(6, 20, true); z.setUint16(8, 0x0800, true);
+    z.setUint16(14, 0x21, true); z.setUint32(16, c, true); z.setUint32(20, d.length, true); z.setUint32(24, d.length, true); z.setUint16(28, nb.length, true); z.setUint32(42, off, true);
+    loc.push(new Uint8Array(h.buffer), nb, d); cen.push(new Uint8Array(z.buffer), nb); off += 30 + nb.length + d.length;
+  });
+  const cs = cen.reduce((a, x) => a + x.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, F.length, true); e.setUint16(10, F.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+  return new Blob([...loc, ...cen, new Uint8Array(e.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+const xe = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+const xCol = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - 1 - m) / 26; } return s; };
+const xMezcla = (h, p) => { const n = parseInt(h.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, f = x => Math.round(x + (255 - x) * p).toString(16).padStart(2, '0'); return (f(r) + f(g) + f(b)).toUpperCase(); };
+function entXlsx(G) {
+  const M = entTabla(G), n = M.S.length, fills = ['none', 'gray125'], xfs = ['0|0|0|0|0'], xfI = new Map([['0|0|0|0|0', 0]]);
+  // estilo: fuente (0 normal, 1 negrita, 2 negrita blanca, 3 título, 4 gris), relleno, borde, alineación (0 izq, 1 centro), formato (0, 9 = %, 164 = 0.0)
+  const fillI = c => { if (!c) return 0; const k = fills.indexOf(c); return k >= 0 ? k : fills.push(c) - 1; };
+  const st = (font = 0, fill = '', bord = 1, al = 1, num = 0) => { const k = [font, fillI(fill), bord, al, num].join('|'); if (!xfI.has(k)) { xfI.set(k, xfs.length); xfs.push(k); } return xfI.get(k); };
+  const rows = [], merges = []; let r = 0;
+  const cell = (c, v, s) => v === '' || v == null ? `<c r="${xCol(c)}@R@" s="${s}"/>` : typeof v === 'number' ? `<c r="${xCol(c)}@R@" s="${s}"><v>${v}</v></c>` : `<c r="${xCol(c)}@R@" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`;
+  const fila = (cs, ht) => { r++; rows.push(`<row r="${r}"${ht ? ` ht="${ht}" customHeight="1"` : ''}>${cs.join('').replaceAll('@R@', r)}</row>`); };
+  const mrg = (c0, c1) => { if (c1 > c0) merges.push(`${xCol(c0)}${r}:${xCol(c1)}${r}`); };
+  fila([cell(0, M.titulo, st(3, '', 0, 0))], 22); mrg(0, n + 2);
+  fila([cell(0, M.info.join(' · '), st(4, '', 0, 0))]); mrg(0, n + 2);
+  fila([]);
+  const hdr = st(2, '15925F', 1, 1), hdrK = st(2, '15925F', 1, 0);
+  { const cs = [cell(0, M.tx('Mes'), hdrK)]; let i = 0; while (i < n) { let j = i + 1; while (j < n && M.mes[j] === M.mes[i]) j++; cs.push(cell(i + 1, M.mes[i], hdr)); for (let k = i + 1; k < j; k++) cs.push(cell(k + 1, '', hdr)); i = j; }
+    cs.push(cell(n + 1, M.tx('Total'), hdr), cell(n + 2, '%', hdr)); fila(cs, 18);
+    i = 0; while (i < n) { let j = i + 1; while (j < n && M.mes[j] === M.mes[i]) j++; mrg(i + 1, j); i = j; } }
+  fila([cell(0, M.tx('Semana del'), hdrK), ...M.fecha.map((x, i) => cell(i + 1, x, hdr)), cell(n + 1, '', hdr), cell(n + 2, '', hdr)]);
+  fila([cell(0, M.tx('Microciclo'), hdrK), ...M.S.map((s, i) => cell(i + 1, s.i + 1, hdr)), cell(n + 1, '', hdr), cell(n + 2, '', hdr)]);
+  const fijas = r;
+  M.R.forEach(R => {
+    if (R.sec) { const s = st(1, 'DDEFE6', 1, 0); fila([cell(0, R.sec, s), ...M.S.map((_, i) => cell(i + 1, '', s)), cell(n + 1, '', s), cell(n + 2, '', s)]); mrg(0, n + 2); return; }
+    const cs = [cell(0, R.k, st(R.b ? 1 : 0, 'F4F6F5', 1, 0))];
+    entSpans(R, 0, n).forEach(([i, c]) => {
+      const v = R.v[i], fill = R.fill ? xMezcla(R.fill[i], .35) : R.mark && v ? (R.mark === 2 ? 'FFB547' : 'FFE08A') : R.light?.[i] ? 'EEF2F1' : '';
+      const s = st(R.b || R.mark === 2 ? 1 : 0, fill, 1, 1, R.fmt === 'p' ? 9 : R.fmt === 'd' ? 164 : 0);
+      cs.push(cell(i + 1, R.mark || R.cero ? (v || '') : v, s)); for (let k = 1; k < c; k++) cs.push(cell(i + 1 + k, '', s));
+    });
+    const sT = st(1, 'F4F6F5', 1, 1, R.tot === 'mediap' ? 9 : R.tot === 'media' ? 164 : 0);
+    cs.push(cell(n + 1, R.t ?? '', sT), cell(n + 2, R.pct ?? '', st(0, 'F4F6F5', 1, 1, 9))); fila(cs);
+    entSpans(R, 0, n).forEach(([i, c]) => { if (c > 1) mrg(i + 1, i + c); });
+  });
+  fila([]);
+  M.notas.forEach(([a, b]) => { fila([cell(0, b ? (a ? `${a}. ${b}` : b) : a, st(b ? 0 : 1, '', 0, 2))], b ? 30 : 0); mrg(0, Math.min(n + 2, 16)); });
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">`
+    + `<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="${fijas}" topLeftCell="B${fijas + 1}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>`
+    + `<cols><col min="1" max="1" width="44" customWidth="1"/><col min="2" max="${n + 1}" width="12.5" customWidth="1"/><col min="${n + 2}" max="${n + 3}" width="9" customWidth="1"/></cols>`
+    + `<sheetData>${rows.join('')}</sheetData>${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}`
+    + `<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="0" fitToHeight="0"/></worksheet>`;
+  const fonts = ['<font><sz val="10"/><name val="Calibri"/></font>', '<font><b/><sz val="10"/><name val="Calibri"/></font>', '<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>',
+    '<font><b/><sz val="14"/><color rgb="FF15925F"/><name val="Calibri"/></font>', '<font><sz val="10"/><color rgb="FF555555"/><name val="Calibri"/></font>'];
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`
+    + `<numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/></numFmts><fonts count="${fonts.length}">${fonts.join('')}</fonts>`
+    + `<fills count="${fills.length}">${fills.map(f => f === 'none' || f === 'gray125' ? `<fill><patternFill patternType="${f}"/></fill>` : `<fill><patternFill patternType="solid"><fgColor rgb="FF${f}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills>`
+    + `<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${['left', 'right', 'top', 'bottom'].map(x => `<${x} style="thin"><color rgb="FFC9D3CF"/></${x}>`).join('')}<diagonal/></border></borders>`
+    + `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">`
+    + xfs.map(k => { const [f, fi, b, al, nm] = k.split('|').map(Number); return `<xf numFmtId="${nm}" fontId="${f}" fillId="${fi}" borderId="${b}" xfId="0"${nm ? ' applyNumberFormat="1"' : ''} applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${['left', 'center', 'left'][al]}" vertical="center" wrapText="1"/></xf>`; }).join('')
+    + `</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const hoja = xe(M.tx('Macrociclo')).slice(0, 31);
+  return entZip([
+    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${hoja}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml', styles], ['xl/worksheets/sheet1.xml', sheet]]);
+}
+function entDescarga(G) {
+  const nom = `impetu-macrociclo-${(G.o.sport || 'plan')}-${G.S[0].lunes}.xlsx`, url = URL.createObjectURL(entXlsx(G));
+  Object.assign(document.createElement('a'), { href: url, download: nom }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+}

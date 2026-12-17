@@ -539,6 +539,25 @@
   .entTit small { font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:color-mix(in srgb, var(--tx) 80%, transparent); }
   .entHero::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg, color-mix(in srgb, var(--bg) 62%, transparent), color-mix(in srgb, var(--bg) 20%, transparent) 55%, transparent); pointer-events:none; }
   #entApp .clVista .entCab h2 { font-size:24px; text-transform:none; color:var(--tx); letter-spacing:-.01em; }
+  .entTabBox { margin:8px 0 4px; } .entTabBox > summary { cursor:pointer; color:var(--acc); font-weight:600; padding:6px 0; }
+  .entTabScroll { overflow-x:auto; border:1px solid var(--line); border-radius:10px; -webkit-overflow-scrolling:touch; }
+  .entTab { border-collapse:separate; border-spacing:0; font-size:11px; white-space:nowrap; }
+  .entTab th, .entTab td { border-right:1px solid var(--line); border-bottom:1px solid var(--line); padding:4px 6px; text-align:center; font-weight:400; }
+  .entTab thead th { background:var(--card); color:var(--mut); }
+  .entTab .k { position:sticky; left:0; background:var(--card); text-align:left; white-space:normal; min-width:170px; max-width:200px; z-index:2; color:var(--tx); }
+  .entTab thead .k { z-index:3; } .entTab .mes { text-transform:capitalize; color:var(--tx); font-weight:600; }
+  .entTab .sec th { background:color-mix(in srgb, var(--acc) 18%, var(--card)); color:var(--tx); font-weight:700; text-align:left; }
+  .entTab .sec th.k { position:sticky; left:0; } .entTab tr.b td, .entTab tr.b th { font-weight:700; }
+  .entTab td.f { background:color-mix(in srgb, var(--fc) 40%, transparent); color:var(--tx); } .entTab td.l { color:var(--mut); }
+  .entTab td.m1 { background:color-mix(in srgb, #ffd166 45%, transparent); } .entTab td.m2 { background:color-mix(in srgb, #ff8a5c 55%, transparent); font-weight:700; }
+  .entTab .tot { font-weight:700; background:color-mix(in srgb, var(--line) 40%, var(--card)); } .entTab .tot small { font-weight:400; color:var(--mut); }
+  .entTabNotas h4 { margin:12px 0 4px; } .entTabNotas p { margin:4px 0; font-size:13px; color:var(--mut); }
+  @media print { #report .entRep .entTab { font-size:7.5px; width:100%; white-space:normal; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+    #report .entTab th, #report .entTab td { border:1px solid #ccc; padding:2px 3px; color:#111; position:static; background:none; }
+    #report .entTab .k { min-width:0; width:22%; } #report .entTab .sec th { background:#ddefe6; } #report .entTab td.f { background:color-mix(in srgb, var(--fc) 45%, #fff); }
+    #report .entTab td.m1 { background:#ffe08a; } #report .entTab td.m2 { background:#ffb547; } #report .entTab .tot { background:#f4f6f5; }
+    #report .entTab .mes { text-transform:capitalize; font-weight:700; } #report .entRep h4 { color:#15925f; margin:10px 0 2px; } #report .entRep p { margin:3px 0; } }
+  .clInd { display:inline-flex; align-items:center; gap:6px; margin:6px 0 0; padding:4px 10px; border-radius:999px; font-size:13px; background:color-mix(in srgb, var(--acc, #8b6cff) 16%, transparent); color:var(--tx); } .clInd .ic { width:15px; height:15px; }
   #entApp .entTit h2 { font-size:30px; letter-spacing:-.02em; line-height:1.05; margin:2px 0; text-transform:none; color:var(--tx); font-weight:700; } .entTit p { margin:0 !important; color:color-mix(in srgb, var(--tx) 82%, transparent); font-size:13.5px; } .entTit { text-shadow:0 1px 10px color-mix(in srgb, var(--bg) 60%, transparent); }
   .entEcg { position:absolute; left:0; right:0; bottom:4px; width:100%; height:30px; z-index:-1; opacity:.5; } .entEcg polyline { fill:none; stroke:var(--eb); stroke-width:1.6; stroke-linejoin:round; stroke-dasharray:400; stroke-dashoffset:0; }
   #entApp nav.entSeg { position:relative; background:color-mix(in srgb, var(--bg) 70%, transparent); border:1px solid var(--line); border-radius:14px; padding:4px; display:flex; }
