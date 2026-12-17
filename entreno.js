@@ -548,6 +548,7 @@ function entVista(G, aplicado) {
   h += `<h3 class="entH3">Tabla del macrociclo</h3><p class="mut">Todo el plan semana a semana: periodos, mesociclos, volumen, intensidad, carga, densidad, contenidos, días de test y qué test hacer, competencias y controles.</p>`
     + `<div class="vBtns izq"><button id="entXls">${entIco('descargar')}Descargar en Excel</button><button id="entPdf">${entIco('nota')}Imprimir o guardar en PDF</button></div>`
     + `<details class="entTabBox"><summary>Ver la tabla aquí</summary><div class="entTabScroll">${entTablaHtml(M)}</div><div class="entTabNotas">${entNotasHtml(M)}</div></details>`;
+  if (typeof clMacroHtml === 'function') h += clMacroHtml(G);
   const A = entObjetivo(o.para);
   h += `<div class="vBtns izq"><button class="mark set" id="entApl">${aplicado ? 'Volver a aplicar' : A.length > 1 ? `Aplicar a ${A.length} atletas` : 'Aplicar el plan'}</button>${aplicado ? '<button id="entPlanif">Ver el Planificador semanal</button>' : ''}</div>`
     + '<p class="mut">Aplicar pone cada sesión en el Planificador semanal (le llega a la app de cada atleta unido al equipo) y las fases en el Calendario de temporada. Después puedes cambiar cualquier día a mano.</p></div>';
@@ -608,6 +609,14 @@ function entEnlaza(c) {
   const gVista = () => ENT.prev || entGenCache(entSt().macros[entForm().para]);
   on('#entXls', () => { const G = gVista(); if (G) entDescarga(G); });
   on('#entPdf', () => { const G = gVista(); if (G) entImprime(G); });
+  // clases de cada sesión: semana, categoría, nivel y material (se guardan con el macrociclo); abrir una clase en «Clase»; imprimir la semana
+  c.querySelectorAll('.entClF select').forEach(x => x.onchange = () => { const G = gVista(); if (!G) return;
+    if (x.id === 'entClSem') ENT.clSem = +x.value;
+    else { const st = entSt(), q = (st.clp ||= {})[G.o.para] ||= {}; q[{ entClCat: 'cat', entClNiv: 'nivel', entClMat: 'mat' }[x.id]] = x.value; entGuarda(st); }
+    entDibuja(); });
+  on('[data-encl]', e => { const G = gVista(), s = G?.S[ENT.clSem]; if (!s) return;
+    if (clMacroAbre(G, s, s.ses[+e.currentTarget.dataset.encl])) { ENT.v = 'clase'; ENT.msg = ''; entDibuja(); scrollTo({ top: 0 }); } });
+  on('#entClPdf', () => { const G = gVista(); if (G && G.S[ENT.clSem]) clMacroImprime(G, ENT.clSem); });
   on('#entPlanif', () => { const t = TOOLS.find(x => x.t.startsWith('Planificador semanal')); vIr('tools'); if (t) toolOpen(t); });
 }
 // sesión guiada con los pasos explicados (usa el diálogo de la sesión guiada de app.js)
@@ -824,6 +833,26 @@ function entXlsx(G) {
     + `<cols><col min="1" max="1" width="44" customWidth="1"/><col min="2" max="${n + 1}" width="12.5" customWidth="1"/><col min="${n + 2}" max="${n + 3}" width="9" customWidth="1"/></cols>`
     + `<sheetData>${rows.join('')}</sheetData>${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}`
     + `<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="0" fitToHeight="0"/></worksheet>`;
+  // segunda hoja: la clase de cada sesión, ejercicio por ejercicio
+  let sheet2 = '';
+  const CF = typeof clMacroFilas === 'function' ? clMacroFilas(G) : [];
+  if (CF.length) {
+    rows.length = 0; merges.length = 0; r = 0;
+    const cab = ['Semana', 'Fecha', 'Día', 'Fase', 'Sesión', 'Bloque', 'Ejercicio', 'Volumen', 'Intensidad', 'Descanso', 'Tipo de carga', 'Vía energética', 'Min'].map(x => M.tx(x));
+    fila([cell(0, M.tx('Clases de cada sesión') + ' · ' + M.titulo, st(3, '', 0, 0))], 22); mrg(0, 12);
+    fila([]);
+    fila(cab.map((x, i) => cell(i, x, hdr)), 18);
+    const fij = r;
+    CF.forEach(F => {
+      if (F.cab) { const s = st(1, xMezcla(ENT_FASES[F.f].c, .35), 1, 0); fila(F.v.map((v, i) => cell(i, v, s))); mrg(5, 11); }
+      else fila(F.v.map((v, i) => cell(i, v, st(i === 5 ? 1 : 0, '', 1, i === 12 ? 1 : 0))));
+    });
+    sheet2 = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">`
+      + `<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="${fij}" topLeftCell="A${fij + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
+      + `<cols>${[8, 11, 10, 18, 18, 18, 34, 22, 26, 11, 22, 22, 6].map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`
+      + `<sheetData>${rows.join('')}</sheetData>${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}`
+      + `<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+  }
   const fonts = ['<font><sz val="10"/><name val="Calibri"/></font>', '<font><b/><sz val="10"/><name val="Calibri"/></font>', '<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>',
     '<font><b/><sz val="14"/><color rgb="FF15925F"/><name val="Calibri"/></font>', '<font><sz val="10"/><color rgb="FF555555"/><name val="Calibri"/></font>'];
   const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`
@@ -835,11 +864,11 @@ function entXlsx(G) {
     + `</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
   const hoja = xe(M.tx('Macrociclo')).slice(0, 31);
   return entZip([
-    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>${sheet2 ? '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' : ''}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
     ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
-    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${hoja}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
-    ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
-    ['xl/styles.xml', styles], ['xl/worksheets/sheet1.xml', sheet]]);
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${hoja}" sheetId="1" r:id="rId1"/>${sheet2 ? `<sheet name="${xe(M.tx('Clases')).slice(0, 31)}" sheetId="2" r:id="rId3"/>` : ''}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${sheet2 ? '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>' : ''}</Relationships>`],
+    ['xl/styles.xml', styles], ['xl/worksheets/sheet1.xml', sheet], ...(sheet2 ? [['xl/worksheets/sheet2.xml', sheet2]] : [])]);
 }
 function entDescarga(G) {
   const nom = `impetu-macrociclo-${(G.o.sport || 'plan')}-${G.S[0].lunes}.xlsx`, url = URL.createObjectURL(entXlsx(G));

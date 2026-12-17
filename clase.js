@@ -207,19 +207,26 @@ function clCalent(o, min) {
 // ---------- parte principal física según el objetivo ----------
 function clFisico(o, D) {
   const L = o.nivel, inf = o.edad === 'inf', juv = o.edad === 'juv', mas = o.edad === 'mas', k = o.sport, t = SPORTS[k]?.t || 'pot';
-  const iLv = { ini: 0, ama: 1, comp: 2, alto: 3 }[L], F = [], gym = o.mat === 'gym' && !inf, man = o.mat !== 'campo';
+  // en la preparación general del macrociclo, los saltos y la velocidad se quedan en lo básico (técnica antes que intensidad)
+  const iLv0 = { ini: 0, ama: 1, comp: 2, alto: 3 }[L], iLv = o.fase === 'G' && ['potencia', 'velocidad'].includes(o.obj) ? Math.min(iLv0, 1) : iLv0;
+  const F = [], gym = o.mat === 'gym' && !inf, man = o.mat !== 'campo';
   const modo = { natacion: 'nadando', ciclismo: 'en bici', triatlon: 'corriendo o en bici' }[k] || 'corriendo', corre = modo === 'corriendo';
   const fcTxt = (a, b) => D.fcm ? ` (${Math.round(D.fcm * a / 100)}–${Math.round(D.fcm * b / 100)} lpm)` : '';
   if (o.obj === 'fuerza') {
     // series × repeticiones, % del 1RM, repeticiones en reserva y descanso según el nivel (NSCA; González-Badillo)
     let [s, n, pct, rir, d] = [[2, 12, 60, 4, 90], [3, 8, 72, 3, 120], [4, 5, 82, 2, 180], [5, 3, 88, 1, 240]][iLv];
+    // fase del macrociclo: general = más repeticiones y menos peso; específica = fuerza máxima; precompetitiva y puesta a punto = explosiva; competición = mantener con menos series
+    const vel = o.fase === 'P' || o.fase === 'T';
+    if (o.fase === 'G') { n = Math.min(12, n + 3); pct = Math.max(55, pct - 12); rir = Math.min(4, rir + 1); d = Math.max(60, d - 60); }
+    else if (vel) { n = Math.max(3, Math.min(5, n - 2)); pct = Math.min(pct, 80); rir = Math.max(rir, 2); }
+    else if (o.fase === 'C') s = Math.max(2, s - 1);
     if (juv && pct > 80) { pct = 80; n = 5; }   // jóvenes: técnica primero y sin cargas máximas (Lloyd 2014)
     if (mas) d = Math.round(d * 1.2 / 15) * 15;
     const dw = pct >= 85 ? 'Con más del 85 % del 1RM, el sistema nervioso y la fosfocreatina necesitan 3–5 min para que la siguiente serie salga igual de fuerte.'
       : pct >= 75 ? 'Con cargas del 75–85 %, 2–3 min dejan recuperar casi toda la fosfocreatina sin enfriarse.'
       : 'Con cargas moderadas basta con 1–2 min: se busca técnica y algo de fatiga para ganar músculo.';
     const carga = (ex, base) => { const kg = clKg(D, ex, pct); return `${base}, ${pct} % del 1RM${kg ? ` (≈ ${kg} kg para ${D.a.name})` : ''}`; };
-    const rirTxt = `Deja ${rir} repeticiones en reserva`;
+    const rirTxt = vel ? `Cada repetición a máxima velocidad; deja ${rir} en reserva` : `Deja ${rir} repeticiones en reserva`;
     const vbt = L === 'alto' ? '. Con encoder: corta la serie si la velocidad cae más de un 20 %' : '';
     const base = (ex, b, man, por, x = {}) => clFila({ ex, b: 'fis', s, n, rep: `${s} × ${n}`, w: 2.5, pr: 0, i: .6 + pct / 250, d, int: rirTxt + vbt, rpe: 10 - rir, carga: b, man, por, dw, ...x });
     if (inf) {
@@ -406,6 +413,7 @@ function clCalma(o, min) {
 }
 
 // ---------- la clase completa ----------
+const CL_FZ_N = { G: 'Fuerza general', E: 'Fuerza máxima', P: 'Fuerza explosiva', T: 'Fuerza explosiva', C: 'Fuerza de mantenimiento' };
 function clGenera(o0) {
   // categoría de edad (sub-8 … máster): o.cat guarda la categoría y o.edad el grupo que usa el generador físico
   const o = { ...o0 }; o.cat = o.cat || o.edad || 'adu'; o.edad = clCat(o.cat).b;
@@ -420,6 +428,9 @@ function clGenera(o0) {
   const fis = clFisico(o, D), notas = fis.filter(x => x.nota).map(x => x.nota), fisF = fis.filter(x => !x.nota);
   // volumen según el nivel: ajustar las series de la parte física
   if (o.nivel === 'ini' || o.nivel === 'ama') fisF.forEach(f => { if (f.s > 2 && !f.cont) { f.s = Math.max(2, Math.round(f.s * lv.vol + .2)); f.rep = f.rep.replace(/^\d+ ×/, `${f.s} ×`).replace(/^\d+ bloques/, `${f.s} bloques`); clFila(f); } });
+  // semana de descarga: una serie menos; puesta a punto: la mitad de las series, con la misma intensidad
+  const baja = o.fase === 'T' ? 2 : o.desc ? 1 : 0;
+  if (baja && !['activacion', 'prevencion'].includes(o.obj)) fisF.forEach(f => { if (f.s > 1 && !f.cont) { f.s = baja === 2 ? Math.max(1, Math.ceil(f.s / 2)) : f.s - 1; f.rep = f.rep.replace(/^\d+ ×/, `${f.s} ×`).replace(/^\d+ bloques/, `${f.s} bloques`); clFila(f); } });
   let tFis = fisF.reduce((x, f) => x + f.t, 0) / 60;
   const resto = tot - cal - calma;
   // el bloque físico no debe pasar de lo que queda: se recortan ejercicios del final (menos el primero)
@@ -436,7 +447,7 @@ function clGenera(o0) {
     B.push({ k: 'fis', n: `${asp.n} con ${CL_OBJ[o.obj][0].toLowerCase()}: técnica y físico juntos`, f: [...inF, ...prev] });
   } else {
     const tecF = o.obj === 'tecnica' || tTec >= 8 ? clTecnica(o, tTec, o.etapa === 'aprende' ? 'aprende' : o.etapa === 'partido' || o.etapa === 'evalua' ? 'juego' : undefined) : [];
-    const fisB = { k: 'fis', n: o.obj === 'tecnica' ? 'Prevención y condición física' : `Parte principal: ${CL_OBJ[o.obj][0].toLowerCase()}`, f: fisF };
+    const fisB = { k: 'fis', n: o.obj === 'tecnica' ? 'Prevención y condición física' : `Parte principal: ${(o.obj === 'fuerza' && CL_FZ_N[o.fase] || CL_OBJ[o.obj][0]).toLowerCase()}`, f: fisF };
     const tecB = { k: 'tec', n: tecN, f: tecF };
     if (o.obj === 'tecnica') { if (tecF.length) B.push(tecB); if (fisF.length) B.push(fisB); }
     else { if (fisF.length) B.push(fisB); if (tecF.length) B.push(tecB); }
@@ -452,6 +463,7 @@ function clGenera(o0) {
   if (asp?.k === 'aereo' && clNino(o.cat)) av0.push('Con niños no se trabaja el cabeceo: solo el control de balones altos.');
   else if (asp && !clAspEj(o.sport, asp.k, o.cat).length) av0.push(`Con la categoría ${clCat(o.cat).n} ${asp.n.toLowerCase()} no se trabaja todavía: usé la técnica general del deporte.`);
   if (CL_ETAPA[o.etapa]) av0.push(CL_ETAPA[o.etapa].av);
+  if (baja && !['activacion', 'prevencion'].includes(o.obj)) av0.push(baja === 2 ? 'Puesta a punto: la mitad de series, la misma intensidad.' : 'Semana de descarga: una serie menos en cada ejercicio, misma técnica.');
   if (integ) av0.push('En las tareas integradas manda la calidad del gesto: si la técnica se rompe por el cansancio, alarga la pausa o baja la intensidad.');
   if (o.edad === 'mas') av0.push('Con máster: calentamiento más largo, menos saltos y descansos algo mayores.');
   if (o.obj === 'anaerobica' && o.nivel !== 'ini') av0.push('Sesión muy exigente: no más de 1–2 por semana y nunca a 2 días o menos de un partido.');
@@ -538,7 +550,12 @@ function clAuto(a) {
     const i = CL_NIVS.indexOf(nivel); if (i > 0) nivel = CL_NIVS[i - 1]; min = Math.max(45, clDur(min * .85));
     why.push(['estado', `Llega un poco por debajo de lo normal (${rd.why.filter(x => x[0] === 1).map(x => x[1]).join('; ')}): bajé el volumen y la duración.`]); }
   else why.push(['estado', 'Llega bien: la clase va como está planificada.']);
-  return { o: { ...base, edad, nivel, obj, min, para: 'a', quien: a.id }, why, descanso };
+  const o = { ...base, edad, nivel, obj, min, para: 'a', quien: a.id };
+  // con macrociclo: la fuerza va según la fase, menos series en descarga y, si hoy hay sesión del plan, el aspecto técnico y la variante de su clase
+  if (ctx?.G) { o.fase = ctx.f; o.desc = !!ctx.desc;
+    const s = ctx.G.S.find(x => td >= x.lunes && td <= eMas(x.lunes, 6)), z = s?.ses.find(y => y.d === td), M = z && !descanso ? clMacroO(ctx.G, s, z, clMacroP(ctx.G)) : null;
+    if (M && M.obj === obj) { Object.assign(o, { asp: M.asp, etapa: M.etapa, mod: M.mod, v: M.v }); const as = M.asp && clAspDe(M.sport, M.asp); if (as) why.push(['nota', M.etapa ? `Aspecto técnico de este mesociclo: ${as.n}. ${CL_ETAPA[M.etapa].n}.` : `Aspecto técnico de este mesociclo: ${as.n}.`]); } }
+  return { o, why, descanso };
 }
 const CL_WHY = { plan: 'cal', fase: 'brujula', carga: 'prog', estado: 'corazon', nota: 'nota', ciencia: 'ciencia' };
 function clAutoHtml(A) {
@@ -941,7 +958,7 @@ function clLee() {
   if (r.tipo === 'ind') { r.jug = 1; r.para = clEsC() ? (r.quien ? 'a:' + r.quien : 'n') : 'a'; }
   return r;
 }
-function clArmaAuto() { const a = athlete(), A = clAuto(a); if (!A) return null; CL.seed = 0; CL.r = clGenera({ ...A.o, a, seed: 0 }); CL.r.auto = A; return CL.r; }
+function clArmaAuto() { const a = athlete(), A = clAuto(a); if (!A) return null; CL.seed = 0; CL.r = clMacroVar(clGenera({ ...A.o, a, seed: 0 }), A.o.v); CL.r.auto = A; return CL.r; }
 function clArma() {
   const f = clLee(), a = athlete(); CL.o = f; localStorage.setItem(CL_KEY, JSON.stringify({ o: f }));
   const q = f.para?.startsWith('a:') ? db.athletes.find(x => x.id === f.para.slice(2)) : null;
@@ -1265,3 +1282,123 @@ function clDib(f, sport, cl = '') {
   return `<figure class="clDib${cl ? ' ' + cl : ''}">${svg}<figcaption><span><i class="cdA"></i>${solo ? 'Tú' : 'Tu equipo'}</span>${/fill="#2457c5"/.test(svg) ? '<span><i class="cdB"></i>Rivales o compañeros</span>' : ''}<span><i class="cdL"></i>Carrera</span><span><i class="cdP"></i>Pase o balón</span></figcaption></figure>`;
 }
 const clFoto = (f, sport, cl = '') => ejFoto(f.ex, cl) || clDib(f, sport, cl);
+
+// ---------- clases del macrociclo: la clase completa de cada sesión del plan, según su tipo, la fase y la semana del mesociclo ----------
+const CL_NIV_ENT = { nuevo: 'ini', medio: 'ama', avanzado: 'comp' };
+// categoría, nivel y material de las clases del plan (se guardan por macrociclo en este teléfono); grupo o individual según para quién es el plan
+function clMacroP(G) {
+  const para = G.o.para, q = entSt().clp?.[para] || {}, A = entObjetivo(para), ed = A.map(a => +a.age).filter(x => x > 0).sort((x, y) => x - y);
+  const ind = !clEsC() || !!para?.startsWith('a:'), quien = ind ? (para?.startsWith('a:') ? para.slice(2) : athlete()?.id) : null;
+  return { cat: CL_CAT[q.cat] ? q.cat : ed.length ? clCatDeEdad(ed[ed.length >> 1]) : 'adu', nivel: CL_NIV[q.nivel] ? q.nivel : CL_NIV_ENT[G.o.nivel] || 'ama',
+    mat: CL_MAT[q.mat] ? q.mat : CL_MAT[clSt().o?.mat] ? clSt().o.mat : 'mancuernas', tipo: ind ? 'ind' : 'grupo', jug: ind ? 1 : Math.max(2, A.length || 12), quien };
+}
+// opciones de la clase de una sesión: objetivo según el tipo de sesión; un aspecto técnico por mesociclo que pasa de aprender el gesto a usarlo en el partido;
+// técnica y físico juntos en días alternos; y una variante de ejercicios distinta cada día para que las clases no se repitan
+function clMacroO(G, s, z, P) {
+  if (!z || z.type === 'Partido' || z.type === 'Descanso') return null;
+  const sp = G.o.sport, nino = clNino(P.cat), L = s.ses.filter(y => y.type !== 'Partido'), j = Math.max(0, L.indexOf(z));
+  let obj = z.act ? 'activacion' : z.rec || z.type === 'Otro' ? 'prevencion' : CL_TIPO[z.type] || 'tecnica', nivel = P.nivel;
+  if (obj === 'aerobica' && (z.rpe || 0) >= 8 && G.t === 'eq' && nivel !== 'ini' && !nino) obj = 'anaerobica';
+  if (obj === 'aerobica' && (z.rpe || 0) <= 4) nivel = 'ini';   // rodaje suave: carrera continua
+  const ASP = (CL_ASP[sp] || []).filter(x => clAspEj(sp, x.k, P.cat).length), asp = ASP.length ? ASP[(s.meso - 1) % ASP.length].k : '';
+  const W = G.S.filter(x => x.meso === s.meso && !x.desc), k = W.indexOf(s);
+  const etapa = !asp || s.f === 'X' || ['activacion', 'prevencion'].includes(obj) ? '' : s.desc ? 'evalua' : ['C', 'T'].includes(s.f) ? 'partido' : k <= 0 ? 'aprende' : k >= W.length - 1 ? 'partido' : 'presion';
+  const mod = asp && CL_INT[obj] && obj !== 'fuerza' && ['presion', 'partido'].includes(etapa) && (s.i + j) % 2 === 0 ? 'int' : 'sep';
+  return { sport: sp, nivel, cat: P.cat, edad: P.cat, obj, min: Math.max(30, z.min || 60), jug: P.jug, mat: P.mat, para: G.o.para, asp, mod, etapa, tipo: P.tipo, quien: P.quien,
+    fase: s.f, desc: !!s.desc, v: (s.i + j) % 3 };
+}
+// variante del día: ejercicios equivalentes u otro orden de las tareas técnicas
+function clMacroVar(R, v) {
+  if (v === 1) clVaria(R); else if (v === 2) R.B.forEach(b => { if (b.k === 'tec' && b.f.length > 1) b.f.unshift(b.f.pop()); });
+  return R;
+}
+function clMacroWhy(G, s, z, o) {
+  const why = [['plan', `Sesión del plan: ${z.type}, ${z.min} min, RPE ${z.rpe}/10.`], ['fase', `Fase del macrociclo: ${ENT_FASES[s.f].n}${s.desc ? ', semana de descarga' : ''}.`]];
+  if (z.act) why.push(['plan', 'Mañana compite: activación corta con estímulos rápidos y nada de fatiga.']);
+  else if (z.rec) why.push(['plan', 'Ayer compitió: hoy toca recuperar.']);
+  const a = o.asp && clAspDe(o.sport, o.asp);
+  if (a && o.etapa) why.push(['nota', `Aspecto técnico de este mesociclo: ${a.n}. ${CL_ETAPA[o.etapa].n}.`]);
+  else if (a) why.push(['nota', `Aspecto técnico de este mesociclo: ${a.n}.`]);
+  if (o.mod === 'int') why.push(['ciencia', 'Técnica y físico juntos en los mismos ejercicios.']);
+  return why;
+}
+function clMacroClase(G, s, z, P = clMacroP(G)) {
+  const o = clMacroO(G, s, z, P); if (!o) return null;
+  const a = o.quien ? db.athletes.find(x => x.id === o.quien) : null;
+  const R = clMacroVar(clGenera({ ...o, a, seed: 0 }), o.v);
+  R.auto = { o, why: clMacroWhy(G, s, z, o) };
+  // si la clase sale más o menos intensa que la sesión del plan, se dice (no se maquilla el RPE)
+  if (z.rpe && R.rpe >= z.rpe + 2) R.avisos.push(`Esta clase sale más intensa (RPE ${R.rpe}/10) que la sesión del plan (RPE ${z.rpe}/10). Para respetar la carga de la semana, alarga las pausas o acorta las tareas más intensas.`);
+  else if (z.rpe && R.rpe <= z.rpe - 2) R.avisos.push(`Esta clase sale más suave (RPE ${R.rpe}/10) que la sesión del plan (RPE ${z.rpe}/10). Puedes subir el ritmo de las tareas o acortar las pausas.`);
+  if (o.tipo === 'grupo') R.eq = entObjetivo(o.para).map(x => x.id); else if (a) { R.quienN = clEsC() ? a.name : ''; R.o.quien = a.id; }
+  return R;
+}
+// abrir la clase de una sesión en «Clase» para darla con cronómetro y voz, editarla o guardarla
+function clMacroAbre(G, s, z) {
+  const R = clMacroClase(G, s, z); if (!R) return false;
+  const { fase, desc, v, etapa, ...keep } = R.auto.o; CL.o = keep; localStorage.setItem(CL_KEY, JSON.stringify({ o: keep }));
+  CL.seed = 0; CL.msg = ''; CL.ed = false; CL.r = R; return true;
+}
+const clMacroCompTxt = (G, z, tx = x => x) => `${tx(G.t === 'eq' ? 'Partido' : 'Competición')}${z.nom ? `: ${z.nom}` : ''}`;
+function clMacroHtml(G) {
+  const P = clMacroP(G), n = G.S.length, td = dayKey(Date.now()), esC = clEsC();
+  if (!(ENT.clSem >= 0 && ENT.clSem < n)) { const i = G.S.findIndex(s => td >= s.lunes && td <= eMas(s.lunes, 6)); ENT.clSem = i < 0 ? 0 : i; }
+  const w = ENT.clSem, s = G.S[w], sel = (id, ops, v, lab) => `<label>${lab}<select id="${id}">${ops.map(([k, t]) => `<option value="${k}"${String(k) === String(v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  let h = `<h3 class="entH3" id="entClH">Clases de cada sesión</h3><p class="mut">${esC ? 'Cada sesión del plan ya tiene su clase completa: calentamiento, parte principal, técnica del deporte y vuelta a la calma. Cambia con el tipo de sesión, la fase y la semana del mesociclo, y cada mesociclo trabaja un aspecto técnico distinto.'
+    : 'Cada sesión de tu plan ya tiene su entrenamiento completo, ejercicio por ejercicio. Cambia con el tipo de sesión, la fase y la semana del mesociclo.'}</p>`
+    + `<div class="entForm clForm entClF">` + sel('entClSem', G.S.map((x, i) => [i, `${x.desc ? `Semana ${i + 1} · ${eFecha(x.lunes)} · ${ENT_FASES[x.f].n} · descarga` : `Semana ${i + 1} · ${eFecha(x.lunes)} · ${ENT_FASES[x.f].n}`}`]), w, 'Semana')
+    + (esC ? sel('entClCat', Object.entries(CL_CAT).map(([k, x]) => [k, x.n]), P.cat, 'Categoría') : '')
+    + sel('entClNiv', Object.entries(CL_NIV).map(([k, x]) => [k, x.n]), P.nivel, 'Nivel')
+    + sel('entClMat', Object.entries(P.tipo === 'ind' ? CL_MAT_IND : CL_MAT), P.mat, 'Material') + '</div>';
+  h += `<div class="entCls">` + (s.ses.length ? s.ses.map((z, i) => {
+    const dia = `<span class="entClD"><b>${esc(DSEM[eDia(z.d)])}</b><small translate="no">${esc(eFecha(z.d))}</small></span>`;
+    if (z.type === 'Partido') { const S = entSesion({ type: 'Partido' }, null, { f: s.f });
+      return `<div class="entCl comp">${dia}<div class="entClT"><b><span>${G.t === 'eq' ? 'Partido' : 'Competición'}</span>${z.nom ? `: <span translate="no">${esc(z.nom)}</span>` : ''}</b><small>${esc(S.rows.map(r => `${r[0]}: ${r[1]}`)[0])}</small></div></div>`; }
+    const R = clMacroClase(G, s, z, P); if (!R) return '';
+    const a = R.o.asp && clAspDe(R.o.sport, R.o.asp);
+    return `<details class="entCl"><summary>${dia}<span class="entClT"><b>${esc(CL_OBJ[R.o.obj][0])}</b><small>${esc(a ? `${R.dur} min · RPE ${R.rpe}/10 · ${a.n}` : `${R.dur} min · RPE ${R.rpe}/10`)}</small></span>${clBarra(R.E, 5)}</summary>`
+      + clAutoHtml(R.auto) + R.avisos.map(t => `<p class="entAviso">${entIco('alerta', 'aw')}${esc(t)}</p>`).join('')
+      + R.B.map(b => `<h4 class="entClB" style="--bc:${CL_BLQ[b.k]}">${esc(b.n)} <small class="mut">· ${b.min} min</small></h4><ol class="entClE">`
+        + b.f.map(f => `<li><b>${esc(f.ex)}</b><span>${esc(f.rep)}</span>${f.d || f.pr ? `<small>Descanso: ${clT(f.d || f.pr)}</small>` : ''}<small>${esc(f.int)}</small></li>`).join('') + '</ol>').join('')
+      + `<div class="vBtns izq"><button data-encl="${i}" class="mark set">${entIco('play')}Abrir la clase completa</button></div></details>`;
+  }).join('') : '<p class="mut">Semana sin sesiones.</p>') + '</div>'
+    + `<div class="vBtns izq"><button id="entClPdf">${entIco('nota')}Imprimir las clases de esta semana</button></div>`
+    + `<p class="mut">«Abrir la clase completa» la lleva a Clase: con fotos y dibujos de cada ejercicio, vías energéticas, cronómetro y voz, y la puedes editar o guardar. El Excel del macrociclo trae también una hoja con todas las clases.</p>`;
+  return h;
+}
+// imprimir o guardar en PDF las clases de una semana
+function clMacroImprime(G, w) {
+  const s = G.S[w], P = clMacroP(G), tx = entTx, sp = SPORTS[G.o.sport]?.n || '';
+  const cab = `${tx('Clases de la semana')} ${w + 1}: ${eFecha(s.lunes)} – ${eFecha(eMas(s.lunes, 6))}`;
+  let h = `<style>@page { size: A4; margin: 10mm; }</style><div class="entRep entClRep"><h1>${esc(cab)}</h1><p>${esc(tx(sp))} · ${esc(tx(ENT_FASES[s.f].n))}${s.desc ? ` · ${esc(tx('Semana de descarga'))}` : ''} · ${esc(tx(clCat(P.cat).n))} · ${esc(tx(CL_NIV[P.nivel].n))}</p>`;
+  s.ses.forEach(z => {
+    const dia = `${tx(DSEM[eDia(z.d)])} ${eFecha(z.d)}`;
+    if (z.type === 'Partido') { h += `<h2 translate="no">${esc(dia)} · ${esc(clMacroCompTxt(G, z, tx))}</h2>`; return; }
+    const R = clMacroClase(G, s, z, P); if (!R) return;
+    const a = R.o.asp && clAspDe(R.o.sport, R.o.asp);
+    h += `<div class="entClRepS"><h2>${esc(dia)} · ${esc(CL_OBJ[R.o.obj][0])}</h2><p>${R.dur} min · RPE ${R.rpe}/10 · ${R.ua} UA${a ? ` · ${esc(a.n)}` : ''}</p>`
+      + `<ul>${R.auto.why.slice(1).map(([, t]) => `<li>${esc(t)}</li>`).join('')}${R.avisos.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`
+      + `<table class="entClTab"><thead><tr><th>Ejercicio</th><th>Volumen</th><th>Intensidad</th><th>Descanso</th><th>Tipo de carga</th></tr></thead><tbody>`
+      + R.B.map(b => `<tr class="blq"><th colspan="5">${esc(b.n)} · ${b.min} min</th></tr>` + b.f.map(f => `<tr><td><b>${esc(f.ex)}</b><br><small>${esc(f.desc || clDesc(f.ex))}</small></td><td>${esc(f.rep)}</td><td>${esc(f.int)}</td><td>${f.d || f.pr ? clT(f.d || f.pr) : ''}</td><td>${esc(f.carga)}</td></tr>`).join('')).join('')
+      + '</tbody></table></div>';
+  });
+  h += `<p style="color:#888;font-size:9px">${esc(tx('Generado con Ímpetu el'))} ${new Date().toLocaleDateString(typeof LOC === 'string' ? LOC : undefined)}.</p></div>`;
+  $('#report').innerHTML = h;
+  if (typeof trNode === 'function') trNode($('#report'));   // traducir ya: print() no espera al observador
+  const t = document.title; document.title = `${cab} ${dayKey(Date.now())}`;
+  addEventListener('afterprint', () => { document.title = t; $('#report').innerHTML = ''; }, { once: true });
+  window.print();
+}
+// filas para la hoja «Clases» del Excel del macrociclo: una cabecera por sesión y una fila por ejercicio
+function clMacroFilas(G) {
+  const P = clMacroP(G), tx = entTx, out = [];
+  G.S.forEach((s, w) => s.ses.forEach(z => {
+    const base = [w + 1, eFecha(z.d), tx(DSEM[eDia(z.d)]), tx(ENT_FASES[s.f].n) + (s.desc ? ` · ${tx('descarga')}` : '')];
+    if (z.type === 'Partido') { out.push({ cab: 1, f: s.f, v: [...base, clMacroCompTxt(G, z, tx), '', '', '', '', '', '', '', ''] }); return; }
+    const R = clMacroClase(G, s, z, P); if (!R) return;
+    const a = R.o.asp && clAspDe(R.o.sport, R.o.asp);
+    out.push({ cab: 1, f: s.f, v: [...base, `${tx(CL_OBJ[R.o.obj][0])} · ${R.dur} min · RPE ${R.rpe}/10`, a ? tx(a.n) + (R.o.etapa ? ` · ${tx(CL_ETAPA[R.o.etapa].n)}` : '') : '', '', '', '', '', '', '', R.dur] });
+    R.B.forEach(b => b.f.forEach((f, i) => out.push({ v: ['', '', '', '', '', i ? '' : tx(b.n), tx(f.ex), tx(f.rep), tx(f.int), f.d || f.pr ? clT(f.d || f.pr) : '', tx(f.carga), tx(CL_VIAS[clDomina(f.e)][0]), Math.round(f.t / 60) || 1] })));
+  }));
+  return out;
+}
