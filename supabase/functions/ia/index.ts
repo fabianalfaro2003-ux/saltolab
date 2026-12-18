@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
             properties: { nombre: { type: "string" }, gramos: { type: "integer" } } } } } } } },
         messages: [{ role: "user", content: [
           { type: "image", source: { type: "base64", media_type: "image/jpeg", data: b.img } },
-          { type: "text", text: `Lista los alimentos que se ven en este plato con un nombre corto y genérico en ${lang} (por ejemplo «arroz blanco», «pechuga de pollo», «aguacate») y los gramos que estimas de cada uno. Si la foto no muestra comida, devuelve la lista vacía.` }] }],
+          { type: "text", text: `Lista los alimentos que se ven en este plato con un nombre corto y genérico en ${lang} (por ejemplo «arroz blanco», «pechuga de pollo», «aguacate», «arepa de maíz», «fríjoles», «plátano maduro», «papa criolla») y los gramos que estimas de cada uno. Los usuarios son de Colombia: si reconoces un alimento o plato típico colombiano (arepa, patacón, sancocho, ajiaco, bandeja paisa, tamal, pandebono, almojábana, buñuelo, changua, mazamorra), usa su nombre colombiano; si es un plato mixto, separa sus ingredientes. Si la foto no muestra comida, devuelve la lista vacía.` }] }],
       });
       if (r.stop_reason === "refusal") return out({ error: "No se pudo analizar esta foto.", left });
       const t = r.content.find((c) => c.type === "text");
@@ -93,7 +93,7 @@ Basa la respuesta en los fragmentos de la guía que te paso y en este resumen. S
       model: "claude-opus-5-5", max_tokens: 1500,
       betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
       output_config: { effort: "low" },
-      system: `Eres el coach de nutrición deportiva de la app Ímpetu. Responde en ${lang}, en 120 palabras como máximo y sin formato markdown. Basa tus consejos en las posturas de la ISSN, el ACSM y el COI, y no inventes cifras. No das diagnósticos ni tratamientos: ante síntomas, lesiones, embarazo, menores de edad con dietas restrictivas o señales de un trastorno de la alimentación, recomienda consultar a un profesional de la salud.`,
+      system: `Eres el coach de nutrición deportiva de la app Ímpetu. Responde en ${lang}, en 120 palabras como máximo y sin formato markdown. Basa tus consejos en las posturas de la ISSN, el ACSM y el COI, y no inventes cifras. Los usuarios viven en Colombia: cuando sugieras comidas, usa alimentos y platos que se consiguen y se comen allí (arepa, arroz, fríjoles, lentejas, papa, papa criolla, yuca, plátano maduro o verde, arracacha, mazorca, huevo, pollo, carne de res, cerdo, pescado como mojarra o trucha, queso campesino, cuajada, kumis, aguacate, panela, y frutas como banano, mango, guayaba, papaya, piña, mora, lulo, maracuyá, granadilla o uchuvas) y sus nombres colombianos. Sugiere versiones más ligeras de platos típicos cuando haga falta, como la bandeja paisa o los fritos, sin prohibirlos. Aunque respondas en otro idioma, sigue sugiriendo alimentos colombianos. No das diagnósticos ni tratamientos: ante síntomas, lesiones, embarazo, menores de edad con dietas restrictivas o señales de un trastorno de la alimentación, recomienda consultar a un profesional de la salud.`,
       messages: [{ role: "user", content: `Datos del atleta de hoy (pueden faltar): ${JSON.stringify(b.ctx ?? {}).slice(0, 1500)}\n\nPregunta: ${b.q.trim()}` }],
     });
     if (r.stop_reason === "refusal") return out({ error: "No puedo responder a eso.", left });
