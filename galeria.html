@@ -12,3 +12,10 @@ for(const [qi,q] of Q.entries()){const r=await (await fetch(api(q))).json();cons
  pg.forEach((p,i)=>{if(pick.includes(qi+'.'+i)){const ii=p.imageinfo[0],m=ii.extmetadata||{};out.push([qi+'.'+i,p.title.slice(5),ii.url,ii.width+'x'+ii.height,strip(m.Artist?.value),strip(m.LicenseShortName?.value)].join(' ## '))}});}
 document.getElementById('p').textContent=out.join('\n');document.title='done';})();
 </script>
+<script>
+const TT=(new URLSearchParams(location.search).get('t')||'').split('|').filter(Boolean);
+if(TT.length)(async()=>{const out=[];for(let i=0;i<TT.length;i+=20){const ts=TT.slice(i,i+20).map(t=>'File:'+t).join('|');
+const r=await (await fetch(`https://commons.wikimedia.org/w/api.php?action=query&titles=${encodeURIComponent(ts)}&prop=imageinfo&iiprop=url|extmetadata|size&iiextmetadatafilter=Artist|LicenseShortName|Credit&format=json&origin=*`)).json();
+for(const p of Object.values(r.query.pages)){const ii=p.imageinfo?.[0];if(!ii){out.push('MISSING '+p.title);continue}const m=ii.extmetadata||{};out.push([p.title.slice(5),ii.url,ii.width+'x'+ii.height,strip(m.Artist?.value),strip(m.LicenseShortName?.value)].join(' ## '))}}
+document.getElementById('p').textContent=out.join('\n');document.title='done';})();
+</script>
