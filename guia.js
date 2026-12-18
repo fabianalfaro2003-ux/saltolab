@@ -50,6 +50,10 @@ function ejPiezas(J, pr) {
   else if (pr === 'barE') { o.px = J.S[0] - 2; o.py = J.S[1] + 1; }
   else if (pr === 'mb' || pr === 'kb') { o.px = (w[0] + w2[0]) / 2 + 3; o.py = (w[1] + w2[1]) / 2 - 2; }
   else if (pr === 'db') { o.d1 = ejD([w[0] - 5, w[1]], [w[0] + 5, w[1]]); o.d2 = ejD([w2[0] - 5, w2[1]], [w2[0] + 5, w2[1]]); }
+  else if (pr === 'barF') { o.px = J.S[0] + 5; o.py = J.S[1] + 2; }
+  else if (pr === 'barP') { o.px = J.P[0] + 1; o.py = J.P[1] - 6; }
+  else if (pr === 'pl') { const [ax, ay] = J.A1, [tx, ty] = J.T1, l = Math.hypot(tx - ax, ty - ay) || 1, ux = (tx - ax) / l, uy = (ty - ay) / l;
+    o.d1 = ejD([Math.round((ax - ux * 6) * 10) / 10, Math.round((ay - uy * 6) * 10) / 10], [Math.round((tx + ux * 8) * 10) / 10, Math.round((ty + uy * 8) * 10) / 10]); }
   return o;
 }
 // escenario fijo: cajón, banco, barra, escalón, pared, valla, cuesta, conos, escalera, rodillo
@@ -176,6 +180,61 @@ const EJ_ANIM_DE = {
 // caja del escenario (x1, y1, x2, y2) para encuadrar la figura
 const EJ_ESC_BOX = { cajon: [76, 90, 110, 112], banco: [20, 96, 54, 112], bancoD: [70, 96, 110, 112], bancoE: [30, 86, 90, 112], barra: [30, 12, 110, 16], barraB: [30, 56, 110, 112],
   escalon: [44, 104, 78, 112], pared: [104, 30, 112, 112], cajonI: [14, 88, 48, 112], valla: [64, 96, 80, 112], rodillo: [56, 100, 68, 112], bici: [20, 66, 106, 112] };
+// ejercicios de gimnasio añadidos
+Object.assign(EJ_ESC, {
+  prensa: '<path d="M8 78L42 100" class="eaL" stroke-width="5"/><path d="M36 100L48 112M46 100L38 112" class="eaL"/><path d="M52 100L118 50" class="eaL" stroke-dasharray="3 4"/>',
+  bancoI: '<path d="M22 66L46 102" class="eaL" stroke-width="5"/><rect x="44" y="98" width="22" height="6" rx="2" class="eaP"/><path d="M50 104V112M60 104V112" class="eaL"/>',
+  paralelas: '<path d="M44 62H96" class="eaL" stroke-width="3"/><path d="M50 62V112M90 62V112" class="eaL"/>',
+  asiento: '<rect x="40" y="94" width="30" height="6" rx="2" class="eaP"/><path d="M55 100V112" class="eaL"/>',
+  polea: '<rect x="112" y="24" width="6" height="88" class="eaP"/>',
+  pared2: '<rect x="18" y="30" width="8" height="82" class="eaP"/>' });
+Object.assign(EJ_ESC_BOX, { prensa: [8, 50, 118, 112], bancoI: [22, 66, 66, 112], paralelas: [44, 62, 96, 112], asiento: [40, 94, 70, 112], polea: [112, 24, 118, 112], pared2: [18, 30, 26, 112] });
+Object.assign(EJ_ANIM, {
+  frontal: { d: 2.8, pr: 'barF', k: [{ u1: 60, e1: 150, u2: 56, e2: 150 }, { tr: 24, t1: 104, k1: 128, t2: 104, k2: 128, u1: 84, e1: 150, u2: 80, e2: 150 }] },
+  pesoMuerto: { d: 3, pr: 'bar', k: [{ tr: 64, t1: 84, k1: 108, t2: 84, k2: 108, u1: 0, e1: 0, u2: -2, e2: 0 }, { u1: 0, e1: 0, u2: -2, e2: 0 }] },
+  subida: { d: 2.8, esc: 'cajon', k: [{ tr: 14, t1: 86, k1: 106, t2: -8, k2: 4, f2: 20, u1: 10, e1: 10, u2: -10, e2: 10, an: ['A1', 92, 89] },
+    { tr: 2, t1: 0, k1: 0, t2: 40, k2: 70, u1: 6, e1: 14, u2: -4, e2: 14, an: ['A1', 92, 89] }] },
+  bancaDb: { d: 2.6, pr: 'db', esc: 'bancoE', ref: 'P', k: [{ tr: -90, t1: 50, k1: 70, t2: 52, k2: 70, u1: -20, e1: 200, u2: -22, e2: 200, an: ['P', 70, 83] },
+    { tr: -90, t1: 50, k1: 70, t2: 52, k2: 70, u1: 180, e1: 0, u2: 178, e2: 0, an: ['P', 70, 83] }] },
+  inclinado: { d: 2.6, pr: 'db', esc: 'bancoI', ref: 'P', k: [{ tr: -40, t1: 92, k1: 92, t2: 94, k2: 92, u1: -30, e1: 200, u2: -32, e2: 200, an: ['P', 50, 96] },
+    { tr: -40, t1: 92, k1: 92, t2: 94, k2: 92, u1: 150, e1: 0, u2: 148, e2: 0, an: ['P', 50, 96] }] },
+  pressB: { d: 2.6, pr: 'bar', k: [{ u1: 28, e1: 148, u2: 26, e2: 148 }, { u1: 176, e1: 4, u2: 174, e2: 4 }] },
+  pushPress: { d: 2.2, pr: 'bar', k: [{ u1: 28, e1: 148, u2: 26, e2: 148 }, { tr: 6, t1: 28, k1: 44, t2: 28, k2: 44, u1: 28, e1: 148, u2: 26, e2: 148 },
+    { f1: 30, f2: 30, u1: 176, e1: 4, u2: 174, e2: 4, up: 2 }, { u1: 176, e1: 4, u2: 174, e2: 4 }] },
+  fondos: { d: 2.6, esc: 'paralelas', k: [{ tr: 8, t1: -14, k1: 70, t2: -14, k2: 70, u1: 0, e1: 0, u2: -2, e2: 0, an: ['W1', 66, 60] },
+    { tr: 22, t1: -6, k1: 76, t2: -6, k2: 76, u1: -76, e1: 96, u2: -78, e2: 96, an: ['W1', 66, 60] }] },
+  fondosB: { d: 2.6, esc: 'banco', k: [{ tr: -4, t1: 84, k1: 0, t2: 84, k2: 0, u1: -28, e1: 0, u2: -30, e2: 0, an: ['W1', 40, 95] },
+    { tr: -4, t1: 93, k1: 0, t2: 93, k2: 0, u1: -70, e1: 70, u2: -72, e2: 70, an: ['W1', 40, 95] }] },
+  flexionPies: { d: 2.4, esc: 'cajonI', k: [{ tr: 66, t1: -66, t2: -66, f1: 60, f2: 60, u1: 0, e1: 0, u2: 2, e2: 0, an: ['T1', 34, 87] },
+    { tr: 76, t1: -76, t2: -76, f1: 60, f2: 60, u1: -62, e1: 64, u2: -60, e2: 64, an: ['T1', 34, 87] }] },
+  jalon: { d: 2.6, pr: 'bar', esc: 'asiento', k: [{ tr: -8, t1: 92, k1: 92, t2: 94, k2: 92, u1: 172, e1: 0, u2: 170, e2: 0, an: ['P', 52, 92] },
+    { tr: -14, t1: 92, k1: 92, t2: 94, k2: 92, u1: 206, e1: 138, u2: 204, e2: 138, an: ['P', 52, 92] }] },
+  remoB: { d: 2.6, pr: 'bar', k: [{ tr: 52, t1: 22, k1: 34, t2: 22, k2: 34, u1: 0, e1: 0, u2: -2, e2: 0 }, { tr: 52, t1: 22, k1: 34, t2: 22, k2: 34, u1: -62, e1: 70, u2: -64, e2: 70 }] },
+  remoP: { d: 2.6, pr: 'kb', esc: 'polea', k: [{ tr: 6, t1: 84, k1: 22, t2: 86, k2: 22, u1: 84, e1: 0, u2: 82, e2: 0, f1: -20, f2: -20, an: ['P', 52, 106] },
+    { tr: -6, t1: 84, k1: 22, t2: 86, k2: 22, u1: -30, e1: 116, u2: -32, e2: 116, f1: -20, f2: -20, an: ['P', 52, 106] }] },
+  facePull: { d: 2.4, pr: 'kb', esc: 'polea', k: [{ u1: 92, e1: 0, u2: 90, e2: 0 }, { u1: 70, e1: 120, u2: 68, e2: 120 }] },
+  curl: { d: 2.2, pr: 'db', k: [{ u1: 0, e1: 0, u2: -2, e2: 0 }, { u1: 8, e1: 138, u2: 6, e2: 138 }] },
+  triceps: { d: 2.4, pr: 'kb', k: [{ u1: 168, e1: 140, u2: 166, e2: 140 }, { u1: 172, e1: 4, u2: 170, e2: 4 }] },
+  pallof: { d: 3, pr: 'kb', esc: 'polea', k: [{ t1: 16, k1: 24, t2: 16, k2: 24, u1: 20, e1: 120, u2: 18, e2: 120 }, { t1: 16, k1: 24, t2: 16, k2: 24, u1: 88, e1: 0, u2: 86, e2: 0 }] },
+  deadbug: { d: 3, k: [{ tr: -90, t1: 180, k1: 90, t2: 182, k2: 90, u1: 180, e1: 0, u2: 178, e2: 0, an: ['P', 74, 108] },
+    { tr: -90, t1: 180, k1: 90, t2: 98, k2: 0, u1: 180, e1: 0, u2: 268, e2: 0, an: ['P', 74, 108] }] },
+  birddog: { d: 3.2, ref: 'K1', k: [{ tr: 90, t1: 0, k1: 90, t2: 0, k2: 90, f1: 180, f2: 180, u1: 0, e1: 0, u2: 0, e2: 0, c: ['K1', 'W1'] },
+    { tr: 90, t1: 0, k1: 90, t2: -90, k2: 0, f1: 180, f2: 180, u1: 0, e1: 0, u2: 90, e2: 0, c: ['K1', 'W1'] }] },
+  rueda: { d: 3.4, pr: 'mb', ref: 'K1', k: [{ tr: 62, t1: 14, k1: 104, t2: 14, k2: 104, f1: 180, f2: 180, u1: 0, e1: 0, u2: -2, e2: 0, c: ['K1', 'W1'] },
+    { tr: 84, t1: -60, k1: 30, t2: -60, k2: 30, f1: 180, f2: 180, u1: 70, e1: 0, u2: 68, e2: 0, c: ['K1', 'W1'] }] },
+  colgado: { d: 2.8, esc: 'barra', k: [{ u1: 178, e1: 0, u2: 176, e2: 0, an: ['W1', 70, 15] }, { u1: 178, e1: 0, u2: 176, e2: 0, t1: 90, k1: 0, t2: 90, k2: 0, an: ['W1', 70, 15] }] },
+  pmUna: { d: 3, pr: 'db', k: [{ u1: 0, e1: 0, u2: -2, e2: 0 }, { tr: 80, t1: 6, k1: 18, t2: -80, k2: 0, f2: 40, u1: 0, e1: 0, u2: -2, e2: 0 }] },
+  swing: { d: 1.8, pr: 'kb', k: [{ tr: 58, t1: 18, k1: 36, t2: 18, k2: 36, u1: -24, e1: 0, u2: -26, e2: 0 }, { tr: 0, u1: 92, e1: 0, u2: 90, e2: 0 }] },
+  hipThrust: { d: 2.6, pr: 'barP', esc: 'banco', ref: 'S', k: [{ tr: -50, t1: 150, k1: 140, t2: 152, k2: 140, u1: -80, e1: 90, u2: -82, e2: 90, an: ['S', 40, 92] },
+    { tr: -92, t1: 92, k1: 92, t2: 94, k2: 92, u1: -100, e1: 90, u2: -102, e2: 90, an: ['S', 40, 92] }] },
+  isoPared: { d: 3, esc: 'pared2', k: [{ tr: 0, t1: 90, k1: 90, t2: 92, k2: 90, u1: 6, e1: 10, u2: 4, e2: 10, an: ['S', 30, 56] }, { tr: 0, t1: 90, k1: 90, t2: 92, k2: 90, u1: 6, e1: 10, u2: 4, e2: 10, an: ['S', 30, 56] }] },
+  prensa: { d: 2.8, pr: 'pl', esc: 'prensa', k: [{ tr: -62, t1: 176, k1: 110, t2: 178, k2: 110, f1: 0, u1: 20, e1: 20, u2: 18, e2: 20, an: ['P', 40, 96] },
+    { tr: -62, t1: 128, k1: 6, t2: 130, k2: 6, f1: 0, u1: 20, e1: 20, u2: 18, e2: 20, an: ['P', 40, 96] }] } });
+Object.assign(EJ_ANIM_DE, { 'Sentadilla frontal': 'frontal', 'Peso muerto': 'pesoMuerto', 'Subida al cajón': 'subida', 'Zancada caminando': 'zancada', 'Press de banca con mancuernas': 'bancaDb',
+  'Press inclinado con mancuernas': 'inclinado', 'Press militar con barra': 'pressB', 'Push press': 'pushPress', 'Fondos en paralelas': 'fondos', 'Fondos en banco': 'fondosB',
+  'Flexiones con pies elevados': 'flexionPies', 'Jalón al pecho': 'jalon', 'Remo con barra': 'remoB', 'Remo en polea baja': 'remoP', 'Face pull': 'facePull', 'Curl de bíceps con mancuernas': 'curl',
+  'Extensión de tríceps por encima de la cabeza': 'triceps', 'Press Pallof': 'pallof', 'Dead bug': 'deadbug', 'Bird dog': 'birddog', 'Rueda abdominal': 'rueda', 'Elevación de piernas colgado': 'colgado',
+  'Peso muerto a una pierna': 'pmUna', 'Swing con pesa rusa': 'swing', 'Hip thrust con barra': 'hipThrust', 'Sentadilla isométrica en pared': 'isoPared', 'Prensa de piernas': 'prensa' });
 // encuadre común a todos los fotogramas: la figura nunca se sale del dibujo
 function ejCaja(V, A) {
   const xs = [], ys = [], mete = (x, y, r = 3) => { xs.push(x - r, x + r); ys.push(y - r, y + r); };
@@ -201,9 +260,10 @@ function ejAnim(ex, cl = '') {
   const an = (attr, k) => quieto ? '' : `<animate attributeName="${attr}" dur="${A.d}s" repeatCount="indefinite" calcMode="spline" keyTimes="${kt}" keySplines="${ks}" values="${[...V, V[0]].map(v => v[k]).join(';')}"/>`;
   const path = (k, c) => `<path class="${c}" d="${V[0][k]}">${an('d', k)}</path>`;
   let prop = '';
-  if (A.pr === 'bar' || A.pr === 'barE') prop = `<circle class="eaB" r="8" cx="${V[0].px}" cy="${V[0].py}">${an('cx', 'px')}${an('cy', 'py')}</circle>`;
+  if (A.pr === 'bar' || A.pr === 'barE' || A.pr === 'barF' || A.pr === 'barP') prop = `<circle class="eaB" r="8" cx="${V[0].px}" cy="${V[0].py}">${an('cx', 'px')}${an('cy', 'py')}</circle>`;
   else if (A.pr === 'mb' || A.pr === 'kb') prop = `<circle class="eaB" r="${A.pr === 'mb' ? 6.5 : 5}" cx="${V[0].px}" cy="${V[0].py}">${an('cx', 'px')}${an('cy', 'py')}</circle>`;
   else if (A.pr === 'db') prop = path('d2', 'eaDb f') + path('d1', 'eaDb');
+  else if (A.pr === 'pl') prop = path('d1', 'eaDb');
   const cuerda = A.cuerda ? `<path class="eaCu" d="M${V[0].b1.split('L').pop()}Q60 ${EJ_SUELO + 4} 66 ${V[0].hy}">${quieto ? '' : `<animate attributeName="d" dur="${A.d}s" repeatCount="indefinite" values="M50 70Q60 ${EJ_SUELO + 6} 70 70;M50 70Q60 -10 70 70;M50 70Q60 ${EJ_SUELO + 6} 70 70"/>`}</path>` : '';
   const B = ejCaja(V, A), vb = `${B.x} ${B.y} ${B.w} ${B.h}`;
   const suelo = A.cuesta ? `<path d="M${B.x} ${EJ_SUELO + 6}L${B.x + B.w} ${EJ_SUELO - 24}" class="eaS"/>` : `<path d="M${B.x + 4} ${EJ_SUELO}H${B.x + B.w - 4}" class="eaS"/>`;
@@ -333,6 +393,39 @@ const EJ_GUIA = {
   'Nado suave con técnica': { p: ['200–300 m a ritmo cómodo.', 'Alterna estilos o ejercicios de técnica cada 50 m.', 'Termina con 4 × 25 m subiendo el ritmo.'], k: ['relaj', 'resp', 'ritmo'], x: ['rapido', 'tension'], f: 'Con tabla o pull-buoy', d: 'Añadir 25 m rápidos' }
 };
 // guía de una tarea técnica o un juego: se arma con el deporte y el aspecto que trabaja
+// claves y errores nuevos
+Object.assign(EJ_K, { codosAlt: 'Codos altos, apuntando al frente.', pegada: 'La barra sube pegada a las piernas.', lumbar: 'La zona lumbar pegada al suelo todo el tiempo.',
+  sinGiro: 'El tronco no gira: resiste el tirón de la banda.', escap: 'Empieza cada tirón juntando las escápulas.' });
+Object.assign(EJ_X, { codosCaen: 'Dejar caer los codos.', soloBrazos: 'Tirar solo con los brazos, sin juntar las escápulas.', lumbarSube: 'Despegar la zona lumbar del suelo.',
+  hombroAdel: 'Dejar que los hombros se vayan hacia delante.', bloquea: 'Bloquear las rodillas de golpe al final.' });
+Object.assign(EJ_GUIA, {
+  'Sentadilla frontal': { p: ['Barra apoyada delante de los hombros, con los dedos debajo de ella y los codos altos.', 'Toma aire y baja recto entre las piernas hasta el paralelo o algo más.', 'Sube empujando el suelo sin dejar caer los codos.'], k: ['codosAlt', 'pecho', 'rodPie'], x: ['codosCaen', 'espRed', 'talonUp'], f: 'Sentadilla goblet', d: 'Más carga o una pausa de 2 s abajo' },
+  'Prensa de piernas': { p: ['Siéntate con la espalda y la cadera apoyadas y los pies al ancho de la cadera en la plataforma.', 'Suelta los seguros y baja la plataforma hasta que las rodillas lleguen cerca del pecho sin despegar la cadera.', 'Empuja con todo el pie hasta casi estirar las piernas.'], k: ['rodPie', 'talon', 'control'], x: ['bloquea', 'rodDentro', 'arquear'], f: 'Menos peso y menos recorrido', d: 'A una pierna' },
+  'Subida al cajón': { p: ['Frente a un cajón o banco a la altura de la rodilla, apoya un pie entero arriba.', 'Sube empujando solo con esa pierna hasta quedar de pie sobre el cajón.', 'Baja despacio con la misma pierna y repite.'], k: ['rodLinea', 'pecho', 'control'], x: ['impulso', 'rodDentro'], f: 'Cajón más bajo', d: 'Con mancuernas o un cajón más alto' },
+  'Zancada caminando': { p: ['De pie, con una mancuerna en cada mano si usas peso.', 'Da un paso largo hacia delante y baja hasta que la rodilla de atrás casi toque el suelo.', 'Empuja con la pierna de delante y enlaza el siguiente paso con la otra pierna.'], k: ['rodLinea', 'pecho', 'core'], x: ['rodDentro', 'tronco'], f: 'Zancada hacia atrás', d: 'Con más peso o más pasos' },
+  'Sentadilla isométrica en pared': { p: ['Espalda apoyada en la pared y pies un paso por delante.', 'Baja hasta que las rodillas queden dobladas a unos 90°.', 'Aguanta el tiempo marcado respirando con normalidad.'], k: ['rodPie', 'talon', 'resp'], x: ['apnea', 'rodDentro'], f: 'Menos flexión de rodillas', d: 'Más tiempo o a una pierna' },
+  'Peso muerto': { p: ['La barra sobre la mitad del pie; agárrala con las manos fuera de las piernas.', 'Baja la cadera, pecho alto y espalda recta; toma aire y aprieta el abdomen.', 'Empuja el suelo con las piernas y sube con la barra pegada al cuerpo hasta quedar de pie.'], k: ['espalda', 'pegada', 'resp'], x: ['espRed', 'impulso', 'arquear'], f: 'Peso muerto rumano con mancuernas', d: 'Más carga con menos repeticiones' },
+  'Hip thrust con barra': { p: ['La parte alta de la espalda apoyada en un banco, la barra sobre la cadera con una almohadilla.', 'Pies al ancho de la cadera y rodillas dobladas.', 'Sube la cadera hasta que el tronco quede horizontal, aprieta los glúteos 1 s y baja despacio.'], k: ['gluteo', 'core', 'mirada'], x: ['arquear', 'cuello'], f: 'Puente de glúteos', d: 'A una pierna o con más carga' },
+  'Peso muerto a una pierna': { p: ['De pie sobre una pierna, con una mancuerna en cada mano o en la mano contraria.', 'Inclina el tronco hacia delante mientras la otra pierna se va atrás, en línea con la espalda.', 'Vuelve arriba apretando el glúteo de la pierna de apoyo.'], k: ['cadera', 'espalda', 'estable'], x: ['tronco', 'espRed'], f: 'Con la punta del pie de atrás tocando el suelo', d: 'Con más peso' },
+  'Swing con pesa rusa': { p: ['Pies algo más abiertos que los hombros, la pesa delante en el suelo.', 'Llévala entre las piernas con la cadera atrás y la espalda recta.', 'Empuja la cadera hacia delante con fuerza para que la pesa suba hasta la altura del pecho.'], k: ['cadera', 'gluteo', 'explos'], x: ['espRed', 'brazosSolo'], f: 'Peso muerto rumano con mancuernas', d: 'Una pesa más pesada o a una mano' },
+  'Press de banca con mancuernas': { p: ['Tumbado en el banco, una mancuerna en cada mano a la altura del pecho.', 'Empuja hacia arriba hasta estirar los brazos.', 'Baja despacio con los codos a unos 45° del cuerpo.'], k: ['codos', 'hombros', 'tempo'], x: ['codAbre', 'arquear'], f: 'Flexiones', d: 'Más peso o bajar en 3 s' },
+  'Press inclinado con mancuernas': { p: ['Banco inclinado a unos 30°, la espalda apoyada y una mancuerna en cada mano.', 'Empuja hacia arriba por encima del pecho.', 'Baja despacio hasta la altura del pecho.'], k: ['codos', 'hombros', 'tempo'], x: ['codAbre', 'arquear'], f: 'Menos peso', d: 'Con barra' },
+  'Press militar con barra': { p: ['De pie, la barra delante de los hombros y las manos algo más abiertas que ellos.', 'Aprieta glúteos y abdomen y empuja la barra recta hacia arriba, apartando la cabeza.', 'Baja controlado hasta los hombros.'], k: ['core', 'gluteo', 'tempo'], x: ['arquear', 'impulso'], f: 'Press militar con mancuernas', d: 'Push press' },
+  'Push press': { p: ['De pie, la barra delante de los hombros.', 'Dobla un poco las rodillas, rápido y con el tronco recto.', 'Estira las piernas con fuerza y aprovecha el impulso para llevar la barra arriba.'], k: ['explos', 'core', 'espalda'], x: ['arquear', 'tronco'], f: 'Press militar con barra', d: 'Más carga' },
+  'Fondos en paralelas': { p: ['Sujétate en las paralelas con los brazos estirados.', 'Baja doblando los codos hasta que los hombros queden a la altura de los codos.', 'Empuja hasta estirar los brazos.'], k: ['hombros', 'tempo', 'core'], x: ['hombroAdel', 'impulso'], f: 'Fondos en banco', d: 'Con lastre' },
+  'Fondos en banco': { p: ['Manos en el borde de un banco detrás de ti y piernas estiradas delante.', 'Baja doblando los codos, con la espalda cerca del banco.', 'Empuja hasta estirar los brazos.'], k: ['hombros', 'tempo', 'codos'], x: ['hombroAdel', 'encoge'], f: 'Con las rodillas dobladas', d: 'Con los pies elevados' },
+  'Flexiones con pies elevados': { p: ['Los pies sobre un banco o cajón y las manos en el suelo, algo más abiertas que los hombros.', 'Baja el pecho hasta casi tocar el suelo con el cuerpo recto.', 'Empuja hasta estirar los brazos.'], k: ['recto', 'codos', 'core'], x: ['cadCae', 'codAbre'], f: 'Flexiones', d: 'Con una pausa abajo' },
+  'Jalón al pecho': { p: ['Sentado, con las piernas sujetas, agarra la barra un poco más abierta que los hombros.', 'Tira de la barra hacia la parte alta del pecho llevando los codos hacia las costillas.', 'Sube despacio hasta estirar los brazos.'], k: ['escap', 'hombros', 'tempo'], x: ['impulso', 'soloBrazos'], f: 'Menos peso', d: 'Dominadas' },
+  'Remo con barra': { p: ['Inclina el tronco a unos 45° con la cadera atrás y la espalda recta.', 'Tira de la barra hacia el ombligo juntando las escápulas.', 'Bájala despacio hasta estirar los brazos.'], k: ['espalda', 'escap', 'tempo'], x: ['espRed', 'impulso'], f: 'Remo con mancuerna', d: 'Con una pausa de 1 s arriba' },
+  'Remo en polea baja': { p: ['Sentado, con los pies apoyados y las rodillas un poco dobladas.', 'Tira del agarre hacia el ombligo con el tronco quieto y las escápulas juntas.', 'Vuelve despacio hasta estirar los brazos.'], k: ['escap', 'espalda', 'tempo'], x: ['impulso', 'soloBrazos'], f: 'Con una banda elástica', d: 'A un brazo' },
+  'Face pull': { p: ['Polea o banda a la altura de la cara, agarre con las dos manos.', 'Tira hacia la cara separando las manos, con los codos altos.', 'Aguanta 1 s y vuelve despacio.'], k: ['escap', 'hombros', 'tempo'], x: ['encoge', 'impulso'], f: 'Con una banda más suave', d: 'Aguantando 2 s atrás' },
+  'Curl de bíceps con mancuernas': { p: ['De pie, una mancuerna en cada mano y los codos pegados al cuerpo.', 'Sube las pesas doblando los codos sin mover los hombros.', 'Baja despacio hasta estirar los brazos.'], k: ['tempo', 'hombros', 'core'], x: ['impulso', 'arquear'], f: 'Menos peso', d: 'Bajar en 3 s' },
+  'Extensión de tríceps por encima de la cabeza': { p: ['De pie o sentado, una mancuerna sujeta con las dos manos por encima de la cabeza.', 'Bájala detrás de la cabeza doblando solo los codos.', 'Estira los brazos de nuevo sin abrir los codos.'], k: ['tempo', 'core', 'codos'], x: ['arquear', 'codAbre'], f: 'Menos peso', d: 'Más peso o bajar en 3 s' },
+  'Press Pallof': { p: ['De lado a una polea o banda, sujeta el agarre pegado al pecho con las dos manos.', 'Estira los brazos al frente sin dejar que el tronco gire.', 'Aguanta 2 s y vuelve al pecho; cambia de lado.'], k: ['sinGiro', 'core', 'resp'], x: ['tronco', 'apnea'], f: 'Banda más suave', d: 'De rodillas o con más tensión' },
+  'Dead bug': { p: ['Boca arriba, brazos hacia el techo y caderas y rodillas dobladas a 90°.', 'Estira a la vez un brazo hacia atrás y la pierna contraria hacia delante, sin tocar el suelo.', 'Vuelve al centro y cambia de lado.'], k: ['lumbar', 'resp', 'tempo'], x: ['lumbarSube', 'prisa'], f: 'Mover solo las piernas', d: 'Con una banda o un peso ligero en las manos' },
+  'Bird dog': { p: ['A cuatro patas, manos debajo de los hombros y rodillas debajo de la cadera.', 'Estira un brazo al frente y la pierna contraria atrás, en línea con la espalda.', 'Aguanta 2 s, vuelve y cambia de lado.'], k: ['espalda', 'estable', 'core'], x: ['tronco', 'arquear'], f: 'Mover solo un brazo o solo una pierna', d: 'Tocar codo con rodilla debajo del cuerpo' },
+  'Rueda abdominal': { p: ['De rodillas, las manos en la rueda debajo de los hombros.', 'Rueda hacia delante despacio con el abdomen firme hasta donde no se arquee la espalda.', 'Vuelve tirando con el abdomen.'], k: ['core', 'recto', 'control'], x: ['arquear', 'cadCae'], f: 'Menos recorrido', d: 'Desde los pies' },
+  'Elevación de piernas colgado': { p: ['Cuélgate de una barra con los brazos estirados.', 'Sube las piernas hasta la altura de la cadera sin balancearte.', 'Bájalas despacio.'], k: ['core', 'tempo', 'hombros'], x: ['impulso', 'prisa'], f: 'Con las rodillas dobladas', d: 'Piernas estiradas hasta la barra' } });
 const EJ_CLASE_J = { inv: ['futbol', 'futsal', 'baloncesto', 'balonmano', 'rugby', 'ultimate', 'hockey'], red: ['voleibol', 'raqueta'], bate: ['beisbol'], lucha: ['combate'] };
 const ejClaseJ = k => Object.keys(EJ_CLASE_J).find(c => EJ_CLASE_J[c].includes(k)) || '';
 // claves de cada tipo de aspecto técnico
