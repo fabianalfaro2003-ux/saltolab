@@ -5695,7 +5695,9 @@ $('#plNext').onclick = () => { plOff++; renderPlan(); };
 
 // --- rutinas (del equipo) y 1RM de cada atleta ---
 const exKey = ex => ex.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '').slice(0, 20);
-const rmOf = (aid, ex) => db.rms.find(r => r.athlete === aid && exKey(r.ex) === exKey(ex));
+// si no hay 1RM con ese nombre exacto, se usa el del levantamiento base (Sentadilla trasera → Sentadilla, Peso muerto rumano → Peso muerto)
+const rmOf = (aid, ex) => db.rms.find(r => r.athlete === aid && exKey(r.ex) === exKey(ex))
+  || (typeof CL_RMK === 'object' && CL_RMK[ex] ? db.rms.find(r => r.athlete === aid && exKey(r.ex) === exKey(CL_RMK[ex])) : undefined);
 const parseRoutine = txt => txt.split('\n').map(l => l.split(/[;\t]/).map(x => x.trim())).filter(p => p[0])
   .map(([ex, sets, reps, pct]) => [ex.slice(0, 40), parseInt(sets) || 1, String(reps ?? '').slice(0, 10), parseFloat(String(pct ?? '').replace(',', '.')) || 0]);
 function renderRoutine() {

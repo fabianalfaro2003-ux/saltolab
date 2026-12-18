@@ -492,12 +492,13 @@ function entSesion(p, a, ctx, nivel) {
 // ---------- pantalla ----------
 function entShow() { if (mode !== 'entreno') return; entDibuja(); }
 const ENT_TABS = { hoy: ['Hoy', 'inicio', 'Qué toca hoy, cómo hacerlo y por qué'], clase: ['Clase', 'pesa', 'Una sesión completa, ejercicio por ejercicio'],
-  plan: ['Plan', 'cal', 'La temporada planificada por fases'], aprende: ['Aprende', 'brujula', 'Lo que sabe un entrenador profesional'] };
+  gym: ['Gimnasio', 'rayo', 'Tu rutina de gimnasio por días de la semana'], plan: ['Plan', 'cal', 'La temporada planificada por fases'], aprende: ['Aprende', 'brujula', 'Lo que sabe un entrenador profesional'] };
 // el atleta entrena solo: su pestaña Clase es su sesión individual; el entrenador arma clases de grupo e individuales
 const entTabs = () => perf === 'coach' || esCoach() ? ENT_TABS : { ...ENT_TABS, clase: ['Mi sesión', 'pesa', 'Tu entrenamiento individual: en el gimnasio o con ejercicios de tu deporte'] };
 function entDibuja() {
   const c = $('#entApp'); if (!c || mode !== 'entreno') return;
   const ENT_TABS = entTabs(), K = Object.keys(ENT_TABS); if (!K.includes(ENT.v)) ENT.v = 'hoy';
+  if (ENT.v === 'gym' && typeof gymRecupera === 'function') gymRecupera();
   const i = K.indexOf(ENT.v), i0 = K.indexOf(ENT.antes ?? ENT.v), nueva = ENT.antes !== ENT.v; ENT.antes = ENT.v;
   const b = v => `<button data-ev="${v}" class="${ENT.v === v ? 'on' : ''}"><svg class="ic"><use href="#i-${ENT_TABS[v][1]}"/></svg><span>${ENT_TABS[v][0]}</span></button>`;
   // pulso que late en la cabecera: una línea de electrocardiograma
@@ -507,9 +508,9 @@ function entDibuja() {
     + `<div class="entTit"><small>Tu entrenador personal</small><h2>${ENT_TABS[ENT.v][0] === 'Hoy' ? 'Entrenador' : esc(ENT_TABS[ENT.v][0])}</h2><p>${esc(ENT_TABS[ENT.v][2])}</p></div>`
     + `<svg class="entEcg" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><polyline points="${ecg}"/></svg></div>`
     + `<nav class="seg entSeg" style="--n:${K.length};--i:${i0}"><span class="entInd" aria-hidden="true"></span>${K.map(b).join('')}</nav>`
-    + `<div class="entCuerpo${nueva ? ' entEntra' : ''}">${ENT.v === 'plan' ? entPlanHtml() : ENT.v === 'aprende' ? entAprendeHtml() : ENT.v === 'clase' ? clHtml() : entHoyHtml()}</div>`;
+    + `<div class="entCuerpo${nueva ? ' entEntra' : ''}">${ENT.v === 'plan' ? entPlanHtml() : ENT.v === 'aprende' ? entAprendeHtml() : ENT.v === 'clase' ? clHtml() : ENT.v === 'gym' ? gymHtml() : entHoyHtml()}</div>`;
   const nav = c.querySelector('.entSeg'); if (i0 !== i) requestAnimationFrame(() => requestAnimationFrame(() => nav.style.setProperty('--i', i)));
-  entEnlaza(c); if (ENT.v === 'clase') clEnlaza(c);
+  entEnlaza(c); if (ENT.v === 'clase') clEnlaza(c); if (ENT.v === 'gym') gymEnlaza(c);
 }
 const entIco = (ic, cl = '') => `<svg class="ic t${cl ? ' ' + cl : ''}" aria-hidden="true"><use href="#i-${ic}"/></svg>`;
 const entChip = f => `<span class="entChip" style="--fc:${ENT_FASES[f].c}">${esc(ENT_FASES[f].n)}</span>`;
@@ -711,7 +712,7 @@ function entEnlaza(c) {
   // en la lista de competencias no se redibuja al cambiar un campo, así el toque en el siguiente campo no se pierde
   c.querySelectorAll('#entComps input, #entComps select').forEach(x => x.onchange = () => { ENT.f = entLee(); ENT.msg = ''; c.querySelector('.entMsg')?.remove();
     if (ENT.prev) { ENT.prev = null; c.querySelector('.entVista')?.remove(); } });
-  c.querySelectorAll('.entForm:not(.clForm) select, .entForm:not(.clForm) input').forEach(x => x.onchange = () => { ENT.f = entLee(); ENT.prev = null; ENT.msg = '';
+  c.querySelectorAll('.entForm:not(.clForm):not(.gymForm) select, .entForm:not(.clForm):not(.gymForm) input').forEach(x => x.onchange = () => { ENT.f = entLee(); ENT.prev = null; ENT.msg = '';
     if (x.id === 'entPara') { ENT.f = { para: ENT.f.para }; }
     entDibuja(); });
   on('#entCMas', () => { const o = entLee(), L = o.comps, u = [...L].map(c => c.d).filter(Boolean).sort().at(-1);
