@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>g</title>
+<style>body{font:11px sans-serif;margin:4px}h4{margin:6px 0 2px;font-size:13px}.r{display:flex;gap:4px;flex-wrap:nowrap;overflow:hidden}.c{width:150px;flex:none;position:relative}.c img{width:150px;height:112px;object-fit:cover;display:block}.c b{position:absolute;top:0;left:0;background:#ff0;padding:1px 4px;font-size:14px}.c i{display:block;height:24px;overflow:hidden;font-style:normal;font-size:9px}pre{white-space:pre-wrap;font-size:11px}</style>
+<div id="o"></div><pre id="p"></pre>
+<script>
+const P=new URLSearchParams(location.search);const Q=(P.get('q')||'').split('|').filter(Boolean);const n=+(P.get('n')||8);
+const api=q=>`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q+' filetype:bitmap')}&gsrnamespace=6&gsrlimit=${n}&prop=imageinfo&iiprop=url|extmetadata|size&iiurlwidth=300&iiextmetadatafilter=Artist|LicenseShortName&format=json&origin=*`;
+const strip=h=>{const d=document.createElement('div');d.innerHTML=h||'';return d.textContent.trim().replace(/\s+/g,' ')};
+const pick=(P.get('pick')||'').split('|').filter(Boolean);
+(async()=>{const o=document.getElementById('o');const out=[];
+for(const [qi,q] of Q.entries()){const r=await (await fetch(api(q))).json();const pg=Object.values(r.query?.pages||{}).sort((a,b)=>a.index-b.index);
+ const h=document.createElement('div');h.innerHTML=`<h4>${qi}: ${q}</h4><div class="r">${pg.map((p,i)=>{const ii=p.imageinfo[0],m=ii.extmetadata||{};return `<div class="c"><img src="${ii.thumburl}"><b>${qi}.${i}</b><i>${p.title.slice(5,60)} ${ii.width}x${ii.height} ${strip(m.LicenseShortName?.value)}</i></div>`}).join('')}</div>`;o.append(h);
+ pg.forEach((p,i)=>{if(pick.includes(qi+'.'+i)){const ii=p.imageinfo[0],m=ii.extmetadata||{};out.push([qi+'.'+i,p.title.slice(5),ii.url,ii.width+'x'+ii.height,strip(m.Artist?.value),strip(m.LicenseShortName?.value)].join(' ## '))}});}
+document.getElementById('p').textContent=out.join('\n');document.title='done';})();
+</script>
