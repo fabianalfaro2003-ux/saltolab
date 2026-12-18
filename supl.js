@@ -1,0 +1,233 @@
+// ---------- Suplementación con evidencia: qué tomar, cuánto según el peso y cuándo (días de entreno, descanso y competición) ----------
+// Usa utilidades de app.js ($, $$, esc, db, athlete, perf, persist, refresh, fx, dayKey, setMode, TOOLS, toolOpen, nTarget, nSum, nFoods, LOC),
+// de salud.js (salUlt, salVigente, salAbre) y, si existen, de gym.js (gymSt, GYM_DIAS) para saber qué días hay gimnasio.
+// Fuentes: consenso del COI (Maughan y cols. 2018); AIS Sports Supplement Framework (grupos A, B, C y D);
+// ISSN: Kreider 2017 y Antonio 2021 (creatina), Jäger 2017 (proteína), Guest 2021 (cafeína), Trexler 2015 (beta-alanina), Grgic 2021 (bicarbonato);
+// Jones y cols. 2018 (nitratos); Thomas, Erdman y Burke 2016 (ACSM, carbohidratos durante el ejercicio).
+// Seguridad: sin dosis para menores de 18 años, sin edad o sin peso en el perfil, sin cuestionario de salud vigente o con «consultar a un médico».
+// Es orientación general, no una prescripción. No se guardan datos en el servidor: las preferencias se quedan en este teléfono (saltolab_supl).
+
+const SUP_KEY = 'saltolab_supl';
+const SUP = { dia: null, a: null };
+const SUP_NIV = { A: ['Evidencia fuerte', 'a'], B: ['En estudio', 'b'], C: ['Sin beneficio claro', 'c'], D: ['Prohibido o de alto riesgo', 'd'] };
+const SUP_TIPO = { E: 'Entreno', D: 'Descanso', C: 'Competición' };
+const SUP_DN = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+const SUP_DNL = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+const SUP_ORD = ['pro', 'cre', 'caf', 'bal', 'bic', 'nit'];
+const SUP_NOM = { pro: 'Proteína', cre: 'Creatina', caf: 'Cafeína', bal: 'Beta-alanina', bic: 'Bicarbonato', nit: 'Nitratos (remolacha)' };
+
+const supPrefs = () => { try { return JSON.parse(localStorage.getItem(SUP_KEY) || '{}') || {}; } catch { return {}; } };
+const supP = id => { const P = supPrefs(), p = P[id] || {}; return { usa: { pro: 1, cre: 1 }, hora: '17:00', ...p, usa: { pro: 1, cre: 1, ...(p.usa || {}) } }; };
+const supGuarda = (id, cambio) => { const P = supPrefs(); P[id] = { ...(P[id] || {}), ...cambio }; try { localStorage.setItem(SUP_KEY, JSON.stringify(P)); } catch {} };
+const supIco = (ic, cl = '') => `<svg class="ic t${cl ? ' ' + cl : ''}" aria-hidden="true"><use href="#i-${ic}"/></svg>`;
+const supNiv = k => `<span class="supNiv ${SUP_NIV[k][1]}">${SUP_NIV[k][0]}</span>`;
+const supT = x => typeof T === 'function' ? T(x) : x;   // para atributos armados con dos partes
+const supR = (x, paso) => Math.round(x / paso) * paso;
+// edad en años: de la fecha de nacimiento si la hay; si no, la edad escrita en el perfil
+function supEdad(a) {
+  if (a?.birth && isFinite(Date.parse(a.birth))) return (Date.now() - Date.parse(a.birth + 'T12:00')) / (365.25 * 864e5);
+  return a?.age > 0 ? +a.age : null;
+}
+// días de la semana (lunes = 0): lo que eligió la persona; si no, los días de su rutina de gimnasio; si no, lunes, miércoles y viernes
+function supDias(a) {
+  const p = supP(a.id);
+  if (Array.isArray(p.dias) && p.dias.length === 7) return { d: p.dias.map(t => SUP_TIPO[t] ? t : 'D'), de: 'yo' };
+  try { const o = typeof gymSt === 'function' && typeof GYM_DIAS === 'object' ? gymSt().o : null, gd = o && GYM_DIAS[o.dias];
+    if (gd) return { d: [...Array(7)].map((_, i) => gd.includes(i) ? 'E' : 'D'), de: 'gym' }; } catch {}
+  return { d: ['E', 'D', 'E', 'D', 'E', 'D', 'D'], de: 'base' };
+}
+const supHoyIdx = () => (new Date().getDay() + 6) % 7;
+const supMin = h => { const m = /^(\d{1,2}):(\d{2})$/.exec(h || ''); return m ? Math.min(23, +m[1]) * 60 + Math.min(59, +m[2]) : 17 * 60; };
+const supHora = m => { const d = new Date(2000, 0, 1, 0, 0); d.setMinutes(((Math.round(m / 5) * 5) % 1440 + 1440) % 1440); return d.toLocaleTimeString(typeof LOC === 'string' ? LOC : undefined, { hour: 'numeric', minute: '2-digit' }); };
+const supDur = () => { try { const o = typeof gymSt === 'function' ? gymSt().o : null; return o?.min >= 30 ? +o.min : 90; } catch { return 90; } };
+
+// dosis por kilo de peso, con la fórmula a la vista
+function supDosis(a) {
+  const kg = a.kg, T = typeof nTarget === 'function' ? nTarget(a) : { prot: kg * 1.8 }, prot = T.prot;
+  const comida = 0.3 * kg, nCom = Math.min(6, Math.max(3, Math.round(prot / comida)));
+  const balD = Math.min(6.4, Math.max(3.2, 0.065 * kg)), balN = Math.ceil(balD / 1.6 - 1e-9);
+  return {
+    kg, prot, protKg: prot / kg, comida, nCom,
+    creCarga: 0.3 * kg, creToma: 0.3 * kg / 4, creMant: Math.min(5, Math.max(3, supR(0.03 * kg, 0.5))),
+    cafBaja: supR(3 * kg, 10), cafAlta: Math.min(supR(6 * kg, 10), 400),
+    balD, balN, balToma: balD / balN,
+    bic: supR(0.3 * kg, 0.5), bicMin: supR(0.2 * kg, 0.5), bicSodio: 0.3 * kg * 0.274, bicDia: supR(0.4 * kg, 0.5), bicDiaToma: supR(0.4 * kg / 3, 0.5) };
+}
+// cuántos días van de la carga de creatina (1 a 7) o null si no hay carga en curso
+function supCarga(p, dd = 0) {   // dd: días desde hoy (el día de la semana que se mira)
+  if (!p.carga) return null;
+  const n = Math.floor((Date.parse(dayKey(Date.now()) + 'T12:00') - Date.parse(p.carga + 'T12:00')) / 864e5) + 1 + dd;
+  return n >= 1 && n <= 7 ? n : null;
+}
+
+// plan de un día: [minutos o null, icono, título, texto] ordenado por la hora
+function supPlanDia(a, t, p, D, dd) {
+  const h = supMin(p.hora), dur = supDur(), u = p.usa, I = [], ent = t !== 'D', carga = supCarga(p, dd), post = h + dur + 30;
+  if (ent && u.nit && t === 'C') I.push([h - 150, 'matraz', 'Nitratos', `<span>Unos 400 mg de nitrato (5–9 mmol), por ejemplo un «shot» concentrado de remolacha, 2–3 h antes.</span>`]);
+  if (ent && u.bic && t === 'C') I.push([h - 150, 'matraz', 'Bicarbonato', `<b>${fx(D.bic, 1, 'g')}</b> <span>(0,3 g/kg) con una comida rica en carbohidratos, entre 1 y 3 h antes. Solo si ya lo probaste en un entrenamiento.</span>`]);
+  if (ent && u.caf) I.push([h - 60, 'rayo', 'Cafeína', `<b>${fx(D.cafBaja, 0, 'mg')}</b> <span>(3 mg/kg) unos 60 min antes.</span> ${t === 'E' ? '<span>En entrenamientos, solo en las sesiones más importantes.</span>' : ''}${h >= 16 * 60 ? ' <span>La sesión es tarde: la cafeína puede quitarte el sueño, mejor poca o nada.</span>' : ''}`]);
+  if (ent && dur > 60) I.push([h + 30, 'reloj', 'Durante la sesión', `<span>Agua. Como dura más de 1 h, 30–60 g de carbohidratos por hora (bebida deportiva, banano o bocadillo).</span>`]);
+  if (ent && u.pro) I.push([post, 'pesa', 'Después de entrenar', `<b>${fx(D.comida, 0, 'g')}</b> <span>de proteína (0,3 g/kg) en las 2 h siguientes, mejor con comida.</span>${post > 21 * 60 ? ' <span>Al ser tarde, esta comida cuenta también como la proteína antes de dormir.</span>' : ''}`]);
+  if (u.cre) {
+    if (carga) I.push([null, 'matraz', 'Creatina: carga', `<span>Día</span> <b>${carga}</b> <span>de 7:</span> <b>4 × ${fx(D.creToma, 1, 'g')}</b> <span>${ent ? 'repartidos en desayuno, almuerzo, cena y después de entrenar.' : 'repartidos en desayuno, almuerzo, merienda y cena.'}</span>`]);
+    else I.push(ent ? [post + 1, 'matraz', 'Creatina', `<b>${fx(D.creMant, 1, 'g')}</b> <span>con la comida de después de entrenar.</span>`]
+      : [8 * 60, 'matraz', 'Creatina', `<b>${fx(D.creMant, 1, 'g')}</b> <span>con el desayuno o con cualquier comida. Los días de descanso también se toma.</span>`]);
+  }
+  if (u.pro) I.push([null, 'nutri', 'Proteína en el día', `<b>${D.nCom} × ${fx(D.comida, 0, 'g')}</b> <span>en comidas cada 3–4 h, hasta unos</span> <b>${fx(D.prot, 0, 'g')}</b> <span>en el día.</span>`]);
+  if (u.bal) I.push([null, 'matraz', 'Beta-alanina', `<b>${D.balN} × ${fx(D.balToma, 1, 'g')}</b> <span>con las comidas (cada 3–4 h), también los días de descanso.</span>`]);
+  if (u.pro && (!ent || post <= 21 * 60)) I.push([22 * 60, 'luna', 'Antes de dormir', `<span>30–40 g de proteína de digestión lenta: yogur griego, leche, kumis, cuajada o queso.</span>`]);
+  return I.sort((x, y) => (x[0] ?? 1e9) - (y[0] ?? 1e9));
+}
+
+// fichas de cada suplemento: [id, nivel, nombre, dosis, cuándo, para qué, cuidado, fuente]
+function supFichas(D, p) {
+  const fo = (f, r) => `<span class="supFo" translate="no">${f} = <b>${r}</b></span>`;
+  return [
+    ['pro', 'A', 'Proteína (comida o en polvo)',
+      `<p>${fo(`${fx(D.protKg, 1)} g × ${fx(D.kg, 0)} kg`, fx(D.prot, 0, 'g'))} <span>al día, el mismo objetivo de Nutrición (rango de la ISSN: 1,4–2,0 g/kg; hasta 2,2 g/kg si estás bajando grasa).</span></p>
+       <p>${fo(`${fx(0.3, 1)} g × ${fx(D.kg, 0)} kg`, fx(D.comida, 0, 'g'))} <span>por comida (0,25–0,4 g/kg), en</span> <b>${D.nCom}</b> <span>comidas cada 3–4 h. Con 20–40 g de proteína de buena calidad ya llegas a los 2–3 g de leucina que activan el músculo.</span></p>`,
+      '<span>Todos los días. En días de entreno, una de las tomas en las 2 h después de la sesión; antes de dormir, 30–40 g de proteína lenta (lácteos).</span>',
+      '<span>Recuperar y ganar músculo. El polvo no es mejor que la comida: úsalo solo si con la comida no llegas.</span>',
+      '<span>Una medida de whey (30 g) aporta unos 23 g de proteína. Si tienes una enfermedad del riñón, consulta antes.</span>',
+      'ISSN, Jäger 2017; Morton 2018'],
+    ['cre', 'A', 'Creatina monohidrato',
+      `<p><b>Sin carga:</b> ${fo(`≈${fx(0.03, 2)} g × ${fx(D.kg, 0)} kg`, fx(D.creMant, 1, 'g'))} <span>al día (3–5 g). El músculo se llena en unas 4 semanas.</span></p>
+       <p><b>Con carga:</b> ${fo(`${fx(0.3, 1)} g × ${fx(D.kg, 0)} kg`, fx(D.creCarga, 0, 'g'))} <span>al día durante 5–7 días, en 4 tomas de</span> <b>${fx(D.creToma, 1, 'g')}</b><span>; después, la dosis de mantenimiento.</span></p>`,
+      '<span>Todos los días, también los de descanso: lo que cuenta es tomarla seguido. En días de entreno, mejor con la comida de después; en descanso, con cualquier comida.</span>',
+      '<span>Esfuerzos cortos e intensos que se repiten (sprints, saltos, pesas): más fuerza y más masa muscular con el entrenamiento.</span>',
+      '<span>Puede subir 1–2 kg de peso por agua dentro del músculo. Tomas grandes de una vez pueden dar molestias de estómago: repártelas. Es segura en personas sanas; si tienes una enfermedad del riñón o tomas medicamentos, consulta antes.</span>',
+      'ISSN, Kreider 2017; Antonio 2021; COI 2018'],
+    ['caf', 'A', 'Cafeína',
+      `<p>${fo(`3 mg × ${fx(D.kg, 0)} kg`, fx(D.cafBaja, 0, 'mg'))} <span>para empezar; hasta 6 mg/kg</span> (<b>${fx(D.cafAlta, 0, 'mg')}</b>)<span>. Más de 6 mg/kg no ayuda más y da más efectos secundarios. No pases de 400 mg en el día.</span></p>
+       <p class="mut"><span>Una taza grande de café filtrado (240 ml) tiene unos 95 mg, pero varía mucho de un café a otro.</span></p>`,
+      '<span>Unos 60 min antes de competir o de una sesión clave. Los días de descanso no hace falta.</span>',
+      '<span>Resistencia, deportes de equipo y esfuerzos intensos: cansa menos y mejora la concentración.</span>',
+      '<span>Puede dar nervios, temblor, palpitaciones y dormir peor: evítala en las 6 h antes de dormir. Si tienes problemas de corazón, tensión alta o ansiedad, o estás embarazada, consulta antes. Nada de bebidas energizantes ni preentrenos: a veces traen estimulantes prohibidos.</span>',
+      'ISSN, Guest 2021; COI 2018'],
+    ['bal', 'A', 'Beta-alanina',
+      `<p>${fo(`${fx(0.065, 3)} g × ${fx(D.kg, 0)} kg`, fx(D.balD, 1, 'g'))} <span>al día (entre 3,2 y 6,4 g), en</span> <b>${D.balN}</b> <span>tomas de</span> <b>${fx(D.balToma, 1, 'g')}</b> <span>(máximo 1,6 g por toma).</span></p>`,
+      '<span>Todos los días durante al menos 4 semanas (mejor 10–12), con las comidas. No sirve tomarla solo antes de entrenar.</span>',
+      '<span>Esfuerzos muy intensos de 30 s a 10 min (por ejemplo, 400–1500 m, remo, combates).</span>',
+      '<span>Puede dar hormigueo en la piel unos minutos: no es peligroso y baja con tomas más pequeñas.</span>',
+      'ISSN, Trexler 2015; COI 2018'],
+    ['bic', 'A', 'Bicarbonato de sodio',
+      `<p>${fo(`${fx(0.3, 1)} g × ${fx(D.kg, 0)} kg`, fx(D.bic, 1, 'g'))} <span>(mínimo 0,2 g/kg:</span> <b>${fx(D.bicMin, 1, 'g')}</b><span>). Más no ayuda más.</span></p>
+       <p><span>O, para no tomarlo el día de la prueba: 0,4 g/kg al día</span> (<b>${fx(D.bicDia, 1, 'g')}</b>) <span>en 3 comidas durante los 3–7 días antes.</span></p>`,
+      '<span>Solo en competiciones o pruebas clave: 1–3 h antes, con una comida rica en carbohidratos para molestar menos al estómago.</span>',
+      '<span>Esfuerzos muy intensos de 30 s a 12 min: carreras de 400–1500 m, natación, remo, ciclismo en pista y deportes de combate.</span>',
+      `<span>Suele dar hinchazón, náuseas o diarrea: pruébalo antes en un entrenamiento, nunca por primera vez en una competición. Esa dosis lleva unos</span> <b>${fx(D.bicSodio, 1, 'g')}</b> <span>de sodio: si tienes la tensión alta o una enfermedad del riñón, no lo tomes.</span>`,
+      'ISSN, Grgic 2021; COI 2018'],
+    ['nit', 'A', 'Nitratos (jugo de remolacha)',
+      '<p><span>310–560 mg de nitrato (5–9 mmol), no depende del peso. Un «shot» concentrado de remolacha suele traer unos 400 mg; el jugo casero varía mucho. También hay nitratos en la espinaca, la acelga, la rúgula y el apio.</span></p>',
+      '<span>2–3 h antes de competir. Si se toma a diario durante los 3–7 días antes, el efecto es mayor.</span>',
+      '<span>Resistencia y esfuerzos intermitentes. En deportistas muy entrenados el efecto es menor.</span>',
+      '<span>La orina y las heces pueden salir rosadas: no es peligroso. No uses enjuague bucal antibacteriano esos días: quita las bacterias de la boca que lo activan.</span>',
+      'Jones 2018; COI 2018'],
+    ['aa', 'C', 'Aminoácidos (BCAA y leucina)',
+      '<p><span>Si llegas a tu proteína del día no añaden nada: la proteína completa ya trae todos los aminoácidos y la leucina que el músculo necesita. Los aminoácidos esenciales (EAA) solo tendrían sentido si no puedes comer proteína completa, y la evidencia es limitada.</span></p>',
+      '<span>No hace falta tomarlos.</span>', '<span>Ganar músculo o recuperarse: mejor con proteína completa.</span>', '<span>Gastas dinero en algo que ya está en tu comida.</span>',
+      'AIS (grupo C); Wolfe 2017; ISSN 2017'],
+    ['cho', 'A', 'Bebidas deportivas, geles y sales',
+      '<p><span>30–60 g de carbohidratos por hora en esfuerzos de más de 1 h, y hasta 90 g por hora en los de más de 2,5 h. Sales (sodio) si sudas mucho o hace calor. La herramienta Tasa de sudoración calcula cuánto beber.</span></p>',
+      '<span>Durante los entrenamientos y partidos largos. En sesiones de menos de 1 h basta con agua.</span>', '<span>Rendir hasta el final y recuperarse mejor.</span>',
+      '<span>Pruébalos en el entrenamiento para que el estómago se acostumbre.</span>', 'ACSM, Thomas 2016; COI 2018']];
+}
+
+function supSeguridad() {
+  return `<div class="supSeg"><b>${supIco('escudo')}<span>Antes de comprar</span></b><ul>
+    <li><span>Elige productos con certificación de terceros (Informed Sport o NSF Certified for Sport) y registro sanitario del INVIMA. La certificación baja el riesgo de contaminación, pero no lo quita.</span></li>
+    <li><span>Si compites, eres responsable de todo lo que tomas aunque venga contaminado (Código Mundial Antidopaje; en Colombia, la ONAD). Desconfía de lo que promete «quemar grasa», «subir testosterona» o «energía extrema».</span></li>
+    <li><span>Nada nuevo el día de la competición: prueba todo antes en los entrenamientos.</span></li>
+    <li><span>Si te sienta mal, deja de tomarlo y consulta a un médico.</span></li></ul>
+    <p class="mut">Es una orientación general basada en el consenso del COI, la ISSN y el AIS, no una prescripción. Primero van la comida, el sueño y el entrenamiento. Si tienes una enfermedad, tomas medicamentos o estás embarazada, habla antes con un médico o un nutricionista deportivo.</p></div>`;
+}
+function supOtros() {
+  const L = (k, xs, txt) => `<div class="supOt"><p>${supNiv(k)} <span>${txt}</span></p><p class="supLs">${xs.map(x => `<span>${x}</span>`).join(' · ')}</p></div>`;
+  return `<details class="how"><summary>Otros suplementos: qué dice la evidencia</summary>`
+    + L('B', ['Colágeno con vitamina C', 'Omega-3 (aceite de pescado)', 'Cereza ácida y otros polifenoles', 'Vitamina C', 'Cetonas', 'Carnitina'], 'Prometedores, pero con pocos estudios: úsalos solo guiado por un profesional.')
+    + L('C', ['BCAA y leucina', 'HMB', 'Magnesio', 'Multivitamínicos', 'Probióticos', 'Cúrcuma', 'Glutamina'], 'No han demostrado mejorar el rendimiento.')
+    + L('D', ['Estimulantes de preentrenos y quemadores', 'Prohormonas y «potenciadores de testosterona»', 'Tribulus', 'SARM', 'Péptidos y liberadores de hormona de crecimiento', 'Calostro'], 'Prohibidos o con mucho riesgo de traer sustancias prohibidas: no los tomes.')
+    + `<div class="supOt"><p><span class="supNiv m">Solo con análisis</span> <span>Hierro, vitamina D, calcio, zinc y folato: solo si un análisis de sangre muestra que te faltan y un médico te indica cuánto tomar.</span></p></div>`
+    + `<p class="mut">Clasificación del Australian Institute of Sport (AIS Sports Supplement Framework) y consenso del COI (Maughan 2018).</p></details>`;
+}
+// menores de 18: primero la comida, sin dosis de suplementos
+function supMenores(a) {
+  const yo = perf === 'atleta';
+  return `<div class="salRes med">${supIco('alerta')}<div><b>Sin suplementos para rendir más antes de los 18 años</b><p>${yo ? 'A tu edad lo que más ayuda es comer bien, dormir 8–10 h y entrenar con constancia. El COI y el AIS no recomiendan suplementos para el rendimiento en menores.' : 'A esta edad lo que más ayuda es comer bien, dormir 8–10 h y entrenar con constancia. El COI y el AIS no recomiendan suplementos para el rendimiento en menores, así que aquí no se dan dosis.'}</p></div></div>
+    <h3>Primero la comida</h3><ul class="supComida">
+    <li><b>Proteína en cada comida:</b> <span>huevo, leche, kumis, yogur, cuajada o queso, fríjoles o lentejas, pollo, carne, pescado o atún.</span></li>
+    <li><b>Después de entrenar:</b> <span>un vaso de leche o de kumis con una fruta, o un sándwich de queso, en la hora siguiente.</span></li>
+    <li><b>Energía:</b> <span>arroz, papa, arepa, plátano, pasta o avena en las comidas principales, sobre todo los días de entrenamiento.</span></li>
+    <li><b>Hidratación:</b> <span>agua siempre; una bebida con sales solo en sesiones de más de 1 h con calor.</span></li>
+    <li><b>Sin bebidas energizantes ni preentrenos:</b> <span>llevan mucha cafeína y a veces sustancias prohibidas.</span></li></ul>
+    <p class="supCons">${supIco('corazon')}<span>${yo ? 'Si crees que necesitas un suplemento (por ejemplo, por una dieta vegetariana, poco apetito o un análisis de sangre), háblalo con tu médico o con un nutricionista deportivo junto a tu madre, padre o tutor.' : 'Si crees que necesita un suplemento (por ejemplo, por una dieta vegetariana, poco apetito o un análisis de sangre), que lo hable con su médico o con un nutricionista deportivo junto a su madre, padre o tutor.'}</span></p>
+    <div class="row"><button data-supgo="nutri" class="mark set" style="flex:1">${supIco('nutri')} Ir a Nutrición</button></div>`;
+}
+
+function supDibuja() {
+  const box = $('#supBox'); if (!box) return;
+  const a = athlete(); SUP.a = a;
+  if (!a) return box.innerHTML = '<p class="mut">Primero añade un atleta.</p>';
+  const ed = supEdad(a), yo = perf === 'atleta', x = typeof salUlt === 'function' ? salUlt(a.id) : null, vig = typeof salVigente === 'function' && salVigente(x);
+  let h = `<div class="supCab"><span class="supOrb" aria-hidden="true"><svg class="ic"><use href="#i-matraz"/></svg></span><div><small>${yo ? 'Tu plan' : 'Plan de'}</small>${yo ? '' : ` <b translate="no">${esc(a.name)}</b>`}<p>${a.kg ? `<b>${fx(a.kg, 1, 'kg')}</b>` : '<span>Sin peso</span>'} · ${ed != null ? `<b>${Math.floor(ed)} años</b>` : '<span>Sin edad</span>'}</p></div></div>`;
+  let lleno = false;
+  if (ed == null) h += `<div class="salEst sin">${supIco('alerta')}<div><b>Falta la fecha de nacimiento</b><small>Las dosis solo se muestran a mayores de 18 años.</small></div></div><div class="row"><button id="supEd" class="mark set" style="flex:1">Añadir fecha de nacimiento</button></div>`;
+  else if (ed < 18) h += supMenores(a);
+  else if (!a.kg) h += `<div class="salEst sin">${supIco('alerta')}<div><b>Falta el peso</b><small>Las dosis se calculan por kilo de peso.</small></div></div><div class="row"><button id="supKg" class="mark set" style="flex:1">Añadir el peso</button></div>`;
+  else if (!vig) h += `<div class="salEst sin">${supIco('escudo')}<div><b>Primero, el cuestionario de salud</b><small>${yo ? 'Responde las 8 preguntas de salud para ver tus dosis.' : 'Para ver sus dosis tiene que responder las 8 preguntas de salud.'}</small></div></div><div class="row"><button id="supParq" class="mark set" style="flex:1">${yo ? 'Responder ahora' : 'Abrir el cuestionario'}</button></div>`;
+  else if (!x.ok && !x.med) h += `<div class="salRes med">${supIco('alerta')}<div><b>Antes de tomar suplementos, consulta a un médico</b><p>${yo ? 'En el cuestionario de salud respondiste «Sí» a alguna pregunta. Un médico te dirá si algún suplemento es seguro para ti; mientras tanto, aquí no se muestran dosis.' : 'Respondió «Sí» a alguna pregunta del cuestionario de salud. Un médico le dirá si algún suplemento es seguro; mientras tanto, aquí no se muestran dosis.'}</p></div></div>`;
+  else { lleno = true; h += supPlan(a, x); }
+  if (!lleno && ed != null && ed >= 18) h += `<h3>Qué tiene evidencia</h3><p class="mut">Creatina, cafeína, beta-alanina, bicarbonato, nitratos y la proteína tienen evidencia fuerte (grupo A del AIS). Los aminoácidos sueltos (BCAA) no han demostrado beneficio.</p>`;
+  if (ed == null || ed >= 18) h += supOtros();
+  h += supSeguridad();
+  if (box._h === h) return; box._h = h; box.innerHTML = h;
+  supEventos(a);
+}
+
+function supPlan(a, x) {
+  const p = supP(a.id), D = supDosis(a), {d: dias, de} = supDias(a), hoy = supHoyIdx(), di = SUP.dia ?? hoy, t = dias[di], yo = perf === 'atleta';
+  let h = x.med ? `<p class="supCons">${supIco('corazon')}<span>${yo ? 'Tu médico te dio el visto bueno para hacer ejercicio. Enséñale también este plan antes de tomar suplementos.' : 'Su médico le dio el visto bueno para hacer ejercicio. Que le enseñe también este plan antes de tomar suplementos.'}</span></p>` : '';
+  h += `<h3>Qué usas</h3><div class="chips supUsa" role="group" aria-label="Qué usas">${SUP_ORD.map(k => `<button data-supu="${k}" aria-pressed="${!!p.usa[k]}" class="${p.usa[k] ? 'on' : ''}">${p.usa[k] ? '✓ ' : ''}${SUP_NOM[k]}</button>`).join('')}</div>`;
+  h += `<h3>Tu semana</h3><div class="supSem" role="group" aria-label="Días de la semana">${dias.map((k, i) => `<button data-supd="${i}" class="${i === di ? 'on' : ''}${i === hoy ? ' hoy' : ''}" aria-pressed="${i === di}" aria-label="${supT(SUP_DNL[i])}: ${supT(SUP_TIPO[k])}"><small>${SUP_DN[i]}</small><b class="t${k}">${SUP_TIPO[k][0]}</b></button>`).join('')}</div>`
+    + `<p class="mut supLey"><span>E = entreno · D = descanso · C = competición.</span> <span>${de === 'gym' ? 'Días de entreno tomados de tu rutina de gimnasio.' : de === 'yo' ? 'Toca un día para ver su plan y cambiar qué toca.' : 'Toca un día para ver su plan y cambiar qué toca.'}</span></p>`
+    + `<div class="row supDiaT"><label>El ${SUP_DNL[di]} es día de<select id="supTipo">${Object.entries(SUP_TIPO).map(([k, n]) => `<option value="${k}"${k === t ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`
+    + (t !== 'D' ? `<label>Hora de ${t === 'C' ? 'competir' : 'entrenar'}<input type="time" id="supHora" value="${esc(p.hora || '17:00')}"></label>` : '') + `</div>`;
+  const I = supPlanDia(a, t, p, D, di - hoy);
+  h += `<h3>${di === hoy ? 'Plan de hoy' : `Plan del ${SUP_DNL[di]}`}</h3>`
+    + (I.length ? `<ol class="supLin">${I.map(([m, ic, ti, tx]) => `<li><span class="supH">${m == null ? 'En el día' : supHora(m)}</span><span class="supPt">${supIco(ic)}</span><div><b>${ti}</b><p>${tx}</p></div></li>`).join('')}</ol>` : '<p class="mut">Marca arriba lo que usas para ver tu plan.</p>');
+  if (t === 'C') h += `<p class="mut"><span>Día de competición: nada nuevo, solo lo que ya probaste en los entrenamientos.</span></p>`;
+  // proteína de hoy desde Nutrición
+  try { const S = nSum(nFoods(a.id, dayKey(Date.now())));
+    if (p.usa.pro) h += `<div class="supProt"><p><span>Proteína registrada hoy en Nutrición:</span> <b>${fx(S.p, 0)} / ${fx(D.prot, 0, 'g')}</b></p>`
+      + `<div class="nbar"><i style="width:${Math.min(100, S.p / D.prot * 100)}%"></i></div>`
+      + `<p class="mut">${S.p >= D.prot * 0.9 ? '<span>Ya cubriste tu proteína con la comida: no necesitas un batido hoy.</span>' : S.p > 0 ? `<span>Te faltan</span> <b>${fx(D.prot - S.p, 0, 'g')}</b><span>. Mejor con comida: una pechuga de pollo (unos 37 g), una lata de atún (unos 31 g), un yogur griego (unos 15 g) o un vaso de leche (unos 8 g).</span>` : '<span>Registra tus comidas en Nutrición para saber si te falta proteína antes de pensar en un batido.</span>'}</p>`
+      + `<div class="row"><button data-supgo="nutri">${supIco('nutri')} Ir a Nutrición</button></div></div>`; } catch {}
+  const carga = supCarga(p);
+  h += `<h3>Cada suplemento</h3>` + supFichas(D, p).map(([k, n, nom, dosis, cuando, para, cuid, src]) => `<details class="supF${p.usa[k] ? ' usa' : ''}"${k === 'cre' && carga ? ' open' : ''}><summary><b>${nom}</b> ${supNiv(n)}</summary>
+    <div class="supFd"><h4>Cuánto</h4>${dosis}${k === 'cre' ? `<div class="row">${carga ? `<span class="mut"><span>Carga en curso: día</span> <b>${carga}</b> <span>de 7.</span></span><button data-supc="0">Quitar la carga</button>` : '<button data-supc="1">Empezar la carga hoy</button>'}</div>` : ''}
+    <h4>Cuándo</h4><p>${cuando}</p><h4>Para qué</h4><p>${para}</p><h4>Cuidado</h4><p>${cuid}</p><p class="supSrc">${src}</p></div></details>`).join('');
+  return h;
+}
+
+function supEventos(a) {
+  const box = $('#supBox'), re = () => { box._h = null; supDibuja(); };
+  box.querySelectorAll('[data-supu]').forEach(b => b.onclick = () => { const p = supP(a.id); p.usa[b.dataset.supu] = p.usa[b.dataset.supu] ? 0 : 1; supGuarda(a.id, { usa: p.usa }); re(); });
+  box.querySelectorAll('[data-supd]').forEach(b => b.onclick = () => { SUP.dia = +b.dataset.supd; re(); });
+  $('#supTipo')?.addEventListener('change', e => { const d = [...supDias(a).d]; d[SUP.dia ?? supHoyIdx()] = e.target.value; supGuarda(a.id, { dias: d }); re(); });
+  $('#supHora')?.addEventListener('change', e => { if (/^\d{1,2}:\d{2}$/.test(e.target.value)) { supGuarda(a.id, { hora: e.target.value }); re(); } });
+  box.querySelectorAll('[data-supc]').forEach(b => b.onclick = () => { supGuarda(a.id, { carga: b.dataset.supc === '1' ? dayKey(Date.now()) : '' }); re(); });
+  box.querySelectorAll('[data-supgo="nutri"]').forEach(b => b.onclick = () => setMode('nutri'));
+  $('#supParq')?.addEventListener('click', () => typeof salAbre === 'function' && salAbre(a));
+  $('#supEd')?.addEventListener('click', () => { const v = prompt('Fecha de nacimiento (AAAA-MM-DD), por ejemplo 2000-03-25', a.birth ?? ''); if (v == null) return;
+    const t = v.trim(); if (!(/^\d{4}-\d{2}-\d{2}$/.test(t) && isFinite(Date.parse(t)) && t < dayKey(Date.now()))) return alert('Escribe la fecha como AAAA-MM-DD.');
+    a.birth = t; a.u = Date.now(); persist(); refresh(); re(); });
+  $('#supKg')?.addEventListener('click', () => { const v = parseFloat(String(prompt('Peso (kg)', '') ?? '').replace(',', '.')); if (!(v >= 25 && v <= 250)) return;
+    a.kg = Math.round(v * 10) / 10; a.u = Date.now(); persist(); refresh(); re(); });
+}
+// abrir la herramienta desde otras pantallas (Nutrición)
+function supAbre() { setMode('tools'); const t = TOOLS.find(y => y.t.startsWith('Suplementos con evidencia')); if (t) toolOpen(t); }
+document.addEventListener('change', e => { if (e.target?.id === 'athlete') { SUP.dia = null; supDibuja(); } });
+$('#nSupBtn')?.addEventListener('click', supAbre);
+// si cambia el cuestionario de salud o el perfil mientras está abierta, se vuelve a pintar (solo si algo cambió)
+setInterval(() => { if (typeof mode !== 'undefined' && mode === 'tools' && $('#supBox')?.offsetParent) supDibuja(); }, 2000);
+setTimeout(supDibuja, 0);

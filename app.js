@@ -4595,17 +4595,8 @@ function calcField() {
   $('#oBrD').textContent = !isFinite(dt) ? '—' : dt === 0 ? 'igual' : `${dt < 0 ? '−' : '+'}${mmss(Math.abs(dt))} · ${dt < 0 ? 'mejor' : 'peor'}`;
 }
 
-// --- suplementos con evidencia (consenso del COI, Maughan 2018): dosis según el peso del atleta ---
-function renderSup(a) {
-  const kg = a?.kg || 70, r = (x, d = 0) => fx(x, d);
-  if (a?.age && a.age < 18) return $('#supBox').innerHTML = '<p style="font-weight:600">No se recomiendan suplementos para el rendimiento en menores de 18 años: lo que más ayuda es comer bien, dormir lo suficiente y entrenar con constancia.</p>';
-  const S = [['Cafeína', `${r(3 * kg)}–${r(6 * kg)} mg (3–6 mg/kg)`, '~60 min antes', 'Esfuerzos de resistencia, intermitentes y de potencia. Con ~3 mg/kg suele bastar, con menos nervios y menos problemas para dormir.'],
-    ['Creatina monohidrato', '3–5 g al día (o 20 g/día en 4 tomas durante 5–7 días y luego 3–5 g)', 'Cualquier hora, a diario', 'Esfuerzos cortos y repetidos, fuerza. Puede subir 1–2 kg de peso por agua.'],
-    ['Beta-alanina', `${r(0.065 * kg, 1)} g al día (~65 mg/kg) en tomas de 0,8–1,6 g`, 'Cada 3–4 h, durante 10–12 semanas', 'Esfuerzos de 30 s a 10 min. Puede dar hormigueo en la piel (no es peligroso).'],
-    ['Bicarbonato de sodio', `${r(0.2 * kg, 0)}–${r(0.3 * kg, 0)} g (0,2–0,3 g/kg)`, '60–150 min antes', 'Esfuerzos intensos de 1 a 7 min. Puede dar molestias digestivas: pruébalo antes.'],
-    ['Nitratos (jugo de remolacha)', '310–560 mg de nitrato (~5–9 mmol)', '2–3 h antes', 'Resistencia. Menos efecto en deportistas muy entrenados.']];
-  $('#supBox').innerHTML = `<div style="overflow-x:auto"><table><thead><tr><th>Suplemento</th><th>Dosis para ${fx(kg, 0, 'kg')}</th><th>Cuándo</th><th>Para qué y cuidado</th></tr></thead><tbody>${S.map(x => `<tr><td><b>${x[0]}</b></td><td>${x[1]}</td><td>${x[2]}</td><td>${x[3]}</td></tr>`).join('')}</tbody></table></div>`;
-}
+// --- suplementos con evidencia: la sección completa está en supl.js (dosis por peso, días de entreno y descanso, seguridad) ---
+function renderSup() { if (typeof supDibuja === 'function') supDibuja(); }
 // --- sueño: horas de los últimos 7 días frente a lo recomendado (Walsh 2021; adolescentes 8–10 h, Paruthi 2016) ---
 function renderSleep(a) {
   const H = db.wellness.filter(w => w.athlete === a.id && w.hrs && Date.now() - Date.parse(w.date) < 7 * 864e5).map(w => w.hrs), mn = a.age && a.age < 18 ? 8 : 7, low = H.filter(h => h < mn).length;
@@ -5977,8 +5968,18 @@ const SCI = [
     'McNulty KL, Elliott-Sale KJ, Dolan E, et al. (2020). The effects of menstrual cycle phase on exercise performance in eumenorrheic women: a systematic review and meta-analysis. Sports Medicine, 50(10), 1813–1827.']],
   ['Agrupar por maduración (bio-banding)', 'Comparar a los jóvenes por su madurez biológica y no solo por la edad: antes, durante y después del estirón.', [
     'Cumming SP, Lloyd RS, Oliver JL, Eisenmann JC, Malina RM (2017). Bio-banding in sport: applications to competition, talent identification, and strength and conditioning of youth athletes. Strength and Conditioning Journal, 39(2), 34–47.']],
-  ['Suplementos con evidencia', 'Cafeína, creatina, beta-alanina, bicarbonato y nitratos: dosis y momentos del consenso del COI.', [
-    'Maughan RJ, Burke LM, Dvorak J, et al. (2018). IOC consensus statement: dietary supplements and the high-performance athlete. British Journal of Sports Medicine, 52(7), 439–455.']],
+  ['Suplementos con evidencia', 'Proteína 1,4–2,0 g/kg al día y 0,3 g/kg por comida; creatina 3–5 g al día (o carga de 0,3 g/kg durante 5–7 días); cafeína 3–6 mg/kg 60 min antes; beta-alanina ~65 mg/kg al día en tomas de 0,8–1,6 g; bicarbonato 0,2–0,3 g/kg 1–3 h antes; nitratos 310–560 mg 2–3 h antes. Niveles de evidencia A, B, C y D del AIS. Sin suplementos para el rendimiento en menores de 18 años.', [
+    'Maughan RJ, Burke LM, Dvorak J, et al. (2018). IOC consensus statement: dietary supplements and the high-performance athlete. British Journal of Sports Medicine, 52(7), 439–455.',
+    'Australian Institute of Sport (2021). AIS Sports Supplement Framework: ABCD classification system. Canberra: Australian Sports Commission.',
+    'Jäger R, Kerksick CM, Campbell BI, et al. (2017). International Society of Sports Nutrition position stand: protein and exercise. Journal of the International Society of Sports Nutrition, 14, 20.',
+    'Morton RW, Murphy KT, McKellar SR, et al. (2018). A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults. British Journal of Sports Medicine, 52(6), 376–384.',
+    'Kreider RB, Kalman DS, Antonio J, et al. (2017). International Society of Sports Nutrition position stand: safety and efficacy of creatine supplementation in exercise, sport, and medicine. Journal of the International Society of Sports Nutrition, 14, 18.',
+    'Antonio J, Candow DG, Forbes SC, et al. (2021). Common questions and misconceptions about creatine supplementation: what does the scientific evidence really show? Journal of the International Society of Sports Nutrition, 18, 13.',
+    'Guest NS, VanDusseldorp TA, Nelson MT, et al. (2021). International Society of Sports Nutrition position stand: caffeine and exercise performance. Journal of the International Society of Sports Nutrition, 18, 1.',
+    'Trexler ET, Smith-Ryan AE, Stout JR, et al. (2015). International Society of Sports Nutrition position stand: beta-alanine. Journal of the International Society of Sports Nutrition, 12, 30.',
+    'Grgic J, Pedisic Z, Saunders B, et al. (2021). International Society of Sports Nutrition position stand: sodium bicarbonate and exercise performance. Journal of the International Society of Sports Nutrition, 18, 61.',
+    'Jones AM, Thompson C, Wylie LJ, Vanhatalo A (2018). Dietary nitrate and physical performance. Annual Review of Nutrition, 38, 303–328.',
+    'Wolfe RR (2017). Branched-chain amino acids and muscle protein synthesis in humans: myth or reality? Journal of the International Society of Sports Nutrition, 14, 30.']],
   ['Sueño del deportista', 'Adultos: 7–9 h; adolescentes: 8–10 h. Dormir poco de forma repetida empeora el rendimiento y la recuperación.', [
     'Walsh NP, Halson SL, Sargent C, et al. (2021). Sleep and the athlete: narrative review and 2021 expert consensus recommendations. British Journal of Sports Medicine, 55(7), 356–368.',
     'Paruthi S, Brooks LJ, D\'Ambrosio C, et al. (2016). Recommended amount of sleep for pediatric populations: a consensus statement of the American Academy of Sleep Medicine. Journal of Clinical Sleep Medicine, 12(6), 785–786.']],
@@ -7063,7 +7064,7 @@ const TOOL_D = {   // ícono y para qué sirve cada herramienta (por el comienzo
   'Molestias semanales': ['curita', 'Cuestionario OSTRC de molestias y lesiones.'],
   'Salud antes de entrenar': ['escudo', 'Cuestionario tipo PAR-Q: ¿puede empezar a entrenar con seguridad?'],
   'Ciclo menstrual': ['luna', 'Fases del ciclo y síntomas, solo en este teléfono.'],
-  'Suplementos con evidencia': ['matraz', 'Qué funciona, en qué dosis y qué no.'],
+  'Suplementos con evidencia': ['matraz', 'Qué tomar, cuánto según tu peso, qué días y qué no sirve.'],
   'Energía y nutrición diaria': ['fuego', 'Calorías y macronutrientes según el entrenamiento.'],
   'Maduración': ['sube', 'Pico de crecimiento y edad biológica en jóvenes.'],
   'Tasa de sudoración': ['matraz', 'Cuánto líquido pierde y cuánto beber.'],

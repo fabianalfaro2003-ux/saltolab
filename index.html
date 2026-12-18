@@ -1215,6 +1215,34 @@
   .salRes.ok, .salEst.ok { background:color-mix(in srgb, var(--acc) 12%, transparent); color:var(--tx); } .salRes.ok .ic, .salEst.ok .ic { color:var(--acc); }
   .salRes.med, .salEst.med, .salEst.sin { background:color-mix(in srgb, var(--warn) 12%, transparent); } .salRes.med .ic, .salEst.med .ic, .salEst.sin .ic { color:var(--warn); }
   .salSi { margin:8px 0; padding-left:22px; } .salMed { margin:10px 0; font-weight:600; }
+  /* suplementación (supl.js) */
+  .supCab { display:flex; gap:10px; align-items:center; margin-bottom:10px; } .supCab small { color:var(--mut); } .supCab p { margin:2px 0 0; }
+  .supOrb { display:grid; place-items:center; flex:none; width:42px; height:42px; border-radius:14px; color:var(--onacc); background:linear-gradient(145deg, var(--acc), var(--cyan)); } .supOrb .ic { width:22px; height:22px; }
+  #supBox h3 { margin:16px 0 6px; font-size:15px; text-transform:none; letter-spacing:0; }
+  .supUsa { flex-wrap:wrap; overflow:visible; } .supUsa button.on { color:var(--tx); border-color:var(--acc); background:color-mix(in srgb, var(--acc) 14%, transparent); }
+  .supSem { display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; }
+  .supSem button { display:grid; gap:2px; justify-items:center; padding:6px 0; min-height:52px; border-radius:12px; } .supSem button small { color:var(--mut); font-size:11px; }
+  .supSem button.on { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 12%, transparent); } .supSem button.hoy small { color:var(--acc); font-weight:700; }
+  .supSem b { font-size:14px; } .supSem .tE { color:var(--acc); } .supSem .tD { color:var(--mut); } .supSem .tC { color:var(--warn); }
+  .supLey { margin:4px 0 0; font-size:12px; } .supDiaT { margin-top:8px; }
+  .supLin { list-style:none; margin:0; padding:0; display:grid; gap:2px; }
+  .supLin li { display:grid; grid-template-columns:64px 28px 1fr; gap:6px; align-items:start; padding:8px 0; border-bottom:1px solid var(--line); }
+  .supLin li:last-child { border-bottom:0; } .supH { font-weight:700; font-size:13px; padding-top:3px; font-variant-numeric:tabular-nums; }
+  .supPt { display:grid; place-items:center; width:28px; height:28px; border-radius:50%; color:var(--acc); background:color-mix(in srgb, var(--acc) 13%, transparent); } .supPt .ic { width:16px; height:16px; }
+  .supLin p { margin:2px 0 0; font-size:13.5px; }
+  .supProt { margin-top:12px; padding:10px 12px; border-radius:12px; background:var(--raise); } .supProt p { margin:0 0 6px; } .supProt .mut { margin:6px 0 0; }
+  .supF { border:1px solid var(--line); border-radius:12px; margin:6px 0; padding:0 12px; } .supF.usa { border-color:color-mix(in srgb, var(--acc) 45%, var(--line)); }
+  .supF summary { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between; padding:10px 0; cursor:pointer; }
+  .supFd { padding-bottom:10px; } .supFd h4 { margin:10px 0 2px; font-size:12px; color:var(--mut); text-transform:uppercase; letter-spacing:.04em; } .supFd p { margin:4px 0; }
+  .supFo { display:inline-block; padding:1px 6px; border-radius:6px; background:var(--raise); font-variant-numeric:tabular-nums; }
+  .supSrc { color:var(--mut); font-size:12px; font-style:italic; }
+  .supNiv { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11.5px; font-weight:700; white-space:nowrap; }
+  .supNiv.a { color:var(--acc); background:color-mix(in srgb, var(--acc) 15%, transparent); } .supNiv.b { color:var(--cyan); background:color-mix(in srgb, var(--cyan) 15%, transparent); }
+  .supNiv.c { color:var(--mut); background:var(--raise); } .supNiv.d { color:var(--warn); background:color-mix(in srgb, var(--warn) 15%, transparent); } .supNiv.m { color:var(--tx); background:var(--raise); }
+  .supOt { margin:8px 0; } .supOt p { margin:2px 0; } .supLs { color:var(--mut); font-size:13px; }
+  .supSeg { margin-top:14px; padding:10px 12px; border-radius:12px; background:var(--raise); } .supSeg b { display:flex; gap:6px; align-items:center; } .supSeg ul { margin:6px 0; padding-left:18px; } .supSeg li { margin:3px 0; }
+  .supCons { display:flex; gap:8px; align-items:flex-start; margin:10px 0; } .supCons .ic { flex:none; color:var(--acc); margin-top:2px; }
+  .supComida { padding-left:18px; } .supComida li { margin:4px 0; }
   .salSiempre { margin:12px 0 4px; padding:10px 12px; border-radius:12px; background:var(--raise); } .salSiempre b { display:flex; gap:6px; align-items:center; } .salSiempre p { margin:4px 0 0; }
   .salT.ok { color:var(--acc); } .salT.med { color:var(--warn); font-weight:600; } .salT.sin { color:var(--mut); }
   .salAviso { display:flex; gap:8px; align-items:center; width:100%; margin:8px 0; padding:10px 12px; border-radius:12px; text-align:left; border-color:color-mix(in srgb, var(--warn) 50%, transparent); background:color-mix(in srgb, var(--warn) 10%, transparent); }
@@ -2194,9 +2222,8 @@
     </section>
     <section class="card">
       <h2>Suplementos con evidencia</h2>
-      <p class="mut" style="margin:0 0 8px">Solo los que tienen buena evidencia de mejorar el rendimiento (consenso del COI, Maughan 2018), con la dosis para el peso de este atleta. Primero van la comida, el sueño y el entrenamiento.</p>
+      <p class="mut" style="margin:0 0 8px">Qué tomar, cuánto según el peso, cuándo en días de entreno, descanso y competición, y qué no sirve. Con el nivel de evidencia de cada uno (COI, ISSN y AIS). Primero van la comida, el sueño y el entrenamiento.</p>
       <div id="supBox"></div>
-      <p class="mut" style="margin:8px 0 0">Los suplementos pueden venir contaminados con sustancias prohibidas: usa productos con certificación de terceros (por ejemplo, Informed Sport) y pruébalos antes en un entrenamiento, nunca por primera vez en una competición.</p>
     </section>
     <section class="card">
       <h2>Calentamiento preventivo</h2>
@@ -2811,6 +2838,7 @@
       <label>Objetivo<select id="nGoal"></select></label>
     </div>
     <div id="nSum"></div>
+    <div class="row"><button id="nSupBtn"><svg class="ic t" aria-hidden="true"><use href="#i-matraz"/></svg> Suplementos: qué sirve y cuánto</button></div>
     <h2 style="margin-top:18px">Agua</h2>
     <div id="nWater"></div>
     <div class="row"><button data-nw="250">+ Vaso 250 ml</button><button data-nw="500">+ Botella 500 ml</button><button data-nw="-250">− 250 ml</button></div>
@@ -2995,5 +3023,6 @@
 <script src="psico.js"></script>
 <script src="salud.js"></script>
 <script src="gym.js"></script>
+<script src="supl.js"></script>
 </body>
 </html>
