@@ -7034,7 +7034,7 @@ $$('nav button').forEach(b => b.addEventListener('click', showGuideV));
 
 // ---------- índice de herramientas: una a la vez, por categorías y con buscador ----------
 const TOOL_CATS = [
-  ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Molestias semanales', 'Ciclo menstrual', 'Suplementos con evidencia', 'Energía y nutrición diaria', 'Maduración', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Registro de lesiones', 'Salud antes de entrenar']],
+  ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Molestias semanales', 'Ciclo menstrual', 'Energía y nutrición diaria', 'Maduración', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Registro de lesiones', 'Salud antes de entrenar']],
   ['Fuerza y potencia', ['Fuerza máxima', 'Fuerza relativa', 'Índices de salto', 'Saltos en un video de partido', 'Salto horizontal', 'Lanzamiento de disco', 'Prensión manual', 'Calculadora de discos']],
   ['Velocidad y resistencia', ['Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Test Bronco', 'Tiempo de reacción']],
   ['Movimiento y vuelta al deporte', ['Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad', 'Copenhagen y puente', 'Calentamiento preventivo']],
@@ -7064,7 +7064,6 @@ const TOOL_D = {   // ícono y para qué sirve cada herramienta (por el comienzo
   'Molestias semanales': ['curita', 'Cuestionario OSTRC de molestias y lesiones.'],
   'Salud antes de entrenar': ['escudo', 'Cuestionario tipo PAR-Q: ¿puede empezar a entrenar con seguridad?'],
   'Ciclo menstrual': ['luna', 'Fases del ciclo y síntomas, solo en este teléfono.'],
-  'Suplementos con evidencia': ['matraz', 'Qué tomar, cuánto según tu peso, qué días y qué no sirve.'],
   'Energía y nutrición diaria': ['fuego', 'Calorías y macronutrientes según el entrenamiento.'],
   'Maduración': ['sube', 'Pico de crecimiento y edad biológica en jóvenes.'],
   'Tasa de sudoración': ['matraz', 'Cuánto líquido pierde y cuánto beber.'],
@@ -7202,7 +7201,8 @@ const SUB = {
     ['buscar', 'Escríbelo, díctalo, búscalo o escanea su código.'],
     ['nota', 'Menú del día o de la semana, alergias y lista de la compra.'],
     ['cal', 'Lo que comió hoy y los últimos 7 días.'],
-    ['reloj', 'Ventana de ayuno con temporizador y avisos para deportistas.']] },
+    ['reloj', 'Ventana de ayuno con temporizador y avisos para deportistas.'],
+    ['matraz', 'Qué tomar, cuánto según tu peso, qué días y qué no sirve.']] },
   lesion: { n: 'Lesiones', d: [
     ['camara', 'Responde unas preguntas y, si quieres, añade una foto.'],
     ['curita', 'Qué hacer en los primeros días y cómo volver.'],

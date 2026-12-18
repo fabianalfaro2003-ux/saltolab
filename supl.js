@@ -161,7 +161,7 @@ function supMenores(a) {
     <li><b>Hidratación:</b> <span>agua siempre; una bebida con sales solo en sesiones de más de 1 h con calor.</span></li>
     <li><b>Sin bebidas energizantes ni preentrenos:</b> <span>llevan mucha cafeína y a veces sustancias prohibidas.</span></li></ul>
     <p class="supCons">${supIco('corazon')}<span>${yo ? 'Si crees que necesitas un suplemento (por ejemplo, por una dieta vegetariana, poco apetito o un análisis de sangre), háblalo con tu médico o con un nutricionista deportivo junto a tu madre, padre o tutor.' : 'Si crees que necesita un suplemento (por ejemplo, por una dieta vegetariana, poco apetito o un análisis de sangre), que lo hable con su médico o con un nutricionista deportivo junto a su madre, padre o tutor.'}</span></p>
-    <div class="row"><button data-supgo="nutri" class="mark set" style="flex:1">${supIco('nutri')} Ir a Nutrición</button></div>`;
+    <div class="row"><button data-supgo="2" class="mark set" style="flex:1">${supIco('nutri')} Ver el plan de comidas</button></div>`;
 }
 
 function supDibuja() {
@@ -201,7 +201,7 @@ function supPlan(a, x) {
     if (p.usa.pro) h += `<div class="supProt"><p><span>Proteína registrada hoy en Nutrición:</span> <b>${fx(S.p, 0)} / ${fx(D.prot, 0, 'g')}</b></p>`
       + `<div class="nbar"><i style="width:${Math.min(100, S.p / D.prot * 100)}%"></i></div>`
       + `<p class="mut">${S.p >= D.prot * 0.9 ? '<span>Ya cubriste tu proteína con la comida: no necesitas un batido hoy.</span>' : S.p > 0 ? `<span>Te faltan</span> <b>${fx(D.prot - S.p, 0, 'g')}</b><span>. Mejor con comida: una pechuga de pollo (unos 37 g), una lata de atún (unos 31 g), un yogur griego (unos 15 g) o un vaso de leche (unos 8 g).</span>` : '<span>Registra tus comidas en Nutrición para saber si te falta proteína antes de pensar en un batido.</span>'}</p>`
-      + `<div class="row"><button data-supgo="nutri">${supIco('nutri')} Ir a Nutrición</button></div></div>`; } catch {}
+      + `<div class="row"><button data-supgo="0">${supIco('nutri')} Ver el objetivo del día</button></div></div>`; } catch {}
   const carga = supCarga(p);
   h += `<h3>Cada suplemento</h3>` + supFichas(D, p).map(([k, n, nom, dosis, cuando, para, cuid, src]) => `<details class="supF${p.usa[k] ? ' usa' : ''}"${k === 'cre' && carga ? ' open' : ''}><summary><b>${nom}</b> ${supNiv(n)}</summary>
     <div class="supFd"><h4>Cuánto</h4>${dosis}${k === 'cre' ? `<div class="row">${carga ? `<span class="mut"><span>Carga en curso: día</span> <b>${carga}</b> <span>de 7.</span></span><button data-supc="0">Quitar la carga</button>` : '<button data-supc="1">Empezar la carga hoy</button>'}</div>` : ''}
@@ -216,7 +216,7 @@ function supEventos(a) {
   $('#supTipo')?.addEventListener('change', e => { const d = [...supDias(a).d]; d[SUP.dia ?? supHoyIdx()] = e.target.value; supGuarda(a.id, { dias: d }); re(); });
   $('#supHora')?.addEventListener('change', e => { if (/^\d{1,2}:\d{2}$/.test(e.target.value)) { supGuarda(a.id, { hora: e.target.value }); re(); } });
   box.querySelectorAll('[data-supc]').forEach(b => b.onclick = () => { supGuarda(a.id, { carga: b.dataset.supc === '1' ? dayKey(Date.now()) : '' }); re(); });
-  box.querySelectorAll('[data-supgo="nutri"]').forEach(b => b.onclick = () => setMode('nutri'));
+  box.querySelectorAll('[data-supgo]').forEach(b => b.onclick = () => { if (mode !== 'nutri') vIr('nutri'); subOpen(+b.dataset.supgo); });
   $('#supParq')?.addEventListener('click', () => typeof salAbre === 'function' && salAbre(a));
   $('#supEd')?.addEventListener('click', () => { const v = prompt('Fecha de nacimiento (AAAA-MM-DD), por ejemplo 2000-03-25', a.birth ?? ''); if (v == null) return;
     const t = v.trim(); if (!(/^\d{4}-\d{2}-\d{2}$/.test(t) && isFinite(Date.parse(t)) && t < dayKey(Date.now()))) return alert('Escribe la fecha como AAAA-MM-DD.');
@@ -225,9 +225,9 @@ function supEventos(a) {
     a.kg = Math.round(v * 10) / 10; a.u = Date.now(); persist(); refresh(); re(); });
 }
 // abrir la herramienta desde otras pantallas (Nutrición)
-function supAbre() { setMode('tools'); const t = TOOLS.find(y => y.t.startsWith('Suplementos con evidencia')); if (t) toolOpen(t); }
+function supAbre() { const i = subCards('nutri').findIndex(c => c.querySelector('#supBox')); if (mode !== 'nutri') vIr('nutri'); if (i >= 0) subOpen(i); }
 document.addEventListener('change', e => { if (e.target?.id === 'athlete') { SUP.dia = null; supDibuja(); } });
 $('#nSupBtn')?.addEventListener('click', supAbre);
 // si cambia el cuestionario de salud o el perfil mientras está abierta, se vuelve a pintar (solo si algo cambió)
-setInterval(() => { if (typeof mode !== 'undefined' && mode === 'tools' && $('#supBox')?.offsetParent) supDibuja(); }, 2000);
+setInterval(() => { if (typeof mode !== 'undefined' && mode === 'nutri' && $('#supBox')?.offsetParent) supDibuja(); }, 2000);
 setTimeout(supDibuja, 0);
