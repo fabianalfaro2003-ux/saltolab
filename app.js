@@ -2144,15 +2144,17 @@ function renderHist() {
   // tarjetas: fecha, tipo, barra según la altura (frente a su mejor salto) y la mejor de cada tipo marcada; borrar deslizando a la izquierda
   const TN = { BOSCO: 'Bosco', HOP: 'Saltitos', ATQ: 'Remate', BLQ: 'Bloqueo', ABK: 'Abalakov' }, top = {};
   jumps.forEach(j => { if (!(j.load > 0) && (top[j.type] == null || j.h > top[j.type].h)) top[j.type] = j; });
-  const hmax = Math.max(1, ...jumps.map(j => j.h)), H = $('#hist'), nuevo = H.dataset.a !== a.id || H.dataset.n !== String(jumps.length);
+  const rg = {}; jumps.forEach(j => { const r = rg[j.type] ??= [Infinity, -Infinity]; r[0] = Math.min(r[0], j.h); r[1] = Math.max(r[1], j.h); });
+  const ancho = j => { const [lo, hi] = rg[j.type]; return hi > lo ? 30 + 70 * (j.h - lo) / (hi - lo) : 100; };   // barra frente a los saltos del mismo tipo: el peor al 30 %, el mejor lleno
+  const H = $('#hist'), nuevo = H.dataset.a !== a.id || H.dataset.n !== String(jumps.length);
   const ult = H.dataset.a === a.id && +H.dataset.n < jumps.length ? jumps[0]?.id : null;
   H.classList.toggle('sinBarra', !nuevo);
   H.innerHTML = jumps.map((j, k) => { const d = new Date(j.date), mej = top[j.type] === j && jumps.filter(x => x.type === j.type && !(x.load > 0)).length > 1;
     return `<div class="jRow${mej ? ' mejor' : ''}${j.id && j.id === ult ? ' nueva' : ''}" style="--i:${k}"><button class="jDel" data-del="jumps:${j.i}" aria-label="Borrar salto del ${d.toLocaleDateString(LOC)}"><svg class="ic" aria-hidden="true"><use href="#i-no"/></svg>Borrar</button>
       <div class="jIn"><span class="jFe"><b>${d.getDate()}</b><small>${d.toLocaleDateString(LOC, { month: 'short' }).replace('.', '')}</small></span>
-      <span class="jMid"><span><b>${esc(TN[j.type] ?? j.type)}</b>${j.load > 0 ? `<span class="jTag">${fx(j.load, 0)} kg</span>` : ''}${j.rsi != null ? `<span class="jTag">RSI ${j.rsi.toFixed(2)}</span>` : ''}${mej ? '<span class="jMejor"><svg class="ic" aria-hidden="true"><use href="#i-trofeo"/></svg>Mejor</span>' : ''}</span>
-      <span class="jBar"><i style="--w:${Math.max(4, j.h / hmax * 100).toFixed(1)}%"></i></span></span>
-      <span class="jCm"><b>${j.h.toFixed(1)}</b><small>cm</small></span>
+      <span class="jMid"><span><b>${esc(TN[j.type] ?? j.type)}</b>${j.load > 0 ? `<span class="jTag">${fx(j.load, 0)} kg</span>` : ''}${j.rsi != null ? `<span class="jTag">RSI ${fx(j.rsi, 2)}</span>` : ''}${mej ? '<span class="jMejor"><svg class="ic" aria-hidden="true"><use href="#i-trofeo"/></svg>Mejor</span>' : ''}</span>
+      <span class="jBar"><i style="--w:${ancho(j).toFixed(1)}%"></i></span></span>
+      <span class="jCm"><b>${fx(j.h, 1)}</b><small>cm</small></span>
       <span class="jAcc">${cmBtn(j.id)}</span></div></div>`; }).join('')
     || '<p class="jVacio">Sin saltos guardados</p>';
   H.dataset.a = a.id; H.dataset.n = jumps.length;

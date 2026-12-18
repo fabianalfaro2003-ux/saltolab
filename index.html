@@ -1229,17 +1229,17 @@
   .jRow { position:relative; border-radius:14px; overflow:hidden; background:color-mix(in srgb, var(--bad) 22%, var(--raise)); }
   .jRow .jDel { position:absolute; right:0; top:0; bottom:0; width:88px; border:0; border-radius:0; background:none; color:var(--bad); font-weight:700; display:grid; place-items:center; gap:2px; font-size:12px; min-height:0; }
   .jRow .jDel .ic { width:20px; height:20px; }
-  .jIn { position:relative; display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:4px 12px; padding:10px 12px; background:var(--card); border:1px solid var(--line); border-radius:14px; touch-action:pan-y; transition:transform .25s var(--ease); }
+  .jIn { position:relative; display:grid; grid-template-columns:auto 1fr auto auto; align-items:center; gap:4px 10px; padding:10px 8px 10px 12px; background:var(--card); border:1px solid var(--line); border-radius:14px; touch-action:pan-y; transition:transform .25s var(--ease); }
   .jRow.abierta .jIn, .jRow:has(.jDel:focus-visible) .jIn { transform:translateX(-88px); } .jRow.mueve .jIn { transition:none; }
   .jFe { display:grid; justify-items:center; min-width:40px; line-height:1.1; } .jFe b { font-size:18px; } .jFe small { color:var(--mut); font-size:11px; text-transform:uppercase; letter-spacing:.04em; }
   .jMid { min-width:0; display:grid; gap:5px; } .jMid > span { display:flex; gap:6px; align-items:center; font-size:13px; color:var(--mut); flex-wrap:wrap; } .jMid > span b { color:var(--tx); font-size:14px; }
   .jBar { height:6px; border-radius:3px; background:var(--line); overflow:hidden; } .jBar i { display:block; height:100%; width:var(--w); border-radius:3px; background:linear-gradient(90deg, color-mix(in srgb, var(--acc) 55%, transparent), var(--acc)); transform-origin:left; }
-  .jCm { text-align:right; line-height:1; } .jCm b { font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; } .jCm small { display:block; color:var(--mut); font-size:11px; margin-top:3px; }
+  .jCm { text-align:right; line-height:1; } .jCm b { font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; } .jCm small { color:var(--mut); font-size:12px; margin-left:3px; } .jCm { white-space:nowrap; }
   .jTag { font-size:11px; padding:1px 7px; border-radius:20px; color:var(--mut); border:1px solid var(--line); }
   .jRow.mejor .jIn { border-color:color-mix(in srgb, var(--gold) 55%, var(--line)); background:linear-gradient(100deg, color-mix(in srgb, var(--gold) 9%, var(--card)), var(--card) 60%); }
   .jRow.mejor .jBar i { background:linear-gradient(90deg, color-mix(in srgb, var(--gold) 50%, transparent), var(--gold)); } .jRow.mejor .jCm b { color:var(--gold); }
   .jMejor { display:inline-flex; align-items:center; gap:3px; font-size:11px; font-weight:700; padding:1px 7px; border-radius:20px; color:var(--gold); background:color-mix(in srgb, var(--gold) 14%, transparent); } .jMejor .ic { width:12px; height:12px; }
-  .jIn .jAcc { grid-column:1 / -1; display:flex; gap:6px; justify-content:flex-end; } .jIn .jAcc:empty { display:none; }
+  .jIn .jAcc { display:flex; gap:6px; } .jIn .jAcc:empty { display:none; }
   .jVacio { padding:14px; text-align:center; color:var(--mut); border:1px dashed var(--line2); border-radius:14px; }
   .jPista { margin:4px 2px 0; font-size:12px; color:var(--mut); }
   /* 4 · Equipo en fichas con un dato en vivo */
