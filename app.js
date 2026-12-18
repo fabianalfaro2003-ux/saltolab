@@ -271,7 +271,8 @@ const persistLocal = () => localStorage.setItem('saltolab', JSON.stringify(db));
 const persist = () => {   // en modo solo lectura no se guarda nada: se recarga para descartar el cambio
   if (db.ro) { alert('Modo solo lectura: este cambio no se guarda.'); return location.reload(); }
   persistLocal(); scheduleSync(); clearTimeout(logros.t); logros.t = setTimeout(logros, 500);
-  if (typeof redRetosTras === 'function') redRetosTras(); };   // las marcas del ranking y de los retos se ponen al día solas
+  if (typeof redRetosTras === 'function') redRetosTras();   // las marcas del ranking y de los retos se ponen al día solas
+  hechoTras(); };   // el botón «Guardar…» que se acaba de tocar se vuelve un check
 // nunca queda sin atleta: si la lista está vacía (datos borrados o recién sincronizados) se crea «Atleta 1»
 const athDefault = () => { if (!db.athletes.length) db.athletes.push({ id: uid(), name: 'Atleta 1', kg: 75, cm: 175, u: Date.now() }); return db.athletes[0]; };
 const athlete = () => db.athletes.find(a => a.id === $('#athlete').value) ?? athDefault();
@@ -354,6 +355,7 @@ function setMode(m) {
   if (localStorage.getItem('saltolab_perfil') === 'atleta') $('#progSeg').classList.add('hide');   // un atleta no compara equipos
   refresh();
   toolView(); subView(); renderCoachCard(); renderWall();
+  if (m !== prev && m === 'tools' && !toolSel) cascada($('#toolCats'));
   if (m === 'home' && prev !== 'home') requestAnimationFrame(escanea);
   if (m === 'red' && typeof redShow === 'function') redShow();
   if (m === 'entreno' && typeof entShow === 'function') entShow();
@@ -2119,13 +2121,44 @@ function refDesc(id) {
   const t = db.tests.find(x => x.id === id); if (t) return `${testName(t)} del ${new Date(t.date).toLocaleDateString()}`;
   return 'una medición';
 }
+function jDeslizar(H) {   // arrastrar a la izquierda abre «Borrar»; tocar fuera o arrastrar a la derecha lo cierra
+  if (H._ok) return; H._ok = 1;
+  let g = null;
+  const cierra = ex => H.querySelectorAll('.jRow.abierta').forEach(r => r !== ex && r.classList.remove('abierta'));
+  H.addEventListener('pointerdown', e => { const r = e.target.closest('.jRow'); if (!r || e.target.closest('button')) return;
+    g = { r, x: e.clientX, y: e.clientY, dx: 0, on: r.classList.contains('abierta'), lock: 0 }; });
+  H.addEventListener('pointermove', e => { if (!g) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.lock) { if (Math.hypot(dx, dy) < 8) return; g.lock = Math.abs(dx) > Math.abs(dy) ? 1 : -1; if (g.lock < 0) return void (g = null); cierra(g.r); g.r.classList.add('mueve'); }
+    g.dx = dx; const x = Math.max(-110, Math.min(0, (g.on ? -88 : 0) + dx)); g.r.querySelector('.jIn').style.transform = `translateX(${x}px)`; });
+  const fin = () => { if (!g) return; const G = g; g = null; if (G.lock !== 1) return;
+    G.r.classList.remove('mueve'); G.r.querySelector('.jIn').style.transform = '';
+    const x = (G.on ? -88 : 0) + G.dx; G.r.classList.toggle('abierta', x < -44);
+ };
+  H.addEventListener('pointerup', fin); H.addEventListener('pointercancel', fin);
+  document.addEventListener('pointerdown', e => { if (!e.target.closest?.('#hist .jRow.abierta')) cierra(); }, { passive: true });
+}
 function renderHist() {
   const a = athlete();
   const del = (list, i) => (['jumps', 'sprints', 'tests'].includes(list) ? cmBtn(db[list][i]?.id) : '') + `<button data-del="${list}:${i}" style="padding:2px 8px">✕</button>`;
   const jumps = db.jumps.map((j, i) => ({ ...j, i })).filter(j => j.athlete === a.id).sort((x, y) => x.date < y.date ? 1 : -1);
-  $('#hist').innerHTML = jumps.map(j => `<tr><td>${new Date(j.date).toLocaleDateString()}</td><td>${({ BOSCO: 'Bosco', HOP: 'Saltitos', ATQ: 'Remate', BLQ: 'Bloqueo', ABK: 'Abalakov' })[j.type] ?? j.type}</td><td>${j.load ?? 0} kg</td>
-    <td><b>${j.h.toFixed(1)}</b></td><td>${j.rsi != null ? j.rsi.toFixed(2) : ''}</td><td>${del('jumps', j.i)}</td></tr>`).join('')
-    || '<tr><td colspan="6" class="mut">Sin saltos guardados</td></tr>';
+  // tarjetas: fecha, tipo, barra según la altura (frente a su mejor salto) y la mejor de cada tipo marcada; borrar deslizando a la izquierda
+  const TN = { BOSCO: 'Bosco', HOP: 'Saltitos', ATQ: 'Remate', BLQ: 'Bloqueo', ABK: 'Abalakov' }, top = {};
+  jumps.forEach(j => { if (!(j.load > 0) && (top[j.type] == null || j.h > top[j.type].h)) top[j.type] = j; });
+  const hmax = Math.max(1, ...jumps.map(j => j.h)), H = $('#hist'), nuevo = H.dataset.a !== a.id || H.dataset.n !== String(jumps.length);
+  const ult = H.dataset.a === a.id && +H.dataset.n < jumps.length ? jumps[0]?.id : null;
+  H.classList.toggle('sinBarra', !nuevo);
+  H.innerHTML = jumps.map((j, k) => { const d = new Date(j.date), mej = top[j.type] === j && jumps.filter(x => x.type === j.type && !(x.load > 0)).length > 1;
+    return `<div class="jRow${mej ? ' mejor' : ''}${j.id && j.id === ult ? ' nueva' : ''}" style="--i:${k}"><button class="jDel" data-del="jumps:${j.i}" aria-label="Borrar salto del ${d.toLocaleDateString(LOC)}"><svg class="ic" aria-hidden="true"><use href="#i-no"/></svg>Borrar</button>
+      <div class="jIn"><span class="jFe"><b>${d.getDate()}</b><small>${d.toLocaleDateString(LOC, { month: 'short' }).replace('.', '')}</small></span>
+      <span class="jMid"><span><b>${esc(TN[j.type] ?? j.type)}</b>${j.load > 0 ? `<span class="jTag">${fx(j.load, 0)} kg</span>` : ''}${j.rsi != null ? `<span class="jTag">RSI ${j.rsi.toFixed(2)}</span>` : ''}${mej ? '<span class="jMejor"><svg class="ic" aria-hidden="true"><use href="#i-trofeo"/></svg>Mejor</span>' : ''}</span>
+      <span class="jBar"><i style="--w:${Math.max(4, j.h / hmax * 100).toFixed(1)}%"></i></span></span>
+      <span class="jCm"><b>${j.h.toFixed(1)}</b><small>cm</small></span>
+      <span class="jAcc">${cmBtn(j.id)}</span></div></div>`; }).join('')
+    || '<p class="jVacio">Sin saltos guardados</p>';
+  H.dataset.a = a.id; H.dataset.n = jumps.length;
+  if (jumps.length && !H.nextElementSibling?.classList.contains('jPista')) H.insertAdjacentHTML('afterend', '<p class="jPista">Desliza un salto a la izquierda para borrarlo.</p>');
+  H.nextElementSibling?.classList.contains('jPista') && H.nextElementSibling.classList.toggle('hide', !jumps.length);
+  jDeslizar(H);
   const sprints = db.sprints.map((s, i) => ({ ...s, i })).filter(s => s.athlete === a.id).sort((x, y) => x.date < y.date ? 1 : -1);
   $('#sHist').innerHTML = sprints.map(s => { const [d, t] = s.splits.at(-1);
     return `<tr><td>${new Date(s.date).toLocaleDateString()}</td><td>${d} m</td><td><b>${t.toFixed(2)} s</b></td>
@@ -2982,6 +3015,19 @@ function nPush(name, g, per100, meal) {   // per100: [kcal, p, f, c] por 100 g
     kcal: Math.round(per100[0] * k), p: +(per100[1] * k).toFixed(1), f: +(per100[2] * k).toFixed(1), c: +(per100[3] * k).toFixed(1) });
 }
 function nAdd(name, g, per100) { nPush(name, g, per100, $('#nMeal').value); persist(); renderNutri(); }
+function anillo(k, p, r, w, cl = '') {   // aro de fondo y aro de valor (p de 0 a 100), en un viewBox de 0 a 100
+  p = Math.max(0, Math.min(100, +p || 0));
+  return `<circle class="fondo" cx="50" cy="50" r="${r}" stroke-width="${w}"/><circle class="val ${cl}" data-k="${k}" data-p="${p.toFixed(1)}" cx="50" cy="50" r="${r}" stroke-width="${w}" pathLength="100" stroke-dasharray="${p.toFixed(1)} 100"${p < .5 ? ' opacity="0"' : ''}/>`;
+}
+function conAnillos(el, html) {   // pinta y, si los anillos ya estaban, cada uno crece o baja desde su valor anterior
+  const ant = {}; el.querySelectorAll('circle.val[data-k]').forEach(c => ant[c.dataset.k] = c.dataset.p);
+  el.innerHTML = html;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cs = [...el.querySelectorAll('circle.val[data-k]')]; if (!cs.length) return;
+  cs.forEach(c => { c.style.transition = 'none'; c.style.strokeDasharray = `${ant[c.dataset.k] ?? 0} 100`; });
+  void el.offsetWidth;
+  requestAnimationFrame(() => requestAnimationFrame(() => cs.forEach(c => { c.style.transition = ''; c.style.strokeDasharray = ''; })));
+}
 function renderNutri() {
   renderFast();
   renderExcl(); renderPlanN();
@@ -3002,10 +3048,17 @@ function renderNutri() {
   $('#nMini').innerHTML = isFinite(T.kcal) ? mini('Calorías', S.kcal, T.kcal, '', zone === 'alto' ? 'over' : zone === 'bajo' ? 'bajo' : '') + mini('Proteína', S.p, T.prot, ' g', S.p > T.prot * 1.1 ? 'over' : '')
     + mini('Carbos', S.c, T.cho, ' g', S.c > T.cho * 1.1 ? 'over' : '') + mini('Grasas', S.f, T.fatG, ' g', S.f > T.fatG * 1.1 ? 'over' : '') : '';
   renderGoalKg(a); renderSteps(a, day);
-  $('#nSum').innerHTML = (isFinite(T.kcal) ? `<div class="stats" style="grid-template-columns:1fr 1fr 1fr"><div>Objetivo<b>${fx(T.kcal, 0)}</b></div><div>Consumido<b>${fx(S.kcal, 0)}</b></div><div>${left >= 0 ? 'Te quedan' : 'Te pasaste'}<b>${fx(Math.abs(left), 0)}</b></div></div>` : '')
-    + kbar + bar('Proteína', S.p, T.prot, 'g') + bar('Carbohidratos', S.c, T.cho, 'g') + bar('Grasas', S.f, T.fatG, 'g')
+  // anillos: calorías (con tu rango ±10 % como arco fino por fuera) y uno por macronutriente; se llenan desde donde estaban
+  const pcT = (v, t) => t > 0 ? Math.min(100, Math.max(0, v / t * 100)) : 0, mac = (k, cl, l, got, need) => { const p = pcT(got, need), ov = got > need * 1.1;
+    return `<div class="${cl}"><span class="nMr"><svg viewBox="0 0 100 100" aria-hidden="true">${anillo(k, p, 40, 12, ov ? 'over' : '')}</svg><span>${fx(p, 0)}%</span></span><span><b>${l}</b><small>${fx(got, 0)} de ${fx(need, 0)} g</small></span></div>`; };
+  const rings = isFinite(T.kcal) ? `<div class="nAn" role="img" aria-label="${fx(S.kcal, 0)} de ${fx(T.kcal, 0)} kcal; proteína ${fx(S.p, 0)} de ${fx(T.prot, 0)} g; carbohidratos ${fx(S.c, 0)} de ${fx(T.cho, 0)} g; grasas ${fx(S.f, 0)} de ${fx(T.fatG, 0)} g">
+    <div class="nKc"><svg viewBox="-3 -3 106 106" aria-hidden="true"><circle class="rango" cx="50" cy="50" r="50" stroke-width="3" pathLength="100" stroke-dasharray="${(pc(hi) - pc(lo)).toFixed(1)} 100" stroke-dashoffset="${(-pc(lo)).toFixed(1)}"/>${anillo('kc', pc(S.kcal), 41, 11, zone)}</svg>
+      <div><b>${fx(S.kcal, 0)}</b><small>de ${fx(T.kcal, 0)} kcal</small><em class="${left < 0 ? 'mas' : ''}">${left >= 0 ? `Te quedan ${fx(left, 0)}` : `Te pasaste ${fx(-left, 0)}`}</em></div></div>
+    <div class="nMac">${mac('p', 'p', 'Proteína', S.p, T.prot)}${mac('c', 'c', 'Carbohidratos', S.c, T.cho)}${mac('g', 'g', 'Grasas', S.f, T.fatG)}</div></div>
+    <p class="mut" style="margin:2px 0 0"><span>${zone === 'ok' ? 'Dentro de tu rango.' : zone === 'bajo' ? `Faltan ${fx(lo - S.kcal, 0)} kcal para entrar en tu rango.` : `${fx(S.kcal - hi, 0)} kcal por encima de tu rango.`}</span> El arco fino de fuera es tu rango (${fx(lo, 0)}–${fx(hi, 0)} kcal): ±10 % porque las fórmulas de gasto calórico tienen ese margen de error en la mayoría de personas (Frankenfield 2005).</p>` : kbar;
+  conAnillos($('#nSum'), rings
     + (() => { const k = sportOf(a), c = CHO[SPORTS[k]?.t]; return c && a.kg ? `<p class="mut" style="margin:8px 0 0">${SPORTS[k].n} (deporte ${c[4]}): carbohidratos de ${c[0]}–${c[1]} g/kg en un día de entreno normal y de ${c[2]}–${c[3]} g/kg en días de mucha carga (Burke 2011). Tu objetivo de hoy: ${fx(T.cho / a.kg, 1)} g/kg.</p>` : ''; })()
-    + (a.age && a.sex ? '' : '<p class="mut" style="margin:8px 0 0">Indica edad y sexo del atleta en Calculadoras → Datos del atleta para afinar el objetivo.</p>');
+    + (a.age && a.sex ? '' : '<p class="mut" style="margin:8px 0 0">Indica edad y sexo del atleta en Calculadoras → Datos del atleta para afinar el objetivo.</p>'));
   const ml = nWaterRec(a.id, day)?.ml ?? 0, needMl = a.kg * 35;
   $('#nWater').innerHTML = bar('Agua', ml, needMl, 'ml') + '<p class="mut" style="margin:2px 0 0">Base 35 ml por kg; suma 500–750 ml por hora de entrenamiento.</p>';
   const L = nFoods(a.id, day).map(x => ({ x, i: db.foods.indexOf(x) }));
@@ -4172,9 +4225,11 @@ function renderHome() {
   // retos de la semana: sesiones (las planificadas o 3) y +1 cm sobre su mejor CMJ de las 4 semanas anteriores
   const w0 = wk(new Date().toISOString()), daysIn = w => new Set(db.sessions.filter(x => mine(x) && wk(x.date) === w).map(x => dayKey(x.date))).size;
   const plN = db.plans.filter(x => mine(x) && wk(x.date) === w0 && x.type !== 'Descanso').length, goalS = plN || 3, RT = [];
-  if (plN || db.sessions.some(mine)) RT.push(`<span>${daysIn(w0) >= goalS ? '<svg class="ic t au" aria-hidden="true"><use href="#i-medalla"/></svg>' : '<svg class="ic t" aria-hidden="true"><use href="#i-diana"/></svg>'} Reto: <b>${Math.min(daysIn(w0), goalS)}/${goalS}</b> sesiones esta semana</span>`);
+  const rAn = (k, p) => `<svg class="rAn" viewBox="0 0 100 100" aria-hidden="true">${anillo(k, p, 38, 14)}</svg>`;   // anillo de progreso del reto
+  if (plN || db.sessions.some(mine)) { const dn = Math.min(daysIn(w0), goalS), ok = dn >= goalS;
+    RT.push(`<span class="hReto${ok ? ' listo' : ''}">${ok ? '<svg class="ic t au" aria-hidden="true"><use href="#i-medalla"/></svg>' : rAn('rs', dn / goalS * 100)} Reto: <b>${dn}/${goalS}</b> sesiones esta semana</span>`); }
   const cj = db.jumps.filter(j => mine(j) && j.type === 'CMJ' && !(j.load > 0)), p4 = cj.filter(j => wk(j.date) < w0 && wk(j.date) >= w0 - 4).map(j => j.h), nw = cj.filter(j => wk(j.date) === w0).map(j => j.h);
-  if (p4.length) { const tg = Math.max(...p4) + 1, bw = nw.length ? Math.max(...nw) : -1; RT.push(`<span>${bw >= tg ? '<svg class="ic t au" aria-hidden="true"><use href="#i-medalla"/></svg>' : '<svg class="ic t" aria-hidden="true"><use href="#i-diana"/></svg>'} Reto: CMJ de <b>${fx(tg, 1, 'cm')}</b>${bw > 0 ? ` (llevas ${fx(bw, 1, 'cm')})` : ''}</span>`); }
+  if (p4.length) { const tg = Math.max(...p4) + 1, bw = nw.length ? Math.max(...nw) : -1, b0 = Math.max(...p4) - 4; RT.push(`<span class="hReto${bw >= tg ? ' listo' : ''}">${bw >= tg ? '<svg class="ic t au" aria-hidden="true"><use href="#i-medalla"/></svg>' : rAn('rc', bw > 0 ? (bw - b0) / (tg - b0) * 100 : 0)} Reto: CMJ de <b>${fx(tg, 1, 'cm')}</b>${bw > 0 ? ` (llevas ${fx(bw, 1, 'cm')})` : ''}</span>`); }
   const won = [...Array(12).keys()].filter(i => daysIn(w0 - 1 - i) >= 3).length; if (won) RT.push(`<span><svg class="ic t au" aria-hidden="true"><use href="#i-medalla"/></svg><b>${won}</b> de las últimas 12 semanas con 3 sesiones o más</span>`);
   const mo = dayKey(Date.now()).slice(0, 7), inM = x => dayKey(x.date).slice(0, 7) === mo;
   const moN = new Set([db.sessions, db.jumps, db.sprints, db.tests].flatMap(L => L.filter(x => mine(x) && inM(x)).map(x => dayKey(x.date)))).size;
@@ -4183,7 +4238,7 @@ function renderHome() {
   if (localStorage.getItem('saltolab_perfil') === 'atleta') RT.push('<button data-myqr><svg class="ic t" aria-hidden="true"><use href="#i-qr"/></svg>Mi código de asistencia</button>');
   if ((localStorage.getItem('saltolab_perfil') === 'atleta' || db.sessions.some(mine)) && !db.tests.some(x => mine(x) && x.test === 'ostrc' && Date.now() - Date.parse(x.date) < 7 * 864e5))
     RT.push('<button data-os><svg class="ic t" aria-hidden="true"><use href="#i-curita"/></svg>Molestias de la semana (1 min)</button>');
-  $('#hPR').innerHTML = RT.join('') + (streak ? `<span><svg class="ic t af" aria-hidden="true"><use href="#i-fuego"/></svg><b>${streak}</b> ${streak === 1 ? 'semana' : 'semanas seguidas'} midiendo o entrenando</span>` : '') + prs.slice(0, 6).join('') + tr.join('');
+  conAnillos($('#hPR'), RT.join('') + (streak ? `<span class="hRacha"><span class="hLlama" aria-hidden="true"><svg class="ic t af"><use href="#i-fuego"/></svg><i></i><i></i><i></i></span><b>${streak}</b> ${streak === 1 ? 'semana' : 'semanas seguidas'} midiendo o entrenando</span>` : '') + prs.slice(0, 6).join('') + tr.join(''));
   $$('[data-hsh]').forEach(b => b.onclick = () => shareMark(SH[+b.dataset.hsh]));
   $('[data-hmo]')?.addEventListener('click', () => {   // imagen del mes para compartir
     const B = MS.map(m => { const v = dailyBest(m).filter(x => x.day.slice(0, 7) === mo).map(x => x.v); return v.length ? `${m.label}: ${fx(m.up ? Math.max(...v) : Math.min(...v), m.dec, m.unit)}` : null; }).filter(Boolean).slice(0, 5);
@@ -7051,6 +7106,8 @@ const TOOL_D = {   // ícono y para qué sirve cada herramienta (por el comienzo
   'Importar desde planilla': ['descargar', 'Trae atletas y marcas desde Excel o Google Sheets.'] };
 const toolD = t => Object.entries(TOOL_D).find(([k]) => t.startsWith(k))?.[1] ?? ['engranaje', ''];
 const toolBtn = (i, t) => { const [ic, d] = i === 'sci' ? ['matraz', 'Los estudios en los que se basa cada cálculo.'] : toolD(t); return `<button data-tool="${i}"><span class="ico"><svg class="ic"><use href="#i-${ic}"/></svg></span><span><b>${esc(t)}</b>${d ? `<small>${d}</small>` : ''}</span><svg class="ic chev"><use href="#i-chev"/></svg></button>`; };
+function toolUsadas() { try { const v = JSON.parse(localStorage.getItem('saltolab_toolrec') || '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, 4) : []; } catch { return []; } }
+function toolUsada(t) { localStorage.setItem('saltolab_toolrec', JSON.stringify([t, ...toolUsadas().filter(x => x !== t)].slice(0, 4))); }
 function renderToolHub() {
   const q = nrm($('#toolQ').value.trim()), sk = hubSport = sportOf(athlete()), sp = SPORTS[sk];
   const fo = q ? [] : obTools();
@@ -7061,13 +7118,20 @@ function renderToolHub() {
     hit('lesiones lesion prevencion prevenir dolor esguince torcedura golpe vendaje vendar esparadrapo kinesiotape tape primeros auxilios conmocion foto') && ['lesion', 'curita', 'Lesiones', 'Qué hacer, tipos, prevención, vendajes y orientación con foto.'],
     hit('psicologia psicologo mente mental mentalidad motivacion confianza concentracion ansiedad nervios presion test perfil habilidades') && ['psico', 'mente', 'Psicología del deporte', 'Test de habilidades mentales para tus jugadores y cómo entrenar la mente.'],
     hit('comunidad red social perfil perfiles seguir seguidores amigos fotos me gusta like deportistas') && ['red', 'equipo', 'Comunidad', 'Perfiles de otros deportistas, sus marcas, fotos, me gusta y seguidores.']].filter(Boolean);
-  $('#toolCats').innerHTML = (secs.length ? `<div class="cmpList tl2" id="toolSecs">${secs.map(([m, ic, n, d]) => `<button data-go="${m}"><span class="ico"><svg class="ic"><use href="#i-${ic}"/></svg></span><span><b>${n}</b><small>${d}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>`).join('')}</div>` : '') + (rec.length ? `<h3>${fo.length ? 'Recomendado para ti' : `Recomendado para ${esc(sp.n)}`}</h3>${sp ? `<p class="mut" style="margin:0 0 6px">Pruebas sugeridas: ${esc(sp.tests)}.</p>` : ''}<div class="cmpList tl2">${rec.map(i => toolBtn(i, TOOLS[i].t)).join('')}</div>` : '') + ([...catOrder(), 'Otras'].map(cat => {
-    const xs = TOOLS.map((x, i) => [x, i]).filter(([x]) => x.cat === cat && (!q || x.q.includes(q)));
+  // fichas en cuadrícula: secciones grandes arriba, «Para ti» (usadas hace poco y recomendadas) y luego cada tema sin repetir las de arriba
+  const tile = (i, t) => { const [ic, d] = i === 'sci' ? ['matraz', 'Los estudios en los que se basa cada cálculo.'] : toolD(t); return `<button data-tool="${i}"><span class="ico"><svg class="ic"><use href="#i-${ic}"/></svg></span><b>${esc(t)}</b>${d ? `<small>${d}</small>` : ''}</button>`; };
+  const usadas = q ? [] : toolUsadas().map(n => TOOLS.findIndex(x => x.t === n)).filter(i => i >= 0);
+  const pt = [...new Set([...usadas, ...rec])].slice(0, 6), enPt = new Set(pt);
+  $('#toolCats').innerHTML = (secs.length ? `<div class="tGrid secs" id="toolSecs">${secs.map(([m, ic, n, d]) => `<button data-go="${m}"><span class="ico"><svg class="ic"><use href="#i-${ic}"/></svg></span><b>${n}</b><small>${d}</small></button>`).join('')}</div>` : '')
+    + (pt.length ? `<h3>${usadas.length ? 'Para ti' : fo.length ? 'Recomendado para ti' : `Recomendado para ${esc(sp.n)}`}${usadas.length ? '<small>Usadas hace poco y recomendadas</small>' : ''}</h3>${sp && rec.length ? `<p class="mut" style="margin:0 0 8px">Pruebas sugeridas: ${esc(sp.tests)}.</p>` : ''}<div class="tGrid paraTi">${pt.map(i => tile(i, TOOLS[i].t)).join('')}</div>` : '') + ([...catOrder(), 'Otras'].map(cat => {
+    const xs = TOOLS.map((x, i) => [x, i]).filter(([x, i]) => x.cat === cat && !enPt.has(i) && (!q || x.q.includes(q)));
     const sci = cat === 'Datos y referencias' && (!q || nrm('ciencia estudios referencias').includes(q));
-    return xs.length || sci ? `<h3>${cat}</h3><div class="cmpList tl2">${xs.map(([x, i]) => toolBtn(i, x.t)).join('')}${sci ? toolBtn('sci', 'Ciencia: estudios y referencias') : ''}</div>` : '';
+    const n = xs.length + (sci ? 1 : 0);
+    return n ? `<h3>${cat}<small>${n}</small></h3><div class="tGrid">${xs.map(([x, i]) => tile(i, x.t)).join('')}${sci ? tile('sci', 'Ciencia: estudios y referencias') : ''}</div>` : '';
   }).join('') || '<p class="mut">No hay herramientas con ese nombre.</p>');
   $$('[data-go]').forEach(b => b.onclick = () => { const was = mode; setMode(b.dataset.go); tabHist.push(was); scrollTo({ top: 0 }); });
-  $$('[data-tool]').forEach(b => b.onclick = () => b.dataset.tool === 'sci' ? (setMode('sci'), scrollTo({ top: 0 })) : toolOpen(TOOLS[+b.dataset.tool]));
+  $$('[data-tool]').forEach(b => b.onclick = () => b.dataset.tool === 'sci' ? (setMode('sci'), scrollTo({ top: 0 })) : (toolUsada(TOOLS[+b.dataset.tool].t), toolOpen(TOOLS[+b.dataset.tool])));
+  if (!q) cascada($('#toolCats'));
   if (typeof asisHub === 'function') asisHub($('#toolQ').value.trim());   // asistente: acceso arriba o, con búsqueda, se le pasa la pregunta
 }
 $('#toolQ').addEventListener('input', renderToolHub);   // se dibuja al aplicar el perfil
@@ -7105,6 +7169,13 @@ function vacioEn(card, k, html) {
 }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-vgo]'); if (b) VACIO_ACC[b.dataset.vgo]?.(); });
 
+// las fichas de un menú entran una tras otra (con «menos movimiento» no se mueve nada)
+function cascada(el) {
+  if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const gs = el.querySelector(':scope > .tGrid') ? [...el.querySelectorAll(':scope > .tGrid')] : [el];
+  let n = 0;
+  gs.forEach(g => { [...g.children].forEach(c => c.style.setProperty('--i', n++)); g.classList.remove('casc'); void g.offsetWidth; g.classList.add('casc'); });
+}
 // ---------- «Todo el equipo»: un menú y cada bloque en su propia pantalla ----------
 const SUB = {
   cmp: { n: 'Todo el equipo', d: [
@@ -7135,6 +7206,19 @@ const SUB = {
     ['mano', 'Esparadrapo, venda elástica y kinesiotape.'],
     ['prog', 'Registro de lesiones, molestias y vuelta al deporte.']] } };
 const subCards = m => [...$$(`.subS[data-show="${m}"]`)];
+function subDato() {   // [texto, ¿alerta?] por ficha; si algo falla, la ficha queda sin dato
+  const D = [];
+  try {
+    const C = crew(), n = C.length; if (!n) return D;
+    const atl = `${n} ${n === 1 ? 'atleta' : 'atletas'}`;
+    D[0] = [atl]; D[2] = [atl];
+    const al = C.filter(a => athAlerts(a).some(([c]) => c === 'lv0')).length;
+    D[4] = al ? [`${al} con alerta`, 1] : ['Todo bien'];
+    const ses = (db.atts || []).find(x => dayKey(x.date) === dayKey(Date.now()));
+    if (ses?.ids) D[8] = [`Hoy ${ses.ids.length}/${n}`];
+  } catch { }
+  return D;
+}
 function subView() {
   if (!['prog', 'cmp', 'nutri', 'lesion'].includes(mode)) return;
   const S = SUB[mode];
@@ -7144,8 +7228,11 @@ function subView() {
   $$(`.subK[data-show="${mode}"]`).forEach(c => { c.classList.toggle('hide', open); $('#subHub').before(c); });   // lo de un vistazo va encima del menú
   cs.forEach((c, i) => c.classList.toggle('hide', i !== subSel));
   if (open) return;
-  $('#subHub').innerHTML = cs.map((c, i) => `<button data-sub="${i}"><span class="ico"><svg class="ic"><use href="#i-${S.d[i]?.[0] ?? 'prog'}"/></svg></span><span><b>${esc(h2txt(c.querySelector('h2')))}</b><small>${S.d[i]?.[1] ?? ''}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>`).join('');
+  const fichas = mode === 'cmp', dato = fichas ? subDato() : [];
+  $('#subHub').classList.toggle('fichas', fichas);
+  $('#subHub').innerHTML = cs.map((c, i) => `<button data-sub="${i}"><span class="ico"><svg class="ic"><use href="#i-${S.d[i]?.[0] ?? 'prog'}"/></svg></span><span><b>${esc(h2txt(c.querySelector('h2')))}</b><small>${S.d[i]?.[1] ?? ''}</small></span>${dato[i] ? `<em class="fDato${dato[i][1] ? ' alerta' : ''}">${esc(dato[i][0])}</em>` : ''}<svg class="ic chev"><use href="#i-chev"/></svg></button>`).join('');
   $$('[data-sub]').forEach(b => b.onclick = () => subOpen(+b.dataset.sub));
+  cascada($('#subHub'));
 }
 function subOpen(i, push = true) {
   subSel = i < 0 ? null : i; if (subSel != null && push) history.pushState({ sub: 1 }, '');
@@ -8257,3 +8344,34 @@ sndBtn();
   mq.addEventListener?.('change', () => { if (pref() === 'auto') aplica(); });
   aplica();
 })();
+
+// ---------- botones flotantes: al bajar por una lista se encogen y el del asistente se aparta; al subir vuelven ----------
+(() => {
+  let y0 = scrollY;
+  addEventListener('scroll', () => { const y = scrollY, d = y - y0; if (Math.abs(d) < 6) return;
+    document.body.classList.toggle('fabMini', d > 0 && y > 140 && innerHeight + y < document.documentElement.scrollHeight - 40); y0 = y; }, { passive: true });
+})();
+// ---------- selector de Medir y de Progreso: una pastilla que se desliza hasta la opción elegida ----------
+function segMueve(n, sinAnim) {
+  const p = n.querySelector('.segPas'), b = n.querySelector('button.on'); if (!p) return;
+  if (!b || !b.offsetWidth) { if (n.classList.contains('pista')) n.classList.remove('pista'); return; }   // sin medida (oculto): cada botón con su estilo
+  const primera = !n.classList.contains('pista'); if (primera) n.classList.add('pista');
+  if (sinAnim || primera) p.style.transition = 'none';
+  p.style.left = b.offsetLeft + 'px'; p.style.width = b.offsetWidth + 'px';
+  if (p.style.transition) { void p.offsetWidth; p.style.transition = ''; }
+}
+$$('nav.seg').forEach(n => {
+  n.insertAdjacentHTML('afterbegin', '<span class="segPas" aria-hidden="true"></span>');
+  new MutationObserver(() => segMueve(n)).observe(n, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  if (window.ResizeObserver) new ResizeObserver(() => segMueve(n, true)).observe(n);
+  segMueve(n, true);
+});
+// ---------- al guardar: el botón «Guardar…» tocado se vuelve un check que se dibuja ----------
+addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && /^save|Save/.test(b.id)) { hechoTras.b = b; hechoTras.t = Date.now(); } }, true);
+function hechoTras() {   // la llama persist(): solo cuenta si se guardó justo después de tocar el botón
+  const b = hechoTras.b; if (!b || Date.now() - hechoTras.t > 1500) return; hechoTras.b = null;
+  if (!b.isConnected || !b.offsetWidth || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!b.querySelector('.okMorph')) b.insertAdjacentHTML('beforeend', '<span class="okMorph" aria-hidden="true"><svg viewBox="0 0 24 24"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>');
+  b.classList.remove('hecho'); void b.offsetWidth; b.classList.add('hecho');
+  clearTimeout(b._ok); b._ok = setTimeout(() => { b.classList.remove('hecho'); b.querySelector('.okMorph')?.remove(); }, 1100);
+}

@@ -113,7 +113,12 @@ function redTabs() {
 
 // --- comentarios ---
 const redComHtml = c => `<div class="redCom1">${redAv(c.autor, 'p')}<div class="redComTx"><p><button class="redLink" data-rp="${esc(c.autor?.uid ?? '')}" translate="no">${esc(c.autor?.nombre ?? '')}</button> <small>${redFecha(c.creado)}</small></p><p translate="no">${esc(c.texto)}</p></div>${c.borrar ? `<button class="redMini" data-rcdel="${esc(c.id)}">Borrar</button>` : `<button class="redMini" data-rden="comentario:${esc(c.id)}">Denunciar</button>`}</div>`;
-const redComsHtml = () => `<div class="redComs"><h3>Comentarios</h3>${RED.coms == null ? '<p class="mut">Cargando…</p>' : RED.coms.length ? RED.coms.map(redComHtml).join('') : '<p class="mut">Aún no hay comentarios. Escribe el primero.</p>'}
+// mientras carga: siluetas con brillo en vez de «Cargando…» (el texto queda para los lectores de pantalla)
+const redEsq = (t, n = 3) => `<div class="esq" aria-busy="true"><span class="sr">Cargando…</span>${t === 'post'
+  ? Array(n).fill('<div style="display:grid;gap:10px"><div><i class="c"></i><span class="col"><i class="l co"></i><i class="l"></i></span></div><i class="f"></i></div>').join('')
+  : t === 'perfil' ? '<div><i class="c" style="width:72px;height:72px"></i><span class="col"><i class="l co"></i><i class="l"></i></span></div><div><i class="l"></i><i class="l"></i><i class="l"></i></div><i class="f" style="height:110px"></i>'
+  : Array(n).fill('<div><i class="c"></i><span class="col"><i class="l co"></i><i class="l"></i></span></div>').join('')}</div>`;
+const redComsHtml = () => `<div class="redComs"><h3>Comentarios</h3>${RED.coms == null ? redEsq('fila', 2) : RED.coms.length ? RED.coms.map(redComHtml).join('') : '<p class="mut">Aún no hay comentarios. Escribe el primero.</p>'}
   <div class="redComF"><input id="redComIn" maxlength="300" placeholder="Escribe un comentario…" aria-label="Escribe un comentario…" autocomplete="off"><button class="mark set" id="redComOk">Enviar</button></div></div>`;
 
 // --- avisos ---
@@ -138,11 +143,11 @@ function redRetosHtml() {
   const k = RED.rkK, mio = RED.rk?.find(p => p.yo);
   let h = `<h3>Ranking entre amigos</h3><p class="mut" style="margin:0">Tú y la gente que sigues. Solo salen las marcas que cada uno muestra en su perfil.</p>
   <select id="redRkK" aria-label="Marca">${Object.keys(RED_K).map(x => `<option value="${x}"${x === k ? ' selected' : ''}>${RED_K[x]}</option>`).join('')}</select>`;
-  h += RED.rk == null ? '<p class="mut">Cargando…</p>' : RED.rk.length ? `<div class="redRk">${RED.rk.map((p, i) => redRkFila(p, i, k)).join('')}</div>` : '<p class="mut">Nadie muestra esta marca todavía.</p>';
+  h += RED.rk == null ? redEsq('fila', 5) : RED.rk.length ? `<div class="redRk">${RED.rk.map((p, i) => redRkFila(p, i, k)).join('')}</div>` : '<p class="mut">Nadie muestra esta marca todavía.</p>';
   if (RED.rk && !mio) h += '<p class="mut" style="margin:0"><span>Para salir tú, muestra esta marca en tu perfil.</span> <button class="redLink" id="redRkEd">Editar perfil</button></p>';
   h += '<div class="redRetosTop"><h3>Retos</h3><button class="mark set" id="redRtNuevo">Nuevo reto</button></div>';
   if (!redYoAth()) h += '<p class="mut" style="margin:0">Tus marcas cuentan en los retos cuando mides con el perfil Atleta.</p>';
-  h += RED.retos == null ? '<p class="mut">Cargando…</p>' : RED.retos.length ? RED.retos.map(redRetoHtml).join('')
+  h += RED.retos == null ? redEsq('fila', 2) : RED.retos.length ? RED.retos.map(redRetoHtml).join('')
     : redVacio('trofeo', 'Aún no tienes retos', 'Reta a la gente que sigues: gana quien tenga la mejor marca al terminar.');
   return h;
 }
@@ -204,25 +209,25 @@ function redPerfilHtml(p) {
 
 function redHtml() {
   if (!auth()) return redVacio('equipo', 'Comunidad de Ímpetu', 'Mira el perfil y las marcas de otros deportistas, sigue a quien quieras y comparte tus fotos. Para usarla necesitas una cuenta.', '<div class="vBtns"><button class="mark set" id="redEntrar">Entrar o crear cuenta</button></div>');
-  if (RED.yo === undefined) return `<p class="mut">${RED.err ? esc(RED.err) : 'Cargando…'}</p>${RED.err ? '<button id="redReint">Reintentar</button>' : ''}`;
+  if (RED.yo === undefined) return `${RED.err ? `<p class="mut">${esc(RED.err)}</p>` : redEsq('perfil')}${RED.err ? '<button id="redReint">Reintentar</button>' : ''}`;
   if (!RED.yo || RED.v === 'editar') return redEditor();
   let h = redTabs();
   if (RED.v === 'feed') {
     h += `<div class="row redFeedTop"><label class="redBtn set">Subir foto<input type="file" accept="image/*" id="redSubeIn" hidden></label></div>`;
-    h += RED.feed == null ? '<p class="mut">Cargando…</p>' : RED.feed.length ? RED.feed.map(x => redPost(x, x.autor)).join('') + (RED.fin ? '' : '<button id="redMasFeed">Ver más</button>')
+    h += RED.feed == null ? redEsq('post', 2) : RED.feed.length ? RED.feed.map(x => redPost(x, x.autor)).join('') + (RED.fin ? '' : '<button id="redMasFeed">Ver más</button>')
       : redVacio('equipo', 'Aquí verás las fotos de quien sigues', 'Busca a tus compañeros u otros deportistas y síguelos.', '<div class="vBtns"><button class="mark set" data-rv="buscar">Buscar deportistas</button></div>');
   } else if (RED.v === 'buscar') {
     h += `<input type="search" id="redQ" placeholder="Nombre o usuario" aria-label="Buscar deportistas" value="${esc(RED.q)}" style="width:100%">
       <p class="mut" id="redResT" style="margin:6px 0">${RED.q ? 'Resultados' : 'Perfiles públicos recientes'}</p>
       <div class="cmpList" id="redRes">${RED.res == null ? '<p class="mut">Buscando…</p>' : RED.res.length ? RED.res.map(redFila).join('') : '<p class="mut">No hay nadie con ese nombre.</p>'}</div>`;
-  } else if (RED.v === 'perfil') h += RED.perfil ? redPerfilHtml(RED.perfil) : '<p class="mut">Cargando…</p>';
+  } else if (RED.v === 'perfil') h += RED.perfil ? redPerfilHtml(RED.perfil) : redEsq('perfil');
   else if (RED.v === 'post') h += `<button class="redVolver" data-rback>‹ Volver</button>` + (RED.post ? redPost(RED.post, RED.post.autor) + redComsHtml() : '');
-  else if (RED.v === 'avisos') h += '<h3>Avisos</h3>' + (RED.avisos == null ? '<p class="mut">Cargando…</p>' : RED.avisos.length ? `<div class="redAvisos">${RED.avisos.map(redAvisoHtml).join('')}</div>`
+  else if (RED.v === 'avisos') h += '<h3>Avisos</h3>' + (RED.avisos == null ? redEsq('fila', 3) : RED.avisos.length ? `<div class="redAvisos">${RED.avisos.map(redAvisoHtml).join('')}</div>`
     : redVacio('campana', 'Aún no tienes avisos', 'Aquí verás quién te sigue, te da me gusta, comenta tus fotos o te reta.'));
   else if (RED.v === 'retos') h += redRetosHtml();
   else if (RED.v === 'nuevoReto') h += redNuevoRetoHtml();
-  else if (RED.v === 'lista') h += `<button class="redVolver" data-rback>‹ Volver</button><h3>${RED.lista?.t ?? ''}</h3><div class="cmpList">${RED.lista?.xs == null ? '<p class="mut">Cargando…</p>' : RED.lista.xs.length ? RED.lista.xs.map(redFila).join('') : '<p class="mut">Nadie todavía.</p>'}</div>`;
-  else if (RED.v === 'solic') h += `<button class="redVolver" data-rback>‹ Volver</button><h3>Solicitudes para seguirte</h3>${RED.sol == null ? '<p class="mut">Cargando…</p>' : RED.sol.length ? RED.sol.map(p => `<div class="redSolF">${redFila(p)}<div class="row"><button class="mark set" data-racep="${esc(p.uid)}">Aceptar</button><button data-rrech="${esc(p.uid)}">Rechazar</button></div></div>`).join('') : '<p class="mut">No tienes solicitudes.</p>'}`;
+  else if (RED.v === 'lista') h += `<button class="redVolver" data-rback>‹ Volver</button><h3>${RED.lista?.t ?? ''}</h3><div class="cmpList">${RED.lista?.xs == null ? redEsq('fila', 4) : RED.lista.xs.length ? RED.lista.xs.map(redFila).join('') : '<p class="mut">Nadie todavía.</p>'}</div>`;
+  else if (RED.v === 'solic') h += `<button class="redVolver" data-rback>‹ Volver</button><h3>Solicitudes para seguirte</h3>${RED.sol == null ? redEsq('fila', 3) : RED.sol.length ? RED.sol.map(p => `<div class="redSolF">${redFila(p)}<div class="row"><button class="mark set" data-racep="${esc(p.uid)}">Aceptar</button><button data-rrech="${esc(p.uid)}">Rechazar</button></div></div>`).join('') : '<p class="mut">No tienes solicitudes.</p>'}`;
   return h;
 }
 
