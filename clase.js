@@ -1393,9 +1393,9 @@ function clMacroO(G, s, z, P) {
   const W = G.S.filter(x => x.meso === s.meso && !x.desc), k = W.indexOf(s);
   const etapa = !asp || s.f === 'X' || ['activacion', 'prevencion'].includes(obj) ? '' : s.desc ? 'evalua' : ['C', 'T'].includes(s.f) ? 'partido' : k <= 0 ? 'aprende' : k >= W.length - 1 ? 'partido' : 'presion';
   // periodización táctica: todo jugando, técnica y físico juntos siempre que se pueda
-  const tac = G.mod === 'tac' && G.t === 'eq', mod = asp && CL_INT[obj] && (tac ? !['activacion', 'prevencion'].includes(obj) && !nino : obj !== 'fuerza' && ['presion', 'partido'].includes(etapa) && (s.i + j) % 2 === 0) ? 'int' : 'sep';
+  const tac = (G.mod === 'tac' || G.mod === 'est') && G.t === 'eq', mod = asp && CL_INT[obj] && (tac ? !['activacion', 'prevencion'].includes(obj) && !nino : obj !== 'fuerza' && ['presion', 'partido'].includes(etapa) && (s.i + j) % 2 === 0) ? 'int' : 'sep';
   return { sport: sp, nivel, cat: P.cat, edad: P.cat, obj, min: Math.max(30, z.min || 60), jug: P.jug, mat: P.mat, para: G.o.para, asp, mod, etapa, tipo: P.tipo, quien: P.quien,
-    fase: z.fz || s.f, desc: !!s.desc, v: (s.i + j) % 3, ...(tac ? { ens: 'global', pr: s.pr } : {}) };
+    fase: z.fz || s.f, desc: !!s.desc, v: (s.i + j) % 3, ...(tac ? { ens: G.mod === 'est' ? 'mixto' : 'global', pr: s.pr } : {}) };
 }
 // variante del día: ejercicios equivalentes u otro orden de las tareas técnicas
 function clMacroVar(R, v) {
@@ -1406,7 +1406,13 @@ function clMacroWhy(G, s, z, o) {
   const why = [['plan', `Sesión del plan: ${z.type}, ${z.min} min, RPE ${z.rpe}/10.`], ['fase', `Fase del macrociclo: ${ENT_FASES[s.f].n}${s.desc ? ', semana de descarga' : ''}.`]];
   const md = typeof ENT_MOD === 'object' && G.mod && G.mod !== 'tra' && ENT_MOD[G.mod];
   if (md) why.push(['ciencia', `Modelo de planificación: ${md[0]} (${md[1]}).`]);
-  if (s.bl && ENT_BL[s.f]) why.push(['fase', `Bloque de ${ENT_BL[s.f][0].toLowerCase()}: ${ENT_BL[s.f][1]}`]);
+  if (s.bl && G.mod === 'ccs' && typeof ENT_CCS === 'object' && ENT_CCS[s.f]) why.push(['fase', `${ENT_CCS[s.f][0]}. ${ENT_CCS[s.f][2]}`]);
+  else if (s.bl && ENT_BL[s.f]) why.push(['fase', `Bloque de ${ENT_BL[s.f][0].toLowerCase()}: ${ENT_BL[s.f][1]}`]);
+  if (s.pd) why.push(['carga', s.pd === 'E' ? 'Semana específica del péndulo: más corta e intensa, parecida a competir.' : 'Semana general del péndulo: más volumen y esfuerzo moderado.']);
+  if (s.cb && typeof ENT_MODF === 'object' && ENT_MODF.cam[s.f]) why.push(['fase', `Campana estructural ${s.cb}: ${ENT_MODF.cam[s.f].ori.toLowerCase()}.`]);
+  if (G.mod === 'tsc') why.push(['carga', 'Altas cargas: la intensidad se mantiene alta y el volumen cambia poco.']);
+  if (G.mod === 'inv' && typeof ENT_MODF === 'object' && ENT_MODF.inv[s.f]) why.push(['fase', `Periodización inversa: ${ENT_MODF.inv[s.f].que.toLowerCase()}.`]);
+  if (G.mod === 'est' && typeof ENT_SIS === 'object' && ENT_SIS[z.type]) why.push(['nota', `Capacidad preferente del día: ${ENT_SIS[z.type].toLowerCase()}. Fuerza coadyuvante ${ENT_COAD[s.f].toLowerCase()}.`]);
   if (s.pr) why.push(['nota', `Momento del juego de este mesociclo: ${s.pr}. Las tareas y las preguntas giran alrededor de él.`]);
   if (z.fz && ENT_FZD[z.fz]) why.push(['carga', `Día de ${ENT_FZD[z.fz].toLowerCase()} dentro de la semana ondulante.`]);
   if (z.act) why.push(['plan', 'Mañana compite: activación corta con estímulos rápidos y nada de fatiga.']);
