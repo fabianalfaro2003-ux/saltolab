@@ -415,7 +415,9 @@ const EJ_FOTO = { 'Sentadilla trasera': 'e1', 'Sentadilla': 'e1', 'Sentadilla go
   'Intervalos 15-15': 'e35', 'Intervalos 4 × 4': 'e36', 'Series de tolerancia': 'e36', 'Relevos de reacción': 'e37', 'Juego de persecución': 'e38',
   'Movilidad dinámica': 'e39', 'Activación de glúteos y tronco': 'e40', 'Movilidad de tobillo y cadera': 'e41', 'Trote y estiramientos suaves': 'e42',
   'Movilidad y respiración': 'e43', 'Rodillo de espuma': 'e44', 'Bicicleta o remo suave': 'e45',
-  'Rotación externa con banda': 'e17', 'Sprint lanzado': 'e34', 'Repetición de sprints': 'e34', 'Series de producción': 'e34' };
+  'Rotación externa con banda': 'e17', 'Sprint lanzado': 'e34', 'Repetición de sprints': 'e34', 'Series de producción': 'e34',
+  'Sentadilla frontal': 'e46', 'Prensa de piernas': 'e47', 'Subida al cajón': 'e48', 'Zancada caminando': 'e49', 'Sentadilla isométrica en pared': 'e50',
+  'Peso muerto': 'e51', 'Hip thrust con barra': 'e52', 'Peso muerto a una pierna': 'e53', 'Swing con pesa rusa': 'e54' };
 const ejFotoSrc = ex => { const k = EJ_FOTO[ex]; return k ? `${k[0] === 'e' ? 'ejercicios' : 'calentamiento'}/${k.slice(1)}.webp` : ''; };
 const ejFoto = (ex, cl = '') => { const s = ejFotoSrc(ex); return s ? `<img class="ejFoto${cl ? ' ' + cl : ''}" src="${s}" alt="${esc(typeof T === 'function' ? T(ex) : ex)}" width="800" height="600" loading="lazy" decoding="async">` : ''; };
 const ENT_EXTRA = { futbol: ['Copenhagen', '2 × 6 por lado', 60], futsal: ['Copenhagen', '2 × 6 por lado', 60], ultimate: ['Copenhagen', '2 × 6 por lado', 60],

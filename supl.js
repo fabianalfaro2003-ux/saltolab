@@ -17,6 +17,26 @@ const SUP_DNL = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'
 const SUP_ORD = ['pro', 'cre', 'caf', 'bal', 'bic', 'nit', 'cho', 'ele', 'col', 'om3', 'cer'];
 const SUP_NOM = { pro: 'Proteína', cre: 'Creatina', caf: 'Cafeína', bal: 'Beta-alanina', bic: 'Bicarbonato', nit: 'Nitratos (remolacha)', cho: 'Bebidas y geles', ele: 'Electrolitos', col: 'Colágeno', om3: 'Omega-3', cer: 'Cereza ácida' };
 
+// fotos reales de Wikimedia Commons (se cargan solo con conexión), con su autor y licencia
+const SUP_FOTO = {
+  pro: ['c/c2', 'Protein_shake.jpg', 'Sandstein', 'CC BY 3.0', 'Batido de proteína recién preparado'],
+  cre: ['5/58', 'Creatine_monohydrate_powder.jpg', 'Awkwafaba', 'CC BY-SA 4.0', 'Creatina monohidrato en polvo'],
+  caf: ['4/41', 'Espresso_BW_1.jpg', 'Berthold Werner', 'Dominio público', 'Taza de café espresso'],
+  bal: ['2/21', 'Beta-alaniini_kristallid_polariseeritud_valguses.jpg', 'Janeklass', 'CC BY 4.0', 'Cristales de beta-alanina vistos al microscopio con luz polarizada'],
+  bic: ['8/81', 'Sodium_bicarbonate.jpg', 'Thavox', 'Dominio público', 'Bicarbonato de sodio en polvo'],
+  nit: ['7/79', 'Beetroot_juice_homemade.jpg', 'Dhivya Bharathi Official', 'CC BY-SA 4.0', 'Vaso de jugo de remolacha casero'],
+  cho: ['d/d5', 'Energy_-_Starting_Line_-_2011_Eugene_Marathon.jpg', 'ex_magician', 'CC BY 2.0', 'Corredor con geles en el cinturón en la salida de un maratón'],
+  ele: ['a/a9', 'Effervescent_tablet_of_vitamin_C_in_glass.jpg', 'Shixart1985', 'CC BY 2.0', 'Tableta efervescente disolviéndose en un vaso de agua'],
+  om3: ['2/2c', 'Omega_3_Fish_oil_softgel_capsules.jpg', 'Gpkp', 'CC BY-SA 4.0', 'Cápsulas blandas de aceite de pescado (omega-3)'],
+  cer: ['c/c5', 'Rosales_-_Prunus_cerasus_4.jpg', 'DenesFeri', 'CC BY-SA 4.0', 'Cerezas ácidas en el árbol'],
+  fe: ['6/63', 'Ferromia.jpg', 'Hanabishi', 'CC0', 'Tabletas de hierro en su blíster'] };
+function supFoto(k) {
+  const f = SUP_FOTO[k]; if (!f) return '';
+  const [d, n, au, lic, al] = f, tr = x => typeof T === 'function' ? T(x) : x;
+  return `<figure class="supFoto"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/${d}/${n}/500px-${n}" alt="${esc(tr(al))}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+    + `<figcaption><span>${esc(al)}</span>. <span>Foto:</span> <a translate="no" href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(n)}" target="_blank" rel="noopener">${esc(au)}</a>, <span>${esc(lic)}</span>, <span translate="no">Wikimedia Commons</span>.</figcaption></figure>`;
+}
+
 const supPrefs = () => { try { return JSON.parse(localStorage.getItem(SUP_KEY) || '{}') || {}; } catch { return {}; } };
 const supP = id => { const P = supPrefs(), p = P[id] || {}; return { usa: { pro: 1, cre: 1 }, hora: '17:00', ...p, usa: { pro: 1, cre: 1, ...(p.usa || {}) } }; };
 const supGuarda = (id, cambio) => { const P = supPrefs(); P[id] = { ...(P[id] || {}), ...cambio }; try { localStorage.setItem(SUP_KEY, JSON.stringify(P)); } catch {} };
@@ -252,13 +272,14 @@ function supPlan(a, x) {
       + `<div class="row"><button data-supgo="0">${supIco('nutri')} Ver el objetivo del día</button></div></div>`; } catch {}
   const carga = supCarga(p);
   h += `<h3>Cada suplemento</h3>` + supFichas(D, p).map(([k, n, nom, dosis, cuando, para, cuid, src]) => `<details class="supF${p.usa[k] ? ' usa' : ''}"${k === 'cre' && carga ? ' open' : ''}><summary><b>${nom}</b> ${supNiv(n)}</summary>
-    <div class="supFd"><h4>Cuánto</h4>${dosis}${k === 'cre' ? `<div class="row">${carga ? `<span class="mut"><span>Carga en curso: día</span> <b>${carga}</b> <span>de 7.</span></span><button data-supc="0">Quitar la carga</button>` : '<button data-supc="1">Empezar la carga hoy</button>'}</div>` : ''}
+    <div class="supFd">${supFoto(k)}<h4>Cuánto</h4>${dosis}${k === 'cre' ? `<div class="row">${carga ? `<span class="mut"><span>Carga en curso: día</span> <b>${carga}</b> <span>de 7.</span></span><button data-supc="0">Quitar la carga</button>` : '<button data-supc="1">Empezar la carga hoy</button>'}</div>` : ''}
     <h4>Cuándo</h4><p>${cuando}</p><h4>Para qué</h4><p>${para}</p><h4>Cuidado</h4><p>${cuid}</p><p class="supSrc">${src}</p></div></details>`).join('');
   return h;
 }
 
 function supEventos(a) {
   const box = $('#supBox'), re = () => { box._h = null; supDibuja(); };
+  box.querySelectorAll('.supFoto img').forEach(i => i.onerror = () => i.closest('figure')?.remove());   // sin conexión: sin foto
   box.querySelectorAll('[data-supu]').forEach(b => b.onclick = () => { const p = supP(a.id); p.usa[b.dataset.supu] = p.usa[b.dataset.supu] ? 0 : 1; supGuarda(a.id, { usa: p.usa }); re(); });
   box.querySelectorAll('[data-supd]').forEach(b => b.onclick = () => { SUP.dia = +b.dataset.supd; re(); });
   $('#supTipo')?.addEventListener('change', e => { const d = [...supDias(a).d]; d[SUP.dia ?? supHoyIdx()] = e.target.value; supGuarda(a.id, { dias: d }); re(); });
