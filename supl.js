@@ -279,7 +279,8 @@ function supPlan(a, x) {
 
 function supEventos(a) {
   const box = $('#supBox'), re = () => { box._h = null; supDibuja(); };
-  box.querySelectorAll('.supFoto img').forEach(i => i.onerror = () => i.closest('figure')?.remove());   // sin conexión: sin foto
+  box.querySelectorAll('.supFoto img').forEach(i => i.onerror = () => { if (i.dataset.r) return i.closest('figure')?.remove();   // sin conexión: sin foto
+    i.dataset.r = 1; const s = i.src; setTimeout(() => { i.src = ''; i.src = s; }, 1500); });   // Wikimedia a veces falla la primera vez que crea la miniatura
   box.querySelectorAll('[data-supu]').forEach(b => b.onclick = () => { const p = supP(a.id); p.usa[b.dataset.supu] = p.usa[b.dataset.supu] ? 0 : 1; supGuarda(a.id, { usa: p.usa }); re(); });
   box.querySelectorAll('[data-supd]').forEach(b => b.onclick = () => { SUP.dia = +b.dataset.supd; re(); });
   $('#supTipo')?.addEventListener('change', e => { const d = [...supDias(a).d]; d[SUP.dia ?? supHoyIdx()] = e.target.value; supGuarda(a.id, { dias: d }); re(); });
