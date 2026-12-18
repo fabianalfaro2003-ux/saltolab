@@ -3,18 +3,19 @@
 // de salud.js (salUlt, salVigente, salAbre) y, si existen, de gym.js (gymSt, GYM_DIAS) para saber qué días hay gimnasio.
 // Fuentes: consenso del COI (Maughan y cols. 2018); AIS Sports Supplement Framework (grupos A, B, C y D);
 // ISSN: Kreider 2017 y Antonio 2021 (creatina), Jäger 2017 (proteína), Guest 2021 (cafeína), Trexler 2015 (beta-alanina), Grgic 2021 (bicarbonato);
-// Jones y cols. 2018 (nitratos); Thomas, Erdman y Burke 2016 (ACSM, carbohidratos durante el ejercicio).
+// Jones y cols. 2018 (nitratos); Thomas, Erdman y Burke 2016 (ACSM, carbohidratos y líquidos); Shaw y cols. 2017 (gelatina y vitamina C);
+// Philpott y cols. 2019 (omega-3); Howatson y cols. 2010 y Bowtell y cols. 2011 (cereza ácida); Owens y cols. 2018 (vitamina D); Sim y cols. 2019 (hierro).
 // Seguridad: sin dosis para menores de 18 años, sin edad o sin peso en el perfil, sin cuestionario de salud vigente o con «consultar a un médico».
 // Es orientación general, no una prescripción. No se guardan datos en el servidor: las preferencias se quedan en este teléfono (saltolab_supl).
 
 const SUP_KEY = 'saltolab_supl';
 const SUP = { dia: null, a: null };
-const SUP_NIV = { A: ['Evidencia fuerte', 'a'], B: ['En estudio', 'b'], C: ['Sin beneficio claro', 'c'], D: ['Prohibido o de alto riesgo', 'd'] };
+const SUP_NIV = { A: ['Evidencia fuerte', 'a'], B: ['En estudio', 'b'], C: ['Sin beneficio claro', 'c'], D: ['Prohibido o de alto riesgo', 'd'], M: ['Solo con análisis', 'm'] };
 const SUP_TIPO = { E: 'Entreno', D: 'Descanso', C: 'Competición' };
 const SUP_DN = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 const SUP_DNL = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
-const SUP_ORD = ['pro', 'cre', 'caf', 'bal', 'bic', 'nit'];
-const SUP_NOM = { pro: 'Proteína', cre: 'Creatina', caf: 'Cafeína', bal: 'Beta-alanina', bic: 'Bicarbonato', nit: 'Nitratos (remolacha)' };
+const SUP_ORD = ['pro', 'cre', 'caf', 'bal', 'bic', 'nit', 'cho', 'ele', 'col', 'om3', 'cer'];
+const SUP_NOM = { pro: 'Proteína', cre: 'Creatina', caf: 'Cafeína', bal: 'Beta-alanina', bic: 'Bicarbonato', nit: 'Nitratos (remolacha)', cho: 'Bebidas y geles', ele: 'Electrolitos', col: 'Colágeno', om3: 'Omega-3', cer: 'Cereza ácida' };
 
 const supPrefs = () => { try { return JSON.parse(localStorage.getItem(SUP_KEY) || '{}') || {}; } catch { return {}; } };
 const supP = id => { const P = supPrefs(), p = P[id] || {}; return { usa: { pro: 1, cre: 1 }, hora: '17:00', ...p, usa: { pro: 1, cre: 1, ...(p.usa || {}) } }; };
@@ -51,7 +52,8 @@ function supDosis(a) {
     creCarga: 0.3 * kg, creToma: 0.3 * kg / 4, creMant: Math.min(5, Math.max(3, supR(0.03 * kg, 0.5))),
     cafBaja: supR(3 * kg, 10), cafAlta: Math.min(supR(6 * kg, 10), 400),
     balD, balN, balToma: balD / balN,
-    bic: supR(0.3 * kg, 0.5), bicMin: supR(0.2 * kg, 0.5), bicSodio: 0.3 * kg * 0.274, bicDia: supR(0.4 * kg, 0.5), bicDiaToma: supR(0.4 * kg / 3, 0.5) };
+    bic: supR(0.3 * kg, 0.5), bicMin: supR(0.2 * kg, 0.5), bicSodio: 0.3 * kg * 0.274, bicDia: supR(0.4 * kg, 0.5), bicDiaToma: supR(0.4 * kg / 3, 0.5),
+    choPre1: Math.round(kg), choPre4: Math.round(4 * kg), choCarga1: supR(10 * kg, 10), choCarga2: supR(12 * kg, 10), choRec: Math.round(1.1 * kg) };
 }
 // cuántos días van de la carga de creatina (1 a 7) o null si no hay carga en curso
 function supCarga(p, dd = 0) {   // dd: días desde hoy (el día de la semana que se mira)
@@ -66,7 +68,12 @@ function supPlanDia(a, t, p, D, dd) {
   if (ent && u.nit && t === 'C') I.push([h - 150, 'matraz', 'Nitratos', `<span>Unos 400 mg de nitrato (5–9 mmol), por ejemplo un «shot» concentrado de remolacha, 2–3 h antes.</span>`]);
   if (ent && u.bic && t === 'C') I.push([h - 150, 'matraz', 'Bicarbonato', `<b>${fx(D.bic, 1, 'g')}</b> <span>(0,3 g/kg) con una comida rica en carbohidratos, entre 1 y 3 h antes. Solo si ya lo probaste en un entrenamiento.</span>`]);
   if (ent && u.caf) I.push([h - 60, 'rayo', 'Cafeína', `<b>${fx(D.cafBaja, 0, 'mg')}</b> <span>(3 mg/kg) unos 60 min antes.</span> ${t === 'E' ? '<span>En entrenamientos, solo en las sesiones más importantes.</span>' : ''}${h >= 16 * 60 ? ' <span>La sesión es tarde: la cafeína puede quitarte el sueño, mejor poca o nada.</span>' : ''}`]);
-  if (ent && dur > 60) I.push([h + 30, 'reloj', 'Durante la sesión', `<span>Agua. Como dura más de 1 h, 30–60 g de carbohidratos por hora (bebida deportiva, banano o bocadillo).</span>`]);
+  if (ent && u.cho && t === 'C') I.push([h - 180, 'nutri', 'Comida antes de competir', `<b>${fx(D.choPre1, 0)}–${fx(D.choPre4, 0, 'g')}</b> <span>de carbohidratos (1–4 g/kg) entre 1 y 4 h antes: cuanto más cerca de la prueba, menos cantidad. Arroz, pasta, arepa, pan o fruta, con poca grasa y poca fibra.</span>`]);
+  if (ent && u.col) I.push([h - 45, 'matraz', 'Colágeno', `<span>15 g de gelatina o colágeno con unos 50 mg de vitamina C (medio vaso de jugo de naranja), 30–60 min antes de la sesión.</span>`]);
+  if (ent && dur > 60) { const hs = dur / 60, alto = dur > 150;
+    I.push([h + 30, 'reloj', 'Durante la sesión', u.cho ? `<b>${alto ? '60–90' : '30–60'} g</b> <span>de carbohidratos por hora:</span> <b>${fx(supR(hs * (alto ? 60 : 30), 5), 0)}–${fx(supR(hs * (alto ? 90 : 60), 5), 0, 'g')}</b> <span>en toda la sesión (una bebida deportiva de 500 ml trae unos 30 g; un gel, unos 25 g).</span>${alto ? ' <span>Por encima de 60 g por hora, con mezcla de glucosa y fructosa.</span>' : ''}${u.ele ? ' <span>Con 460–690 mg de sodio por litro de bebida si sudas mucho o hace calor.</span>' : ''}`
+      : `<span>Agua. Como dura más de 1 h, 30–60 g de carbohidratos por hora (bebida deportiva, banano o bocadillo).</span>${u.ele ? ' <span>Con 460–690 mg de sodio por litro de bebida si sudas mucho o hace calor.</span>' : ''}`]); }
+  if (ent && u.ele) I.push([post - 1, 'reloj', 'Rehidratarte', `<span>Pésate antes y después: por cada kilo que pierdas, bebe</span> <b>1,5 L</b> <span>en las horas siguientes, con algo de sal en la comida o una bebida con sales.</span>`]);
   if (ent && u.pro) I.push([post, 'pesa', 'Después de entrenar', `<b>${fx(D.comida, 0, 'g')}</b> <span>de proteína (0,3 g/kg) en las 2 h siguientes, mejor con comida.</span>${post > 21 * 60 ? ' <span>Al ser tarde, esta comida cuenta también como la proteína antes de dormir.</span>' : ''}`]);
   if (u.cre) {
     if (carga) I.push([null, 'matraz', 'Creatina: carga', `<span>Día</span> <b>${carga}</b> <span>de 7:</span> <b>4 × ${fx(D.creToma, 1, 'g')}</b> <span>${ent ? 'repartidos en desayuno, almuerzo, cena y después de entrenar.' : 'repartidos en desayuno, almuerzo, merienda y cena.'}</span>`]);
@@ -74,6 +81,8 @@ function supPlanDia(a, t, p, D, dd) {
       : [8 * 60, 'matraz', 'Creatina', `<b>${fx(D.creMant, 1, 'g')}</b> <span>con el desayuno o con cualquier comida. Los días de descanso también se toma.</span>`]);
   }
   if (u.pro) I.push([null, 'nutri', 'Proteína en el día', `<b>${D.nCom} × ${fx(D.comida, 0, 'g')}</b> <span>en comidas cada 3–4 h, hasta unos</span> <b>${fx(D.prot, 0, 'g')}</b> <span>en el día.</span>`]);
+  if (u.om3) I.push([null, 'corazon', 'Omega-3', `<span>1–2 g de EPA + DHA con una comida (mira la etiqueta: no es lo mismo que el total de aceite de pescado).</span>`]);
+  if (u.cer && t === 'C') I.push([null, 'matraz', 'Cereza ácida', `<span>30 ml de concentrado (o unos 240 ml de jugo) 2 veces al día, desde 4–5 días antes hasta 2–3 días después de competir.</span>`]);
   if (u.bal) I.push([null, 'matraz', 'Beta-alanina', `<b>${D.balN} × ${fx(D.balToma, 1, 'g')}</b> <span>con las comidas (cada 3–4 h), también los días de descanso.</span>`]);
   if (u.pro && (!ent || post <= 21 * 60)) I.push([22 * 60, 'luna', 'Antes de dormir', `<span>30–40 g de proteína de digestión lenta: yogur griego, leche, kumis, cuajada o queso.</span>`]);
   return I.sort((x, y) => (x[0] ?? 1e9) - (y[0] ?? 1e9));
@@ -123,14 +132,53 @@ function supFichas(D, p) {
       '<span>Resistencia y esfuerzos intermitentes. En deportistas muy entrenados el efecto es menor.</span>',
       '<span>La orina y las heces pueden salir rosadas: no es peligroso. No uses enjuague bucal antibacteriano esos días: quita las bacterias de la boca que lo activan.</span>',
       'Jones 2018; COI 2018'],
+    ['cho', 'A', 'Bebidas deportivas, geles y barras',
+      `<p><b>Durante:</b> <span>30–60 g de carbohidratos por hora en esfuerzos de más de 1 h; hasta 90 g por hora en los de más de 2,5 h (mezcla de glucosa y fructosa). No depende del peso.</span></p>
+       <p><b>Antes de competir:</b> ${fo(`1–4 g × ${fx(D.kg, 0)} kg`, `${fx(D.choPre1, 0)}–${fx(D.choPre4, 0, 'g')}`)} <span>de carbohidratos 1–4 h antes.</span></p>
+       <p><b>Carga de carbohidratos:</b> ${fo(`10–12 g × ${fx(D.kg, 0)} kg`, `${fx(D.choCarga1, 0)}–${fx(D.choCarga2, 0, 'g')}`)} <span>al día durante las 36–48 h antes, solo para pruebas de más de 90 min (maratón, ciclismo de ruta, triatlón).</span></p>
+       <p><b>Recuperar rápido:</b> ${fo(`${fx(1.1, 1)} g × ${fx(D.kg, 0)} kg`, fx(D.choRec, 0, 'g'))} <span>de carbohidratos por hora durante las primeras 4 h, solo si vuelves a entrenar o competir en menos de 8 h.</span></p>`,
+      '<span>Durante los entrenamientos y partidos largos. En sesiones de menos de 1 h basta con agua. Un banano, bocadillo o panela también sirven.</span>', '<span>Rendir hasta el final y recuperarse mejor.</span>',
+      '<span>Pruébalos en el entrenamiento para que el estómago se acostumbre. Fuera del deporte, las bebidas azucaradas no hacen falta.</span>', 'ACSM, Thomas 2016; COI 2018; AIS (grupo A)'],
+    ['ele', 'A', 'Electrolitos (sales con sodio)',
+      '<p><span>460–690 mg de sodio por litro de bebida (20–30 mmol/l) durante sesiones de más de 1 h, con calor o si sudas mucho (manchas blancas de sal en la ropa). Después, por cada kilo de peso perdido, 1,5 L de líquido con algo de sal. La herramienta Tasa de sudoración calcula cuánto pierdes por hora.</span></p>',
+      '<span>Durante y después de sesiones largas o con calor. Los días de descanso, la sal de la comida es suficiente.</span>',
+      '<span>Reponer el sudor, beber mejor y evitar mareos. Los calambres tienen muchas causas: la sal no siempre los quita.</span>',
+      '<span>No bebas de más: subir de peso durante el ejercicio es señal de exceso de agua, que puede ser peligroso. Si tienes la tensión alta o una enfermedad del riñón, consulta antes.</span>',
+      'ACSM, Thomas 2016; McDermott 2017; AIS (grupo A)'],
+    ['col', 'B', 'Colágeno o gelatina con vitamina C',
+      '<p><span>15 g de gelatina o de colágeno hidrolizado con unos 50 mg de vitamina C (medio vaso de jugo de naranja o una guayaba). No depende del peso.</span></p>',
+      '<span>30–60 min antes de los ejercicios que cargan tendones y ligamentos (saltos, fuerza, ejercicios de rehabilitación). Los días de descanso no hace falta.</span>',
+      '<span>Podría ayudar a tendones y ligamentos, sobre todo al volver de una lesión. No mejora el rendimiento por sí solo.</span>',
+      '<span>Hay pocos estudios y pequeños. Elige productos sin azúcar añadido. Una gelatina de caja tiene mucho azúcar: mejor la gelatina sin sabor.</span>',
+      'Shaw 2017; AIS (grupo B)'],
+    ['om3', 'B', 'Omega-3 (aceite de pescado)',
+      '<p><span>1–2 g de EPA + DHA al día. Primero la comida: pescado azul (sardina, atún, salmón o trucha) 2 veces por semana. Mira la etiqueta: 1 g de aceite de pescado suele traer solo unos 0,3 g de EPA + DHA.</span></p>',
+      '<span>Todos los días, con una comida que tenga grasa, durante varias semanas.</span>',
+      '<span>Podría ayudar a la recuperación, al dolor muscular y a la salud del cerebro tras golpes, pero los resultados no son claros.</span>',
+      '<span>Puede dar sabor a pescado o molestias de estómago. Si tomas anticoagulantes o te van a operar, consulta antes.</span>',
+      'Philpott 2019; ISSN; AIS (grupo B)'],
+    ['cer', 'B', 'Cereza ácida y polifenoles',
+      '<p><span>30 ml de concentrado de cereza ácida (o unos 240 ml de jugo) 2 veces al día. No depende del peso.</span></p>',
+      '<span>Desde 4–5 días antes hasta 2–3 días después de una competición o de un bloque muy duro. No a diario todo el año.</span>',
+      '<span>Recuperarse antes del dolor muscular cuando hay pruebas seguidas.</span>',
+      '<span>No lo tomes siempre en las fases de ganar fuerza o músculo: los antioxidantes en dosis altas pueden frenar la adaptación al entrenamiento. En Colombia es difícil de conseguir: frutas como mora, uva o agraz también traen polifenoles.</span>',
+      'Howatson 2010; Bowtell 2011; AIS (grupo B)'],
     ['aa', 'C', 'Aminoácidos (BCAA y leucina)',
       '<p><span>Si llegas a tu proteína del día no añaden nada: la proteína completa ya trae todos los aminoácidos y la leucina que el músculo necesita. Los aminoácidos esenciales (EAA) solo tendrían sentido si no puedes comer proteína completa, y la evidencia es limitada.</span></p>',
       '<span>No hace falta tomarlos.</span>', '<span>Ganar músculo o recuperarse: mejor con proteína completa.</span>', '<span>Gastas dinero en algo que ya está en tu comida.</span>',
       'AIS (grupo C); Wolfe 2017; ISSN 2017'],
-    ['cho', 'A', 'Bebidas deportivas, geles y sales',
-      '<p><span>30–60 g de carbohidratos por hora en esfuerzos de más de 1 h, y hasta 90 g por hora en los de más de 2,5 h. Sales (sodio) si sudas mucho o hace calor. La herramienta Tasa de sudoración calcula cuánto beber.</span></p>',
-      '<span>Durante los entrenamientos y partidos largos. En sesiones de menos de 1 h basta con agua.</span>', '<span>Rendir hasta el final y recuperarse mejor.</span>',
-      '<span>Pruébalos en el entrenamiento para que el estómago se acostumbre.</span>', 'ACSM, Thomas 2016; COI 2018']];
+    ['vitd', 'M', 'Vitamina D',
+      '<p><span>Solo si un análisis de sangre (25-hidroxivitamina D) muestra que está baja. La dosis y el tiempo los decide el médico.</span></p>',
+      '<span>Según el médico. Es más probable que te falte si entrenas bajo techo, usas mucha ropa o protector, o tienes la piel oscura.</span>',
+      '<span>Huesos, músculos y defensas. Con niveles normales, tomar más no mejora el rendimiento.</span>',
+      '<span>En exceso es tóxica: no la tomes en dosis altas sin análisis.</span>',
+      'Owens 2018; COI 2018; AIS (grupo A, suplemento médico)'],
+    ['fe', 'M', 'Hierro',
+      '<p><span>Solo si un análisis de sangre (ferritina y hemoglobina) muestra que te falta. La dosis la decide el médico.</span></p>',
+      '<span>Según el médico. Es más común que falte en mujeres, en personas vegetarianas, en quien corre mucho y al entrenar en altura.</span>',
+      '<span>Si falta, cansa más y baja el rendimiento. Si no falta, no ayuda.</span>',
+      '<span>Tomarlo sin necesitarlo puede acumularse en el cuerpo y hacer daño. Se absorbe mejor con vitamina C y peor con café, té o lácteos en la misma comida.</span>',
+      'Sim 2019; COI 2018; AIS (grupo A, suplemento médico)']];
 }
 
 function supSeguridad() {
@@ -144,10 +192,10 @@ function supSeguridad() {
 function supOtros() {
   const L = (k, xs, txt) => `<div class="supOt"><p>${supNiv(k)} <span>${txt}</span></p><p class="supLs">${xs.map(x => `<span>${x}</span>`).join(' · ')}</p></div>`;
   return `<details class="how"><summary>Otros suplementos: qué dice la evidencia</summary>`
-    + L('B', ['Colágeno con vitamina C', 'Omega-3 (aceite de pescado)', 'Cereza ácida y otros polifenoles', 'Vitamina C', 'Cetonas', 'Carnitina'], 'Prometedores, pero con pocos estudios: úsalos solo guiado por un profesional.')
-    + L('C', ['BCAA y leucina', 'HMB', 'Magnesio', 'Multivitamínicos', 'Probióticos', 'Cúrcuma', 'Glutamina'], 'No han demostrado mejorar el rendimiento.')
-    + L('D', ['Estimulantes de preentrenos y quemadores', 'Prohormonas y «potenciadores de testosterona»', 'Tribulus', 'SARM', 'Péptidos y liberadores de hormona de crecimiento', 'Calostro'], 'Prohibidos o con mucho riesgo de traer sustancias prohibidas: no los tomes.')
-    + `<div class="supOt"><p><span class="supNiv m">Solo con análisis</span> <span>Hierro, vitamina D, calcio, zinc y folato: solo si un análisis de sangre muestra que te faltan y un médico te indica cuánto tomar.</span></p></div>`
+    + L('B', ['Colágeno con vitamina C', 'Omega-3 (aceite de pescado)', 'Cereza ácida y otros polifenoles', 'Vitamina C', 'Cúrcuma', 'Mentol', 'Jugo de pepinillo', 'Cetonas', 'Carnitina'], 'Prometedores, pero con pocos estudios: úsalos solo guiado por un profesional.')
+    + L('C', ['BCAA y leucina', 'Glutamina', 'HMB', 'Arginina y citrulina', 'ZMA', 'CLA', 'Glucosamina', 'Ashwagandha', 'Magnesio', 'Multivitamínicos', 'Probióticos'], 'No han demostrado mejorar el rendimiento.')
+    + L('D', ['Estimulantes de preentrenos y quemadores', 'DMAA, DMHA, efedrina e higenamina', 'Prohormonas y «potenciadores de testosterona»', 'Tribulus', 'SARM', 'Péptidos y liberadores de hormona de crecimiento', 'Calostro'], 'Prohibidos o con mucho riesgo de traer sustancias prohibidas: no los tomes.')
+    + `<div class="supOt"><p><span class="supNiv m">Solo con análisis</span> <span>Hierro, vitamina D, calcio, zinc, vitamina B12 y folato: solo si un análisis de sangre muestra que te faltan y un médico te indica cuánto tomar.</span></p></div>`
     + `<p class="mut">Clasificación del Australian Institute of Sport (AIS Sports Supplement Framework) y consenso del COI (Maughan 2018).</p></details>`;
 }
 // menores de 18: primero la comida, sin dosis de suplementos
@@ -177,7 +225,7 @@ function supDibuja() {
   else if (!vig) h += `<div class="salEst sin">${supIco('escudo')}<div><b>Primero, el cuestionario de salud</b><small>${yo ? 'Responde las 8 preguntas de salud para ver tus dosis.' : 'Para ver sus dosis tiene que responder las 8 preguntas de salud.'}</small></div></div><div class="row"><button id="supParq" class="mark set" style="flex:1">${yo ? 'Responder ahora' : 'Abrir el cuestionario'}</button></div>`;
   else if (!x.ok && !x.med) h += `<div class="salRes med">${supIco('alerta')}<div><b>Antes de tomar suplementos, consulta a un médico</b><p>${yo ? 'En el cuestionario de salud respondiste «Sí» a alguna pregunta. Un médico te dirá si algún suplemento es seguro para ti; mientras tanto, aquí no se muestran dosis.' : 'Respondió «Sí» a alguna pregunta del cuestionario de salud. Un médico le dirá si algún suplemento es seguro; mientras tanto, aquí no se muestran dosis.'}</p></div></div>`;
   else { lleno = true; h += supPlan(a, x); }
-  if (!lleno && ed != null && ed >= 18) h += `<h3>Qué tiene evidencia</h3><p class="mut">Creatina, cafeína, beta-alanina, bicarbonato, nitratos y la proteína tienen evidencia fuerte (grupo A del AIS). Los aminoácidos sueltos (BCAA) no han demostrado beneficio.</p>`;
+  if (!lleno && ed != null && ed >= 18) h += `<h3>Qué tiene evidencia</h3><p class="mut">Creatina, cafeína, beta-alanina, bicarbonato, nitratos, la proteína, las bebidas deportivas y los electrolitos tienen evidencia fuerte (grupo A del AIS). Colágeno, omega-3 y cereza ácida están en estudio. Los aminoácidos sueltos (BCAA) no han demostrado beneficio.</p>`;
   if (ed == null || ed >= 18) h += supOtros();
   h += supSeguridad();
   if (box._h === h) return; box._h = h; box.innerHTML = h;
