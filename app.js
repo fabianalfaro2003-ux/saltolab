@@ -4431,7 +4431,7 @@ function renderHome() {
     so ? so.soma[1] : H3REF[1],
     isFinite(kgN / cmN) && kgN > 0 ? ectoHC(kgN, cmN) : so ? so.soma[2] : H3REF[2]] : null, cmN);
 }
-function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); renderEA(); } renderRemind(); renderWall(); }
+function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); renderEA(); renderCalor(); } renderRemind(); renderWall(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -5588,6 +5588,49 @@ $('#eaQ').onchange = e => { const k = e.target.dataset?.eaq; if (!k) return; con
 $('#eaOut').onclick = e => { const b = e.target.closest('[data-eago]'); if (!b) return;
   if (b.dataset.eago === 'nutri') { setMode('nutri'); return scrollTo({ top: 0 }); }
   toolOpen(TOOLS.find(t => t.t.startsWith('Composición corporal'))); };
+// ---------- calor (WBGT) y altitud ----------
+// límites de WBGT (°C) de la ISO 7243 según el gasto (moderado, alto, muy alto), aclimatado / no aclimatado (Brimicombe 2024)
+const HC_LIM = { m: [28, 26], a: [26, 23], x: [25, 20] };
+const hcWbgt = (t, rh) => 0.567 * t + 0.393 * (rh / 100 * 6.105 * Math.exp(17.27 * t / (237.7 + t))) + 3.94;   // fórmula simple (ACSM 1987); se queda corta al sol
+const HC_LV = [['g', 'Bajo', 'Sin restricciones. Pausas normales (unos 10 minutos por hora) y beber según la sed.'],
+  ['y', 'Moderado', 'Pausas a la sombra de 12–15 minutos por hora, bebida fresca a mano y más cuidado con quien no está acostumbrado al calor.'],
+  ['o', 'Alto', 'Baja la intensidad, 2 horas como máximo y pausas de 20–30 minutos por hora. Quita el equipo de protección (cascos, petos) en el trabajo físico.'],
+  ['r', 'Muy alto', 'Cambia la hora (temprano en la mañana o al atardecer) o entrena bajo techo. Si no se puede, solo trabajo muy suave y 1 hora como máximo; con calor extremo, suspende.']];
+const AL_CIU = [['Bogotá', 2600], ['Tunja', 2800], ['Pasto', 2530], ['Manizales', 2150], ['Popayán', 1760], ['Medellín', 1500], ['Armenia', 1480], ['Pereira', 1410], ['Ibagué', 1280], ['Cali', 1000], ['Bucaramanga', 960], ['Villavicencio', 470], ['Neiva', 440], ['Cúcuta', 320], ['Montería', 20], ['Barranquilla', 20], ['Santa Marta', 10], ['Cartagena', 5], ['Quito', 2850], ['La Paz', 3640], ['Ciudad de México', 2240]];
+const alDrop = h => Math.max(0, (h - 300) / 1000 * 6.3);   // % de VO2máx perdido frente a 300 m (Wehrlin y Hallén 2006)
+let hcIni = false;
+function renderCalor() {
+  if (!hcIni) { hcIni = true; const o = '<option value="">Otra altura</option>' + AL_CIU.map(([n, m]) => `<option value="${m}">${n}</option>`).join('');
+    $('#alDe').innerHTML = o; $('#alA').innerHTML = o; const P = JSON.parse(localStorage.getItem('saltolab_alt') || '{}');
+    if (P.de != null) $('#alDeM').value = P.de; if (P.a != null) $('#alAM').value = P.a; ['#alDe', '#alA'].forEach((id, i) => $(id).value = AL_CIU.some(([, m]) => String(m) === String([P.de, P.a][i])) ? String([P.de, P.a][i]) : ''); }
+  const t = parseFloat($('#hcT').value), rh = parseFloat($('#hcH').value), wm = parseFloat($('#hcW').value), sol = $('#hcSol').value === '1', it = $('#hcInt').value, ac = $('#hcAc').value === '1';
+  const med = isFinite(wm), W = med ? wm : isFinite(t) && rh >= 0 && rh <= 100 ? hcWbgt(t, rh) : NaN;
+  if (!isFinite(W)) $('#hcOut').innerHTML = '<p class="mut" style="margin:0">Escribe la temperatura y la humedad del lugar (las da cualquier app del clima), o el WBGT si tienes un medidor.</p>';
+  else {
+    const lim = HC_LIM[it][ac ? 0 : 1], d = W - lim; let lv = d < -2 ? 0 : d < 0 ? 1 : d < 3 ? 2 : 3; const sube = !med && sol && lv < 3; if (sube) lv++;
+    const L = HC_LV[lv], a = athlete(), menor = a.age > 0 && a.age < 18;
+    $('#hcOut').innerHTML = `<div class="stats"><div>${med ? 'WBGT medido' : 'WBGT estimado'}<b>${fx(W, 1, '°C')}</b></div><div>Límite para esta intensidad<b>${fx(lim, 0, '°C')}</b></div><div>Riesgo por calor<b><i class="dot ${L[0] === 'o' ? 'y' : L[0]}" aria-hidden="true"${L[0] === 'o' ? ' style="background:#ff9f43"' : ''}></i>${L[1]}</b></div></div>`
+      + `<p style="margin:8px 0 0">${L[2]}</p>` + (sube ? '<p class="mut" style="margin:4px 0 0">Se subió un nivel porque es pleno sol y el WBGT es estimado.</p>' : '')
+      + (!ac && lv >= 1 ? '<p class="mut" style="margin:4px 0 0">Sin aclimatación el cuerpo suda peor y se calienta antes: quien viene de tierra fría (Bogotá, Tunja, Pasto) necesita unas 2 semanas para adaptarse.</p>' : '')
+      + (menor && lv >= 1 ? '<p class="mut" style="margin:4px 0 0">Los niños y adolescentes necesitan pausas y bebida más a menudo: que no esperen a tener sed.</p>' : '');
+  }
+  const de = parseFloat($('#alDeM').value), A = parseFloat($('#alAM').value);
+  localStorage.setItem('saltolab_alt', JSON.stringify({ de: isFinite(de) ? de : null, a: isFinite(A) ? A : null }));
+  if (!isFinite(de) || !isFinite(A)) return $('#alOut').innerHTML = '<p class="mut" style="margin:0">Elige dónde vive y a dónde va a entrenar o competir.</p>';
+  const dif = A - de, dv = alDrop(A) - alDrop(de); let h;
+  if (Math.abs(dif) < 700) h = '<p style="margin:0">La diferencia de altura es pequeña: casi no cambia el rendimiento.</p>';
+  else if (dif > 0) h = `<p style="margin:0"><b><span>El VO₂máx baja cerca de</span> ${fx(dv, 0, '%')}</b> <span>frente a donde vive: en las pruebas largas el mismo ritmo cuesta más.</span></p><ul style="margin:6px 0 0;padding-left:18px">`
+    + '<li>Los primeros 2 o 3 días, sesiones más suaves; guíate por el pulso y el RPE, no por el ritmo.</li><li>Bebe más: el aire de la altura es seco. Las primeras noches se duerme peor.</li>'
+    + '<li>Los sprints y los saltos casi no se afectan: el aire es menos denso.</li>'
+    + (A >= 2100 ? '<li>Para que suba la hemoglobina hace falta quedarse al menos 2 semanas por encima de 2100 m. Antes de una concentración en la altura, revisa el hierro (ferritina) con el médico.</li>' : '') + '</ul>';
+  else h = `<p style="margin:0"><b><span>Desciende</span> ${fx(-dif, 0, 'm')}</b>: <span>la resistencia rinde mejor que en casa, y la adaptación a la altura se va perdiendo en unas semanas.</span></p>`
+    + (A < 800 ? '<p style="margin:6px 0 0">En tierra caliente, mira arriba el riesgo por calor: si no está acostumbrado, llega con tiempo o aclimátate antes, y lleva bebida con sal.</p>' : '');
+  $('#alOut').innerHTML = h;
+}
+['#hcT', '#hcH', '#hcW', '#hcSol', '#hcInt', '#hcAc', '#alDeM', '#alAM'].forEach(id => $(id).addEventListener('input', renderCalor));
+['#alDe', '#alA'].forEach(id => $(id).onchange = () => { if ($(id).value) $(id + 'M').value = $(id).value; renderCalor(); });
+['#alDeM', '#alAM'].forEach(id => $(id).addEventListener('input', () => { const s = $(id.slice(0, -1)); s.value = [...s.options].some(o => o.value === $(id).value) ? $(id).value : ''; }));
+$('#hcSud').onclick = () => toolOpen(TOOLS.find(t => t.t.startsWith('Tasa de sudoración')));
 // --- ciclo menstrual: solo en este teléfono (localStorage), nunca en db ni en la nube ---
 const CY = () => { try { return (JSON.parse(localStorage.getItem('saltolab_cy')) || []).sort(); } catch { return []; } };
 function cyInfo(day = dayKey(Date.now())) {
@@ -6171,6 +6214,13 @@ const SCI = [
     'Mountjoy M, Ackerman KE, Bailey DM, et al. (2023). 2023 International Olympic Committee\'s (IOC) consensus statement on Relative Energy Deficiency in Sport (REDs). British Journal of Sports Medicine, 57(17), 1073–1097.',
     'Loucks AB, Kiens B, Wright HH (2011). Energy availability in athletes. Journal of Sports Sciences, 29(sup1), S7–S15.',
     'Ainsworth BE, Haskell WL, Herrmann SD, et al. (2011). 2011 Compendium of Physical Activities: a second update of codes and MET values. Medicine & Science in Sports & Exercise, 43(8), 1575–1581.']],
+  ['Calor y altitud', 'WBGT estimado = 0,567 × temperatura + 0,393 × presión de vapor + 3,94 (fórmula simple que en pleno sol se queda corta: por eso se sube un nivel). Límites de WBGT según la intensidad y la aclimatación de la norma ISO 7243; los niveles del semáforo son un criterio de Ímpetu. Pausas según el nivel de calor (Hosokawa 2021). Aclimatación de 60–90 min al día durante 2 semanas (Racinais 2023). Altitud: el VO₂máx baja ~6,3 % por cada 1000 m sobre los 300 m.', [
+    'Racinais S, Hosokawa Y, Akama T, et al. (2023). IOC consensus statement on recommendations and regulations for sport events in the heat. British Journal of Sports Medicine, 57(1), 8–25.',
+    'Hosokawa Y, Adams WM, Casa DJ, et al. (2021). Roundtable on preseason heat safety in secondary school athletics: environmental monitoring during activities in the heat. Journal of Athletic Training, 56(4), 362–371.',
+    'Brimicombe C, Gao C, Otto IM (2024). Vulnerable to heat stress: gaps in international standard metric thresholds. International Journal of Biometeorology, 68(12), 2495–2506.',
+    'Brimicombe C, Lo CHB, Pappenberger F, et al. (2023). Wet Bulb Globe Temperature: indicating extreme heat risk on a global grid. GeoHealth, 7(2), e2022GH000701.',
+    'Wehrlin JP, Hallén J (2006). Linear decrease in VO2max and performance with increasing altitude in endurance athletes. European Journal of Applied Physiology, 96(4), 404–412.',
+    'Garvican-Lewis LA, Halliday I, Abbiss CR, Saunders PU, Gore CJ (2015). Altitude exposure at 1800 m increases haemoglobin mass in distance runners. Journal of Sports Science and Medicine, 14(2), 413–417.']],
   ['Carga de entrenamiento y planificador', 'Carga = RPE de sesión × minutos; monotonía; relación aguda:crónica (7 / 28 días).', [
     'Foster C (1998). Monitoring training in athletes with reference to overtraining syndrome. Medicine & Science in Sports & Exercise, 30(7), 1164–1168.',
     'Foster C, Florhaug JA, Franklin J, et al. (2001). A new approach to monitoring exercise training. Journal of Strength and Conditioning Research, 15(1), 109–115.',
@@ -7489,7 +7539,7 @@ const TOOL_CATS = [
   ['Fuerza y potencia', ['Fuerza máxima', 'Fuerza relativa', 'Índices de salto', 'Saltos en un video de partido', 'Salto horizontal', 'Lanzamiento de disco', 'Prensión manual', 'Calculadora de discos']],
   ['Velocidad y resistencia', ['Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Test Bronco', 'Tiempo de reacción']],
   ['Movimiento y vuelta al deporte', ['Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad', 'Copenhagen y puente', 'Calentamiento preventivo']],
-  ['Planificación y carga', ['Carga de entrenamiento', 'Carga por RPE', 'Planificador semanal', 'Calendario de temporada', 'Plantillas de rutinas', 'Recordatorios', 'Día de competición', 'Importar actividades del reloj']],
+  ['Planificación y carga', ['Carga de entrenamiento', 'Carga por RPE', 'Planificador semanal', 'Calendario de temporada', 'Plantillas de rutinas', 'Recordatorios', 'Día de competición', 'Calor y altitud', 'Importar actividades del reloj']],
   ['Durante la sesión', ['Temporizador de intervalos', 'Pitidos para tests', 'Metrónomo', 'Estadísticas de partido']],
   ['Datos y referencias', ['Valores de referencia', 'Validación de la cámara', 'Copia de seguridad', 'Importar desde planilla']]];
 const NO_ATH = ['Planificación y carga', 'Durante la sesión', 'Datos y referencias'];   // no usan peso, estatura ni edad
@@ -7551,6 +7601,7 @@ const TOOL_D = {   // ícono y para qué sirve cada herramienta (por el comienzo
   'Plantillas de rutinas': ['nota', 'Ejercicios, series y cargas según el 1RM.'],
   'Recordatorios': ['reloj', 'Avisos del bienestar, la sesión del día y los tests.'],
   'Día de competición': ['trofeo', 'Comida, líquidos, cafeína y maleta del día.'],
+  'Calor y altitud': ['sol', 'Riesgo por calor, aclimatación y viajes entre la altura y la costa.'],
   'Importar actividades del reloj': ['descargar', 'Trae actividades .gpx de Strava, Garmin u otras apps.'],
   'Temporizador de intervalos': ['reloj', 'Trabajo y descanso con avisos de sonido.'],
   'Pitidos para tests': ['mic', 'Course Navette, Yo-Yo y 30-15 IFT con sus pitidos.'],

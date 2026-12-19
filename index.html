@@ -1523,6 +1523,7 @@
   <symbol id="i-prohibido" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol>
   <symbol id="i-matraz" viewBox="0 0 24 24"><path d="M10 2v7.53a2 2 0 0 1-.21.9L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.07-10.12a2 2 0 0 1-.21-.9V2M8.5 2h7M7 16h10"/></symbol>
   <symbol id="i-luna" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
   <symbol id="i-bandera" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1ZM4 22v-7"/></symbol>
   <symbol id="i-pesa" viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></symbol>
   <symbol id="i-diana" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
@@ -2376,6 +2377,42 @@
       <div class="row"><button id="wuGo" class="mark set" style="flex:1">▶ Empezar</button><button id="wuStop">Parar</button></div>
       <div class="row"><button id="wuSave" style="flex:1">Guardar como hecho (este atleta)</button><button id="wuSaveT" style="flex:1">Guardar para todo el equipo</button></div>
       <p id="wuTxt" style="font-weight:600;margin:8px 0 0"></p>
+    </section>
+    <section class="card">
+      <h2>Calor y altitud</h2>
+      <p class="mut" style="margin:0 0 8px">Cuánto riesgo hay por calor en la sesión de hoy y qué cambia al viajar entre la altura y la costa.</p>
+      <div class="row" style="margin-top:0">
+        <label>Temperatura (°C)<input type="number" id="hcT" step="0.5" inputmode="decimal" style="width:80px"></label>
+        <label>Humedad (%)<input type="number" id="hcH" min="0" max="100" step="1" inputmode="numeric" style="width:80px"></label>
+        <label>WBGT medido (opcional)<input type="number" id="hcW" step="0.1" inputmode="decimal" style="width:90px"></label>
+      </div>
+      <div class="row">
+        <label>Sol<select id="hcSol"><option value="0">Sombra, nublado o bajo techo</option><option value="1">Pleno sol</option></select></label>
+        <label>Intensidad<select id="hcInt"><option value="m">Moderada (técnica, trote)</option><option value="a" selected>Alta (entrenamiento normal)</option><option value="x">Muy alta (partido, series)</option></select></label>
+        <label>¿Acostumbrado a este calor?<select id="hcAc"><option value="0">No (o menos de 2 semanas)</option><option value="1">Sí, 2 semanas o más</option></select></label>
+      </div>
+      <div id="hcOut" style="margin-top:8px"></div>
+      <details style="margin-top:10px"><summary><b>Acostumbrarse al calor</b></summary><ul style="margin:6px 0 0;padding-left:18px">
+        <li>Entrena con calor parecido al de la competencia 60–90 minutos al día, al menos 4 días por semana, durante 2 semanas como mínimo.</li>
+        <li>Empieza con menos intensidad y súbela con los días. Para no perderlo, 2 sesiones con calor por semana.</li>
+        <li>Si no puedes justo antes, aclimátate un mes antes y repite unos días antes de competir.</li></ul></details>
+      <details style="margin-top:6px"><summary><b>Bebida en el calor</b></summary><ul style="margin:6px 0 0;padding-left:18px">
+        <li>Empieza bien hidratado: orina clara y el peso de la mañana estable.</li>
+        <li>En sesiones de más de 1 hora, bebida con sal (0,5–0,7 g de sodio por litro) y 30–60 g de carbohidratos por hora. La bebida fresca (10–15 °C) se toma mejor.</li>
+        <li>Después, repón entre el 100 % y el 120 % del peso perdido. La tasa de sudoración te dice cuánto pierde cada atleta.</li></ul>
+        <div class="row"><button id="hcSud">Calcular la tasa de sudoración</button></div></details>
+      <details style="margin-top:6px"><summary><b>Golpe de calor: urgencia</b></summary><ul style="margin:6px 0 0;padding-left:18px">
+        <li>Si alguien se confunde, se tambalea, se desmaya o se comporta raro con calor: llama a emergencias.</li>
+        <li>Mientras llega la ayuda, enfríalo de inmediato metiéndolo en agua fría con hielo (o mojándolo y abanicándolo sin parar). Enfriar primero salva vidas.</li></ul></details>
+      <h2 style="margin-top:16px">Viajes y altitud</h2>
+      <div class="row" style="margin-top:0">
+        <label>Vive en<select id="alDe"></select></label><label>Metros<input type="number" id="alDeM" step="10" inputmode="numeric" style="width:90px"></label>
+      </div>
+      <div class="row">
+        <label>Va a<select id="alA"></select></label><label>Metros<input type="number" id="alAM" step="10" inputmode="numeric" style="width:90px"></label>
+      </div>
+      <div id="alOut" style="margin-top:8px"></div>
+      <p class="mut" style="margin:8px 0 0">El WBGT es la temperatura que tiene en cuenta el calor, la humedad, el sol y el viento; lo ideal es medirlo en la cancha con un medidor. Sin medidor se estima con la temperatura y la humedad, y en pleno sol esa estimación se queda corta, por eso se sube un nivel. Límites según la intensidad y la aclimatación (ISO 7243); el semáforo es un criterio de Ímpetu. Calor: consenso del COI (Racinais 2023). Altitud: el VO₂máx baja ~6 % por cada 1000 m (Wehrlin y Hallén 2006).</p>
     </section>
     <section class="card">
       <h2>Día de competición</h2>
