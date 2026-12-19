@@ -9640,3 +9640,11 @@ if (/^#demovideo/.test(location.hash)) {
     }
   }, 1500);
 }
+// ---- SOLO VISTA PREVIA: sueño, pulso y VFC del reloj (#demoreloj). Datos de ejemplo como los traería Health Connect ----
+if (/^#demoreloj/.test(location.hash)) setTimeout(() => {
+  const a = athlete(), D = hcdGet(), me = D[a.id] = {}, k = n => { const d = new Date(); d.setHours(12, 0, 0, 0); return dayKey(new Date(d - n * 864e5)); };
+  [[7.4, 52, 68], [6.9, 53, 64], [7.8, 51, 71], [6.2, 54, 60], [7.1, 52, 66], [5.9, 55, 57], [6.4, 59, 52]].reverse().forEach(([s, r, v], i) => me[k(i)] = { s, r, v });
+  localStorage.setItem(HCD_K, JSON.stringify(D));
+  setMode('tools'); toolOpen(TOOLS.find(x => x.t.startsWith('Sueño, pulso y VFC del reloj')), false); renderHcd();
+  $('#hcdMsg').textContent = 'Vista previa: en el navegador no hay Health Connect; estos son datos de ejemplo de una semana.';
+}, 1500);
