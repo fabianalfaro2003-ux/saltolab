@@ -2746,7 +2746,7 @@ function lineChart(pts, best, fmt) {
       <text x="${CH.l - 8}" y="${Y(t) + 4}" text-anchor="end">${+t.toFixed(2)}</text>`).join('')}
     ${xLabels.map(i => `<text x="${xy[i][0]}" y="${CH.H - 8}" text-anchor="${i === 0 && pts.length > 1 ? 'start' : i === li && pts.length > 1 ? 'end' : 'middle'}">${dm(pts[i].day)}</text>`).join('')}
     ${CH.goal != null ? `<line x1="${CH.l}" x2="${CH.W - CH.r}" y1="${Y(CH.goal)}" y2="${Y(CH.goal)}" stroke="#ffb547" stroke-width="1.5" stroke-dasharray="6 4"/>
-      <text x="${CH.W - CH.r}" y="${Y(CH.goal) - 5}" text-anchor="end" style="fill:#ffb547;font-size:11px;font-weight:600">Objetivo ${fmt(CH.goal)}</text>` : ''}
+      <text x="${CH.W - CH.r}" y="${Y(CH.goal) - 5}" text-anchor="end" style="fill:#ffb547;font-size:12px;font-weight:600">Objetivo ${fmt(CH.goal)}</text>` : ''}
     <polyline${dib ? ' class="traza" pathLength="1"' : ''} points="${xy.map(p => p.join(',')).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
     <g${dib ? ' class="trazaPts"' : ''}>${xy.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/>`).join('')}</g>
     ${label(li, fmt(pts[li].v))}${bi !== li ? label(bi, 'Mejor ' + fmt(best)) : ''}
