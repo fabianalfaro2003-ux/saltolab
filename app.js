@@ -5269,7 +5269,7 @@ const GPS = { w: null };
 $('#cooGps').onclick = async () => {
   if (GPS.w != null) return GPS.stop('Parado.');
   if (!navigator.geolocation) return alert('Este teléfono o navegador no da la ubicación.');
-  if (!await pregunta('Sal al aire libre, lejos de edificios altos. Pulsa Aceptar justo al empezar a correr: la app cuenta 12 minutos y la distancia.')) return;
+  if (!await pregunta('Sal al aire libre, lejos de edificios altos. Pulsa «Empezar» justo al empezar a correr: la app cuenta 12 minutos y la distancia.', { si: 'Empezar' })) return;
   const lock = await navigator.wakeLock?.request('screen').catch(() => null), t0 = Date.now(); let d = 0, last = null, b6 = false, b11 = false;
   GPS.stop = msg => { navigator.geolocation.clearWatch(GPS.w); GPS.w = null; clearInterval(GPS.iv); lock?.release?.().catch?.(() => {}); $('#cooGps').innerHTML = '<svg class="ic t" aria-hidden="true"><use href="#i-pin"/></svg>Medir con el GPS'; $('#cooGpsTxt').textContent = msg; };
   GPS.w = navigator.geolocation.watchPosition(p => {
