@@ -18,13 +18,13 @@ const SPORTS = {
   velocidad: { n: "Atletismo: velocidad y vallas", t: 'pot', jump: 'DJ', sprint: 'sprint', dists: '10,20,30,40,60', tests: "Sprint de 60 m con parciales, sprint lanzado, Drop Jump (RSI) y zancada", tools: ["Índices de salto", "Fuerza relativa", "Fuerza máxima", "Tiempo de reacción", "Intervalos según velocidad"] },
   saltos: { n: "Atletismo: saltos", t: 'pot', jump: 'DJ', sprint: 'flying', dists: '5,10,20,30', tests: "Drop Jump (RSI), CMJ, salto horizontal y sprint lanzado", tools: ["Índices de salto", "Salto horizontal", "Fuerza relativa", "Fuerza máxima", "Valoración del aterrizaje"] },
   lanzamiento: { n: "Atletismo: lanzamientos", t: 'pot', jump: 'CMJ', sprint: 'vbt', dists: '5,10,20,30', tests: "CMJ, salto horizontal, fuerza máxima y velocidad de barra", tools: ["Fuerza máxima", "Fuerza relativa", "Calculadora de discos", "Prensión manual", "Salto horizontal"] },
-  fondo: { n: "Atletismo: medio fondo y fondo", t: 'res', jump: 'HOP', sprint: 'gct', dists: '5,10,20,30', tests: "Saltitos de tobillo, tiempo de contacto en carrera, Test de Cooper y VFC", tools: ["Zonas de frecuencia", "Ritmo, velocidad", "Test de Cooper", "Variabilidad de la frecuencia", "Tasa de sudoración", "Intervalos según velocidad"] },
-  triatlon: { n: "Triatlón", t: 'res', jump: 'HOP', sprint: 'gct', dists: '5,10,20,30', tests: "Saltitos de tobillo, tiempo de contacto en carrera, Test de Cooper y VFC", tools: ["Zonas de frecuencia", "Ritmo, velocidad", "Variabilidad de la frecuencia", "Tasa de sudoración", "Carga por RPE"] },
-  ciclismo: { n: "Ciclismo", t: 'res', jump: 'CMJ', sprint: 'vbt', dists: '5,10,20,30', tests: "CMJ, velocidad de barra, zonas de frecuencia cardiaca y VFC", tools: ["Zonas de frecuencia", "Variabilidad de la frecuencia", "Tasa de sudoración", "Fuerza máxima", "Carga por RPE"] },
+  fondo: { n: "Atletismo: medio fondo y fondo", t: 'res', jump: 'HOP', sprint: 'gct', dists: '5,10,20,30', tests: "Saltitos de tobillo, tiempo de contacto en carrera, Test de Cooper y VFC", tools: ["Zonas de frecuencia", "Ritmo, velocidad", "Test de Cooper", "Variabilidad de la frecuencia", "Tasa de sudoración", "Intervalos según velocidad", "Energía disponible"] },
+  triatlon: { n: "Triatlón", t: 'res', jump: 'HOP', sprint: 'gct', dists: '5,10,20,30', tests: "Saltitos de tobillo, tiempo de contacto en carrera, Test de Cooper y VFC", tools: ["Zonas de frecuencia", "Ritmo, velocidad", "Variabilidad de la frecuencia", "Tasa de sudoración", "Carga por RPE", "Energía disponible"] },
+  ciclismo: { n: "Ciclismo", t: 'res', jump: 'CMJ', sprint: 'vbt', dists: '5,10,20,30', tests: "CMJ, velocidad de barra, zonas de frecuencia cardiaca y VFC", tools: ["Zonas de frecuencia", "Variabilidad de la frecuencia", "Tasa de sudoración", "Fuerza máxima", "Carga por RPE", "Energía disponible"] },
   natacion: { n: "Natación", t: 'res', jump: 'CMJ', sprint: 'vbt', dists: '5,10,20,30', tests: "CMJ, prensión manual, zonas de frecuencia cardiaca y movilidad", tools: ["Zonas de frecuencia", "Variabilidad de la frecuencia", "Prensión manual", "Movilidad", "Carga por RPE"] },
   pesas: { n: "Halterofilia y powerlifting", t: 'pot', jump: 'CMJ', sprint: 'vbt', dists: '5,10,20,30', tests: "Velocidad de barra, pérdida de velocidad en la serie, fuerza máxima y CMJ", tools: ["Fuerza máxima", "Fuerza relativa", "Calculadora de discos", "Composición corporal", "Movilidad"] },
-  combate: { n: "Deportes de combate", t: 'eq', jump: 'CMJ', sprint: 'T', dists: '5,10,20,30', tests: "CMJ, prensión manual, Test RAST y tiempo de reacción", tools: ["Composición corporal", "Prensión manual", "Test RAST", "Tiempo de reacción", "Tasa de sudoración"] },
-  gimnasia: { n: "Gimnasia", t: 'pot', jump: 'DJ', sprint: 'sprint', dists: '5,10,20', tests: "Drop Jump (RSI), CMJ, fuerza relativa y movilidad", tools: ["Fuerza relativa", "Movilidad", "Índices de salto", "Maduración", "Valoración del aterrizaje"] },
+  combate: { n: "Deportes de combate", t: 'eq', jump: 'CMJ', sprint: 'T', dists: '5,10,20,30', tests: "CMJ, prensión manual, Test RAST y tiempo de reacción", tools: ["Composición corporal", "Prensión manual", "Test RAST", "Tiempo de reacción", "Tasa de sudoración", "Energía disponible"] },
+  gimnasia: { n: "Gimnasia", t: 'pot', jump: 'DJ', sprint: 'sprint', dists: '5,10,20', tests: "Drop Jump (RSI), CMJ, fuerza relativa y movilidad", tools: ["Fuerza relativa", "Movilidad", "Índices de salto", "Maduración", "Valoración del aterrizaje", "Energía disponible"] },
   beisbol: { n: "Béisbol y softbol", t: 'pot', jump: 'CMJ', sprint: 'sprint', dists: '5,10,20,27', tests: "Sprint de 27 m con parciales, CMJ, prensión manual y tiempo de reacción", tools: ["Prensión manual", "Fuerza máxima", "Tiempo de reacción", "Movilidad", "Carga por RPE"] },
   patinaje: { n: "Patinaje de velocidad", t: 'pot', jump: 'CMJ', sprint: 'sprint', dists: '5,10,20,30', tests: "CMJ, salto horizontal, sprint con parciales y zonas de frecuencia cardiaca", tools: ["Índices de salto", "Salto horizontal", "Fuerza relativa", "Zonas de frecuencia", "Carga por RPE"] },
   bmx: { n: "BMX", t: 'pot', jump: 'CMJ', sprint: 'vbt', dists: '5,10,20,30', tests: "CMJ, fuerza máxima, velocidad de barra y tiempo de reacción", tools: ["Fuerza máxima", "Fuerza relativa", "Tiempo de reacción", "Índices de salto", "Carga por RPE"] },
@@ -4431,7 +4431,7 @@ function renderHome() {
     so ? so.soma[1] : H3REF[1],
     isFinite(kgN / cmN) && kgN > 0 ? ectoHC(kgN, cmN) : so ? so.soma[2] : H3REF[2]] : null, cmN);
 }
-function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); renderWall(); }
+function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); renderEA(); } renderRemind(); renderWall(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -5548,6 +5548,46 @@ $('#osSave').onclick = () => {
   $('#osTxt').textContent = sub ? `Puntuación ${sc}/100: problema importante. Avísale a tu entrenador o a tu fisioterapeuta.` : sc ? `Puntuación ${sc}/100: problema leve; vigílalo la próxima semana.` : 'Sin problemas esta semana.';
   $('[name=os0][value="0"]').checked = true; osSync();
 };
+// ---------- energía disponible (REDs): (kcal comidas − gasto del ejercicio) ÷ masa libre de grasa; señales de alerta solo en este teléfono ----------
+const EA_Q = [['reg', 'Le falta la regla 3 meses o más, o le llega muy irregular (sin anticonceptivos hormonales)', 'F'], ['hue', 'Ha tenido una fractura por estrés u otra lesión de hueso en el último año'],
+  ['can', 'Está cansado o sin energía casi todos los días, aunque duerma bien'], ['pes', 'Ha bajado de peso sin buscarlo o rinde menos sin un motivo claro'],
+  ['dig', 'Tiene a menudo hinchazón, dolor de barriga o estreñimiento'], ['enf', 'Se enferma (gripa, infecciones) más que antes']];
+const eaGet = () => { try { const o = JSON.parse(localStorage.getItem('saltolab_reds') || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
+const eaMet = rpe => rpe <= 2 ? 3.5 : rpe <= 4 ? 5 : rpe <= 6 ? 7 : rpe <= 8 ? 9 : 11;   // METs aproximados según el RPE (Ainsworth 2011), criterio de Ímpetu
+function eaCalc(a, now = Date.now()) {
+  const B = lastOf(db.bodies, x => x.athlete === a.id && (x.ffm > 0 || x.fat > 0)), ffm = B ? (B.ffm > 0 ? B.ffm : (B.kg || a.kg) * (1 - B.fat / 100)) : NaN;
+  const D = [];
+  for (let k = 1; k <= 7; k++) {   // los 7 días anteriores (hoy aún no termina)
+    const day = dayKey(now - k * 864e5), F = nFoods(a.id, day); if (F.length < 3) continue;   // días con al menos 3 comidas anotadas
+    const ei = nSum(F).kcal, eee = db.sessions.filter(x => x.athlete === a.id && dayKey(x.date) === day && x.min > 0).reduce((t, x) => t + (eaMet(x.rpe || 5) - 1) * a.kg * x.min / 60, 0);
+    D.push({ day, ei, eee, ea: (ei - eee) / ffm });
+  }
+  const ea = D.length >= 3 && ffm > 0 ? D.reduce((t, x) => t + x.ea, 0) / D.length : NaN;
+  return { ffm, D, ea, lv: !isFinite(ea) ? null : ea >= 45 ? 2 : ea >= 30 ? 1 : 0 };
+}
+function renderEA() {
+  const a = athlete(), menor = a.age > 0 && a.age < 18, r = eaCalc(a), S = eaGet()[a.id] ?? {}, M = S.r ?? {};
+  const LV = [['r', 'Baja para lo que entrena'], ['y', 'Algo justa'], ['g', 'Adecuada']];
+  let h;
+  if (!(r.ffm > 0)) h = '<p class="mut" style="margin:0">Falta la masa libre de grasa: mide la composición corporal (% de grasa) para calcularla.</p><div class="row"><button data-eago="comp">Medir la composición corporal</button></div>';
+  else if (!isFinite(r.ea)) h = `<p class="mut" style="margin:0"><span>Faltan días con comidas anotadas:</span> <b>${r.D.length}/3</b>. <span>Anota en Nutrición todo lo que come al menos 3 días (3 comidas o más por día).</span></p><div class="row"><button data-eago="nutri">Ir a Nutrición</button></div>`;
+  else h = `<div class="stats"><div>Energía disponible<b><i class="dot ${LV[r.lv][0]}" aria-hidden="true"></i>${LV[r.lv][1]}</b>${menor ? '' : `<small>${fx(r.ea, 0)} kcal/kg MLG</small>`}</div><div>Días anotados<b>${r.D.length}/7</b></div>${menor ? '' : `<div>Masa libre de grasa<b>${fx(r.ffm, 1, 'kg')}</b></div>`}</div>`
+    + `<p style="margin:8px 0 0">${['Es baja: el cuerpo no tiene bastante energía para entrenar y además reparar, crecer y mantener las hormonas y los huesos. Si se repite varias semanas, conviene hablar con un médico o un nutricionista.', 'Es algo justa: si dura semanas puede afectar a la recuperación y al rendimiento. Comer más los días de entrenamiento fuerte ayuda.', 'Es adecuada para lo que entrena.'][r.lv]}</p>`
+    + (a.sex === 'M' ? '<p class="mut" style="margin:4px 0 0">En hombres los problemas suelen aparecer con valores algo más bajos que en mujeres.</p>' : '')
+    + '<p class="mut" style="margin:4px 0 0">El gasto del ejercicio es una estimación según la duración y el RPE de cada sesión.</p>';
+  $('#eaOut').innerHTML = h;
+  const Q = EA_Q.filter(([, , s]) => !s || a.sex !== 'M');
+  $('#eaQ').innerHTML = Q.map(([k, t]) => `<label class="chk" style="margin:6px 0"><input type="checkbox" data-eaq="${k}"${M[k] ? ' checked' : ''}> ${t}</label>`).join('');
+  const n = Q.filter(([k]) => M[k]).length, rojo = M.reg || M.hue || r.lv === 0 && n >= 1, amar = n >= 1 || r.lv === 0 || r.lv === 1;
+  $('#eaTxt').innerHTML = rojo ? '<i class="dot r" aria-hidden="true"></i> <span>Varias señales juntas pueden indicar falta de energía (REDs). Lo recomendable es consultar a un médico del deporte o a un nutricionista.</span>'
+    : amar ? '<i class="dot y" aria-hidden="true"></i> <span>Hay alguna señal: vigílalo y vuelve a mirarlo en 2 semanas. Si sigue igual, consulta a un profesional.</span>'
+    : r.lv === 2 ? '<i class="dot g" aria-hidden="true"></i> <span>Sin señales de falta de energía.</span>' : '';
+}
+$('#eaQ').onchange = e => { const k = e.target.dataset?.eaq; if (!k) return; const a = athlete(), O = eaGet(), S = O[a.id] ??= { r: {} };
+  S.r = { ...S.r }; if (e.target.checked) S.r[k] = 1; else delete S.r[k]; S.d = dayKey(Date.now()); localStorage.setItem('saltolab_reds', JSON.stringify(O)); renderEA(); };
+$('#eaOut').onclick = e => { const b = e.target.closest('[data-eago]'); if (!b) return;
+  if (b.dataset.eago === 'nutri') { setMode('nutri'); return scrollTo({ top: 0 }); }
+  toolOpen(TOOLS.find(t => t.t.startsWith('Composición corporal'))); };
 // --- ciclo menstrual: solo en este teléfono (localStorage), nunca en db ni en la nube ---
 const CY = () => { try { return (JSON.parse(localStorage.getItem('saltolab_cy')) || []).sort(); } catch { return []; } };
 function cyInfo(day = dayKey(Date.now())) {
@@ -6127,6 +6167,10 @@ const SCI = [
     'Bosquet L, Montpetit J, Arvisais D, Mujika I (2007). Effects of tapering on performance: a meta-analysis. Medicine & Science in Sports & Exercise, 39(8), 1358–1365.',
     'Helgerud J, Høydal K, Wang E, et al. (2007). Aerobic high-intensity intervals improve VO2max more than moderate training. Medicine & Science in Sports & Exercise, 39(4), 665–671.',
     'Gabbett TJ (2016). The training–injury prevention paradox: should athletes be training smarter and harder? British Journal of Sports Medicine, 50(5), 273–280.']],
+  ['Energía disponible (REDs)', 'Energía disponible = (calorías comidas − gasto del ejercicio) ÷ kg de masa libre de grasa, media de los últimos días con comidas anotadas. Gasto del ejercicio estimado con METs según el RPE de cada sesión (sin el gasto en reposo). Guías: 45 o más, adecuada; menos de 30, baja (en hombres los problemas aparecen con cifras algo más bajas). No es un diagnóstico: el valor de 30 es una guía, no un límite clínico.', [
+    'Mountjoy M, Ackerman KE, Bailey DM, et al. (2023). 2023 International Olympic Committee\'s (IOC) consensus statement on Relative Energy Deficiency in Sport (REDs). British Journal of Sports Medicine, 57(17), 1073–1097.',
+    'Loucks AB, Kiens B, Wright HH (2011). Energy availability in athletes. Journal of Sports Sciences, 29(sup1), S7–S15.',
+    'Ainsworth BE, Haskell WL, Herrmann SD, et al. (2011). 2011 Compendium of Physical Activities: a second update of codes and MET values. Medicine & Science in Sports & Exercise, 43(8), 1575–1581.']],
   ['Carga de entrenamiento y planificador', 'Carga = RPE de sesión × minutos; monotonía; relación aguda:crónica (7 / 28 días).', [
     'Foster C (1998). Monitoring training in athletes with reference to overtraining syndrome. Medicine & Science in Sports & Exercise, 30(7), 1164–1168.',
     'Foster C, Florhaug JA, Franklin J, et al. (2001). A new approach to monitoring exercise training. Journal of Strength and Conditioning Research, 15(1), 109–115.',
@@ -7441,7 +7485,7 @@ $$('nav button').forEach(b => b.addEventListener('click', showGuideV));
 
 // ---------- índice de herramientas: una a la vez, por categorías y con buscador ----------
 const TOOL_CATS = [
-  ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Molestias semanales', 'Ciclo menstrual', 'Energía y nutrición diaria', 'Maduración', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Registro de lesiones', 'Salud antes de entrenar']],
+  ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Molestias semanales', 'Ciclo menstrual', 'Energía y nutrición diaria', 'Energía disponible', 'Maduración', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Registro de lesiones', 'Salud antes de entrenar']],
   ['Fuerza y potencia', ['Fuerza máxima', 'Fuerza relativa', 'Índices de salto', 'Saltos en un video de partido', 'Salto horizontal', 'Lanzamiento de disco', 'Prensión manual', 'Calculadora de discos']],
   ['Velocidad y resistencia', ['Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Test Bronco', 'Tiempo de reacción']],
   ['Movimiento y vuelta al deporte', ['Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad', 'Copenhagen y puente', 'Calentamiento preventivo']],
@@ -7472,6 +7516,7 @@ const TOOL_D = {   // ícono y para qué sirve cada herramienta (por el comienzo
   'Salud antes de entrenar': ['escudo', 'Cuestionario tipo PAR-Q: ¿puede empezar a entrenar con seguridad?'],
   'Ciclo menstrual': ['luna', 'Fases del ciclo y síntomas, solo en este teléfono.'],
   'Energía y nutrición diaria': ['fuego', 'Calorías y macronutrientes según el entrenamiento.'],
+  'Energía disponible': ['fuego', 'Si come lo suficiente para lo que entrena (REDs).'],
   'Maduración': ['sube', 'Pico de crecimiento y edad biológica en jóvenes.'],
   'Tasa de sudoración': ['matraz', 'Cuánto líquido pierde y cuánto beber.'],
   'Variabilidad de la frecuencia': ['corazon', 'VFC de la mañana para ver la recuperación.'],
