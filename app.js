@@ -4459,6 +4459,7 @@ const NUMS = { cfg: [], test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', '
 function clean(kind, d, id, u) {
   if (!d || typeof d !== 'object' || !okId(id)) return null;
   const o = { id, u };
+  if (okId(d.by)) o.by = d.by;   // qué entrenador del equipo lo creó (lo anota el servidor)
   NUMS[kind].forEach(k => { const v = num(d[k]); if (v !== undefined) o[k] = v; });
   if (kind === 'body' && Array.isArray(d.soma) && d.soma.length === 3 && d.soma.every(x => num(x) !== undefined)) o.soma = d.soma.map(num);
   if (kind === 'athlete') {
@@ -4479,7 +4480,7 @@ function clean(kind, d, id, u) {
   if (kind === 'kudo' || kind === 'cmt') { o.act = okId(d.act); o.dev = okId(d.dev); o.by = String(d.by ?? '').slice(0, 40) || 'Alguien'; o.date = okDate(d.date);
     if (kind === 'cmt') o.txt = String(d.txt ?? '').slice(0, 280).trim(); return o.act && o.date && (kind === 'kudo' || o.txt) ? o : null; }
   if (kind === 'chal') { o.name = String(d.name ?? '').slice(0, 40); o.m = CH_M[d.m] ? d.m : 'km'; o.type = AC_T.includes(d.type) ? d.type : ''; o.from = okDate(d.from); o.to = okDate(d.to); return o.name && o.from && o.to ? o : null; }
-  if (kind === 'cfg') { const k = CFG_KEYS[String(id).replace(/^cfg_/, '')]; if (!k || d.k !== k || typeof d.v !== 'string' || d.v.length > 400000) return null; try { JSON.parse(d.v); } catch { return null; } o.k = k; o.v = d.v; return o; }
+  if (kind === 'cfg') { const k = CFG_KEYS[String(id).replace(/^cfg_/, '').replace(/^mis_[\w-]+$/, 'mis')]; if (!k || d.k !== k || typeof d.v !== 'string' || d.v.length > 400000) return null; try { JSON.parse(d.v); } catch { return null; } o.k = k; o.v = d.v; return o; }
   if (kind === 'group') { o.name = String(d.name ?? '').slice(0, 40); if (okSport(d.sport)) o.sport = d.sport; if (okFoto(d.foto)) o.foto = d.foto; return o.name ? o : null; }
   o.athlete = okId(d.athlete); o.date = okDate(d.date);
   if (!o.athlete || !o.date) return null;
@@ -4576,8 +4577,10 @@ function cfgAplica(it) {
 }
 function cfgScan() {   // lo que cambió en este teléfono pasa a db.cfgs para subirse
   if (db.ro) return; let ch = false;
-  for (const [s, k] of Object.entries(CFG_KEYS)) { const v = localStorage.getItem(k); if (v == null) continue;
-    const id = 'cfg_' + s, it = db.cfgs.find(x => x.id === id); if (it?.v === v) continue;
+  for (const [s, k] of Object.entries(CFG_KEYS)) { let v = localStorage.getItem(k); if (v == null) continue;
+    // un ayudante solo sube sus propias clases guardadas; el macrociclo y lo demás son del entrenador principal
+    if (db.rol) { if (s !== 'mis') continue; try { v = JSON.stringify(JSON.parse(v).filter(x => x?.by === db.cid)); } catch { continue; } }
+    const id = 'cfg_' + s + (db.rol ? '_' + db.cid : ''), it = db.cfgs.find(x => x.id === id); if (it?.v === v) continue;
     if (it) Object.assign(it, { v, u: Date.now() }); else db.cfgs.push({ id, k, v, u: Date.now() }); ch = true; }
   if (ch) persistLocal(); return ch;
 }
@@ -4611,6 +4614,7 @@ async function sync() {
   if (syncing) { syncAgain = true; return; }
   syncing = true; syncState('Sincronizando…');
   try {
+    if (db.rol && !await cInfo()) return;   // entrenador invitado: rol y equipos al día (o le pasaron el mando, o lo quitaron)
     // 1) subir lo editado desde la última subida
     cfgScan(); const t = Date.now(), since = db.pushedAt ?? 0;
     const grande = (kind, x) => kind === 'cfg' || JSON.stringify(x).length > 19000;
@@ -4619,17 +4623,21 @@ async function sync() {
       .concat(db.deleted.filter(d => d.u > since).map(d => ({ id: d.id, kind: d.kind, data: null, deleted: true, u: d.u })));
     // la planificación y las clases grandes van aparte: si el servidor no las acepta, el resto del equipo se sincroniza igual
     const big = rows.filter(r => !r.deleted && grande(r.kind, r.data)), base = rows.filter(r => !big.includes(r));
-    if (!db.ro) for (let i = 0; i < base.length; i += 500) await rpc('sl_push', { code: db.team, rows: base.slice(i, i + 500) });
-    if (!db.ro && big.length) try { for (let i = 0; i < big.length; i += 20) await rpc('sl_push', { code: db.team, rows: big.slice(i, i + 20).filter(r => JSON.stringify(r.data).length < CFG_MAX) }); db.cfgPend = false; }
+    // un ayudante sube con su propia clave: lo que no le toca cambiar vuelve y se deshace en su teléfono
+    const rej = [], push = async L => { if (!db.rol) return rpc('sl_push', { code: db.team, rows: L }); const r = await rpc('sl_c_push', { token: db.team, rows: L }); rej.push(...(r?.rej || [])); };
+    if (!db.ro) for (let i = 0; i < base.length; i += 500) await push(base.slice(i, i + 500));
+    if (!db.ro && big.length) try { for (let i = 0; i < big.length; i += 20) await push(big.slice(i, i + 20).filter(r => JSON.stringify(r.data).length < CFG_MAX)); db.cfgPend = false; }
       catch (e) { db.cfgPend = true; console.warn('planificación sin sincronizar:', e.message); }
     db.pushedAt = t;
+    let changed = rej.length ? await cDeshace([...new Set(rej)], rows) : false;
     // 2) bajar lo que cambió en el servidor (el servidor repite los últimos 5 min por seguridad)
-    const since0 = db.pulledAt ?? '1970-01-01T00:00:00Z', got = await (db.ro ? rpc('sl_ro_pull', { token: db.team, since: since0 }) : rpc('sl_pull', { code: db.team, since: since0 }));
+    const since0 = db.pulledAt ?? '1970-01-01T00:00:00Z', got = await (db.rol ? rpc('sl_c_pull', { token: db.team, since: since0 }) : db.ro ? rpc('sl_ro_pull', { token: db.team, since: since0 }) : rpc('sl_pull', { code: db.team, since: since0 }));
     if (got.length) db.pulledAt = got.at(-1).updated_at;
-    const changed = merge(got);
+    changed = merge(got) || changed;
     db.syncedAt = Date.now(); persistLocal();
     if (changed) { renderAthletes(); refresh(); }
-    syncState(db.ro ? 'Solo lectura' : 'Sincronizado');
+    syncState(db.ro ? 'Solo lectura' : rej.length ? 'Sincronizado · hay cambios que solo hace el entrenador principal' : 'Sincronizado');
+    if (rej.length) cAvisoNo();
     if (coach()) await coachSync();
     accSave().catch(() => {}); pushSave().catch(() => {});
   } catch (e) {
@@ -4640,6 +4648,69 @@ async function sync() {
   }
 }
 addEventListener('online', sync);
+
+// ---------- varios entrenadores: el principal tiene el código; ayudantes y «solo ver» entran con su propia clave ----------
+const C_ROL = { ayudante: 'Ayudante', lector: 'Solo ver' };
+// lo que el servidor no aceptó (cambiar algo del principal, de otro entrenador o del atleta) vuelve a como está allí
+async function cDeshace(ids, sent) {
+  let got = []; try { got = await rpc('sl_c_get', { token: db.team, ids }); } catch { return false; }
+  const kindOf = new Map(sent.map(r => [r.id, r.kind])), srv = new Map(got.map(r => [r.id, r]));
+  for (const id of ids) {
+    const r = srv.get(id), kind = r?.kind ?? kindOf.get(id); if (!LISTS[kind]) continue;
+    const L = LISTS[kind](), i = L.findIndex(x => x.id === id); if (i >= 0) L.splice(i, 1);
+    db.deleted = db.deleted.filter(d => d.id !== id);
+    if (!r) continue;   // no existía en el servidor: lo creado aquí se quita
+    if (r.deleted) { db.deleted.push({ id, kind, u: +r.u }); continue; }
+    const it = clean(kind, r.data, id, +r.u); if (!it) continue; L.push(it);
+    if (kind === 'cfg') { try { localStorage.setItem(it.k, it.v); } catch {} if (typeof ENT_C === 'object' && ENT_C?.clear) ENT_C.clear(); }
+  }
+  persistLocal(); return true;
+}
+let cAvisado = 0;
+function cAvisoNo() { if (Date.now() - cAvisado < 6e5) return; cAvisado = Date.now();
+  aviso('Algunos cambios no se guardaron: solo el entrenador principal puede hacerlos (equipos, macrociclo, borrar atletas o cambiar lo que registró otro entrenador). En tu teléfono volvieron a como estaban.'); }
+async function cInfo() {   // false: este teléfono dejó de usar su clave de entrenador invitado
+  let r; try { r = await rpc('sl_c_info', { token: db.team }); }
+  catch (e) {
+    if (!/acceso retirado/.test(e.message)) throw e;
+    cSalir(); syncState('Sin sincronizar'); showTeam();
+    aviso('El entrenador principal te quitó del equipo. Lo que ya estaba en este teléfono se queda aquí, pero ya no se sincroniza.'); return false;
+  }
+  if (r.promo) {   // le pasaron el mando: desde ahora usa el código del equipo
+    Object.assign(db, { team: r.promo, ro: false, pushedAt: 0, pulledAt: null }); ['rol', 'cid', 'chead', 'cgrps', 'cname'].forEach(k => delete db[k]);
+    persistLocal(); cCuerpo(); showTeam();
+    aviso('Ahora eres el entrenador principal del equipo. Desde «Mis atletas y equipos» puedes invitar entrenadores, cambiar lo que puede hacer cada uno o quitarlos.');
+    return true;
+  }
+  const g = JSON.stringify(r.grps ?? null);
+  // le cambiaron los equipos o el rol: se baja todo de nuevo (sin las marcas de «borrado» de los atletas que antes no veía)
+  if (g !== JSON.stringify(db.cgrps ?? null) || r.role !== db.rol) { db.pulledAt = null; db.deleted = db.deleted.filter(d => d.u > (db.pushedAt ?? 0)); }
+  Object.assign(db, { rol: r.role, cid: r.id, chead: r.head || db.chead || '', cgrps: r.grps ?? null, cname: r.name, ro: r.role === 'lector' }); persistLocal(); cCuerpo();
+  return true;
+}
+function cSalir() { Object.assign(db, { team: null, ro: false, pushedAt: null, pulledAt: null, syncedAt: null }); ['rol', 'cid', 'chead', 'cgrps', 'cname'].forEach(k => delete db[k]); persistLocal(); cCuerpo(); }
+function cCuerpo() { document.body.classList.toggle('cAyu', !!db.rol); document.body.classList.toggle('cLec', db.rol === 'lector'); }
+cCuerpo();
+const coachCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(16))].map(x => A[x % 32]).join('').replace(/(.{4})(?=.)/g, '$1-'); };
+const cClave = () => [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, '0')).join('');
+// un entrenador acepta la invitación con el código que le pasó el principal
+async function cUnirme(code) {
+  $('#teamErr').textContent = ''; let inf;
+  try { inf = await rpc('sl_coach_invite_info', { invite: code }); }
+  catch (e) { $('#teamErr').textContent = /no válida/.test(e.message) ? 'Esa invitación no existe o ya venció (dura 7 días y sirve una vez).' : 'Error: ' + e.message; return; }
+  const quien = inf.head ? `${inf.head} te invita` : 'Te invitan', como = inf.role === 'lector' ? 'a ver los datos del equipo (sin cambiar nada)' : 'como ayudante';
+  if (db.team && !await pregunta('Este teléfono ya sincroniza otros datos. Si te unes, dejará de sincronizarlos (no se borran). ¿Continuar?')) return;
+  if (!await pregunta(`${quien} ${como}. ¿Unirte?`, { si: 'Unirme' })) return;
+  const nom = (me()?.name || inf.name || '').trim() || (await pedir('Tu nombre (lo verá el entrenador principal)', ''))?.trim(); if (!nom) return;
+  const tok = cClave(); let r;
+  try { r = await rpc('sl_coach_join', { invite: code, token: tok, name: nom }); }
+  catch (e) { $('#teamErr').textContent = 'No se pudo unir: ' + e.message; return; }
+  dropUntouchedDefault();
+  Object.assign(db, { team: tok, rol: r.role, cid: r.id, chead: r.head || '', cgrps: r.grps ?? null, cname: nom, ro: r.role === 'lector', pushedAt: 0, pulledAt: null }); persistLocal(); cCuerpo();
+  if (perf !== 'coach') { localStorage.setItem('saltolab_perfil', 'coach'); applyPerf('coach'); }
+  showTeam(); showCoach(); await sync(); renderAthletes(); renderGroups(); refresh();
+  $('#teamErr').textContent = r.role === 'lector' ? 'Listo: ya ves los datos del equipo ✓' : 'Listo: ya eres ayudante del equipo ✓';
+}
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
 setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 60000);
 
@@ -4648,7 +4719,11 @@ function showTeam() {
   $('#teamOff').classList.toggle('hide', !!db.team); $('#teamOn').classList.toggle('hide', !db.team);
   $('#teamShow').textContent = db.team ?? ''; syncState($('#syncState').textContent);
   $('#athLinkName').textContent = athlete().name; $('#athLinkOut').classList.add('hide');
-  $('#teamEdit').classList.toggle('hide', !!db.ro); $('#roNote').classList.toggle('hide', !db.ro); $('#roShow').classList.add('hide');
+  $('#teamEdit').classList.toggle('hide', !!db.ro || !!db.rol); $('#roNote').classList.toggle('hide', !db.ro || !!db.rol); $('#roShow').classList.add('hide');
+  // entrenador invitado: entra con su propia clave, que no se muestra ni se comparte
+  $('#teamCodeBox').classList.toggle('hide', !!db.rol); $('#teamCopy').classList.toggle('hide', !!db.rol); $('#teamRolNote').classList.toggle('hide', !db.rol);
+  if (db.rol) $('#teamRolNote').textContent = T(db.rol === 'lector' ? 'Entras para ver los datos con tu propia clave: no necesitas código.' : 'Entras como ayudante con tu propia clave: no necesitas código.') + (db.chead ? ' ' + T(`Entrenador principal: ${db.chead}.`) : '');
+  $('#teamLeave').textContent = T(db.rol ? 'Salir del equipo' : 'Dejar de sincronizar este teléfono');
 }
 function newCode() {   // 12 caracteres sin letras confusas (≈60 bits)
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = crypto.getRandomValues(new Uint8Array(12));
@@ -4669,7 +4744,8 @@ async function enterTeam(code, create) {
     if (!ro) { $('#teamErr').textContent = /no encontrado/.test(e.message) ? 'Ese código de equipo no existe.' : 'Error: ' + e.message; return; }
   }
   if (!create) dropUntouchedDefault();
-  Object.assign(db, { team: code, ro, pushedAt: 0, pulledAt: null }); persistLocal();
+  ['rol', 'cid', 'chead', 'cgrps', 'cname'].forEach(k => delete db[k]);
+  Object.assign(db, { team: code, ro, pushedAt: 0, pulledAt: null }); persistLocal(); cCuerpo();
   showTeam(); await sync(); renderAthletes(); refresh();
 }
 $('#teamBtn').onclick = () => { $('#teamErr').textContent = ''; showTeam(); showCoach(); renderGroups(); $('#teamDlg').showModal(); };
@@ -4677,12 +4753,14 @@ $('#teamClose').onclick = () => $('#teamDlg').close();
 $('#teamCreate').onclick = () => enterTeam(newCode(), true);
 $('#teamJoin').onclick = () => {
   const code = $('#teamCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(?=.)/g, '$1-');
-  if (code.length !== 14) return $('#teamErr').textContent = 'El código tiene 12 letras o números (XXXX-XXXX-XXXX).';
+  if (code.length === 19) return cUnirme(code);   // invitación de entrenador: 16 letras o números
+  if (code.length !== 14) return $('#teamErr').textContent = 'El código tiene 12 letras o números (XXXX-XXXX-XXXX), o 16 si es una invitación de entrenador.';
   enterTeam(code, false);
 };
 $('#teamCopy').onclick = () => navigator.clipboard?.writeText(db.team).then(() => $('#teamCopy').textContent = 'Copiado ✓');
 $('#teamSync').onclick = sync;
 $('#teamLeave').onclick = async () => {
+  if (db.rol) return $('#coSalir').onclick();
   if (!await pregunta('Este teléfono dejará de sincronizar. Los datos que ya tiene se quedan aquí. ¿Continuar?')) return;
   Object.assign(db, { team: null, ro: false, pushedAt: null, pulledAt: null, syncedAt: null }); persistLocal(); showTeam(); syncState('Sin sincronizar');
 };
@@ -7451,6 +7529,8 @@ function renderGroups() {
   const g = localStorage.getItem(GRP_KEY), gs = db.groups;
   $('#grpSel').innerHTML = `<option value="">Todos los atletas (${db.athletes.length})</option>` + gs.map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${db.athletes.filter(a => a.grp === x.id).length})</option>`).join('');
   $('#grpSel').value = gs.some(x => x.id === g) ? g : ''; $('#grpFilter').style.display = gs.length ? '' : 'none'; showGrpLogo();
+  renderCoaches();
+  if (db.rol) { $('#grpList').innerHTML = gs.length ? gs.map(x => `<div class="row" style="align-items:center"><span class="av">${avHtml(x.foto, x.name)}</span><span style="flex:1;min-width:0"><b>${esc(x.name)}</b><br><span class="mut" style="font-size:13px">${db.athletes.filter(a => a.grp === x.id).length} atletas</span></span></div>`).join('') : '<p class="mut">Todavía no hay equipos.</p>'; return; }
   $('#grpList').innerHTML = gs.length ? gs.map(x => `<div class="row" style="align-items:center"><button class="av" data-glogo="${esc(x.id)}" title="Logo del equipo" aria-label="Logo de ${esc(x.name)}">${avHtml(x.foto, x.name)}</button><span style="flex:1;min-width:0"><b>${esc(x.name)}</b><br><span class="mut" style="font-size:13px">${db.athletes.filter(a => a.grp === x.id).length} atletas</span>${x.sport ? `<span class="mut" style="font-size:13px"> · ${esc(SPORTS[x.sport]?.n ?? '')}</span>` : ''}</span>
     <button data-ginv="${esc(x.id)}" class="mark set">Invitar</button><button data-gsp="${esc(x.id)}">Deporte</button><button data-gren="${esc(x.id)}" aria-label="Renombrar ${esc(x.name)}"><svg class="ic"><use href="#i-editar"/></svg></button><button data-gdel="${esc(x.id)}" aria-label="Borrar ${esc(x.name)}">✕</button></div>`).join('')
     : '<p class="mut">Todavía no tienes equipos.</p>';
@@ -7538,6 +7618,122 @@ $('#invShare').onclick = async () => {
 };
 $('#invClose').onclick = () => $('#invDlg').close();
 
+// ---------- entrenadores del equipo (los ve y maneja el principal) ----------
+const CO_INV = 'saltolab_coinv', coInvAll = () => { try { return JSON.parse(localStorage.getItem(CO_INV) || '{}'); } catch { return {}; } };
+const cMiNombre = () => (me()?.name || auth()?.name || '').trim().slice(0, 60);
+const coGrpTxt = g => !g?.length ? 'Todos los equipos' : g.map(id => db.groups.find(x => x.id === id)?.name).filter(Boolean).join(', ') || 'Equipos borrados';
+const coVisto = t => { const h = (Date.now() - Date.parse(t)) / 36e5; return !isFinite(h) ? '' : h < 2 ? 'Activo hace poco' : h < 48 ? `Visto hace ${Math.round(h)} h` : `Visto hace ${Math.round(h / 24)} días`; };
+let CO = null;
+async function renderCoaches() {
+  const box = $('#coBox'), yo = $('#coYo'); if (!box) return;
+  box.classList.toggle('hide', !!db.rol || !!db.ro); yo.classList.toggle('hide', !db.rol);
+  if (db.rol) {
+    const qq = db.rol === 'lector' ? 'Ves los datos del equipo' : 'Eres ayudante del equipo';
+    $('#coYoTxt').textContent = T(db.chead ? `${qq} de ${db.chead} · ${coGrpTxt(db.cgrps)}.` : `${qq} · ${coGrpTxt(db.cgrps)}.`);
+    $('#coYoPuede').textContent = T(db.rol === 'lector' ? 'Ves los atletas y sus datos, pero no puedes cambiar nada.'
+      : 'Puedes medir, registrar sesiones, bienestar, tests y lesiones, y preparar tus clases. El macrociclo, los equipos y lo que registró otro entrenador solo los cambia el entrenador principal.');
+    return;
+  }
+  if (db.ro) return;
+  const L = $('#coList'), yoF = `<div class="coF"><span class="av">${avHtml(null, cMiNombre() || 'Tú')}</span><span><b>Tú${cMiNombre() ? ` <span class="mut" translate="no">· ${esc(cMiNombre())}</span>` : ''}</b><small>Entrenador principal · todos los equipos</small></span></div>`;
+  if (!db.team) { L.innerHTML = yoF + '<p class="mut" style="margin:6px 0">Al invitar al primero se activa la sincronización de tus datos.</p>'; return; }
+  L.innerHTML = yoF + '<p class="mut" style="margin:6px 0">Cargando…</p>';
+  try { CO = await rpc('sl_coach_list', { code: db.team, head: cMiNombre() || null }); }
+  catch (e) { L.innerHTML = yoF + `<p class="mut" style="margin:6px 0">${esc(T('No se pudo cargar la lista de entrenadores (¿hay internet?).'))}</p>`; return; }
+  const ci = coInvAll();
+  L.innerHTML = yoF + CO.coaches.map(c => `<div class="coF"><span class="av">${avHtml(null, c.name)}</span><span><b translate="no">${esc(c.name)}</b><small>${esc(T(C_ROL[c.role]))} · ${esc(T(coGrpTxt(c.grps)))}${c.pend ? ' · ' + esc(T('recibirá el mando al abrir la app')) : c.seen ? ' · ' + esc(T(coVisto(c.seen))) : ''}</small></span>${c.pend ? '' : `<button data-coed="${esc(c.id)}">Cambiar</button>`}</div>`).join('')
+    + CO.invites.map(v => `<div class="coF coPend"><span class="av">${avHtml(null, v.name)}</span><span><b translate="no">${esc(v.name)}</b><small>${esc(T('Invitación pendiente'))} · ${esc(T(C_ROL[v.role]))} · ${esc(T('vence el'))} ${new Date(v.exp).toLocaleDateString(LOC, { day: 'numeric', month: 'short' })}</small></span>${ci[v.id] ? `<button data-coinv="${esc(v.id)}">Código</button>` : ''}<button data-coinvx="${esc(v.id)}" aria-label="Cancelar la invitación de ${esc(v.name)}">✕</button></div>`).join('');
+  $$('[data-coed]').forEach(b => b.onclick = () => coEditar(CO.coaches.find(c => c.id === b.dataset.coed)));
+  $$('[data-coinv]').forEach(b => b.onclick = () => { const v = CO.invites.find(x => x.id === b.dataset.coinv); coCodigo(v.name, coInvAll()[v.id]); });
+  $$('[data-coinvx]').forEach(b => b.onclick = async () => { const v = CO.invites.find(x => x.id === b.dataset.coinvx);
+    if (!await pregunta(`¿Cancelar la invitación de ${v.name}? Su código dejará de servir.`, { si: 'Cancelar invitación', no: 'Volver', peligro: true })) return;
+    try { await rpc('sl_coach_invite_del', { code: db.team, id: v.id }); } catch (e) { return aviso('No se pudo cancelar: ' + e.message); }
+    const a = coInvAll(); delete a[v.id]; localStorage.setItem(CO_INV, JSON.stringify(a)); renderCoaches(); });
+}
+// ventana con nombre, rol y equipos (para invitar o para cambiar a un entrenador)
+function pedirCoach(c = {}, edita = false) {
+  const run = () => new Promise(res => {
+    const d = $('#msgDlg'); if (!d) return res(null);
+    const gs = db.groups, sel = new Set(c.grps || []);
+    d.innerHTML = `<h2 class="msgTit">${edita ? esc(c.name) : 'Invitar entrenador'}</h2>`
+      + (edita ? '' : `<label class="msgLab">Nombre<input id="coN" maxlength="60" autocomplete="off" placeholder="Por ejemplo «Carlos, preparador físico»"></label>`)
+      + `<label class="msgLab">Qué puede hacer<select id="coR"><option value="ayudante">Ayudante: mide, registra y prepara sus clases</option><option value="lector">Solo ver: no cambia nada</option></select></label>`
+      + (gs.length ? `<p class="msgLab" style="margin-bottom:0">Equipos que ve</p><div class="coChk"><label class="chk"><input type="checkbox" id="coTodos"${sel.size ? '' : ' checked'}> Todos</label>${gs.map(x => `<label class="chk"><input type="checkbox" data-cog="${esc(x.id)}"${sel.has(x.id) ? ' checked' : ''}> <span translate="no">${esc(x.name)}</span></label>`).join('')}</div>` : '')
+      + `<p class="msgErr" id="coErr"></p><div class="msgBtns" style="flex-wrap:wrap">`
+      + (edita ? `<button type="button" id="coQuita" class="msgPeligro">Quitar del equipo</button><button type="button" id="coMando">Hacerlo principal</button>` : '')
+      + `<button type="button" id="msgNo">Cancelar</button><button type="button" id="msgSi" class="mark set">${edita ? 'Guardar' : 'Crear invitación'}</button></div>`;
+    d.querySelector('#coR').value = c.role || 'ayudante';
+    const todos = d.querySelector('#coTodos'), gch = [...d.querySelectorAll('[data-cog]')];
+    if (todos) { todos.onchange = () => { if (todos.checked) gch.forEach(x => x.checked = false); }; gch.forEach(x => x.onchange = () => { todos.checked = !gch.some(y => y.checked); }); }
+    let hecho = false; const fin = v => { if (hecho) return; hecho = true; d.onclose = null; if (d.open) d.close(); res(v); };
+    const datos = () => ({ name: edita ? c.name : d.querySelector('#coN').value.trim().slice(0, 60), role: d.querySelector('#coR').value, grps: gch.filter(x => x.checked).map(x => x.dataset.cog) });
+    d.querySelector('#msgSi').onclick = () => { const r = datos(); if (!r.name) { d.querySelector('#coErr').textContent = msgTxt('Escribe su nombre.'); return d.querySelector('#coN').focus(); } fin({ que: 'guardar', ...r }); };
+    d.querySelector('#msgNo').onclick = () => fin(null); d.onclose = () => fin(null);
+    d.querySelector('#coQuita')?.addEventListener('click', () => fin({ que: 'quitar' }));
+    d.querySelector('#coMando')?.addEventListener('click', () => fin({ que: 'mando' }));
+    d.showModal(); (d.querySelector('#coN') || d.querySelector('#coR')).focus();
+  });
+  return MSG.q = MSG.q.then(run, run);
+}
+function coCodigo(name, code) {
+  const run = () => new Promise(res => {
+    const d = $('#msgDlg'); if (!d) return res();
+    const url = location.origin + location.pathname + '#entrenador=' + code;
+    d.innerHTML = `<h2 class="msgTit">Invitación para <span translate="no">${esc(name)}</span></h2>
+      <p class="mut" style="margin:0">Pásale este código. Lo escribe en Ímpetu, en Mis atletas › Mis teléfonos y enlaces, o abre el enlace. Sirve una sola vez y vence en 7 días.</p>
+      <p class="coCode" translate="no">${esc(code)}</p><p class="msgErr" id="coErr"></p>
+      <div class="msgBtns"><button type="button" id="msgNo">Cerrar</button><button type="button" id="msgSi" class="mark set">Compartir</button></div>`;
+    let hecho = false; const fin = () => { if (hecho) return; hecho = true; d.onclose = null; if (d.open) d.close(); res(); };
+    d.querySelector('#msgSi').onclick = async () => {
+      try { await navigator.share({ title: 'Ímpetu', text: `Te invito como entrenador de mi equipo en Ímpetu (código ${code})`, url }); }
+      catch { try { await navigator.clipboard.writeText(url); d.querySelector('#coErr').textContent = msgTxt('Enlace copiado ✓'); } catch {} } };
+    d.querySelector('#msgNo').onclick = fin; d.onclose = fin; d.showModal();
+  });
+  return MSG.q = MSG.q.then(run, run);
+}
+const coVuelve = () => { $('#teamDlg').open || $('#teamDlg').showModal(); renderCoaches(); };
+$('#coInv').onclick = async () => {
+  if (db.ro || db.rol) return;
+  if (!db.team) {
+    if (!await pregunta('Para invitar entrenadores, tus datos se guardan en internet con un código privado de sincronización (solo lo tienen tus teléfonos). ¿Activarlo ahora?')) return;
+    await enterTeam(newCode(), true); if (!db.team) return aviso($('#teamErr').textContent || 'No se pudo activar la sincronización.');
+  }
+  const r = await pedirCoach(); if (!r) return coVuelve();
+  const code = coachCode(); let id;
+  try { id = await rpc('sl_coach_invite', { code: db.team, invite: code, name: r.name, role: r.role, grps: r.grps.length ? r.grps : null }); }
+  catch (e) { await aviso('No se pudo crear la invitación (¿hay internet?): ' + e.message); return coVuelve(); }
+  localStorage.setItem(CO_INV, JSON.stringify({ ...coInvAll(), [id]: code })); await coCodigo(r.name, code); coVuelve();
+};
+async function coEditar(c) {
+  const r = await pedirCoach(c, true); if (!r) return coVuelve();
+  try {
+    if (r.que === 'guardar') await rpc('sl_coach_set', { code: db.team, id: c.id, role: r.role, grps: r.grps.length ? r.grps : null });
+    else if (r.que === 'quitar') {
+      if (!await pregunta(`¿Quitar a ${c.name} del equipo? Dejará de ver y sincronizar los datos. Lo que ya registró se queda.`, { si: 'Quitar', peligro: true })) return coVuelve();
+      await rpc('sl_coach_remove', { code: db.team, id: c.id });
+    } else if (r.que === 'mando') await coMando(c);
+  } catch (e) { await aviso('No se pudo: ' + e.message); }
+  coVuelve();
+}
+// pasar el mando: el equipo cambia de código; el elegido lo recibe solo y quien era principal queda como ayudante
+async function coMando(c) {
+  if (!await pregunta(`${c.name} pasará a ser el entrenador principal y tú quedarás como ayudante de todos los equipos. El código de sincronización cambiará: tus otros teléfonos con el código actual dejarán de sincronizar. Las invitaciones de atletas y el código de solo lectura siguen sirviendo. ¿Continuar?`, { si: 'Pasar el mando', peligro: true })) return;
+  await sync();
+  const nc = newCode(), tok = cClave(), nom = cMiNombre() || 'Entrenador';
+  const id = await rpc('sl_coach_transfer', { code: db.team, id: c.id, newcode: nc, mytoken: tok, myname: nom });
+  Object.assign(db, { team: tok, rol: 'ayudante', cid: id, chead: c.name, cgrps: null, cname: nom, ro: false, pushedAt: Date.now(), pulledAt: null });
+  localStorage.removeItem(CO_INV); persistLocal(); cCuerpo(); showTeam(); renderGroups();
+  await aviso(`Listo: ${c.name} es ahora el entrenador principal. Recibirá el nuevo código la próxima vez que abra Ímpetu.`);
+}
+$('#coSalir').onclick = async () => {
+  if (!await pregunta('¿Salir del equipo? Dejarás de ver y sincronizar sus datos. Lo que ya está en este teléfono se queda aquí.', { si: 'Salir', peligro: true })) return;
+  try { await rpc('sl_c_leave', { token: db.team }); } catch {}
+  cSalir(); syncState('Sin sincronizar'); showTeam(); showCoach(); renderGroups();
+};
+{ const m = location.hash.match(/^#entrenador=([A-Za-z0-9-]{16,19})$/);   // enlace de invitación para un entrenador
+  if (m) { history.replaceState(null, '', location.pathname + location.search);
+    setTimeout(() => { TEAMV = 'tel'; showTeam(); showCoach(); $('#teamDlg').showModal(); cUnirme(m[1].toUpperCase()); }, 300); } }
+
 // ---------- atleta unido al equipo de su entrenador ----------
 const C_KINDS = ['jump', 'sprint', 'test', 'body', 'wellness', 'session'], C_FROM = ['plan', 'routine', 'rm', 'note', 'event'];   // C_FROM: solo los escribe el entrenador
 // lo que el atleta elige compartir además: sus lesiones (sí, salvo que lo quite) y su alimentación (solo si lo activa)
@@ -7560,7 +7756,7 @@ function showCoach() {
   // entrenador: primero sus atletas y equipos; los teléfonos, ayudantes y enlaces van aparte
   const tel = perf !== 'atleta' && TEAMV === 'tel';
   $('#grpBox').classList.toggle('hide', perf !== 'coach' || tel); $('#teamTel').classList.toggle('hide', ath || perf === 'coach' && !tel); $('#teamTelBack').classList.toggle('hide', !tel);
-  $('#teamTitle').textContent = perf === 'atleta' ? 'Mi equipo' : tel ? 'Mis teléfonos y ayudantes' : 'Mis atletas y equipos';
+  $('#teamTitle').textContent = perf === 'atleta' ? 'Mi equipo' : tel ? 'Mis teléfonos y enlaces' : 'Mis atletas y equipos';
   $('#syncLine').classList.toggle('hide', ath);
   $('#cOff').classList.toggle('hide', !!c); $('#cOn').classList.toggle('hide', !c);
   if (c) { $('#cName').textContent = c.name; $('#cLogo').innerHTML = avHtml(c.gfoto, c.name); $('#cAth').textContent = db.athletes.find(a => a.id === c.aid)?.name ?? 'tu atleta';
@@ -7896,7 +8092,7 @@ async function authTok() {
   return auth().at;
 }
 const accKeys = () => { const c = coach();
-  return { team: db.team || null, ro: !!db.ro, coach: c && { tok: c.tok, name: c.name, aid: c.aid }, perfil: localStorage.getItem('saltolab_perfil'), obj: obGet(), self: selfId(), me: me(), inv: JSON.parse(localStorage.getItem('saltolab_inv') || '{}') }; };
+  return { team: db.team || null, ro: !!db.ro, ...(db.rol ? { rol: db.rol, cid: db.cid, chead: db.chead || '', cgrps: db.cgrps ?? null } : {}), coach: c && { tok: c.tok, name: c.name, aid: c.aid }, perfil: localStorage.getItem('saltolab_perfil'), obj: obGet(), self: selfId(), me: me(), inv: JSON.parse(localStorage.getItem('saltolab_inv') || '{}') }; };
 async function accSave() {
   if (!auth()) return; const k = accKeys(), t = JSON.stringify(k);
   if (t === localStorage.getItem('saltolab_acck')) return;
@@ -7914,7 +8110,8 @@ async function accEnter(j) {
     if (k.inv) localStorage.setItem('saltolab_inv', JSON.stringify(k.inv));
     if (k.me) localStorage.setItem('saltolab_me', JSON.stringify(k.me));
     if (k.coach) setCoach({ ...k.coach, pushedAt: 0, from: [], seen: 0 });
-    if (k.team && k.team !== db.team) { dropUntouchedDefault(); Object.assign(db, { team: k.team, ro: !!k.ro, pushedAt: 0, pulledAt: null }); persistLocal(); }
+    if (k.team && k.team !== db.team) { dropUntouchedDefault(); ['rol', 'cid', 'chead', 'cgrps', 'cname'].forEach(x => delete db[x]);
+      Object.assign(db, { team: k.team, ro: !!k.ro, pushedAt: 0, pulledAt: null, ...(k.rol ? { rol: k.rol, cid: k.cid, chead: k.chead, cgrps: k.cgrps ?? null } : {}) }); persistLocal(); }
     localStorage.setItem('saltolab_acck', JSON.stringify(k));
     await sync(); location.reload(); return;
   }

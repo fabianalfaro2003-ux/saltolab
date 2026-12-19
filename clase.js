@@ -900,7 +900,10 @@ const clMis = () => { try { return JSON.parse(localStorage.getItem(CL_MIS) || '[
 const clMisSet = L => localStorage.setItem(CL_MIS, JSON.stringify(L));
 function clGuarda(R, nombre) {
   const L = clMis(), x = { ...R, o: { ...R.o, a: undefined }, D: undefined, auto: undefined, mid: undefined, mn: undefined, edit: undefined };
-  const id = R.mid || uid(), i = L.findIndex(c => c.id === id), e = { id, n: nombre || R.mn, u: Date.now(), R: JSON.parse(JSON.stringify(x)) };
+  // un ayudante guarda como copia suya la clase de otro entrenador (la original no cambia)
+  let id = R.mid || uid(); const yo = typeof db === 'object' && db.rol ? db.cid : null;
+  if (yo && L.find(c => c.id === id && c.by !== yo)) id = uid();
+  const i = L.findIndex(c => c.id === id), e = { id, n: nombre || R.mn, u: Date.now(), R: JSON.parse(JSON.stringify(x)), ...(yo ? { by: yo } : L[i]?.by ? { by: L[i].by } : {}) };
   if (i >= 0) L[i] = e; else L.unshift(e); clMisSet(L); R.mid = id; R.mn = e.n; return e;
 }
 function clAbre(id) { const c = clMis().find(x => x.id === id); if (!c) return null; const R = JSON.parse(JSON.stringify(c.R)); R.mid = c.id; R.mn = c.n; R.D = {}; return R; }
