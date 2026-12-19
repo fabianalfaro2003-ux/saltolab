@@ -7494,7 +7494,7 @@ const TOOL_D = {   // ícono y para qué sirve cada herramienta (por el comienzo
   'Test Bronco': ['correr', '1200 m de ida y vuelta: resistencia intermitente.'],
   'Tiempo de reacción': ['toque', 'Toca la pantalla al ver la señal.'],
   'Valoración del aterrizaje': ['alerta', 'LESS y Tuck Jump: riesgo al caer de un salto.'],
-  'Vuelta al deporte': ['bandera', 'Saltos a una pierna: simetría y criterios para el alta.'],
+  'Vuelta al deporte': ['bandera', 'Fases tras una lesión, conmoción en 6 pasos y carga para volver.'],
   'Y-Balance': ['brujula', 'Equilibrio y alcance en tres direcciones.'],
   'Movilidad': ['expandir', 'Tobillo y elevación de pierna recta, a cada lado.'],
   'Copenhagen y puente': ['curita', 'Aductores e isquios de cada lado, para prevenir lesiones.'],
