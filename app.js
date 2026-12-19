@@ -9578,3 +9578,8 @@ if (/^#demoenergia/.test(location.hash)) setTimeout(() => {
   }
   setMode('tools'); toolOpen(TOOLS.find(x => x.t.startsWith('Energía disponible')), false);
 }, 1500);
+// ---- SOLO VISTA PREVIA: calor y altitud ----
+if (/^#democalor/.test(location.hash)) setTimeout(() => {
+  setMode('tools'); toolOpen(TOOLS.find(x => x.t.startsWith('Calor y altitud')), false);
+  $('#hcT').value = 31; $('#hcH').value = 65; $('#hcSol').value = '1'; $('#alDeM').value = 2600; $('#alAM').value = 20; $('#alDe').value = '2600'; $('#alA').value = '20'; renderCalor();
+}, 1500);
