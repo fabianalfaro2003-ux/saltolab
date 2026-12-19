@@ -4557,6 +4557,7 @@ const LISTS = { athlete: () => db.athletes, jump: () => db.jumps, sprint: () => 
   injury: () => db.injuries, plan: () => db.plans, routine: () => db.routines, rm: () => db.rms, event: () => db.events, note: () => db.notes, att: () => db.atts, food: () => db.foods, water: () => db.waters, mplan: () => db.mplans, group: () => db.groups,
   seg: () => db.segs, kudo: () => db.kudos, cmt: () => db.cmts, chal: () => db.chals, post: () => db.posts, cfg: () => db.cfgs };
 // planificación guardada en el teléfono que también viaja a los otros teléfonos del equipo (y a la cuenta, que usa la misma sincronización)
+const CFG_MAX = 190000;   // el servidor guarda hasta 200 KB por planificación
 const CFG_KEYS = { ent: 'saltolab_ent', mis: 'saltolab_misclases', pt: 'saltolab_plantec', gym: 'saltolab_gym', asp: 'saltolab_claspvisto' };
 // llega la planificación de otro teléfono: se junta con la de este (nada se pierde) y lo que cambie se vuelve a subir
 function cfgAplica(it) {
@@ -4608,10 +4609,15 @@ async function sync() {
   try {
     // 1) subir lo editado desde la última subida
     cfgScan(); const t = Date.now(), since = db.pushedAt ?? 0;
-    const rows = Object.entries(LISTS).flatMap(([kind, get]) => get().filter(x => x.u > since)
+    const grande = (kind, x) => kind === 'cfg' || JSON.stringify(x).length > 19000;
+    const rows = Object.entries(LISTS).flatMap(([kind, get]) => get().filter(x => x.u > since || db.cfgPend && grande(kind, x))
         .map(x => ({ id: x.id, kind, data: x, deleted: false, u: x.u })))
       .concat(db.deleted.filter(d => d.u > since).map(d => ({ id: d.id, kind: d.kind, data: null, deleted: true, u: d.u })));
-    if (!db.ro) for (let i = 0; i < rows.length; i += 500) await rpc('sl_push', { code: db.team, rows: rows.slice(i, i + 500) });
+    // la planificación y las clases grandes van aparte: si el servidor no las acepta, el resto del equipo se sincroniza igual
+    const big = rows.filter(r => !r.deleted && grande(r.kind, r.data)), base = rows.filter(r => !big.includes(r));
+    if (!db.ro) for (let i = 0; i < base.length; i += 500) await rpc('sl_push', { code: db.team, rows: base.slice(i, i + 500) });
+    if (!db.ro && big.length) try { for (let i = 0; i < big.length; i += 20) await rpc('sl_push', { code: db.team, rows: big.slice(i, i + 20).filter(r => JSON.stringify(r.data).length < CFG_MAX) }); db.cfgPend = false; }
+      catch (e) { db.cfgPend = true; console.warn('planificación sin sincronizar:', e.message); }
     db.pushedAt = t;
     // 2) bajar lo que cambió en el servidor (el servidor repite los últimos 5 min por seguridad)
     const since0 = db.pulledAt ?? '1970-01-01T00:00:00Z', got = await (db.ro ? rpc('sl_ro_pull', { token: db.team, since: since0 }) : rpc('sl_pull', { code: db.team, since: since0 }));
