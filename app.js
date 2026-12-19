@@ -9551,3 +9551,30 @@ function hechoTras() {   // la llama persist(): solo cuenta si se guardó justo 
   b.classList.remove('hecho'); void b.offsetWidth; b.classList.add('hecho');
   clearTimeout(b._ok); b._ok = setTimeout(() => { b.classList.remove('hecho'); b.querySelector('.okMorph')?.remove(); }, 1100);
 }
+// ---- SOLO VISTA PREVIA (rama vuelta-fases-demo): datos de ejemplo para ver la vuelta al deporte. Nunca publicar. ----
+if (/^#demovuelta/.test(location.hash)) setTimeout(() => {
+  const a = athlete(), d = n => new Date(Date.now() - n * 864e5).toISOString(), q = location.hash.split('-')[1] || 'cabeza';
+  if (!db.injuries.some(x => x.id === 'demo1')) {
+    a.age = a.age || 16;
+    for (let k = 1; k <= 40; k++) db.sessions.push({ id: uid(), u: Date.now(), athlete: a.id, date: d(k + 20), type: 'Técnica', min: 60, rpe: 6, load: 360 });
+    for (let k = 1; k <= 6; k++) db.sessions.push({ id: uid(), u: Date.now(), athlete: a.id, date: d(k), type: 'Técnica', min: 30, rpe: 4, load: 120 });
+    db.injuries.push({ id: 'demo2', u: 1, athlete: a.id, date: d(22), zone: 'Rodilla', side: 'Derecha', sev: 2, days: 14, note: '', ck: { mov: 1 } });
+    db.injuries.push({ id: 'demo3', u: 1, athlete: a.id, date: d(18), zone: 'Hombro', side: 'Izquierda', sev: 1, days: 21, note: '', ck: { mov: 1, fza: 1 } });
+    db.injuries.push({ id: 'demo1', u: 1, athlete: a.id, date: d(4), zone: 'Cabeza', side: '—', sev: 2, days: 14, note: '', cc: { s: 3, t: Date.now() - 30 * 36e5, log: [] } });
+    persist();
+  }
+  rtsSel = { cabeza: 'demo1', rodilla: 'demo2', hombro: 'demo3' }[q] ?? 'demo1';
+  setMode('tools'); toolOpen(TOOLS.find(x => x.t.startsWith('Vuelta al deporte')), false);
+}, 1500);
+// ---- SOLO VISTA PREVIA: energía disponible ----
+if (/^#demoenergia/.test(location.hash)) setTimeout(() => {
+  const a = athlete(), d = n => new Date(Date.now() - n * 864e5).toISOString();
+  if (!db.foods.some(x => x.name === 'demo energía')) {
+    a.sex = 'F'; a.age = 22; a.kg = 58;
+    db.bodies.push({ id: uid(), u: Date.now(), athlete: a.id, date: d(2), kg: 58, fat: 21 });
+    for (let k = 1; k <= 6; k++) { ['Desayuno', 'Almuerzo', 'Cena'].forEach(m => db.foods.push({ id: uid(), u: Date.now(), athlete: a.id, date: d(k), meal: m, name: 'demo energía', g: 100, kcal: 600, p: 20, f: 15, c: 90 }));
+      db.sessions.push({ id: uid(), u: Date.now(), athlete: a.id, date: d(k), type: 'Técnica', min: 100, rpe: 7, load: 700 }); }
+    persist();
+  }
+  setMode('tools'); toolOpen(TOOLS.find(x => x.t.startsWith('Energía disponible')), false);
+}, 1500);
