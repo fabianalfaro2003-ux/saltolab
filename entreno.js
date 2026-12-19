@@ -301,6 +301,7 @@ function entFaseDe(a, day) {
 
 // --- guardar en el planificador y el calendario ---
 async function entAplica(G) {
+  if (typeof db === 'object' && db.rol) return 'Solo el entrenador principal puede aplicar el macrociclo. Puedes verlo y generar una vista previa.';
   const o = G.o, st = entSt(), prev = st.macros[o.para], A = entObjetivo(o.para), u = Date.now();
   if (!A.length) return 'No hay atletas para este plan.';
   // lo que puso el macrociclo anterior de este grupo (y nadie cambió después) se quita
@@ -334,6 +335,7 @@ async function entAplica(G) {
   return '';
 }
 async function entQuita(para) {
+  if (typeof db === 'object' && db.rol) return aviso('Solo el entrenador principal puede quitar el macrociclo.');
   const st = entSt(), m = st.macros[para]; if (!m) return;
   if (!await pregunta('¿Quitar este macrociclo? Se borran del Planificador y del Calendario las sesiones y fases que puso y que nadie cambió después.')) return;
   const u = Date.now();
@@ -631,7 +633,8 @@ function entPlanHtml() {
   const sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, n]) => `<option value="${k}"${String(k) === String(v) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
   let h = `<div class="entCab"><div><small>${esC ? 'Periodización por deporte' : 'Tu plan de la temporada'}</small><h2>${esC ? 'Macrociclo' : 'Crear mi plan'}</h2></div></div>`
     + `<p class="mut">${esC ? 'Elige el deporte, las fechas y cuántos días entrenan. Ímpetu reparte la temporada en fases, mesociclos y semanas con su carga, y lo pasa al Planificador semanal y al Calendario de temporada.'
-      : 'Responde 6 preguntas. Ímpetu reparte tu temporada en fases y cada día te dice qué toca, cómo hacerlo y por qué.'}</p>`;
+      : 'Responde 6 preguntas. Ímpetu reparte tu temporada en fases y cada día te dice qué toca, cómo hacerlo y por qué.'}</p>`
+    + (typeof db === 'object' && db.rol ? `<p class="mut entAyu">Este macrociclo es del entrenador principal: puedes verlo y generar una vista previa, pero solo él lo aplica o lo quita.</p>` : '');
   h += `<div class="entForm">`
     + (esC && entParaOps().length > 1 ? `<label>Para${sel('entPara', entParaOps(), f.para)}</label>` : '')
     + `<label>Deporte${sel('entDep', Object.entries(SPORTS).map(([k, x]) => [k, x.n]), f.sport)}</label>`

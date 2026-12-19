@@ -272,6 +272,14 @@
   #eqRows .eqR em { font-style:normal; font-size:12px; padding:2px 8px; border-radius:10px; background:color-mix(in srgb, var(--warn) 18%, transparent); color:var(--warn); white-space:nowrap; }
   #eqRows .eqR .ic.chev { transform:rotate(-90deg); color:var(--mut); } #eqRows details { border-top:0; margin:0; } #eqRows summary { color:var(--acc); font-size:14px; }
   .teamTelBtn { display:flex; align-items:center; gap:10px; width:100%; text-align:left; margin-top:16px; padding:12px; border-radius:12px; }
+  .coBox { margin-top:16px; padding-top:12px; border-top:1px solid var(--line); } .coH { margin:0 0 4px; font-size:16px; }
+  .coF { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); } .coF:last-child { border-bottom:0; }
+  .coF > span:nth-child(2) { flex:1; min-width:0; } .coF b { display:block; overflow:hidden; text-overflow:ellipsis; } .coF small { display:block; color:var(--mut); font-size:12px; margin-top:2px; }
+  .coF .av { width:36px; height:36px; font-size:13px; flex:none; } .coF.coPend { opacity:.85; } .coF.coPend .av { background:transparent; border:1px dashed var(--line); }
+  .coQue { margin-top:10px; } .coTab { width:100%; border-collapse:collapse; font-size:12px; margin-top:6px; } .coTab th { font-weight:600; color:var(--mut); padding:4px 2px; }
+  .coTab td { padding:5px 2px; border-top:1px solid var(--line); text-align:center; } .coTab td:first-child { text-align:left; padding-right:6px; }
+  .coChk { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:4px; } .coCode { font:700 22px/1.2 ui-monospace,monospace; letter-spacing:.06em; text-align:center; margin:10px 0; word-break:break-all; }
+  body.cAyu #grpNew, body.cAyu #grpAssignBox, body.cAyu [data-ginv], body.cAyu [data-gsp], body.cAyu [data-gren], body.cAyu [data-gdel], body.cAyu #entApl, body.cAyu #entQuitar { display:none !important; }
   .teamTelBtn span { flex:1; } .teamTelBtn b { display:block; } .teamTelBtn small { display:block; color:var(--mut); font-size:12px; margin-top:2px; } .teamTelBtn .chev { transform:rotate(-90deg); color:var(--mut); }
   #hEquipo .hEqTop { margin-bottom:2px; }
   #hEquipo details.hEqT { border-top:1px solid var(--line); margin:0; } #hEquipo details.hEqT:first-of-type { border-top:0; }
@@ -1669,8 +1677,32 @@
     <p class="mut" style="margin-top:0">Agrupa a tus atletas por equipo o categoría e invita a cada atleta con un código QR, un enlace o un código: al unirse desde su app, lo que mida te llega solo.</p>
     <div id="grpList"></div>
     <div class="row"><button id="grpNew" class="mark set" style="flex:1">+ Crear equipo</button></div>
-    <details style="margin-top:10px"><summary>Cambiar atletas de equipo</summary><div id="grpAssign"></div></details>
-    <button id="teamTelBtn" class="teamTelBtn"><span><b>Mis teléfonos y ayudantes</b><small>Usar tus datos en otro teléfono, un código para ayudantes o padres y el enlace de bienestar</small></span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <details id="grpAssignBox" style="margin-top:10px"><summary>Cambiar atletas de equipo</summary><div id="grpAssign"></div></details>
+    <div id="coBox" class="coBox">
+      <h3 class="coH">Entrenadores</h3>
+      <p class="mut" style="margin:0 0 6px">Invita a otros entrenadores del club. Cada uno entra con su propio código y tú decides si es ayudante o solo ve, y de qué equipos.</p>
+      <div id="coList"></div>
+      <div class="row"><button id="coInv" class="mark set" style="flex:1">+ Invitar entrenador</button></div>
+      <details class="coQue"><summary>Quién puede hacer qué</summary>
+        <table class="coTab"><thead><tr><th></th><th>Entrenador principal</th><th>Ayudante</th><th>Solo ver</th></tr></thead><tbody>
+          <tr><td>Ver atletas, planes y datos de sus equipos</td><td>✓</td><td>✓</td><td>✓</td></tr>
+          <tr><td>Medir saltos y sprints, registrar sesiones, bienestar, tests y lesiones</td><td>✓</td><td>✓</td><td>—</td></tr>
+          <tr><td>Crear sus clases y prepararle la clase a una sesión del plan</td><td>✓</td><td>✓</td><td>—</td></tr>
+          <tr><td>Añadir atletas a sus equipos y corregir sus datos</td><td>✓</td><td>✓</td><td>—</td></tr>
+          <tr><td>Cambiar o borrar lo que registró otro entrenador o el atleta</td><td>✓</td><td>—</td><td>—</td></tr>
+          <tr><td>Macrociclo, equipos, borrar atletas o cambiarlos de equipo</td><td>✓</td><td>—</td><td>—</td></tr>
+          <tr><td>Invitar atletas y entrenadores, cambiar roles, quitar entrenadores</td><td>✓</td><td>—</td><td>—</td></tr>
+        </tbody></table>
+        <p class="mut" style="margin:6px 0 0">Lo que cada atleta decide compartir (lesiones, alimentación) lo ven igual todos los entrenadores de su equipo.</p>
+      </details>
+    </div>
+    <div id="coYo" class="coBox hide">
+      <h3 class="coH">Entrenadores</h3>
+      <p id="coYoTxt" style="margin:0 0 6px"></p>
+      <p class="mut" id="coYoPuede" style="margin:0 0 6px"></p>
+      <div class="row"><button id="coSalir" style="flex:1">Salir del equipo</button></div>
+    </div>
+    <button id="teamTelBtn" class="teamTelBtn"><span><b>Mis teléfonos y enlaces</b><small>Usar tus datos en otro teléfono, un código de solo lectura para padres y el enlace de bienestar</small></span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
   </div>
   <div id="teamTel">
   <button id="teamTelBack" class="hide" style="margin:0 0 8px">‹ Mis atletas y equipos</button>
@@ -1678,7 +1710,7 @@
   <div id="teamOff">
     <p class="mut">Usa tus datos en varios teléfonos (por ejemplo, el tuyo y el de un ayudante). Se sincroniza solo cuando hay internet.</p>
     <div class="row"><button id="teamCreate" style="flex:1">Activar sincronización</button></div>
-    <p class="mut" style="margin-top:14px">¿Ya la activaste en otro teléfono? Escribe su código:</p>
+    <p class="mut" style="margin-top:14px">¿Ya la activaste en otro teléfono o te invitaron como entrenador? Escribe el código:</p>
     <div class="row" style="margin-top:4px">
       <input id="teamCode" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" style="flex:1;min-width:0;text-transform:uppercase">
       <button id="teamJoin">Unirme</button>
@@ -1701,15 +1733,18 @@
     </div>
   </div>
   <div id="teamOn" class="hide">
-    <p class="mut">Código de sincronización. Dalo solo a tus otros teléfonos o a un ayudante de confianza: quien lo tenga puede ver y editar todos los datos. Tus atletas no lo necesitan: ellos entran con la invitación de su equipo.</p>
+    <div id="teamCodeBox">
+    <p class="mut">Código de sincronización. Dalo solo a tus otros teléfonos: quien lo tenga puede ver y cambiar todo, como tú. A otros entrenadores invítalos desde «Entrenadores», así eliges qué pueden hacer. Tus atletas tampoco lo necesitan: entran con la invitación de su equipo.</p>
     <p style="font:700 22px/1.2 ui-monospace,monospace;letter-spacing:.06em;text-align:center;margin:8px 0" id="teamShow"></p>
+    </div>
+    <p id="teamRolNote" class="mut hide"></p>
     <div class="row"><button id="teamCopy" style="flex:1">Copiar código</button><button id="teamSync" style="flex:1">Sincronizar ahora</button></div>
     <p class="mut" id="teamInfo"></p>
     <div id="teamEdit">
     <p class="mut" style="margin-top:14px">Enlace para que <b id="athLinkName"></b> envíe su bienestar y el RPE de sus sesiones desde su teléfono, sin ver nada del equipo:</p>
     <div class="row" style="margin-top:4px"><button id="athLinkMk" style="flex:2">Crear y compartir enlace</button><button id="athLinkOff" style="flex:1">Revocar</button></div>
     <input id="athLinkOut" readonly class="hide" style="width:100%;margin-top:6px">
-    <p class="mut" style="margin-top:14px">Código de <b>solo lectura</b> para ayudantes o padres: ven todos los datos del equipo, pero no pueden cambiar nada.</p>
+    <p class="mut" style="margin-top:14px">Código de <b>solo lectura</b> para padres u otras personas: ven todos los datos del equipo, pero no pueden cambiar nada.</p>
     <div class="row" style="margin-top:4px"><button id="roMk" style="flex:2">Crear código de solo lectura</button><button id="roOff" style="flex:1">Revocar</button></div>
     <p id="roShow" class="hide" style="font:700 20px/1.2 ui-monospace,monospace;letter-spacing:.06em;text-align:center;margin:8px 0"></p>
     </div>
