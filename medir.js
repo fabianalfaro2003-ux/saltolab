@@ -46,4 +46,6 @@ function informe(tipo) {
   ].join('\n');
 }
 function bench() { const t = performance.now(); let x = 0; for (let i = 0; i < 3e7; i++) x += Math.sqrt(i); out.textContent = 'bench ' + Math.round(performance.now() - t) + ' ms ' + (x > 0); }
+async function cache() { const L = []; for (const k of await caches.keys()) { const c = await caches.open(k), ks = await c.keys(); L.push(k + ': ' + ks.length + ' archivos' + (ks.some(r => r.url.endsWith('__lleno')) ? ' (lleno)' : '') + ' fotos ' + ks.filter(r => /\.webp$/.test(r.url)).length + ' i18n ' + ks.filter(r => /i18n/.test(r.url)).length + ' mapa ' + ks.filter(r => /maplibre/.test(r.url)).length); } out.textContent = 'CACHE ' + (L.join(' | ') || 'vacía'); }
+$('#bK') && ($('#bK').onclick = cache);
 $('#bD').onclick = datos; $('#bF').onclick = frio; $('#bC').onclick = () => carga('caliente'); $('#bB').onclick = bench;
