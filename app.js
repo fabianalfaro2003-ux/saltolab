@@ -4274,33 +4274,42 @@ document.addEventListener('click', e => { const b = e.target.closest?.('[data-eq
   else if (k === 'invitar') { $('#teamErr').textContent = ''; showTeam(); showCoach(); renderGroups(); $('#teamDlg').showModal(); }
   else if (k === 'ent' && typeof ENT === 'object') { ENT.v = 'hoy'; ENT.msg = ''; vIr('entreno'); } });
 // el día del equipo para el entrenador, arriba de la ficha del atleta (la figura 3D sigue igual debajo)
+// el día de cada equipo para el entrenador, plegado: solo los nombres; al tocar uno se abre su día (la figura 3D sigue igual debajo)
+const HEQ_OPEN = new Set();
 function renderEquipoHoy(on, AL) {
   const box = $('#hEquipo'); box.classList.toggle('hide', !on); if (!on) return;
-  const td = dayKey(Date.now()), C = crew().filter(x => !(x.name === 'Atleta 1' && !db.jumps.some(j => j.athlete === x.id))), n = C.length, ids = new Set(C.map(x => x.id));
-  const g = db.groups.find(x => x.id === localStorage.getItem(GRP_KEY));
+  const td = dayKey(Date.now()), sId = selfId(), C = db.athletes.filter(x => x.id !== sId && !(x.name === 'Atleta 1' && !db.jumps.some(j => j.athlete === x.id))), n = C.length;
+  const sinCon = !db.team || !Object.keys(invAll()).length;
   if (!n) { box.innerHTML = `<div class="hEqTop"><small>Tu equipo hoy</small><b>Todavía no tienes atletas</b></div><p class="mut" style="margin:0">Añádelos con su peso y estatura, o invítalos para que lo que midan en su teléfono te llegue solo.</p>`
     + '<div class="row"><button data-heq="atleta" class="mark set">Añadir atleta</button><button data-heq="invitar">Invitar</button></div>'; }
   else {
-    const L = [], ic = k => `<svg class="ic" aria-hidden="true"><use href="#i-${k}"/></svg>`, nom = A => `<span translate="no">${A.slice(0, 4).map(x => esc(x.name)).join(', ')}</span>` + (A.length > 4 ? ` <span>y ${A.length - 4} más</span>` : '');
-    const bi = C.filter(x => db.wellness.some(w => w.athlete === x.id && dayKey(w.date) === td)), falta = C.filter(x => !bi.includes(x));
-    L.push(`<li>${ic('corazon')}<span><span>Bienestar de hoy:</span> <b>${bi.length}/${n}</b>${falta.length && bi.length ? `<span class="mut"><span>Faltan:</span> ${nom(falta)}</span>` : !bi.length ? '<span class="mut">Nadie lo ha enviado todavía.</span>' : ''}</span></li>`);
-    const al = AL.filter(r => ids.has(r.x.id));
-    L.push(al.length ? `<li class="al">${ic('alerta')}<span><b>${al.length}</b> <span>${al.length === 1 ? 'necesita atención' : 'necesitan atención'}</span><span class="mut">${al.slice(0, 4).map(r => `<span translate="no">${esc(r.x.name)}</span> (${r.al.map(z => `<span>${esc(z[1].toLowerCase())}</span>`).join(', ')})`).join(' · ')}</span></span></li>`
-      : `<li>${ic('ok')}<span>Nadie con alertas de bienestar, carga o lesiones.</span></li>`);
-    const P = db.plans.filter(p => ids.has(p.athlete) && dayKey(p.date) === td && p.type !== 'Descanso'), cnt = {};
-    P.forEach(p => cnt[p.type] = (cnt[p.type] || 0) + 1);
-    const tipos = Object.entries(cnt).sort((x, y) => y[1] - x[1]);
-    L.push(`<li>${ic('cal')}<span>${tipos.length ? `<span>Hoy toca:</span> ${tipos.map(([t, k]) => `<b>${esc(t)}</b> (${k})`).join(' · ')}` : '<span>Hoy no hay nada planificado.</span>'}</span></li>`);
-    const comp = db.events.filter(e => e.type === 'Competición' && dayKey(e.date) >= td && (e.athlete === 'equipo' || ids.has(e.athlete))).sort((x, y) => x.date < y.date ? -1 : 1)[0];
-    if (comp) { const dd = Math.round((Date.parse(dayKey(comp.date) + 'T12:00') - Date.parse(td + 'T12:00')) / 864e5);
-      L.push(`<li>${ic('trofeo')}<span><span>Próxima competición:</span> ${comp.name ? `<b translate="no">${esc(comp.name)}</b>` : '<b>Competición</b>'} <span>${dd === 0 ? 'hoy' : dd === 1 ? 'mañana' : `en ${dd} días`}</span></span></li>`); }
-    if (!db.team || !Object.keys(invAll()).length) L.push(`<li>${ic('qr')}<span><span>Ningún atleta conectado todavía.</span><span class="mut">Invítalos y su bienestar, sus saltos y sus molestias te llegan solos.</span></span></li>`);
-    box.innerHTML = `<div class="hEqTop"><small>Tu equipo hoy</small>${g ? `<b translate="no">${esc(g.name)}</b>` : '<b>Todos tus atletas</b>'}<span>${n} ${n === 1 ? 'atleta' : 'atletas'}</span></div><ul>${L.join('')}</ul>`
-      + `<div class="row"><button data-heq="eq" class="mark set">Ver el equipo</button><button data-heq="clase">Clase de hoy</button>${!db.team || !Object.keys(invAll()).length ? '<button data-heq="invitar">Invitar</button>' : ''}</div>`
-      + '<p id="hEqSel">Debajo, la ficha del atleta que elijas arriba.</p>';
+    const ic = k => `<svg class="ic" aria-hidden="true"><use href="#i-${k}"/></svg>`, nom = A => `<span translate="no">${A.slice(0, 4).map(x => esc(x.name)).join(', ')}</span>` + (A.length > 4 ? ` <span>y ${A.length - 4} más</span>` : '');
+    // un grupo por equipo; los que no tienen equipo van juntos; sin equipos, uno solo con todos
+    const G = db.groups.map(g => ({ id: g.id, g, A: C.filter(a => a.grp === g.id) })).filter(x => x.A.length), libres = C.filter(a => !G.some(x => x.A.includes(a)));
+    if (libres.length) G.push({ id: '_', g: null, A: libres, n: G.length ? 'Sin equipo' : 'Todos tus atletas' });
+    const fila = ({ id, g, A, n: nm }) => {
+      const ids = new Set(A.map(x => x.id)), k = A.length, L = [];
+      const bi = A.filter(x => db.wellness.some(w => w.athlete === x.id && dayKey(w.date) === td)), falta = A.filter(x => !bi.includes(x));
+      L.push(`<li>${ic('corazon')}<span><span>Bienestar de hoy:</span> <b>${bi.length}/${k}</b>${falta.length && bi.length ? `<span class="mut"><span>Faltan:</span> ${nom(falta)}</span>` : !bi.length ? '<span class="mut">Nadie lo ha enviado todavía.</span>' : ''}</span></li>`);
+      const al = AL.filter(r => ids.has(r.x.id));
+      L.push(al.length ? `<li class="al">${ic('alerta')}<span><b>${al.length}</b> <span>${al.length === 1 ? 'necesita atención' : 'necesitan atención'}</span><span class="mut">${al.slice(0, 4).map(r => `<span translate="no">${esc(r.x.name)}</span> (${r.al.map(z => `<span>${esc(z[1].toLowerCase())}</span>`).join(', ')})`).join(' · ')}</span></span></li>`
+        : `<li>${ic('ok')}<span>Nadie con alertas de bienestar, carga o lesiones.</span></li>`);
+      const cnt = {}; db.plans.filter(p => ids.has(p.athlete) && dayKey(p.date) === td && p.type !== 'Descanso').forEach(p => cnt[p.type] = (cnt[p.type] || 0) + 1);
+      const tipos = Object.entries(cnt).sort((x, y) => y[1] - x[1]);
+      L.push(`<li>${ic('cal')}<span>${tipos.length ? `<span>Hoy toca:</span> ${tipos.map(([t, c]) => `<b>${esc(t)}</b> (${c})`).join(' · ')}` : '<span>Hoy no hay nada planificado.</span>'}</span></li>`);
+      const comp = db.events.filter(e => e.type === 'Competición' && dayKey(e.date) >= td && (e.athlete === 'equipo' || ids.has(e.athlete))).sort((x, y) => x.date < y.date ? -1 : 1)[0];
+      if (comp) { const dd = Math.round((Date.parse(dayKey(comp.date) + 'T12:00') - Date.parse(td + 'T12:00')) / 864e5);
+        L.push(`<li>${ic('trofeo')}<span><span>Próxima competición:</span> ${comp.name ? `<b translate="no">${esc(comp.name)}</b>` : '<b>Competición</b>'} <span>${dd === 0 ? 'hoy' : dd === 1 ? 'mañana' : `en ${dd} días`}</span></span></li>`); }
+      const nombre = g ? `<b translate="no">${esc(g.name)}</b>` : `<b>${nm}</b>`, aviso = al.length ? `<em class="hEqAl">${al.length} ${al.length === 1 ? 'alerta' : 'alertas'}</em>` : '';
+      return `<details class="hEqT" data-heqg="${esc(id)}"${HEQ_OPEN.has(id) ? ' open' : ''}><summary><span class="av sm">${g ? avHtml(g.foto, g.name) : ic('equipo')}</span>${nombre}<span class="mut">${k} ${k === 1 ? 'atleta' : 'atletas'}</span>${aviso}<svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>`
+        + `<ul>${L.join('')}</ul><div class="row"><button data-heq="eq" data-heqv="${esc(id)}" class="mark set">Ver el equipo</button><button data-heq="clase">Clase de hoy</button></div></details>`;
+    };
+    box.innerHTML = `<div class="hEqTop"><small>Tu equipo hoy</small></div>${G.map(fila).join('')}`
+      + (sinCon ? `<button class="hEqInv" data-heq="invitar">${ic('qr')}<span>Invita a tus atletas y su bienestar te llega solo</span></button>` : '');
+    box.querySelectorAll('details[data-heqg]').forEach(d => d.ontoggle = () => { const k = d.dataset.heqg; d.open ? HEQ_OPEN.add(k) : HEQ_OPEN.delete(k); });
   }
   box.querySelectorAll('[data-heq]').forEach(b => b.onclick = () => { const k = b.dataset.heq;
-    if (k === 'eq') { setMode('cmp'); scrollTo({ top: 0 }); }
+    if (k === 'eq') { const v = b.dataset.heqv; if (v) { localStorage.setItem(GRP_KEY, v === '_' ? '' : v); renderGroups(); } setMode('cmp'); scrollTo({ top: 0 }); }
     else if (k === 'atleta') $('#addAthlete').click();
     else if (k === 'invitar') { $('#teamErr').textContent = ''; showTeam(); showCoach(); renderGroups(); $('#teamDlg').showModal(); }
     else if (k === 'clase' && typeof ENT === 'object') { ENT.v = 'clase'; ENT.msg = ''; vIr('entreno'); } });

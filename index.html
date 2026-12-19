@@ -273,6 +273,12 @@
   #eqRows .eqR .ic.chev { transform:rotate(-90deg); color:var(--mut); } #eqRows details { border-top:0; margin:0; } #eqRows summary { color:var(--acc); font-size:14px; }
   .teamTelBtn { display:flex; align-items:center; gap:10px; width:100%; text-align:left; margin-top:16px; padding:12px; border-radius:12px; }
   .teamTelBtn span { flex:1; } .teamTelBtn b { display:block; } .teamTelBtn small { display:block; color:var(--mut); font-size:12px; margin-top:2px; } .teamTelBtn .chev { transform:rotate(-90deg); color:var(--mut); }
+  #hEquipo .hEqTop { margin-bottom:2px; }
+  #hEquipo details.hEqT { border-top:1px solid var(--line); margin:0; } #hEquipo details.hEqT:first-of-type { border-top:0; }
+  #hEquipo details.hEqT summary { display:flex; align-items:center; gap:10px; padding:8px 0; list-style:none; cursor:pointer; } #hEquipo details.hEqT summary::-webkit-details-marker { display:none; }
+  #hEquipo details.hEqT summary b { font-size:16px; } #hEquipo details.hEqT summary .mut { font-size:13px; } #hEquipo details.hEqT summary .chev { margin-left:auto; color:var(--mut); transition:transform .2s; }
+  #hEquipo details.hEqT[open] summary .chev { transform:rotate(180deg); } #hEquipo .hEqAl { font-style:normal; font-size:12px; padding:2px 8px; border-radius:10px; background:color-mix(in srgb, var(--warn) 18%, transparent); color:var(--warn); white-space:nowrap; }
+  #hEquipo details.hEqT .row { margin:4px 0 10px; } #hEquipo .hEqInv { display:flex; align-items:center; gap:8px; width:100%; margin-top:6px; padding:8px 10px; font-size:13px; text-align:left; background:none; color:var(--acc); border:1px dashed var(--line); }
   #hEqSel { font-size:12px; color:var(--mut); margin:2px 0 0; }
   #hPR button { border:1px solid var(--line); border-radius:10px; padding:6px 10px; font-size:13px; background:none; min-height:0; }
   #hToday { margin:10px 0 0; padding:10px 12px; border:1px solid var(--line); border-radius:12px; font-size:14px; } #hToday:empty { display:none; } #hToday b { color:var(--acc); }
