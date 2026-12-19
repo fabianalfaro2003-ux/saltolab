@@ -1185,6 +1185,50 @@
   @keyframes asisEntra { from { opacity:0; translate:0 8px; } }
   @keyframes asisSube { from { opacity:0; translate:0 24px; scale:.97; } }
 
+  /* evaluación con fotos (cuerpo.js) */
+  .cuHero { display:flex; gap:14px; align-items:center; padding:16px 14px; border-radius:14px; background:radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--cyan) 20%, transparent), transparent 70%), var(--raise); }
+  .cuHero small { font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:var(--mut); }
+  #cuApp .cuHero h2 { margin:2px 0; font-size:23px; text-transform:none; letter-spacing:-.01em; color:var(--tx); } .cuHero p { margin:0; color:var(--mut); font-size:13.5px; }
+  .cuHero.sm h2 { font-size:21px; }
+  .cuOrb { flex:none; display:grid; place-items:center; width:52px; height:52px; border-radius:16px; background:color-mix(in srgb, var(--cyan) 18%, transparent); color:var(--cyan); } .cuOrb .ic { width:28px; height:28px; }
+  .cuPriv, .cuMen, .cuPro, .cuErr { display:flex; gap:10px; align-items:flex-start; padding:12px; border-radius:12px; margin:10px 0; background:color-mix(in srgb, var(--acc) 10%, var(--raise)); }
+  .cuPriv .ic, .cuMen .ic, .cuPro .ic, .cuErr .ic { flex:none; width:20px; height:20px; margin-top:2px; color:var(--acc); }
+  .cuPriv p, .cuMen p, .cuPro p, .cuErr ul { margin:3px 0 0; font-size:13.5px; color:var(--mut); } .cuErr ul { padding-left:18px; }
+  .cuMen { background:color-mix(in srgb, var(--gold) 12%, var(--raise)); } .cuMen .ic { color:var(--gold); }
+  .cuErr { background:color-mix(in srgb, var(--hot) 12%, var(--raise)); } .cuErr .ic { color:var(--hot); }
+  .cuPro { background:var(--raise); } .cuPro .ic { color:var(--hot); }
+  .cuAviso, .cuOk { display:flex; gap:8px; align-items:flex-start; font-size:13px; color:var(--mut); margin:8px 0; } .cuAviso .ic, .cuOk .ic { flex:none; margin-top:2px; } .cuOk .ic { color:var(--acc); }
+  .cuH3 { margin:18px 0 8px; font-size:15px; text-transform:none; letter-spacing:0; } .cuH3 small { font-weight:400; }
+  .cuNec { list-style:none; padding:0; margin:0; display:grid; gap:8px; } .cuNec li { display:flex; gap:10px; align-items:flex-start; font-size:13.5px; } .cuNec .ic { flex:none; margin-top:2px; color:var(--acc); }
+  .cuDat { display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:8px; } .cuDat label { display:grid; gap:4px; font-size:12.5px; color:var(--mut); } .cuDat input, .cuDat select { width:100%; }
+  .cuPeq { font-size:12.5px; margin:6px 0; }
+  .cuBtns { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 4px; } .cuBtns button { flex:1 1 40%; display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px; }
+  .cuPrec { margin:14px 0; padding:10px 12px; border-radius:12px; background:var(--raise); } .cuPrec summary { cursor:pointer; display:flex; gap:8px; align-items:center; font-weight:600; } .cuPrec ul { margin:8px 0 0; padding-left:18px; font-size:13px; color:var(--mut); display:grid; gap:4px; }
+  .cuHist { display:grid; gap:8px; } .cuHi { display:flex; gap:6px; align-items:stretch; } .cuHi > button:first-child { flex:1; display:grid; gap:2px; text-align:left; padding:10px 12px; } .cuHi small { color:var(--mut); } .cuHi i { font-style:normal; font-size:12px; color:var(--mut); display:flex; gap:4px; align-items:center; } .cuHi button.sm { padding:6px 10px; font-size:13px; }
+  .cuPaso { display:flex; align-items:center; gap:8px; margin:0 0 10px; } .cuPaso span { font-size:12px; color:var(--mut); text-transform:uppercase; letter-spacing:.1em; } .cuPaso b { flex:1; font-size:17px; }
+  .cuPaso i { width:9px; height:9px; border-radius:50%; background:var(--line); } .cuPaso i.on { background:var(--acc); box-shadow:0 0 0 3px color-mix(in srgb, var(--acc) 25%, transparent); } .cuPaso i.ok { background:color-mix(in srgb, var(--acc) 55%, var(--line)); }
+  .cuCam { position:relative; width:100%; max-height:68vh; aspect-ratio:3/4; margin:0 auto; border-radius:14px; overflow:hidden; background:#000; }
+  .cuCam video, .cuCam canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; } .cuCam.esp video, .cuCam.esp canvas { transform:scaleX(-1); }
+  .cuSil { position:absolute; left:50%; top:4%; height:92%; translate:-50% 0; fill:none; stroke:rgba(255,255,255,.55); stroke-width:1.2; stroke-dasharray:3 2.5; stroke-linejoin:round; pointer-events:none; transition:stroke .2s; }
+  .cuCam.listo .cuSil { stroke:#73e2a7; stroke-dasharray:none; stroke-width:1.6; }
+  .cuCuenta { position:absolute; inset:0; display:grid; place-items:center; font-size:96px; font-weight:800; color:#fff; text-shadow:0 2px 18px rgba(0,0,0,.6); pointer-events:none; font-family:var(--num); }
+  .cuCarga { position:absolute; left:10px; right:10px; bottom:10px; margin:0; padding:8px 10px; border-radius:10px; background:rgba(0,0,0,.6); color:#fff; font-size:13px; text-align:center; }
+  .cuIns { margin:10px 0 6px; font-size:15px; font-weight:600; text-align:center; min-height:2.6em; }
+  .cuChecks { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; } .cuChecks span { font-size:12.5px; padding:4px 10px; border-radius:20px; border:1px solid var(--line); color:var(--mut); }
+  .cuChecks span.ok { border-color:var(--acc); color:var(--acc); background:color-mix(in srgb, var(--acc) 10%, transparent); } .cuChecks span.ok::before { content:'✓ '; } .cuChecks span.na { opacity:.55; }
+  .cuFoto canvas { display:block; width:100%; max-height:70vh; object-fit:contain; border-radius:12px; background:#000; }
+  .cuGalSil { display:flex; gap:14px; align-items:center; padding:12px; border-radius:12px; background:var(--raise); } .cuGalSil svg { flex:none; width:70px; height:154px; fill:none; stroke:var(--acc); stroke-width:1.6; } .cuGalSil p { margin:0; font-size:14px; }
+  .cuFotos { display:flex; gap:8px; overflow-x:auto; margin:12px 0 4px; } .cuFotos figure { margin:0; flex:1 0 30%; min-width:96px; } .cuFotos canvas, .cuFotos img { display:block; width:100%; border-radius:10px; background:#000; } .cuFotos figcaption { font-size:12px; color:var(--mut); text-align:center; margin-top:3px; } .cuFotos > button { align-self:center; }
+  .cuLista { list-style:none; padding:0; margin:0; display:grid; gap:6px; } .cuLista li { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:12px; background:var(--raise); }
+  .cuLista li > div { flex:1; display:grid; gap:2px; } .cuLista li small { color:var(--mut); font-size:12.5px; } .cuLista em { font-style:normal; text-align:right; display:grid; gap:2px; font-family:var(--num); white-space:nowrap; }
+  .cuDot { flex:none; width:10px; height:10px; border-radius:50%; margin-top:5px; background:var(--acc); } .cuLista .lv1 .cuDot { background:var(--gold); } .cuLista .lv2 .cuDot { background:var(--hot); }
+  .cuLista .lv2 { box-shadow:inset 3px 0 0 var(--hot); } .cuLista .lv1 { box-shadow:inset 3px 0 0 var(--gold); }
+  .cuConf { font-style:normal; font-size:11px; color:var(--mut); font-family:inherit; } .cuConf.c-baja { opacity:.8; }
+  .cuForma, .cuSoma { display:grid; grid-template-columns:repeat(auto-fit, minmax(110px, 1fr)); gap:8px; } .cuForma span, .cuSoma span { display:grid; gap:2px; padding:10px; border-radius:12px; background:var(--raise); }
+  .cuForma small, .cuSoma small { font-size:12px; color:var(--mut); } .cuForma b, .cuSoma b { font-size:19px; font-family:var(--num); } .cuSoma { margin-top:8px; }
+  .cuEj { --vc:var(--acc); }
+  .cuGuardar { margin-top:16px; padding:12px; border-radius:12px; background:var(--raise); } .cuCk { display:flex; gap:10px; align-items:flex-start; font-size:14px; margin:8px 0; } #cuApp .cuCk input { flex:none; width:20px; height:20px; min-height:0; margin:1px 0 0; padding:0; } .cuCk small { color:var(--mut); }
+  .cuMsg { margin:10px 0 0; padding:8px 12px; border-radius:10px; background:color-mix(in srgb, var(--acc) 12%, var(--raise)); font-size:13.5px; }
   /* psicología del deporte */
   .psiHero { display:flex; gap:14px; align-items:center; padding:16px 14px; border-radius:14px; background:radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, #b59cff 22%, transparent), transparent 60%), var(--raise); border:1px solid var(--line); }
   .psiHero small { font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:var(--mut); }
@@ -1763,7 +1807,7 @@
 <main>
   <section class="card hide" id="remind"><div class="row" style="margin-top:0;justify-content:space-between;align-items:center;flex-wrap:nowrap">
     <div id="remTxt"></div><button id="remOff">Ocultar hoy</button></div></section>
-  <div class="hero hide" data-show="fv gps prog cmp tools sci nutri lesion red psico" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="gps">Actividad con GPS</span><span data-show="prog">Progreso</span><span data-show="cmp">Todo el equipo</span><span data-show="tools">Herramientas</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span><span data-show="lesion">Lesiones</span><span data-show="red">Comunidad</span><span data-show="entreno">Entrenador</span><span data-show="psico">Psicología del deporte</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="gps">Carrera, bici o caminata: ruta, ritmo, parciales y pulso.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado, y las herramientas del equipo.</span><span data-show="tools">Nutrición, calculadoras, tests y registros, ordenados por tema.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span><span data-show="lesion">Prevenirlas, reconocerlas y tratarlas.</span><span data-show="red">Perfiles, marcas, fotos y seguidores.</span><span data-show="entreno">Qué toca hoy, cómo hacerlo y por qué.</span><span data-show="psico">Fortalezas mentales y cómo entrenarlas.</span></p></div>
+  <div class="hero hide" data-show="fv gps prog cmp tools sci nutri lesion red psico cuerpo" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="gps">Actividad con GPS</span><span data-show="prog">Progreso</span><span data-show="cmp">Todo el equipo</span><span data-show="tools">Herramientas</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span><span data-show="lesion">Lesiones</span><span data-show="red">Comunidad</span><span data-show="entreno">Entrenador</span><span data-show="psico">Psicología del deporte</span><span data-show="cuerpo">Evaluación con fotos</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="gps">Carrera, bici o caminata: ruta, ritmo, parciales y pulso.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado, y las herramientas del equipo.</span><span data-show="tools">Nutrición, calculadoras, tests y registros, ordenados por tema.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span><span data-show="lesion">Prevenirlas, reconocerlas y tratarlas.</span><span data-show="red">Perfiles, marcas, fotos y seguidores.</span><span data-show="entreno">Qué toca hoy, cómo hacerlo y por qué.</span><span data-show="psico">Fortalezas mentales y cómo entrenarlas.</span><span data-show="cuerpo">Postura y forma del cuerpo, sin que las fotos salgan del teléfono.</span></p></div>
   <div id="subBack" class="hide" data-show="prog cmp nutri lesion" style="grid-column:1/-1"><button id="subBackB"></button></div>
   <div id="nTop" class="hide" data-show="nutri" style="grid-column:1/-1"><div id="nStrip" class="nstrip"></div><div id="nMini" class="nmini"></div></div>
   <nav id="subHub" class="hide cmpList" data-show="prog cmp nutri lesion" style="grid-column:1/-1"></nav>
@@ -3051,6 +3095,7 @@
   <section class="card hide" data-show="red" id="redApp" style="grid-column:1/-1" aria-live="polite"></section>
   <section class="card hide" data-show="entreno" id="entApp" style="grid-column:1/-1"></section>
   <section class="card hide" data-show="psico" id="psiApp" style="grid-column:1/-1" aria-live="polite"></section>
+  <section class="card hide" data-show="cuerpo" id="cuApp" style="grid-column:1/-1"></section>
 </main>
 <footer class="more">
   <p class="foot"><b>ÍMPETU</b> / ANÁLISIS DEL RENDIMIENTO</p>
@@ -3074,6 +3119,7 @@
 <script src="clase.js"></script>
 <script src="asistente.js"></script>
 <script src="psico.js"></script>
+<script src="cuerpo.js"></script>
 <script src="salud.js"></script>
 <script src="gym.js"></script>
 <script src="supl.js"></script>

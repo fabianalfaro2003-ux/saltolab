@@ -421,7 +421,7 @@ function setMode(m) {
   const prev = mode; mode = m;
   $$('nav.seg button').forEach(x => x.classList.toggle('on', x.dataset.mode === m));
   $$('#tabbar button').forEach(x => { const t = x.dataset.mode;
-    x.classList.toggle('on', t === m || t === 'measure' && MEASURE.includes(m) || t === 'tools' && (m === 'sci' || m === 'lesion' || m === 'red' || m === 'entreno' || m === 'psico' || m === 'nutri' && $('#tabbar [data-mode="nutri"]').classList.contains('hide'))); });
+    x.classList.toggle('on', t === m || t === 'measure' && MEASURE.includes(m) || t === 'tools' && (m === 'sci' || m === 'lesion' || m === 'red' || m === 'entreno' || m === 'psico' || m === 'cuerpo' || m === 'nutri' && $('#tabbar [data-mode="nutri"]').classList.contains('hide'))); });
   $$('[data-show]').forEach(el => el.classList.toggle('hide', !el.dataset.show.split(' ').includes(mode)));
   if (localStorage.getItem('saltolab_perfil') === 'atleta') $('#progSeg').classList.add('hide');   // un atleta no compara equipos
   refresh();
@@ -431,6 +431,8 @@ function setMode(m) {
   if (m === 'red' && typeof redShow === 'function') redShow();
   if (m === 'entreno' && typeof entShow === 'function') entShow();
   if (m === 'psico' && typeof psiShow === 'function') psiShow();
+  if (m === 'cuerpo' && typeof cuShow === 'function') cuShow();
+  if (prev === 'cuerpo' && m !== 'cuerpo' && typeof cuParar === 'function') cuParar();
   particulas();
 }
 const tabHist = [];   // pestañas visitadas, para que el botón «atrás» del teléfono vuelva a la anterior
@@ -902,7 +904,7 @@ const TESTS = {
     help: 'Circuito de 10 × 5 m con 4 conos centrales en zigzag; sale tumbado boca abajo. Marca el primer movimiento y cuando cruza la llegada.' },
 };
 const sTest = () => $('#sTest').value;
-const EXTRA_TESTS = { tec: 'Nota técnica', broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance', grip: 'Prensión manual', nav: 'Course Navette', ift: '30-15 IFT', hrv: 'VFC (rMSSD)', less: 'LESS (aterrizaje)', tuck: 'Tuck jump', chrono: 'Cronómetro', ostrc: 'Molestias semanales (OSTRC)', psico: 'Perfil mental', parq: 'Salud antes de entrenar', warm: 'Calentamiento preventivo', vstat: 'Estadísticas de voleibol', mat: 'Maduración', mjump: 'Saltos en un partido', sway: 'Equilibrio a una pierna', mbt: 'Lanzamiento de balón medicinal', disc: 'Lanzamiento de disco', cop: 'Copenhagen (aductores)', slb: 'Puente a una pierna', bronco: 'Test Bronco' };
+const EXTRA_TESTS = { tec: 'Nota técnica', broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance', grip: 'Prensión manual', nav: 'Course Navette', ift: '30-15 IFT', hrv: 'VFC (rMSSD)', less: 'LESS (aterrizaje)', tuck: 'Tuck jump', chrono: 'Cronómetro', ostrc: 'Molestias semanales (OSTRC)', psico: 'Perfil mental', postura: 'Postura con fotos', parq: 'Salud antes de entrenar', warm: 'Calentamiento preventivo', vstat: 'Estadísticas de voleibol', mat: 'Maduración', mjump: 'Saltos en un partido', sway: 'Equilibrio a una pierna', mbt: 'Lanzamiento de balón medicinal', disc: 'Lanzamiento de disco', cop: 'Copenhagen (aductores)', slb: 'Puente a una pierna', bronco: 'Test Bronco' };
 const HOPS = { single: { name: 'Salto simple a una pierna', unit: 'cm' }, cmj1: { name: 'CMJ a una pierna', unit: 'cm' }, cross: { name: 'Triple salto cruzado', unit: 'cm' }, timed: { name: 'Salto 6 m cronometrado', unit: 's', time: true } };
 const MOB = { lunge: { name: 'Rodilla a la pared', unit: 'cm' }, lungeA: { name: 'Inclinación de la tibia', unit: '°' }, slr: { name: 'Elevación de pierna recta', unit: '°' } };
 // nota técnica (1–5) de un aspecto del deporte, guardada como «deporte:aspecto»
@@ -928,6 +930,7 @@ function testCells(x) {
   if (x.test === 'warm') return '<td><b>hecho</b></td><td></td>';
   if (x.test === 'vstat') return `<td><b>${esc(x.name || 'Partido')}</b></td><td>${Object.entries(x.c).map(([k, v]) => `${VS_SK[k]} ${vsTxt(v)}`).join(' · ')}</td>`;
   if (x.test === 'psico') return `<td><b>${typeof psiMedia === 'function' && x.s ? psiMedia(x.s) : '—'}/100</b></td><td>media de 8 habilidades</td>`;
+  if (x.test === 'postura') { const n = typeof cuLee === 'function' && x.m ? cuLee(x.m).filter(i => i.lv).length : 0; return `<td><b>${n ? (n === 1 ? '1 punto para revisar' : n + ' puntos para revisar') : 'dentro de lo habitual'}</b></td><td>${x.b ? 'cintura ' + fx(x.b.cin, 0, 'cm') : ''}</td>`; }
   if (x.test === 'parq') return `<td><b>${x.ok ? 'apto' : x.med ? 'visto bueno médico' : 'consultar a un médico'}</b></td><td></td>`;
   if (x.test === 'ostrc') return `<td><b>${x.v}/100</b></td><td>${x.sub ? '<svg class="ic t aw" aria-hidden="true"><use href="#i-alerta"/></svg>problema importante' : x.v ? 'problema leve' : 'sin problemas'}</td>`;
   if (x.test === 'mat') return `<td><b>${x.off > 0 ? '+' : ''}${fx(x.off, 1, 'años')}</b></td><td>${matBand(x.off)}</td>`;
@@ -4402,9 +4405,10 @@ function renderHome() {
   $('#hFirst').innerHTML = `<svg class="ic"><use href="#i-atleta"/></svg>` + (cEq ? `<span>Medir el salto de </span><span translate="no">${esc(a.name)}</span>` : '<span>Mide tu salto en 1 minuto con la cámara</span>');
   // forma de la figura: músculo del somatotipo; delgadez por el peso y la estatura de hoy;
   // grasa por el % de grasa si es más reciente que el somatotipo (~4,5 puntos de % grasa por unidad de endomorfia; base atlética 9 % en hombres, 17 % en mujeres)
-  const kgN = V.kg[0], cmN = V.cm[0], fatNew = fatB && (!so || fatB.date > so.date);
-  h3Show(a.sex, so || fatNew || isFinite(kgN / cmN) ? [
-    fatNew ? H3REF[0] + (fatB.fat - (a.sex === 'F' ? 17 : 9)) / 4.5 : so ? so.soma[0] : H3REF[0],
+  // sin somatotipo ni % de grasa medidos, la endomorfia estimada con fotos (Evaluación con fotos, si el atleta lo eligió)
+  const kgN = V.kg[0], cmN = V.cm[0], fatNew = fatB && (!so || fatB.date > so.date), cuE = !so && !fatNew && typeof cuFigEndo === 'function' ? cuFigEndo(a) : null;
+  h3Show(a.sex, so || fatNew || cuE != null || isFinite(kgN / cmN) ? [
+    fatNew ? H3REF[0] + (fatB.fat - (a.sex === 'F' ? 17 : 9)) / 4.5 : so ? so.soma[0] : cuE ?? H3REF[0],
     so ? so.soma[1] : H3REF[1],
     isFinite(kgN / cmN) && kgN > 0 ? ectoHC(kgN, cmN) : so ? so.soma[2] : H3REF[2]] : null, cmN);
 }
@@ -7307,6 +7311,7 @@ function renderToolHub() {
     $('#tabbar [data-mode="nutri"]').classList.contains('hide') && hit('nutricion comida calorias dieta menu ayuno agua') && ['nutri', 'nutri', 'Nutrición', 'Calorías, comidas, menú, agua y ayuno.'],
     hit('lesiones lesion prevencion prevenir dolor esguince torcedura golpe vendaje vendar esparadrapo kinesiotape tape primeros auxilios conmocion foto') && ['lesion', 'curita', 'Lesiones', 'Qué hacer, tipos, prevención, vendajes y orientación con foto.'],
     hit('psicologia psicologo mente mental mentalidad motivacion confianza concentracion ansiedad nervios presion test perfil habilidades') && ['psico', 'mente', 'Psicología del deporte', 'Test de habilidades mentales para tus jugadores y cómo entrenar la mente.'],
+    hit('postura cuerpo fotos foto evaluacion escoliosis hombros cadera rodillas asimetria simetria cintura forma somatotipo grasa espalda columna') && ['cuerpo', 'atleta', 'Evaluación con fotos', 'Postura, lado izquierdo frente al derecho y forma del cuerpo con 3 fotos.'],
     hit('comunidad red social perfil perfiles seguir seguidores amigos fotos me gusta like deportistas') && ['red', 'equipo', 'Comunidad', 'Perfiles de otros deportistas, sus marcas, fotos, me gusta y seguidores.']].filter(Boolean);
   // fichas en cuadrícula: secciones grandes arriba, «Para ti» (usadas hace poco y recomendadas) y luego cada tema sin repetir las de arriba
   const tile = (i, t) => { const [ic, d] = i === 'sci' ? ['matraz', 'Los estudios en los que se basa cada cálculo.'] : toolD(t); return `<button data-tool="${i}"><span class="ico"><svg class="ic"><use href="#i-${ic}"/></svg></span><b>${esc(t)}</b>${d ? `<small>${d}</small>` : ''}</button>`; };
