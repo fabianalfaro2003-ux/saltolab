@@ -6623,7 +6623,7 @@ function rtsCcHtml(a, inj) {
   h += `<ol style="margin:0 0 8px;padding-left:22px">${CC.map(([n, d], i) => `<li style="margin:4px 0;${i + 1 < c.s ? 'opacity:.6' : ''}">${i + 1 < c.s ? '<svg class="ic t ag" aria-hidden="true"><use href="#i-ok"/></svg> ' : i + 1 === c.s ? '<svg class="ic t ag" aria-hidden="true"><use href="#i-flecha"/></svg> ' : ''}<b>${n}</b>${i + 1 === c.s ? `<br><span class="mut">${d}</span>` : ''}</li>`).join('')}</ol>`;
   const desde = new Date(c.t + 864e5), listo = Date.now() >= c.t + 864e5;
   h += `<p style="margin:0 0 6px"><b><span>Paso actual:</span> ${c.s}/6</b> · ${listo ? '<span>Ya lleva 24 horas en este paso.</span>' : `<span>Puede pasar al siguiente desde:</span> ${desde.toLocaleString(LOC, { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`}</p>`;
-  const chk = (k, t) => `<label class="chk" style="display:block"><input type="checkbox" data-ccm="${k}"${c[k] ? ' checked' : ''}> ${t}</label>`;
+  const chk = (k, t) => `<label class="chk" style="margin:6px 0"><input type="checkbox" data-ccm="${k}"${c[k] ? ' checked' : ''}> ${t}</label>`;
   if (c.s === 3) h += chk('m4', 'El médico dio el visto bueno para entrenar con compañeros');
   if (c.s === 5) h += chk('m6', 'El médico dio el visto bueno por escrito para volver a competir') + (menor ? chk('sch', 'Ya va al colegio el día completo sin que empeoren los síntomas') : '');
   h += c.s < 6 ? `<p style="margin:8px 0 4px;font-weight:600">¿Cómo le fue hoy en este paso?</p><div class="row" style="margin-top:0;flex-wrap:wrap"><button class="mark" data-cc="ok">Sin síntomas</button>${c.s <= 3 ? '<button data-cc="leve">Síntomas leves que pasaron en menos de 1 hora</button>' : ''}<button data-cc="mal">${c.s <= 3 ? 'Síntomas más fuertes o que duraron más' : 'Volvieron los síntomas'}</button></div>`
@@ -6679,7 +6679,7 @@ function renderRTS() {
   if (tipo === 'otra') $('#rtsUp').innerHTML = rtsFasesHtml(rtsFases(a, inj)) + '<p class="mut" style="margin:8px 0 0">Para hombro, codo, muñeca, espalda y otras zonas, las fases avanzan con lo que comprueba el fisioterapeuta, abajo. La lista orienta: el alta la decide el equipo médico.</p>';
   if (tipo === 'cabeza') $('#rtsCc').innerHTML = rtsCcHtml(a, inj);
   $('#rtsCk').innerHTML = inj && tipo !== 'cabeza' ? '<h2 style="margin-top:16px">Lo que comprueba el fisio o el médico</h2>' + RTS_CK.filter(([k]) => tipo === 'otra' || k !== 'ges')
-    .map(([k, t]) => `<label class="chk" style="display:block"><input type="checkbox" data-rck="${k}"${inj.ck?.[k] ? ' checked' : ''}> ${t}</label>`).join('') : '';
+    .map(([k, t]) => `<label class="chk" style="margin:6px 0"><input type="checkbox" data-rck="${k}"${inj.ck?.[k] ? ' checked' : ''}> ${t}</label>`).join('') : '';
   $('#rtsLoad').innerHTML = inj ? rtsCargaHtml(a, inj) : '';
   $('#rtsAltaBox').innerHTML = !inj ? '' : inj.alta ? '<button id="rtsAlta" data-alta="0">Quitar el alta</button>' : '<button id="rtsAlta" class="mark" data-alta="1">Dar el alta</button>';
 }
