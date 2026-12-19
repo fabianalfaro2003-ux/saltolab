@@ -44,11 +44,149 @@ begin
   perform set_config('sl.avisar', '1', true);
 end $$;
 
--- 3. Al guardar algo del equipo: quién lo escribió lo dice sl.quien (lo ponen las funciones de sincronizar)
-alter function public.sl_athlete_push_rows(text, jsonb) set sl.quien = 'atleta';
-alter function public.sl_athlete_push(text, text, text, jsonb, bigint) set sl.quien = 'atleta';
-alter function public.sl_push(text, jsonb) set sl.quien = 'coach';
-alter function public.sl_c_push(text, jsonb) set sl.quien = 'coach';
+-- 3. Al guardar algo del equipo: quién lo escribió lo dice sl.quien (lo ponen las funciones de sincronizar, iguales que antes salvo esa línea)
+CREATE OR REPLACE FUNCTION public.sl_athlete_push(token text, kind text, id text, data jsonb, u bigint)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+#variable_conflict use_column
+declare l public.athlete_links; p_id text := sl_athlete_push.id; p_kind text := sl_athlete_push.kind; p_data jsonb := sl_athlete_push.data; p_u bigint := sl_athlete_push.u;
+begin
+  perform set_config('sl.quien', 'atleta', true);   -- para los avisos: esto lo escribió el atleta
+  select * into l from public.athlete_links x where x.token = public.sl_team_key(sl_athlete_push.token);
+  if not found then raise exception 'enlace no válido'; end if;
+  if p_kind not in ('wellness', 'session') then raise exception 'tipo no permitido'; end if;
+  if p_id !~ '^[A-Za-z0-9_-]{1,64}$' then raise exception 'id inválido'; end if;
+  if jsonb_typeof(p_data) <> 'object' or length(p_data::text) > 2000 then raise exception 'datos inválidos'; end if;
+  insert into public.items as i (team, id, kind, data, deleted, u)
+    values (l.team, p_id, p_kind, p_data || jsonb_build_object('athlete', l.athlete, 'id', p_id), false, p_u)
+  on conflict (team, id) do update
+    set data = excluded.data, deleted = false, u = excluded.u, updated_at = clock_timestamp()
+    where i.kind = excluded.kind and i.data->>'athlete' = l.athlete and i.u < excluded.u;
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.sl_athlete_push_rows(token text, rows jsonb)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+#variable_conflict use_column
+declare l public.athlete_links; r jsonb; n integer := 0; ru bigint;
+begin
+  perform set_config('sl.quien', 'atleta', true);   -- para los avisos: esto lo escribió el atleta
+  select * into l from public.athlete_links x where x.token = public.sl_team_key(sl_athlete_push_rows.token);
+  if not found then raise exception 'enlace no válido'; end if;
+  if jsonb_typeof(rows) <> 'array' or jsonb_array_length(rows) > 500 then raise exception 'lote inválido'; end if;
+  for r in select * from jsonb_array_elements(rows) loop
+    if r->>'kind' not in ('jump', 'sprint', 'test', 'body', 'wellness', 'session', 'post', 'kudo', 'cmt', 'injury', 'food', 'water', 'mplan', 'video')
+       or coalesce(r->>'id', '') !~ '^[A-Za-z0-9_-]{1,64}$' or coalesce(r->>'u', '') !~ '^\d{1,15}$' then continue; end if;
+    ru := (r->>'u')::bigint;
+    if coalesce((r->>'deleted')::boolean, false) then
+      update public.items i set deleted = true, data = null, u = ru, updated_at = clock_timestamp()
+        where i.team = l.team and i.id = r->>'id' and i.kind = r->>'kind' and i.data->>'athlete' = l.athlete and i.u < ru;
+    else
+      if jsonb_typeof(r->'data') <> 'object' or length((r->'data')::text) > 4000 then continue; end if;
+      insert into public.items as i (team, id, kind, data, deleted, u)
+        values (l.team, r->>'id', r->>'kind', (r->'data') || jsonb_build_object('athlete', l.athlete, 'id', r->>'id'), false, ru)
+      on conflict (team, id) do update
+        set data = excluded.data, deleted = false, u = excluded.u, updated_at = clock_timestamp()
+        where i.kind = excluded.kind and i.data->>'athlete' = l.athlete and i.u < excluded.u;
+    end if;
+    n := n + 1;
+  end loop;
+  return n;
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.sl_c_push(token text, rows jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+#variable_conflict use_column
+declare
+  l public.coach_links := public.sl_c_link(token);
+  r jsonb; o public.items; ok boolean; del boolean; ru bigint; rid text; rk text; d jsonb; ath text; mine boolean;
+  n integer := 0; rej text[] := '{}';
+  pk text[] := array['athlete', 'date', 'type', 'min', 'rpe', 'f', 'ds', 'cd', 'rt'];
+begin
+  perform set_config('sl.quien', 'coach', true);   -- para los avisos: esto lo escribió un entrenador
+  if l.role <> 'ayudante' then raise exception 'solo lectura'; end if;
+  if jsonb_typeof(rows) <> 'array' or jsonb_array_length(rows) > 1000 then raise exception 'lote inválido'; end if;
+  for r in select * from jsonb_array_elements(rows) loop
+    rid := r->>'id'; rk := r->>'kind'; del := coalesce((r->>'deleted')::boolean, false);
+    if coalesce(rid, '') !~ '^[A-Za-z0-9_-]{1,64}$' or coalesce(r->>'u', '') !~ '^\d{1,15}$' then continue; end if;
+    ru := (r->>'u')::bigint; d := case when del then null else r->'data' end;
+    if not del and jsonb_typeof(d) is distinct from 'object' then rej := rej || rid; continue; end if;
+    select * into o from public.items i where i.team = l.team and i.id = rid;
+    if found and not public.sl_c_ve(l, o) and (o.deleted or o.kind <> 'athlete') then continue; end if;
+    if found and o.u >= ru then continue; end if;
+    ok := false; mine := coalesce(found and not o.deleted and o.data->>'by' = l.id, false);
+    if rk = 'group' then ok := false;
+    elsif rk = 'cfg' then ok := rid = 'cfg_mis_' || l.id and not del;
+    elsif rk = 'athlete' then
+      ok := not del and (l.grps is null or d->>'grp' = any(l.grps))
+        and (not found or (o.kind = 'athlete' and not o.deleted and (o.data->>'grp') is not distinct from (d->>'grp')));
+    else
+      ath := coalesce(d->>'athlete', o.data->>'athlete');
+      ok := public.sl_c_ve_ath(l, ath) and (not found or o.kind = rk);
+      if ok and found and not o.deleted and not mine then
+        ok := rk = 'plan' and not del
+          and (select coalesce(jsonb_object_agg(k, o.data->k), '{}') from unnest(pk) k where o.data ? k)
+            = (select coalesce(jsonb_object_agg(k, d->k), '{}') from unnest(pk) k where d ? k);
+      end if;
+    end if;
+    if not ok then rej := rej || rid; continue; end if;
+    if d is not null then
+      if not found or o.deleted or mine then d := d || jsonb_build_object('by', l.id);
+      elsif o.data ? 'by' then d := d || jsonb_build_object('by', o.data->'by');
+      else d := d - 'by'; end if;
+    end if;
+    begin
+      insert into public.items as i (team, id, kind, data, deleted, u) values (l.team, rid, rk, d, del, ru)
+        on conflict (team, id) do update set kind = excluded.kind, data = excluded.data, deleted = excluded.deleted, u = excluded.u, updated_at = clock_timestamp()
+        where i.u < excluded.u;
+      n := n + 1;
+    exception when check_violation or not_null_violation then rej := rej || rid;
+    end;
+  end loop;
+  return jsonb_build_object('n', n, 'rej', to_jsonb(rej));
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.sl_push(code text, rows jsonb)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare t text := public.sl_team_key(code); n integer;
+begin
+  perform set_config('sl.quien', 'coach', true);   -- para los avisos: esto lo escribió el entrenador
+  if not exists (select 1 from public.teams where team = t) then
+    raise exception 'equipo no encontrado';
+  end if;
+  if jsonb_typeof(rows) <> 'array' or jsonb_array_length(rows) > 1000 then
+    raise exception 'lote inválido';
+  end if;
+  insert into public.items as i (team, id, kind, data, deleted, u)
+    select distinct on (r->>'id')
+      t, r->>'id', r->>'kind',
+      case when coalesce((r->>'deleted')::boolean, false) then null else r->'data' end,
+      coalesce((r->>'deleted')::boolean, false),
+      (r->>'u')::bigint
+    from jsonb_array_elements(rows) r
+    order by r->>'id', (r->>'u')::bigint desc
+  on conflict (team, id) do update
+    set kind = excluded.kind, data = excluded.data, deleted = excluded.deleted,
+        u = excluded.u, updated_at = clock_timestamp()
+    where i.u < excluded.u;
+  get diagnostics n = row_count;
+  return n;
+end $function$;
+
 
 create or replace function public.sl_aviso_item() returns trigger language plpgsql security definer set search_path to '' as $$
 declare
