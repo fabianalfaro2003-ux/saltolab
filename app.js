@@ -9590,3 +9590,5 @@ if (/^#demojovenes/.test(location.hash)) setTimeout(() => {
   const O = JSON.parse(localStorage.getItem('saltolab_jov') || '{}'); O[a.id] = { l: 4, e: [1, 1, 1] }; localStorage.setItem('saltolab_jov', JSON.stringify(O));
   setMode('tools'); toolOpen(TOOLS.find(x => x.t.startsWith('Carga sana en jóvenes')), false);
 }, 1500);
+// ---- SOLO VISTA PREVIA: recuperación ----
+if (/^#demorecu/.test(location.hash)) setTimeout(() => { setMode('tools'); toolOpen(TOOLS.find(x => x.t.startsWith('Recuperación con evidencia')), false); }, 1500);
