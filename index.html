@@ -230,6 +230,7 @@
   .vdCtl button.on { border-color:var(--acc); color:var(--acc); }
   .vdCm { margin:6px 0; }
   #vdNew button:disabled { opacity:.45; box-shadow:none; }
+  .enfCaja { border:1px solid var(--line); border-radius:14px; padding:12px; }
   button.vdLnk { background:none; border:0; padding:0 2px; color:var(--acc); font:inherit; font-weight:600; text-decoration:underline; cursor:pointer; }
   button.mark { background:color-mix(in srgb, var(--acc) 14%, var(--card)); border-color:color-mix(in srgb, var(--acc) 40%, var(--line)); }
   button.mark.set { background:var(--acc); border-color:var(--acc); color:var(--onacc); font-weight:600; }
@@ -2475,6 +2476,18 @@
       <h2>Salud antes de entrenar (PAR-Q)</h2>
       <p class="mut" style="margin:0 0 8px">8 preguntas de sí o no sobre el corazón, mareos, enfermedades, medicamentos y lesiones, sobre los mismos temas que el PAR-Q+. Si alguna respuesta es «sí», conviene consultar a un médico antes de entrenar fuerte.</p>
       <div id="salTool"></div>
+    </section>
+    <section class="card">
+      <h2>Enfermedades</h2>
+      <p class="mut" style="margin:0 0 8px">Resfriados, fiebre o estómago, aparte de las lesiones: cuándo descansar y cómo volver a entrenar después.</p>
+      <div id="enfForm">
+        <div class="row" style="margin-top:0"><label>Qué tiene<select id="enfTipo"><option value="cab">Nariz o garganta (resfriado)</option><option value="pec">Pecho: tos, flema o falta de aire</option><option value="gen">Malestar general o dolor de cuerpo</option><option value="gi">Estómago: vómito o diarrea</option><option value="otra">Otra</option></select></label>
+          <label>Desde<input type="date" id="enfIni"></label></div>
+        <label class="chk" style="margin:8px 0 0"><input type="checkbox" id="enfFb"> Tiene fiebre (38 °C o más)</label>
+        <div class="row"><button id="enfGo" class="mark set" style="flex:1">Registrar</button></div>
+      </div>
+      <div id="enfOut" style="margin-top:8px"></div>
+      <p class="mut" style="margin:8px 0 0">Orientación general basada en el consenso del COI sobre infecciones respiratorias en deportistas (Schwellnus 2022); no reemplaza a un médico. Le llega al entrenador como las lesiones, para que planifique sin esa sesión.</p>
     </section>
     <section class="card">
       <h2>Molestias semanales (OSTRC)</h2>

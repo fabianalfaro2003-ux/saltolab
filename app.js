@@ -950,7 +950,8 @@ function testCells(x) {
   if (x.test === 'psico') return `<td><b>${typeof psiMedia === 'function' && x.s ? psiMedia(x.s) : '—'}/100</b></td><td>media de 8 habilidades</td>`;
   if (x.test === 'postura') { const n = typeof cuLee === 'function' && x.m ? cuLee(x.m).filter(i => i.lv).length : 0; return `<td><b>${n ? (n === 1 ? '1 punto para revisar' : n + ' puntos para revisar') : 'dentro de lo habitual'}</b></td><td>${x.b ? 'cintura ' + fx(x.b.cin, 0, 'cm') : ''}</td>`; }
   if (x.test === 'parq') return `<td><b>${x.ok ? 'apto' : x.med ? 'visto bueno médico' : 'consultar a un médico'}</b></td><td></td>`;
-  if (x.test === 'ostrc') return `<td><b>${x.v}/100</b></td><td>${x.sub ? '<svg class="ic t aw" aria-hidden="true"><use href="#i-alerta"/></svg>problema importante' : x.v ? 'problema leve' : 'sin problemas'}</td>`;
+  if (x.test === 'ostrc') return `<td><b>${x.v}/100</b></td><td>${x.sub ? '<svg class="ic t aw" aria-hidden="true"><use href="#i-alerta"/></svg>problema importante' : x.v ? 'problema leve' : 'sin problemas'}${x.v && OS_TP[x.tp] ? ` · <span>${OS_TP[x.tp].toLowerCase()}</span>` : ''}</td>`;
+  if (x.test === 'enf') return `<td><b><span>${ENF_T[x.ex] ?? 'Enfermedad'}</span></b></td><td>${x.fb ? '<span>con fiebre</span> · ' : ''}${x.fin ? `${enfDias(x)} <span>días</span>` : '<span>sigue enfermo</span>'}</td>`;
   if (x.test === 'mat') return `<td><b>${x.off > 0 ? '+' : ''}${fx(x.off, 1, 'años')}</b></td><td>${matBand(x.off)}</td>`;
   if (x.test === 'mjump') return `<td><b>${x.n} saltos</b></td><td>media ${fx(x.h, 1, 'cm')} · máx. ${fx(x.max, 1, 'cm')}</td>`;
   if (x.test === 'mbt') return `<td><b>${fx(x.v, 1, 'm/s')}</b></td><td>${fx(x.kg, 1, 'kg')}</td>`;
@@ -3414,6 +3415,49 @@ function renderHcd() {
 }
 $('#hcdGo').onclick = () => hcdTrae(true);
 if (HC && localStorage.getItem('saltolab_hcd')) setTimeout(() => hcdTrae(false), 2500);   // ya dio permiso: se actualiza al abrir la app
+// ---------- enfermedades, aparte de las lesiones (consenso del COI sobre infecciones respiratorias, Schwellnus 2022) ----------
+// Cada enfermedad es una medición 'enf' (sincroniza como las demás): tipo, fiebre, inicio y, al curarse, fin. Mientras dura,
+// el semáforo y las alertas del entrenador la muestran. Al curarse: prueba suave y vuelta gradual, parando ante señales de alarma.
+const ENF_T = { cab: 'Nariz o garganta (resfriado)', pec: 'Pecho: tos, flema o falta de aire', gen: 'Malestar general o dolor de cuerpo', gi: 'Estómago: vómito o diarrea', otra: 'Otra' };
+const enfActiva = x => x.test === 'enf' && !x.fin && Date.now() - Date.parse(x.date) < 21 * 864e5;
+const enfDe = aid => db.tests.filter(x => x.athlete === aid && x.test === 'enf').sort((x, y) => x.date < y.date ? 1 : -1);
+const enfGrave = x => x.fb || x.ex === 'pec' || x.ex === 'gen' || x.ex === 'gi';   // fiebre o síntomas «por debajo del cuello»: descanso
+const enfDias = x => Math.max(1, Math.round(((x.fin ? Date.parse(x.fin) : Date.now()) - Date.parse(x.date)) / 864e5));
+function renderEnf() {
+  const box = $('#enfOut'); if (!box) return;
+  const a = athlete(), L = enfDe(a.id), act = L.find(enfActiva), ult = L.find(x => x.fin && Date.now() - Date.parse(x.fin) < 14 * 864e5);
+  $('#enfForm').classList.toggle('hide', !!act);
+  let h = '';
+  if (act) {
+    h += `<div class="enfCaja"><p style="margin:0"><b><span>${ENF_T[act.ex]}</span></b>${act.fb ? ' · <span>con fiebre</span>' : ''} · <span>desde hace</span> ${enfDias(act)} ${enfDias(act) === 1 ? '<span>día</span>' : '<span>días</span>'}</p>`
+      + (enfGrave(act) ? `<p style="margin:8px 0 0"><i class="dot r" aria-hidden="true"></i> <b>Hoy: descanso.</b> <span>Con fiebre o con síntomas en el pecho, el estómago o todo el cuerpo no se entrena: hacer ejercicio con fiebre puede dañar el corazón. Descanso, líquidos y dormir.</span></p>`
+        : `<p style="margin:8px 0 0"><i class="dot y" aria-hidden="true"></i> <b>Hoy: suave o descanso.</b> <span>Con síntomas leves solo de nariz o garganta y sin fiebre, puede moverse suave (caminar, movilidad) si se siente bien. Nada intenso ni de competencia.</span></p>`)
+      + `<p class="mut" style="margin:8px 0 0">Consulta a un médico si tiene fiebre más de 3 días, le cuesta respirar, le duele el pecho o empeora.</p>`
+      + `<div class="row"><button class="mark set" id="enfCura">Ya me siento bien</button><button id="enfFiebre">${act.fb ? 'Ya no tiene fiebre' : 'Tiene fiebre'}</button></div></div>`;
+  } else if (ult) {
+    const d = enfDias(ult), largo = ult.fb || d > 7, pas = Math.floor((Date.now() - Date.parse(ult.fin)) / 864e5);
+    h += `<div class="enfCaja"><p style="margin:0"><b>Vuelta después de estar enfermo</b> · <span>${ENF_T[ult.ex]}</span>, ${d} ${d === 1 ? '<span>día</span>' : '<span>días</span>'}</p>`
+      + `<ol style="margin:8px 0 0;padding-left:22px">`
+      + `<li${pas >= 1 ? ' class="mut"' : ''}><b>Prueba suave:</b> <span>10–20 minutos al 60–70 % de lo normal. Si a los 10–20 minutos y al día siguiente se siente bien, sigue.</span></li>`
+      + `<li${pas >= (largo ? 4 : 2) ? ' class="mut"' : ''}><b>Entrenamiento reducido:</b> <span>${largo ? 'unos 3 días con la mitad del volumen y sin máximos, porque tuvo fiebre o estuvo enfermo más de una semana.' : '1–2 días con menos volumen y sin máximos.'}</span></li>`
+      + `<li><b>Entrenamiento completo</b><span>, y después competir, si cada sesión fue bien.</span></li></ol>`
+      + `<p style="margin:8px 0 0"><i class="dot r" aria-hidden="true"></i> <b>Para y consulta a un médico</b> <span>si aparece cansancio exagerado, falta de aire, dolor o presión en el pecho, mareo, palpitaciones, dolor de músculos o articulaciones, u orina muy oscura hasta 24 horas después.</span></p></div>`;
+  }
+  const H = L.slice(0, 8);
+  h += H.length ? `<table style="margin-top:10px"><thead><tr><th>Inicio</th><th>Qué</th><th>Días</th></tr></thead><tbody>${H.map(x => `<tr><td>${new Date(x.date).toLocaleDateString()}</td><td><span>${ENF_T[x.ex]}</span>${x.fb ? ' · <span>fiebre</span>' : ''}</td><td>${x.fin ? enfDias(x) : '<span>sigue</span>'}</td></tr>`).join('')}</tbody></table>`
+    + (L.length >= 2 ? `<p class="mut" style="margin:6px 0 0"><span>Enfermedades en los últimos 12 meses:</span> ${L.filter(x => Date.now() - Date.parse(x.date) < 365 * 864e5).length}</p>` : '') : '';
+  box.innerHTML = h;
+  $('#enfCura')?.addEventListener('click', () => { act.fin = new Date().toISOString(); act.n = enfDias(act); act.u = Date.now(); persist(); refresh(); sonido('guardado'); });
+  $('#enfFiebre')?.addEventListener('click', () => { act.fb = !act.fb; act.u = Date.now(); persist(); refresh(); });
+}
+$('#enfGo').onclick = () => {
+  const ex = $('#enfTipo').value, fb = $('#enfFb').checked, a = athlete();
+  if (!Object.hasOwn(ENF_T, ex)) return;
+  const ini = $('#enfIni').value, date = ini ? new Date(ini + 'T08:00').toISOString() : new Date().toISOString();
+  if (Date.parse(date) > Date.now() + 864e5) return aviso('La fecha de inicio no puede ser futura.');
+  db.tests.push({ id: uid(), u: Date.now(), athlete: a.id, date, test: 'enf', ex, fb, n: 0 });
+  $('#enfFb').checked = false; $('#enfIni').value = ''; persist(); refresh(); sonido('guardado');
+};
 // ---------- IA (Claude) a través de la función «ia» de Supabase: la clave vive en el servidor ----------
 async function ia(body) {
   const tok = await authTok().catch(() => null); if (!tok) throw new Error(T('Entra con tu cuenta para usar la IA.'));
@@ -4530,7 +4574,7 @@ function renderHome() {
     so ? so.soma[1] : H3REF[1],
     isFinite(kgN / cmN) && kgN > 0 ? ectoHC(kgN, cmN) : so ? so.soma[2] : H3REF[2]] : null, cmN);
 }
-function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); renderEA(); renderCalor(); renderJov(); renderRecu(); renderVid(); renderHcd(); } renderRemind(); renderWall(); }
+function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); renderEA(); renderCalor(); renderJov(); renderRecu(); renderVid(); renderHcd(); renderEnf(); } renderRemind(); renderWall(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -4576,6 +4620,11 @@ const okDate = x => isNaN(Date.parse(x)) ? null : new Date(x).toISOString();
 const NUMS = { cfg: [], test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', 'len', 'dist', 'left', 'right', 'loss', 'ct', 'ft', 'pb', 'pf'], event: [], note: ['s'], video: ['dur', 'mb'], att: [], food: ['g', 'kcal', 'p', 'f', 'c'], group: [], water: ['ml'], mplan: [], injury: ['sev', 'days'], plan: ['min', 'rpe'], routine: [], rm: ['kg'],
   athlete: ['kg', 'cm', 'hpo', 'age', 'act', 'obj', 'goalKg', 'reach', 'reachT', 'wkm', 'mkm'], seg: ['len'], kudo: [], cmt: [], post: [], chal: ['goal'], body: ['kg', 'cm', 'bmi', 'waist', 'neck', 'hip', 'fat', 'ffm'], session: ['min', 'rpe', 'load', 'km', 'up', 'hr', 'hrMax', 'trimp', 'pw'], wellness: ['sleep', 'fatigue', 'soreness', 'stress', 'mood', 'score'], jump: ['load', 'fps', 'h', 'ft', 'pw', 'ct', 'rsi', 'n', 'dur', 'fatigue', 'pwkg', 'stiff', 'reach', 'reachJ', 'hipRise', 'vapp', 'knee', 'ref', 'refR'], goal: ['target', 'start'],
   sprint: ['fps', 'vmax', 'tau', 'err', 'F0', 'V0', 'Pmax', 'km', 'Sfv', 'd', 'tModel', 'ratio', 'FVimb'] };
+// campos propios de algunas mediciones (molestias, salud, psicología, postura, enfermedad): solo números, sí/no y textos cortos
+const T_LIBRE = { ostrc: ['q', 'sub', 'tp'], parq: ['ok', 'med'], psico: ['s', 'r'], postura: ['m', 'b', 'd'], enf: ['ex', 'fb'] };
+const tPlano = (x, n = 0) => n > 6 ? undefined : typeof x === 'number' ? (isFinite(x) ? x : undefined) : typeof x === 'boolean' ? x
+  : typeof x === 'string' ? x.replace(/[<>"'`]/g, '').slice(0, 80) : Array.isArray(x) ? x.slice(0, 80).map(y => tPlano(y, n + 1) ?? null)
+  : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).slice(0, 80).filter(([k]) => /^[\w-]{1,30}$/.test(k)).map(([k, v]) => [k, tPlano(v, n + 1)]).filter(([, v]) => v !== undefined)) : undefined;
 function clean(kind, d, id, u) {
   if (!d || typeof d !== 'object' || !okId(id)) return null;
   const o = { id, u };
@@ -4605,6 +4654,13 @@ function clean(kind, d, id, u) {
   o.athlete = okId(d.athlete); o.date = okDate(d.date);
   if (!o.athlete || !o.date) return null;
   if (kind === 'body') return o.kg !== undefined ? o : null;
+  if (kind === 'test' && T_LIBRE[d.test]) {   // resultados con forma propia: se copian limpios (antes se perdían al llegar a otro teléfono)
+    const k = d.test; T_LIBRE[k].forEach(f => { const v = tPlano(d[f]); if (v !== undefined) o[f] = v; else delete o[f]; });
+    if (k === 'enf') { o.fin = okDate(d.fin) ?? undefined; if (!o.fin) delete o.fin; }
+    const ok = k === 'ostrc' ? o.v >= 0 && o.v <= 100 : k === 'parq' ? typeof o.ok === 'boolean' : k === 'psico' ? !!o.s && typeof o.s === 'object'
+      : k === 'postura' ? !!o.m && typeof o.m === 'object' : k === 'enf' ? ['cab', 'pec', 'gen', 'gi', 'otra'].includes(o.ex) && (o.fb === undefined || typeof o.fb === 'boolean') : false;
+    return ok ? (o.test = k, o) : null;
+  }
   if (kind === 'test') {
     const k = d.test, ok = k === 'tec' ? o.v >= 1 && o.v <= 5 && /^[a-z]{2,15}:[a-z]{2,15}$/.test(d.ex) : k === 'vbt' ? o.v > 0 && o.kg > 0 : k === 'vbtset' ? o.v > 0 && o.kg > 0 && o.n >= 2 && o.loss >= 0 && o.loss < 100 : k === 'stride' ? o.freq > 0 && o.len > 0 : k === 'broad' ? o.dist > 0
       : k === 'triple' ? o.left > 0 && o.right > 0 : k === 'ybal' ? o.left > 0 && o.right > 0 && o.d >= 0
@@ -5638,13 +5694,18 @@ const OS_Q = [['¿Has podido participar con normalidad en entrenamientos y compe
   ['¿Cuánto has reducido tu volumen de entrenamiento por ese problema?', [['Nada', 0], ['Un poco', 6], ['Moderadamente', 13], ['Mucho', 19], ['No pude participar', 25]]],
   ['¿Cuánto ha afectado a tu rendimiento?', [['Nada', 0], ['Un poco', 6], ['Moderadamente', 13], ['Mucho', 19], ['No pude participar', 25]]],
   ['¿Cuánto dolor o síntomas has tenido?', [['Ninguno', 0], ['Leves', 8], ['Moderados', 17], ['Intensos', 25]]]];
+const OS_TP = { les: 'Lesión o dolor', enf: 'Enfermedad', amb: 'Las dos' };
 $('#osQ').innerHTML = OS_Q.map(([q, O], i) => `<fieldset data-osq="${i}" style="border:0;padding:0;margin:0 0 10px"><legend style="font-weight:600;margin-bottom:4px">${i + 1}. ${q}</legend>${O.map(([t, v], k) => `<label class="chk" style="display:block"><input type="radio" name="os${i}" value="${v}"${k ? '' : ' checked'}> ${t}</label>`).join('')}</fieldset>`).join('');
-const osSync = () => { const none = $('[name=os0]:checked').value === '0'; $$('[data-osq]').forEach(f => { if (f.dataset.osq !== '0') { f.disabled = none; f.style.opacity = none ? 0.4 : 1; } }); };
+$('#osQ').insertAdjacentHTML('beforeend', `<fieldset id="osTp" style="border:0;padding:0;margin:0 0 10px"><legend style="font-weight:600;margin-bottom:4px">5. ¿Qué fue?</legend>${Object.entries(OS_TP).map(([k, t], i) => `<label class="chk" style="display:block"><input type="radio" name="osTp" value="${k}"${i ? '' : ' checked'}> ${t}</label>`).join('')}</fieldset>`);
+const osSync = () => { const none = $('[name=os0]:checked').value === '0'; $('#osTp').disabled = none; $('#osTp').style.opacity = none ? 0.4 : 1; $$('[data-osq]').forEach(f => { if (f.dataset.osq !== '0') { f.disabled = none; f.style.opacity = none ? 0.4 : 1; } }); };
 $$('[name=os0]').forEach(r => r.onchange = osSync); osSync();
 $('#osSave').onclick = () => {
   const v = OS_Q.map((_, i) => i && $('[name=os0]:checked').value === '0' ? 0 : +$(`[name=os${i}]:checked`).value), sc = v.reduce((x, y) => x + y, 0);
   const sub = v[0] === 25 || v[1] >= 13 || v[2] >= 13;
-  pushTest({ test: 'ostrc', v: sc, q: v, sub });
+  const tp = sc ? $('[name=osTp]:checked').value : undefined;
+  pushTest({ test: 'ostrc', v: sc, q: v, sub, ...(tp ? { tp } : {}) });
+  const sinReg = tp && tp !== 'les' && !db.tests.some(x => x.athlete === athlete().id && enfActiva(x));
+  if (sinReg) setTimeout(() => { $('#osTxt').insertAdjacentHTML('beforeend', ` <button id="osEnf" class="vdLnk">Registrar la enfermedad</button>`); $('#osEnf').onclick = () => { setMode('tools'); toolOpen(TOOLS.find(x => x.t.startsWith('Enfermedades'))); }; }, 0);
   $('#osTxt').textContent = sub ? `Puntuación ${sc}/100: problema importante. Avísale a tu entrenador o a tu fisioterapeuta.` : sc ? `Puntuación ${sc}/100: problema leve; vigílalo la próxima semana.` : 'Sin problemas esta semana.';
   $('[name=os0][value="0"]').checked = true; osSync();
 };
@@ -6341,6 +6402,7 @@ function athAlerts(a) {
   if (wt && (wt.score <= 12 || wt.score < 0.9 * avg)) al.push(['lv0', 'Bienestar bajo']);
   if (r > 1.5) al.push(['lv0', 'Carga muy alta']); else if (r > 1.3) al.push(['lv1', 'Carga en aumento']);
   if (db.injuries.some(x => x.athlete === a.id && injActive(x))) al.push(['lv0', 'Lesionado']);
+  const en = db.tests.find(x => x.athlete === a.id && enfActiva(x)); if (en) al.push([enfGrave(en) ? 'lv0' : 'lv1', 'Enfermo']);
   const jv = jovCalc(a); if (jv && jv.h7 > jv.age) al.push(['lv1', 'Más horas que años']);
   if (!lastTest) al.push(['lv1', 'Sin tests']); else if (Date.now() - lastTest > 4 * WEEK) al.push(['lv1', `Sin tests hace ${Math.floor((Date.now() - lastTest) / WEEK)} sem.`]);
   return al;
@@ -6615,6 +6677,10 @@ const SCI = [
     'Paruthi S, Brooks LJ, D\'Ambrosio C, et al. (2016). Recommended amount of sleep for pediatric populations: a consensus statement of the American Academy of Sleep Medicine. Journal of Clinical Sleep Medicine, 12(6), 785–786.',
     'Buchheit M (2014). Monitoring training status with HR measures: do all roads lead to Rome? Frontiers in Physiology, 5, 73.',
     'Plews DJ, Laursen PB, Stanley J, Kilding AE, Buchheit M (2013). Training adaptation and heart rate variability in elite endurance athletes: opening the door to effective monitoring. Sports Medicine, 43(9), 773–781.']],
+  ['Enfermedades y vuelta después de estar enfermo', 'Con fiebre o síntomas por debajo del cuello, descanso; al curarse, prueba suave al 60–70 % durante 10–20 minutos y vuelta gradual según la respuesta, parando ante señales de alarma. Lesiones y enfermedades se registran por separado.', [
+    'Schwellnus M, Adami PE, Bougault V, et al. (2022). International Olympic Committee (IOC) consensus statement on acute respiratory illness in athletes part 1: acute respiratory infections. British Journal of Sports Medicine, 56(19), 1066–1088.',
+    'Bahr R, Clarsen B, Derman W, et al. (2020). International Olympic Committee consensus statement: methods for recording and reporting of epidemiological data on injury and illness in sport 2020. British Journal of Sports Medicine, 54(7), 372–389.',
+    'Clarsen B, Bahr R, Myklebust G, et al. (2020). Improved reporting of overuse injuries and health problems in sport: an update of the Oslo Sport Trauma Research Center questionnaires. British Journal of Sports Medicine, 54(7), 390–396.']],
   ['Carga de entrenamiento y planificador', 'Carga = RPE de sesión × minutos; monotonía; relación aguda:crónica (7 / 28 días).', [
     'Foster C (1998). Monitoring training in athletes with reference to overtraining syndrome. Medicine & Science in Sports & Exercise, 30(7), 1164–1168.',
     'Foster C, Florhaug JA, Franklin J, et al. (2001). A new approach to monitoring exercise training. Journal of Strength and Conditioning Research, 15(1), 109–115.',
@@ -6826,6 +6892,8 @@ function readiness(aid) {
   const os = db.tests.filter(x => x.athlete === aid && x.test === 'ostrc' && Date.now() - Date.parse(x.date) < 8 * 864e5).sort(SORT_DESC)[0];
   if (os) set(os.sub ? 1 : 2, `Molestias de la semana: ${os.v}/100${os.sub ? ' (problema importante)' : ''}`);
   if (db.injuries.some(x => x.athlete === aid && injActive(x))) { why.push([0, 'Lesión activa']); lv = 0; data++; }
+  const en = db.tests.find(x => x.athlete === aid && enfActiva(x));
+  if (en) { const g = enfGrave(en); why.push([g ? 0 : 1, g ? 'Enfermo: descanso' : 'Enfermedad leve: solo suave']); lv = Math.min(lv, g ? 0 : 1); data++; }
   return { lv: data ? lv : 3, why };
 }
 function renderReady() {
@@ -7931,7 +7999,7 @@ $$('nav button').forEach(b => b.addEventListener('click', showGuideV));
 
 // ---------- índice de herramientas: una a la vez, por categorías y con buscador ----------
 const TOOL_CATS = [
-  ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Molestias semanales', 'Ciclo menstrual', 'Energía y nutrición diaria', 'Energía disponible', 'Maduración', 'Carga sana en jóvenes', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Sueño, pulso y VFC del reloj', 'Registro de lesiones', 'Salud antes de entrenar']],
+  ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Molestias semanales', 'Ciclo menstrual', 'Energía y nutrición diaria', 'Energía disponible', 'Maduración', 'Carga sana en jóvenes', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Sueño, pulso y VFC del reloj', 'Enfermedades', 'Registro de lesiones', 'Salud antes de entrenar']],
   ['Fuerza y potencia', ['Fuerza máxima', 'Fuerza relativa', 'Índices de salto', 'Saltos en un video de partido', 'Salto horizontal', 'Lanzamiento de disco', 'Prensión manual', 'Calculadora de discos']],
   ['Velocidad y resistencia', ['Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Test Bronco', 'Tiempo de reacción']],
   ['Movimiento y vuelta al deporte', ['Vídeos para el entrenador', 'Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad', 'Copenhagen y puente', 'Calentamiento preventivo']],
@@ -7967,6 +8035,7 @@ const TOOL_D = {   // ícono y para qué sirve cada herramienta (por el comienzo
   'Carga sana en jóvenes': ['escudo', 'Horas de deporte frente a la edad, juego libre y especialización.'],
   'Tasa de sudoración': ['matraz', 'Cuánto líquido pierde y cuánto beber.'],
   'Variabilidad de la frecuencia': ['corazon', 'VFC de la mañana para ver la recuperación.'],
+  'Enfermedades': ['corazon', 'Resfriados, fiebre o estómago: cuándo descansar y cómo volver.'],
   'Registro de lesiones': ['curita', 'Lesiones, días de baja y vuelta al entrenamiento.'],
   'Fuerza máxima': ['pesa', '1RM estimado a partir de repeticiones.'],
   'Fuerza relativa': ['pesa', 'Puntaje DOTS para comparar atletas de distinto peso.'],
