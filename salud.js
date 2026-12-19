@@ -60,6 +60,13 @@ function salDibuja() {
   $('#salMedChk')?.addEventListener('change', e => { const x = SAL.x; x.med = e.target.checked; x.u = Date.now(); persist(); refresh(); salTool(); salAviso(); });
   $('#salFin')?.addEventListener('click', () => { d.close(); salTool(); salAviso(); });
 }
+// guarda unas respuestas ya dadas (en el primer uso se responden dentro de la bienvenida)
+function salGuardaR(a, r) {
+  const n = r.reduce((t, v) => t + v, 0), x = { id: uid(), u: Date.now(), athlete: a.id, date: new Date().toISOString(), test: 'parq', ok: n === 0, n, med: false };
+  db.tests.push(x); persist();
+  const L = salLocal(); L[a.id] = { date: x.date, r: [...r] }; localStorage.setItem(SAL_KEY, JSON.stringify(L));
+  return x;
+}
 function salGuarda() {
   if (SAL.r.filter(v => v != null).length !== SAL_Q.length) return;
   const a = SAL.a, n = SAL.r.reduce((t, v) => t + v, 0);

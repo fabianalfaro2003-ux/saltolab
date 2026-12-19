@@ -26,6 +26,8 @@ const SPORTS = {
   combate: { n: "Deportes de combate", t: 'eq', jump: 'CMJ', sprint: 'T', dists: '5,10,20,30', tests: "CMJ, prensión manual, Test RAST y tiempo de reacción", tools: ["Composición corporal", "Prensión manual", "Test RAST", "Tiempo de reacción", "Tasa de sudoración"] },
   gimnasia: { n: "Gimnasia", t: 'pot', jump: 'DJ', sprint: 'sprint', dists: '5,10,20', tests: "Drop Jump (RSI), CMJ, fuerza relativa y movilidad", tools: ["Fuerza relativa", "Movilidad", "Índices de salto", "Maduración", "Valoración del aterrizaje"] },
   beisbol: { n: "Béisbol y softbol", t: 'pot', jump: 'CMJ', sprint: 'sprint', dists: '5,10,20,27', tests: "Sprint de 27 m con parciales, CMJ, prensión manual y tiempo de reacción", tools: ["Prensión manual", "Fuerza máxima", "Tiempo de reacción", "Movilidad", "Carga por RPE"] },
+  patinaje: { n: "Patinaje de velocidad", t: 'pot', jump: 'CMJ', sprint: 'sprint', dists: '5,10,20,30', tests: "CMJ, salto horizontal, sprint con parciales y zonas de frecuencia cardiaca", tools: ["Índices de salto", "Salto horizontal", "Fuerza relativa", "Zonas de frecuencia", "Carga por RPE"] },
+  bmx: { n: "BMX", t: 'pot', jump: 'CMJ', sprint: 'vbt', dists: '5,10,20,30', tests: "CMJ, fuerza máxima, velocidad de barra y tiempo de reacción", tools: ["Fuerza máxima", "Fuerza relativa", "Tiempo de reacción", "Índices de salto", "Carga por RPE"] },
   general: { n: "Entrenamiento general", t: 'pot', jump: 'CMJ', sprint: 'sprint', dists: '5,10,20,30', tests: "CMJ, sprint de 30 m, fuerza máxima y Test de Cooper", tools: ["Composición corporal", "Fuerza máxima", "Test de Cooper", "Movilidad", "Bienestar diario"] }
 };
 // carbohidratos g/kg/día [día normal, día de mucha carga] según la carga típica del deporte (Burke 2011)
@@ -7547,7 +7549,9 @@ const obFoci = () => Object.values(obGet()?.focus || {}).flatMap(obArr);
 // herramientas de cada objetivo intercaladas: primero la principal de cada uno
 const obTools = () => { const L = obFoci().map(f => OB_TOOLS[f] || []), out = []; for (let i = 0; i < 8; i++) L.forEach(l => l[i] && out.push(l[i])); return [...new Set(out)]; };
 let obA = {};
-const obSteps = a => ['goal', 'role', ...(a.goals.includes('sport') ? ['sport'] : []), ...a.goals.map(g => 'focus:' + g), ...(a.role === 'atleta' ? ['data', 'days'] : [])];
+const obSalud = () => { try { return !salVigente(salUlt(athlete()?.id)); } catch { return false; } };   // salud.js carga después
+const obSteps = a => { const G = a.goals.length ? a.goals : ['sport'], at = (a.role || 'atleta') === 'atleta';   // sin respuesta aún: se cuenta como atleta de rendimiento, así el total no salta
+  return ['goal', 'role', ...(G.includes('sport') ? ['sport'] : []), ...G.map(g => 'focus:' + g), ...(at ? ['data', 'days', ...(obSalud() || a.salud ? ['salud'] : [])] : [])]; };
 function obQ(k, a) {
   const co = a.role === 'coach';
   if (k === 'goal') return ['¿Para qué quieres usar Ímpetu?', 'Puedes elegir una o varias. Así te mostramos primero lo que más te sirve; todas las herramientas siguen disponibles cuando las necesites.', [
@@ -7559,13 +7563,14 @@ function obQ(k, a) {
     ['coach', 'Para entrenar a otros', 'Soy entrenador o preparador: sigo a varios atletas o clientes.']]];
   if (k === 'sport') return [co ? '¿Qué deporte entrenas?' : '¿Qué deporte practicas?', 'Ajusta las pruebas y los valores de referencia a ese deporte.', null];
   if (k === 'data') return ['Tus datos', 'Con esto se calculan tu nutrición, tus valores de referencia y tus percentiles por edad. Solo los ves tú (y tu entrenador si te unes a su equipo).', null];
-  if (k.startsWith('focus:')) { const g = k.slice(6), gn = OB_GOALS[g];
+  if (k.startsWith('focus:')) { const g = k.slice(6), gn = OB_GOALS[g]; if (!OB_FOCUS[g]) return ['', '', []];
     return [co ? '¿En qué trabajan más tus atletas?' : g === 'sport' ? '¿Qué quieres mejorar?' : '¿Cuáles son tus objetivos?', (a.goals.length > 1 ? `<b>${gn}</b><br>` : '') + 'Puedes elegir varias.', OB_FOCUS[g].map(([v, n]) => [v, n, ''])]; }
   return ['¿Cuántos días a la semana haces ejercicio?', 'Sirve para calcular tu gasto de energía en Nutrición.', [['0', 'Casi nunca: quiero empezar', ''], ['2', '1 o 2 días', ''], ['4', '3 a 5 días', ''], ['6', '6 o 7 días', '']]];
 }
 const OB_GOALS = { sport: 'Rendimiento deportivo', gym: 'Gimnasio y fuerza', fit: 'Fitness y forma física', health: 'Salud y bienestar' };
 function obShow(i) {
   const st = obSteps(obA), k = st[i]; if (!k) return obDone();
+  if (k === 'salud') return obSalShow(i, st.length);
   const [q, d, opts] = obQ(k, obA), g = k.startsWith('focus:') && k.slice(6), cur = obA[k];
   const sel = k === 'goal' ? obA.goals : g ? (obA.focus[g] = obArr(obA.focus[g])) : null;   // preguntas de varias respuestas
   $('#obBox').innerHTML = `<p class="mut" style="margin:4px 0 0;font-size:13px">Paso ${i + 1} de ${st.length}</p><h2 style="margin-top:4px">${q}</h2>${d ? `<p class="mut" style="margin:0">${d}</p>` : ''}`
@@ -7598,6 +7603,17 @@ function obShow(i) {
   } else if (!opts) { $('#obSport').value = obA.sport || ''; $('#obSpOk').onclick = () => { obA.sport = $('#obSport').value; obShow(i + 1); }; }
   if (i) $('#obBack').onclick = () => obShow(i - 1);
 }
+function obSalShow(i, n) {
+  obA.salud = 1; const R = obA.salR ||= Array(SAL_Q.length).fill(null), listo = R.every(v => v != null);
+  $('#obBox').innerHTML = `<p class="mut" style="margin:4px 0 0;font-size:13px">Paso ${i + 1} de ${n}</p><h2 style="margin-top:4px">Tu salud antes de entrenar</h2>`
+    + `<p class="mut" style="margin:0">8 preguntas rápidas para saber si puedes empezar con seguridad. Si tienes menos de 18 años, respóndelo junto a tu madre, padre o tutor.</p>`
+    + `<ol class="salQs">${SAL_Q.map((q, j) => `<li><p>${esc(q)}</p><div class="salSN" role="radiogroup" aria-label="Pregunta ${j + 1}"><button type="button" role="radio" aria-checked="${R[j] === 1}" data-obs="${j}:1" class="${R[j] === 1 ? 'si' : ''}">Sí</button><button type="button" role="radio" aria-checked="${R[j] === 0}" data-obs="${j}:0" class="${R[j] === 0 ? 'no' : ''}">No</button></div></li>`).join('')}</ol>`
+    + `<p class="mut" style="margin:6px 0 0">Las respuestas se quedan en este teléfono.</p>`
+    + `<button id="obSalOk" style="width:100%;margin-top:10px;background:var(--acc);color:#0c1010;border-color:var(--acc)"${listo ? '' : ' disabled'}>${listo ? 'Continuar' : 'Responde las 8 preguntas'}</button><button id="obBack" style="margin-top:12px">Atrás</button>`;
+  $$('[data-obs]').forEach(b => b.onclick = () => { const [j, v] = b.dataset.obs.split(':').map(Number); R[j] = v; const d = $('#obDlg'), y = d.scrollTop; obSalShow(i, n); d.scrollTop = y; });
+  $('#obSalOk').onclick = () => obShow(i + 1);
+  $('#obBack').onclick = () => obShow(i - 1);
+}
 // lo que ya se sabe de quien usa la app (su ficha si ya la llenó, su nombre de la cuenta)
 function obData0() {
   const a = selfAth() || (db.athletes.length === 1 ? db.athletes[0] : null), dflt = !a || a.name === 'Atleta 1';
@@ -7620,14 +7636,20 @@ async function obDone() {
     const F = Object.values(o.focus).flat(), up = F.includes('musculo'), down = F.some(f => f === 'grasa' || f === 'peso');
     a.obj = up && !down ? 1.1 : down && !up ? 0.85 : 1;   // ganar músculo y perder grasa a la vez: se mantiene el peso
     if (o.days) a.act = { 0: 1.2, 2: 1.375, 4: 1.55, 6: 1.725 }[o.days];
+    if (obA.salR?.every(v => v != null) && typeof salGuardaR === 'function') salGuardaR(a, obA.salR);
     a.u = Date.now(); persist(); renderAthletes(); refresh();
   }
   accSave().catch(() => {}); renderToolHub();
   const fn = o.goals.flatMap(g => obArr(o.focus[g]).map(f => OB_FOCUS[g].find(([v]) => v === f)?.[1])).filter(Boolean), ts = obTools().filter(n => TOOLS.some(x => x.t.startsWith(n))).slice(0, 5);
-  $('#obBox').innerHTML = `<h2 style="margin-top:4px">¡Listo!</h2><p>Ímpetu quedó ajustada para ${fn.map(x => `«${esc(x)}»`).join(', ')}. En Herramientas verás primero: ${ts.map(esc).join(', ')}.</p>
-    <p class="mut">Todas las demás herramientas siguen disponibles. Puedes cambiar estas respuestas cuando quieras desde el botón de arriba a la derecha, en «Mi perfil» → «Cambiar mis objetivos».</p>
-    <button id="obEnd" style="width:100%;background:var(--acc);color:#0c1010;border-color:var(--acc)">Empezar</button>`;
-  $('#obEnd').onclick = () => { $('#obDlg').close(); if (!localStorage.getItem('saltolab_tourI')) tourGo(0); };
+  const at = o.role === 'atleta', salMal = at && obA.salR?.some(v => v);
+  $('#obBox').innerHTML = `<h2 style="margin-top:4px">¡Listo!</h2><p>Ímpetu quedó ajustada para ${fn.map(x => `«${esc(x)}»`).join(', ')}.${ts.length ? ` En Más verás primero: ${ts.map(esc).join(', ')}.` : ''}</p>`
+    + (salMal ? `<p class="obSalMal"><b>Antes de entrenar fuerte, consulta a un médico.</b> <span>Respondiste «Sí» en el cuestionario de salud. Mientras tanto, solo actividad suave. Lo ves en Más → Salud antes de entrenar.</span></p>` : '')
+    + `<p class="mut">Puedes cambiar estas respuestas cuando quieras en «Mi perfil» → «Cambiar mis objetivos».</p>
+    <button id="obEnd" style="width:100%;background:var(--acc);color:#0c1010;border-color:var(--acc)">${at ? 'Medir mi primer salto' : 'Añadir mi primer atleta'}</button>
+    <button id="obVer" style="width:100%;margin-top:8px">Ver la app primero</button>`;
+  if (!localStorage.getItem('saltolab_tourI')) localStorage.setItem('saltolab_tourI', '0');   // el recorrido queda en Hoy, sin abrirse encima
+  $('#obEnd').onclick = () => { $('#obDlg').close(); (at ? firstCmj : () => $('#addAthlete').click())(); };
+  $('#obVer').onclick = () => { $('#obDlg').close(); setMode('home'); };
 }
 // un entrenador que también entrena: su ficha de atleta se crea aparte la primera vez que cambia a atleta
 async function pickPerf(k, data) {
@@ -7659,7 +7681,7 @@ const TOUR = {
     ['Mira tu progreso', 'En Progreso ves tus marcas en el tiempo y cómo llegas a cada día.', () => setMode('prog')],
     ['Únete a tu entrenador', 'Si tu entrenador usa Ímpetu, pídele el código y entra en «Mi equipo».', () => $('#teamBtn').click()]] };
 function tourGo(i) {
-  const S = TOUR[localStorage.getItem('saltolab_perfil') === 'atleta' ? 'atleta' : 'coach'];
+  const a0 = athlete(), S = TOUR[localStorage.getItem('saltolab_perfil') === 'atleta' ? 'atleta' : 'coach'].filter(([t]) => !(t === 'Completa tu perfil' && a0?.kg && a0?.cm && a0.name !== 'Atleta 1'));
   if (i >= S.length) { localStorage.setItem('saltolab_tourI', 'done'); if ($('#lvDlg').open) $('#lvDlg').close(); return; }
   localStorage.setItem('saltolab_tourI', String(i));
   const [t, d, go] = S[i];

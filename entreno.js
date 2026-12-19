@@ -446,8 +446,10 @@ const ENT_TEC = {
   combate: 'Técnica en sombra y con compañero: combinaciones de golpes o agarres a ritmo controlado.',
   gimnasia: 'Elementos básicos de tu aparato, posiciones de hueco y arco, y aterrizajes controlados.',
   beisbol: 'Mecánica de lanzamiento y de bateo a baja intensidad, recepción y lanzamientos cortos.',
+  patinaje: 'Posición baja, empuje lateral completo y recuperación de la pierna, primero sin patines (imitaciones) y luego en curva y recta.',
+  bmx: 'Salidas desde la rampa con el semáforo, pedaleo de pie a máxima cadencia y paso de saltos y peraltes a baja velocidad.',
   general: 'Técnica de los ejercicios básicos (sentadilla, bisagra de cadera, empuje y tracción) con poco peso, despacio y bien.' };
-const ENT_MODO = { natacion: 'nadando', ciclismo: 'en bici', triatlon: 'nadando, en bici o corriendo', combate: 'saltando la comba o con el saco', pesas: 'en bici estática o caminando rápido' };
+const ENT_MODO = { natacion: 'nadando', ciclismo: 'en bici', patinaje: 'patinando', bmx: 'en bici', triatlon: 'nadando, en bici o corriendo', combate: 'saltando la comba o con el saco', pesas: 'en bici estática o caminando rápido' };
 
 function entRpeTxt(r) {
   return r <= 2 ? 'Muy suave: casi no cuesta.' : r <= 4 ? 'Suave: puedes hablar sin problema.' : r <= 6 ? 'Moderado: puedes hablar con frases cortas.'
