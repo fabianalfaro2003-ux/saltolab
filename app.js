@@ -6604,7 +6604,7 @@ function rtsFases(a, inj, side = inj?.side === 'Derecha' ? 'right' : 'left') {
   return { G, ph, nom: RTS_NOM[tipo === 'otra' ? 'otra' : 'pierna'] };
 }
 const rtsCk = (ok, t) => `<li>${ok == null ? '<svg class="ic t" aria-hidden="true"><use href="#i-circulo"/></svg>' : ok ? '<svg class="ic t ag" aria-hidden="true"><use href="#i-ok"/></svg>' : '<svg class="ic t ar" aria-hidden="true"><use href="#i-no"/></svg>'} ${t}</li>`;
-const rtsFasesHtml = ({ G, ph, nom }) => `<h2 style="margin:0 0 4px"><span>Fase actual:</span> <span>${nom[ph]}</span></h2>`
+const rtsFasesHtml = ({ G, ph, nom }) => `<h2 style="margin:0 0 4px">Fase actual: ${nom[ph]}</h2>`
   + G.map(([n, C], i) => `<p style="margin:8px 0 2px"><b>${i < ph ? '<svg class="ic t ag" aria-hidden="true"><use href="#i-ok"/></svg>' : i === ph ? '<svg class="ic t ag" aria-hidden="true"><use href="#i-flecha"/></svg>' : '<svg class="ic t" aria-hidden="true"><use href="#i-candado"/></svg>'} <span>Para pasar a</span> «<span>${n.toLowerCase()}</span>»</b></p><ul style="margin:0;padding-left:18px;list-style:none">${C.map(([ok, t]) => rtsCk(ok, t)).join('')}</ul>`).join('');
 // resumen para el entrenador: en qué va cada atleta que vuelve de una lesión (null si no está volviendo)
 function rtsEstado(a) {
