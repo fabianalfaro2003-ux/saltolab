@@ -4314,6 +4314,8 @@ function renderEquipoHoy(on, AL) {
       const al = AL.filter(r => ids.has(r.x.id));
       L.push(al.length ? `<li class="al">${ic('alerta')}<span><b>${al.length}</b> <span>${al.length === 1 ? 'necesita atención' : 'necesitan atención'}</span><span class="mut">${al.slice(0, 4).map(r => `<span translate="no">${esc(r.x.name)}</span> (${r.al.map(z => `<span>${esc(z[1].toLowerCase())}</span>`).join(', ')})`).join(' · ')}</span></span></li>`
         : `<li>${ic('ok')}<span>Nadie con alertas de bienestar, carga o lesiones.</span></li>`);
+      const rg = A.map(x => [x, rtsEstado(x)]).filter(([, e]) => e);
+      if (rg.length) L.push(`<li>${ic('bandera')}<span><span>Vuelven de lesión:</span> <b>${rg.length}</b><span class="mut">${rg.slice(0, 4).map(([x, e]) => `<span translate="no">${esc(x.name)}</span> (<span>${e[0]}</span>${e[1] ? ` <span>${e[1]}</span>` : ''})`).join(' · ')}</span></span></li>`);
       const cnt = {}; db.plans.filter(p => ids.has(p.athlete) && dayKey(p.date) === td && p.type !== 'Descanso').forEach(p => cnt[p.type] = (cnt[p.type] || 0) + 1);
       const tipos = Object.entries(cnt).sort((x, y) => y[1] - x[1]);
       L.push(`<li>${ic('cal')}<span>${tipos.length ? `<span>Hoy toca:</span> ${tipos.map(([t, c]) => `<b>${esc(t)}</b> (${c})`).join(' · ')}` : '<span>Hoy no hay nada planificado.</span>'}</span></li>`);
@@ -4536,7 +4538,14 @@ function clean(kind, d, id, u) {
   if (kind === 'note') { o.text = String(d.text ?? '').slice(0, 300); if (okId(d.ref)) o.ref = d.ref; return o.text ? o : null; }
   if (kind === 'injury') {
     o.zone = INJ_ZONES.includes(d.zone) ? d.zone : 'Otra'; o.side = ['—', 'Izquierda', 'Derecha', 'Ambos'].includes(d.side) ? d.side : '—';
-    o.note = String(d.note ?? '').slice(0, 120); return o.days >= 0 && o.sev >= 1 && o.sev <= 3 ? o : null;
+    o.note = String(d.note ?? '').slice(0, 120);
+    // vuelta al deporte: lo que marcó el fisio (ck), protocolo de conmoción (cc) y fecha del alta
+    if (d.ck && typeof d.ck === 'object') o.ck = Object.fromEntries(['dol', 'mov', 'fza', 'ges', 'conf', 'med'].filter(k => d.ck[k] === 1).map(k => [k, 1]));
+    const cc = d.cc && typeof d.cc === 'object' ? d.cc : null, cs = num(cc?.s), ct = num(cc?.t);
+    if (cs >= 1 && cs <= 6 && ct > 0) { o.cc = { s: Math.round(cs), t: ct, log: Array.isArray(cc.log) ? cc.log.slice(-40).filter(r => Array.isArray(r) && r.length === 3 && r.every(z => num(z) !== undefined)).map(r => r.map(num)) : [] };
+      ['m4', 'm6', 'sch'].forEach(k => { if (cc[k] === 1) o.cc[k] = 1; }); }
+    if (num(d.alta) > 0) o.alta = num(d.alta);
+    return o.days >= 0 && o.sev >= 1 && o.sev <= 3 ? o : null;
   }
   if (kind === 'plan') { o.type = [...SESS_TYPES, 'Descanso'].includes(d.type) ? d.type : null; if (okId(d.rt)) o.rt = d.rt;
     // del macrociclo del entrenador: fase, descarga, días hasta la competición, opciones de la clase y su «por qué»; y la clase que él mismo armó
@@ -4796,7 +4805,7 @@ CALC.round25 = kg => Math.round(kg / 2.5) * 2.5;
 const INJ_ZONES = ['Tobillo', 'Pie', 'Rodilla', 'Isquiotibiales', 'Cuádriceps', 'Gemelo / Aquiles', 'Aductores', 'Cadera / ingle', 'Lumbar', 'Hombro', 'Codo / muñeca', 'Cabeza', 'Otra'];
 $('#iZone').innerHTML = INJ_ZONES.map(z => `<option>${z}</option>`).join('');
 $('#iDate').value = dayKey(Date.now());
-const injActive = x => Date.parse(x.date) + x.days * 864e5 > Date.now();
+const injActive = x => !x.alta && Date.parse(x.date) + x.days * 864e5 > Date.now();   // con el alta dada deja de estar activa
 const acwrAt = (aid, t) => CALC.acwr(dailyLoads(db.sessions.filter(s => s.athlete === aid), 28, t)).ratio;
 $('#iSave').onclick = () => {
   const day = $('#iDate').value, days = parseInt($('#iDays').value);
@@ -6165,7 +6174,9 @@ const SCI = [
     'Padua DA, Marshall SW, Boling MC, Thigpen CA, Garrett WE Jr, Beutler AI (2009). The Landing Error Scoring System (LESS) is a valid and reliable clinical assessment tool of jump-landing biomechanics: the JUMP-ACL study. American Journal of Sports Medicine, 37(10), 1996–2002.',
     'Padua DA, DiStefano LJ, Beutler AI, de la Motte SJ, DiStefano MJ, Marshall SW (2015). The Landing Error Scoring System as a screening tool for an anterior cruciate ligament injury prevention program in elite-youth soccer athletes. Journal of Athletic Training, 50(6), 589–595.',
     'Myer GD, Ford KR, Hewett TE (2008). Tuck jump assessment for reducing anterior cruciate ligament injury risk. Athletic Therapy Today, 13(5), 39–44.']],
-  ['Vuelta al deporte: saltos a una pierna', 'Simetría = pierna lesionada ÷ sana × 100 (en el salto cronometrado, sana ÷ lesionada). Criterio habitual: 90 % o más en los saltos y en la fuerza del cuádriceps; tras reconstrucción del LCA, volver antes de 9 meses y sin cumplir los criterios se asoció a más relesiones.', [
+  ['Vuelta al deporte por fases', 'Simetría = pierna lesionada ÷ sana × 100 (en el salto cronometrado, sana ÷ lesionada). Criterio habitual: 90 % o más en los saltos y en la fuerza del cuádriceps; tras reconstrucción del LCA, volver antes de 9 meses y sin cumplir los criterios se asoció a más relesiones. Conmoción: 6 pasos de al menos 24 h del consenso de Ámsterdam 2022. Carga para volver: media semanal de las 4 semanas antes de la lesión; el 85 % de carga crónica es un criterio de Ímpetu, no una norma validada.', [
+    'Patricios JS, Schneider KJ, Dvorak J, et al. (2023). Consensus statement on concussion in sport: the 6th International Conference on Concussion in Sport, Amsterdam, October 2022. British Journal of Sports Medicine, 57(11), 695–711.',
+    'Blanch P, Gabbett TJ (2016). Has the athlete trained enough to return to play safely? The acute:chronic workload ratio permits clinicians to quantify a player\'s risk of subsequent injury. British Journal of Sports Medicine, 50(8), 471–475.',
     'Noyes FR, Barber SD, Mangine RE (1991). Abnormal lower limb symmetry determined by function hop tests after anterior cruciate ligament rupture. American Journal of Sports Medicine, 19(5), 513–518.',
     'Grindem H, Snyder-Mackler L, Moksnes H, Engebretsen L, Risberg MA (2016). Simple decision rules can reduce reinjury risk by 84% after ACL reconstruction: the Delaware-Oslo ACL cohort study. British Journal of Sports Medicine, 50(13), 804–808.']],
   ['Prensión manual y batería ALPHA', 'Media del mejor intento de cada mano, relativa al peso y asimetría; batería de prioridad alta: prensión, salto horizontal, Course Navette, IMC y cintura.', [
@@ -6533,11 +6544,121 @@ buildLs();
 // --- vuelta al deporte: batería de saltos a una pierna con simetría, ligada al registro de lesiones ---
 const RTS = [['single', 'Salto simple', 'cm'], ['triple', 'Triple salto', 'cm'], ['cross', 'Triple salto cruzado', 'cm'], ['timed', '6 m cronometrado', 's']];
 const rtsLast = (T, k) => lastOf(T, x => k === 'triple' ? x.test === 'triple' : x.test === 'hop' && x.ex === k);
-let rtsKey = '', rtsAth = '';
+// zonas de la pierna: saltos a una pierna; cabeza: protocolo de conmoción; el resto: fases según lo que comprueba el fisio
+const RTS_PIERNA = ['Tobillo', 'Pie', 'Rodilla', 'Isquiotibiales', 'Cuádriceps', 'Gemelo / Aquiles', 'Aductores', 'Cadera / ingle'];
+const rtsTipo = inj => !inj ? 'pierna' : inj.zone === 'Cabeza' ? 'cabeza' : RTS_PIERNA.includes(inj.zone) ? 'pierna' : 'otra';
+const RTS_CK = [['dol', 'Sin dolor ni hinchazón al entrenar ni al día siguiente'], ['mov', 'Movilidad completa, igual que el otro lado'],
+  ['fza', 'Fuerza del lado lesionado de 90 % o más del otro (medida por el fisio)'], ['ges', 'Hace el gesto de su deporte a toda velocidad sin dolor'],
+  ['conf', 'Se siente con confianza para volver'], ['med', 'Visto bueno del médico o del fisioterapeuta']];
+const ckOk = (inj, k) => inj?.ck?.[k] === 1 ? true : null;
+const RTS_NOM = { pierna: ['movilidad, fuerza y control', 'correr', 'saltar y cambiar de dirección', 'entrenar con el equipo', 'competir'],
+  otra: ['calmar el dolor y recuperar la movilidad', 'recuperar la fuerza', 'gesto del deporte', 'entrenar con el equipo', 'competir'] };
+// conmoción: estrategia de vuelta al deporte del consenso de Ámsterdam 2022 (Patricios et al. 2023); cada paso dura al menos 24 h
+const CC = [['Actividades del día a día', 'Caminar y las tareas de casa, del colegio o del trabajo que no empeoren los síntomas. Los primeros 1 o 2 días, reposo relativo (no en cama).'],
+  ['Ejercicio aeróbico suave', 'Caminar o bicicleta estática, primero suave (hasta 55 % de la frecuencia máxima) y luego moderado (hasta 70 %). Pesas ligeras solo si los síntomas apenas cambian.'],
+  ['Ejercicio individual del deporte', 'Correr, cambios de dirección y ejercicios del deporte solo, lejos del equipo. Nada con riesgo de golpe en la cabeza.'],
+  ['Entrenamiento sin contacto', 'Ejercicios más intensos con compañeros, como pases, sin contacto. Vuelve la intensidad normal.'],
+  ['Entrenamiento con contacto', 'Entrenamiento normal con contacto, para recuperar la confianza.'],
+  ['Volver a competir', 'Partidos y competencias.']];
+// carga de antes de la lesión (media semanal de las 4 semanas previas) frente a la de ahora (Blanch y Gabbett 2016)
+function rtsCarga(a, inj) {
+  const S = db.sessions.filter(x => x.athlete === a.id), pre = dailyLoads(S, 28, Date.parse(inj.date) - 864e5).reduce((x, y) => x + y, 0) / 4;
+  const d28 = dailyLoads(S, 28), ag = d28.slice(0, 7).reduce((x, y) => x + y, 0), s3 = d28.slice(7).reduce((x, y) => x + y, 0), cr = (ag + s3) / 4;
+  return { pre, ag, s3, cr };
+}
+function rtsCargaHtml(a, inj) {
+  const { pre, ag, s3, cr } = rtsCarga(a, inj), h = '<h2 style="margin-top:16px">Carga para volver</h2>';
+  if (!(pre > 0)) return h + '<p class="mut" style="margin:0">No hay sesiones registradas en las 4 semanas antes de la lesión. Registra cada sesión con su duración y RPE en «Carga de entrenamiento» para ver aquí cuánto le falta para llegar a su carga de antes.</p>';
+  const lr = s3 > 0 ? CALC.loadRange(s3) : null;
+  return h + `<div class="stats"><div>Antes de la lesión<b>${fx(pre, 0)} UA</b><small>por semana</small></div><div>Últimos 7 días<b>${fx(ag, 0)} UA</b><small>${fx(ag / pre * 100, 0, '%')}</small></div><div>Carga crónica<b>${fx(cr, 0)} UA</b><small>${fx(cr / pre * 100, 0, '%')}</small></div></div>`
+    + `<p style="margin:8px 0 0">${lr ? `<span>Próxima semana, para que la relación aguda:crónica quede entre 0,8 y 1,3:</span> <b>${fx(lr.lo, 0)}–${fx(lr.hi, 0)} UA</b>.` : '<span>Lleva 3 semanas casi sin carga: empieza con sesiones cortas y suaves y súbelas cada semana. Si sube de golpe, la relación aguda:crónica se dispara.</span>'}</p>`
+    + `<p class="mut" style="margin:6px 0 0">${cr / pre >= 0.85 ? 'Su carga crónica ya está cerca de la de antes de la lesión.' : 'Volver a competir con la carga crónica cerca de la de antes protege más que volver de golpe (Blanch y Gabbett 2016).'}</p>`;
+}
+// fases y criterios de la lesión (también para el resumen del entrenador)
+function rtsFases(a, inj, side = inj?.side === 'Derecha' ? 'right' : 'left') {
+  const T = db.tests.filter(x => x.athlete === a.id), tipo = rtsTipo(inj), oth = side === 'left' ? 'right' : 'left';
+  const { pre, cr } = inj ? rtsCarga(a, inj) : {}, carga = pre > 0 ? [[cr / pre >= 0.85, 'Carga crónica de 85 % o más de la de antes de la lesión']] : [];
+  const fin = [[ckOk(inj, 'dol'), 'Sin dolor ni hinchazón al entrenar ni al día siguiente'], [ckOk(inj, 'conf'), 'Se siente con confianza para volver'], [ckOk(inj, 'med'), 'Visto bueno del médico o del fisioterapeuta'], ...carga];
+  let G;
+  if (tipo === 'otra') G = [['Recuperar la fuerza', [[ckOk(inj, 'mov'), 'Movilidad completa, igual que el otro lado']]],
+    ['Gesto del deporte', [[ckOk(inj, 'fza'), 'Fuerza del lado lesionado de 90 % o más del otro (medida por el fisio)']]],
+    ['Entrenar con el equipo', [[ckOk(inj, 'ges'), 'Hace el gesto de su deporte a toda velocidad sin dolor'], [inj ? !injActive(inj) : null, 'Baja estimada cumplida']]],
+    ['Competir', fin]];
+  else {
+    const lsi = k => { const r = rtsLast(T, k); return r ? CALC.lsi(r[side], r[oth], k === 'timed') : NaN; }, yb = lastOf(T, x => x.test === 'ybal');
+    // cada fase se abre al cumplir los criterios medidos de la anterior (sin dato = pendiente). Lo de antes de la lesión es la referencia.
+    const post = x => !inj || x.date >= inj.date, pre0 = x => inj && x.date < inj.date, L = f => lastOf(T, x => post(x) && f(x));
+    const sw = L(x => x.test === 'sway'), c1 = L(x => x.test === 'hop' && x.ex === 'cmj1'), ka = L(x => x.test === 'kasr'), le = L(x => x.test === 'less');
+    const spd = k => { const q = L(x => x.test === k); if (!q) return null; const b = Math.min(...T.filter(x => pre0(x) && x.test === k && (k !== 'chrono' || x.d === q.d)).map(x => x.t)); return isFinite(b) ? b / q.t * 100 : null; };
+    const pct = (v, lim) => v == null ? null : v >= lim, hops = RTS.map(([k]) => lsi(k)).filter(isFinite), sp = spd('chrono'), ag = spd('505');
+    G = [['Correr', [[inj ? !injActive(inj) : null, 'Baja estimada cumplida'], [yb ? yb.d < 4 : null, 'Y-Balance: diferencia anterior menor de 4 cm'],
+        [sw ? CALC.lsi(sw[side], sw[oth], true) >= 90 : null, 'Equilibrio a una pierna (en vivo): simetría de 90 % o más']]],
+      ['Saltar y cambiar de dirección', [[c1 ? CALC.lsi(c1[side], c1[oth]) >= 90 : null, 'CMJ a una pierna (en vivo): simetría de 90 % o más'],
+        [ka ? ka.v >= 0.8 : le ? le.n < 5 : null, 'Aterrizaje: KASR de 0,8 o más (o LESS menor de 5)']]],
+      ['Entrenar con el equipo', [[hops.length === RTS.length ? hops.every(x => x >= 90) : hops.some(x => x < 90) ? false : null, 'Saltos a una pierna: simetría de 90 % o más en los 4'],
+        [pct(sp, 95), `Sprint: 95 % o más de su marca de antes de la lesión${sp ? ` (${fx(sp, 0, '%')})` : ''}`], [pct(ag, 95), `5-0-5: 95 % o más de su marca de antes de la lesión${ag ? ` (${fx(ag, 0, '%')})` : ''}`],
+        [ckOk(inj, 'fza'), 'Fuerza del lado lesionado de 90 % o más del otro (medida por el fisio)']]],
+      ['Competir', fin]];
+  }
+  let ph = 0; while (ph < G.length && G[ph][1].every(([ok]) => ok === true)) ph++;
+  return { G, ph, nom: RTS_NOM[tipo === 'otra' ? 'otra' : 'pierna'] };
+}
+const rtsCk = (ok, t) => `<li>${ok == null ? '<svg class="ic t" aria-hidden="true"><use href="#i-circulo"/></svg>' : ok ? '<svg class="ic t ag" aria-hidden="true"><use href="#i-ok"/></svg>' : '<svg class="ic t ar" aria-hidden="true"><use href="#i-no"/></svg>'} ${t}</li>`;
+const rtsFasesHtml = ({ G, ph, nom }) => `<h2 style="margin:0 0 4px"><span>Fase actual:</span> <span>${nom[ph]}</span></h2>`
+  + G.map(([n, C], i) => `<p style="margin:8px 0 2px"><b>${i < ph ? '<svg class="ic t ag" aria-hidden="true"><use href="#i-ok"/></svg>' : i === ph ? '<svg class="ic t ag" aria-hidden="true"><use href="#i-flecha"/></svg>' : '<svg class="ic t" aria-hidden="true"><use href="#i-candado"/></svg>'} <span>Para pasar a</span> «<span>${n.toLowerCase()}</span>»</b></p><ul style="margin:0;padding-left:18px;list-style:none">${C.map(([ok, t]) => rtsCk(ok, t)).join('')}</ul>`).join('');
+// resumen para el entrenador: en qué va cada atleta que vuelve de una lesión (null si no está volviendo)
+function rtsEstado(a) {
+  const inj = lastOf(db.injuries, x => x.athlete === a.id);
+  if (!inj || inj.alta) return null;
+  const plan = inj.cc || Object.keys(inj.ck ?? {}).length;
+  if (!injActive(inj) && !(plan && Date.now() - Date.parse(inj.date) < 365 * 864e5)) return null;
+  if (rtsTipo(inj) === 'cabeza') return inj.cc ? ['conmoción, paso', inj.cc.s + '/6'] : ['conmoción', ''];
+  const f = rtsFases(a, inj); return ['fase:', f.nom[f.ph]];
+}
+function rtsCcHtml(a, inj) {
+  const c = inj.cc, menor = a.age > 0 && a.age < 18;
+  let h = '<h2 style="margin:0 0 4px">Conmoción: vuelta al deporte en 6 pasos</h2><p class="mut" style="margin:0 0 8px">Cada paso dura al menos 24 horas. En los pasos 1 a 3 se aceptan síntomas leves (hasta 2 puntos más de 10) que pasan en menos de 1 hora. Desde el paso 4, sin síntomas. Ante cualquier señal de alarma, a urgencias.</p>';
+  if (menor) h += '<p class="mut" style="margin:0 0 8px">En menores de edad la vuelta suele ser más lenta: primero el colegio, a ratos, luego media jornada y luego el día completo, y solo entonces volver a competir.</p>';
+  if (!c) return h + '<div class="row"><button class="mark" data-cc="ini">Empezar el protocolo</button></div><p class="mut" id="ccMsg"></p>';
+  h += `<ol style="margin:0 0 8px;padding-left:22px">${CC.map(([n, d], i) => `<li style="margin:4px 0;${i + 1 < c.s ? 'opacity:.6' : ''}">${i + 1 < c.s ? '<svg class="ic t ag" aria-hidden="true"><use href="#i-ok"/></svg> ' : i + 1 === c.s ? '<svg class="ic t ag" aria-hidden="true"><use href="#i-flecha"/></svg> ' : ''}<b>${n}</b>${i + 1 === c.s ? `<br><span class="mut">${d}</span>` : ''}</li>`).join('')}</ol>`;
+  const desde = new Date(c.t + 864e5), listo = Date.now() >= c.t + 864e5;
+  h += `<p style="margin:0 0 6px"><b><span>Paso actual:</span> ${c.s}/6</b> · ${listo ? '<span>Ya lleva 24 horas en este paso.</span>' : `<span>Puede pasar al siguiente desde:</span> ${desde.toLocaleString(LOC, { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`}</p>`;
+  const chk = (k, t) => `<label class="chk" style="display:block"><input type="checkbox" data-ccm="${k}"${c[k] ? ' checked' : ''}> ${t}</label>`;
+  if (c.s === 3) h += chk('m4', 'El médico dio el visto bueno para entrenar con compañeros');
+  if (c.s === 5) h += chk('m6', 'El médico dio el visto bueno por escrito para volver a competir') + (menor ? chk('sch', 'Ya va al colegio el día completo sin que empeoren los síntomas') : '');
+  h += c.s < 6 ? `<p style="margin:8px 0 4px;font-weight:600">¿Cómo le fue hoy en este paso?</p><div class="row" style="margin-top:0;flex-wrap:wrap"><button class="mark" data-cc="ok">Sin síntomas</button>${c.s <= 3 ? '<button data-cc="leve">Síntomas leves que pasaron en menos de 1 hora</button>' : ''}<button data-cc="mal">${c.s <= 3 ? 'Síntomas más fuertes o que duraron más' : 'Volvieron los síntomas'}</button></div>`
+    : '<p style="margin:8px 0 4px"><b>Ya puede volver a competir.</b> <span>Si vuelven los síntomas, para y vuelve al paso 3.</span></p><div class="row" style="margin-top:0"><button data-cc="mal">Volvieron los síntomas</button></div>';
+  return h + '<p class="mut" id="ccMsg" style="margin:6px 0 0"></p>';
+}
+function ccAccion(a, inj, k) {
+  const now = Date.now(), menor = a.age > 0 && a.age < 18; let msg = '';
+  if (k === 'ini') inj.cc = { s: 1, t: now, log: [] };
+  else {
+    const c = inj.cc, code = { ok: 0, leve: 1, mal: 2 }[k]; c.log = [...(c.log ?? []), [now, c.s, code]].slice(-40);
+    if (code === 2 || code === 1 && c.s > 3) {
+      if (c.s >= 4) { c.s = 3; c.t = now; msg = 'Vuelve al paso 3 hasta que los síntomas desaparezcan con el esfuerzo.'; }
+      else { c.t = now; msg = 'Para por hoy y repite este paso mañana.'; }
+    }
+    else if (now - c.t < 864e5) msg = 'Bien. Cada paso dura al menos 24 horas: sigue en este paso hasta la hora indicada.';
+    else if (c.s === 3 && !c.m4) msg = 'Para pasar al paso 4, con compañeros, hace falta el visto bueno del médico.';
+    else if (c.s === 5 && (!c.m6 || menor && !c.sch)) msg = menor ? 'Para volver a competir hace falta el visto bueno del médico por escrito y que ya vaya al colegio el día completo.' : 'Para volver a competir hace falta el visto bueno del médico por escrito.';
+    else { c.s++; c.t = now; msg = 'Paso superado: empieza el siguiente.'; }
+  }
+  inj.u = now; persist(); renderRTS(); const m = $('#ccMsg'); if (m) m.textContent = msg;
+}
+let rtsKey = '', rtsAth = '', rtsSel = '', rtsLado = '';
 function renderRTS() {
-  const a = athlete(), T = db.tests.filter(x => x.athlete === a.id), inj = lastOf(db.injuries, x => x.athlete === a.id);
-  if (rtsAth !== a.id) { rtsAth = a.id; if (inj?.side === 'Izquierda' || inj?.side === 'Derecha') $('#rtsSide').value = inj.side === 'Izquierda' ? 'left' : 'right'; }
-  const side = $('#rtsSide').value, oth = side === 'left' ? 'right' : 'left';
+  const a = athlete(), Ls = db.injuries.filter(x => x.athlete === a.id).sort(SORT_DESC), inj = Ls.find(x => x.id === rtsSel) ?? Ls[0], T = db.tests.filter(x => x.athlete === a.id), tipo = rtsTipo(inj);
+  $('#rtsWhich').innerHTML = Ls.length ? Ls.map(x => `<option value="${x.id}"${x === inj ? ' selected' : ''}>${new Date(x.date).toLocaleDateString()} · ${esc(x.zone)}${x.side !== '—' ? ' ' + esc(x.side).toLowerCase() : ''}${x.alta ? ' · con alta' : ''}</option>`).join('') : '<option value="">Sin lesiones registradas</option>';
+  const lk = a.id + (inj?.id ?? '');
+  if (rtsLado !== lk) { rtsLado = lk; rtsKey = ''; if (inj?.side === 'Izquierda' || inj?.side === 'Derecha') $('#rtsSide').value = inj.side === 'Izquierda' ? 'left' : 'right'; }
+  rtsAth = a.id;
+  ['#rtsLeg', '#rtsCc', '#rtsUp'].forEach((id, i) => $(id).classList.toggle('hide', ['pierna', 'cabeza', 'otra'][i] !== tipo));
+  $('#rtsInj').textContent = inj ? `Lesión: ${inj.zone}${inj.side !== '—' ? ' ' + inj.side.toLowerCase() : ''}, ${new Date(inj.date).toLocaleDateString()} · `
+    + (inj.alta ? `alta dada el ${new Date(inj.alta).toLocaleDateString()}` : injActive(inj) ? `activa: faltan ~${Math.ceil((Date.parse(inj.date) + inj.days * 864e5 - Date.now()) / 864e5)} días de la baja estimada` : 'baja estimada cumplida')
+    : 'Sin lesiones registradas para este atleta: elige la pierna lesionada o la más débil. Registra la lesión en «Registro de lesiones» para seguir su vuelta por fases.';
+  if (tipo === 'pierna') {
+    const side = $('#rtsSide').value, oth = side === 'left' ? 'right' : 'left';
   const lsi = k => { const r = rtsLast(T, k); return r ? CALC.lsi(r[side], r[oth], k === 'timed') : NaN; };
   const key = a.id + side + T.filter(x => x.test === 'hop' || x.test === 'triple').map(x => x.id).join();
   if (key !== rtsKey) {   // no borrar lo que se está escribiendo
@@ -6547,31 +6668,30 @@ function renderRTS() {
         <td>${isFinite(l) ? `<b>${fx(l, 0, '%')}</b> ${l >= 90 ? '<svg class="ic t ag" aria-hidden="true"><use href="#i-ok"/></svg>' : '<svg class="ic t ar" aria-hidden="true"><use href="#i-no"/></svg>'}` : '—'}</td><td class="mut">${r ? new Date(r.date).toLocaleDateString() : ''}</td></tr>`; }).join('');
   }
   const yb = lastOf(T, x => x.test === 'ybal'), ck = (ok, t) => `<li>${ok == null ? '<svg class="ic t" aria-hidden="true"><use href="#i-circulo"/></svg>' : ok ? '<svg class="ic t ag" aria-hidden="true"><use href="#i-ok"/></svg>' : '<svg class="ic t ar" aria-hidden="true"><use href="#i-no"/></svg>'} ${t}</li>`;
-  $('#rtsInj').textContent = inj ? `Última lesión: ${inj.zone}${inj.side !== '—' ? ' ' + inj.side.toLowerCase() : ''}, ${new Date(inj.date).toLocaleDateString()} · `
-    + (injActive(inj) ? `activa: faltan ~${Math.ceil((Date.parse(inj.date) + inj.days * 864e5 - Date.now()) / 864e5)} días de la baja estimada` : 'baja estimada cumplida')
-    : 'Sin lesiones registradas para este atleta: elige la pierna lesionada o la más débil.';
   $('#rtsCrit').innerHTML = RTS.map(([k, n]) => { const l = lsi(k); return ck(isFinite(l) ? l >= 90 : null, `${n}: simetría de 90 % o más${isFinite(l) ? ` (${fx(l, 0, '%')})` : ''}`); }).join('')
     + ck(yb ? yb.d < 4 : null, `Y-Balance: diferencia anterior menor de 4 cm${yb ? ` (${fx(yb.d, 1, 'cm')})` : ''}`)
     + ck(inj ? !injActive(inj) : null, 'Baja estimada cumplida (registro de lesiones)')
-    + ck(null, 'Fuerza de cuádriceps e isquios con simetría de 90 % o más (tarjeta de asimetría)')
-    + ck(null, 'Sin dolor ni derrame, movilidad completa y confianza para volver')
+    + ck(ckOk(inj, 'fza'), 'Fuerza de cuádriceps e isquios con simetría de 90 % o más (tarjeta de asimetría)')
+    + ck(ckOk(inj, 'dol') && ckOk(inj, 'mov') && ckOk(inj, 'conf'), 'Sin dolor ni derrame, movilidad completa y confianza para volver')
     + ck(null, 'Tras una reconstrucción del LCA: al menos 9 meses desde la cirugía (Grindem 2016)');
-  // fases: cada una se abre al cumplir los criterios medidos de la anterior (sin dato = pendiente). Lo de antes de la lesión es la referencia.
-  const post = x => !inj || x.date >= inj.date, pre = x => inj && x.date < inj.date, L = f => lastOf(T, x => post(x) && f(x));
-  const sw = L(x => x.test === 'sway'), c1 = L(x => x.test === 'hop' && x.ex === 'cmj1'), ka = L(x => x.test === 'kasr'), le = L(x => x.test === 'less');
-  const spd = k => { const q = L(x => x.test === k); if (!q) return null; const b = Math.min(...T.filter(x => pre(x) && x.test === k && (k !== 'chrono' || x.d === q.d)).map(x => x.t)); return isFinite(b) ? b / q.t * 100 : null; };
-  const pct = (v, lim) => v == null ? null : v >= lim, hops = RTS.map(([k]) => lsi(k)).filter(isFinite), sp = spd('chrono'), ag = spd('505');
-  const G = [['Correr', [[inj ? !injActive(inj) : null, 'Baja estimada cumplida'], [yb ? yb.d < 4 : null, 'Y-Balance: diferencia anterior menor de 4 cm'],
-      [sw ? CALC.lsi(sw[side], sw[oth], true) >= 90 : null, 'Equilibrio a una pierna (en vivo): simetría de 90 % o más']]],
-    ['Saltar y cambiar de dirección', [[c1 ? CALC.lsi(c1[side], c1[oth]) >= 90 : null, 'CMJ a una pierna (en vivo): simetría de 90 % o más'],
-      [ka ? ka.v >= 0.8 : le ? le.n < 5 : null, 'Aterrizaje: KASR de 0,8 o más (o LESS menor de 5)']]],
-    ['Entrenar con el equipo', [[hops.length === RTS.length ? hops.every(x => x >= 90) : hops.some(x => x < 90) ? false : null, 'Saltos a una pierna: simetría de 90 % o más en los 4'],
-      [pct(sp, 95), `Sprint: 95 % o más de su marca de antes de la lesión${sp ? ` (${fx(sp, 0, '%')})` : ''}`], [pct(ag, 95), `5-0-5: 95 % o más de su marca de antes de la lesión${ag ? ` (${fx(ag, 0, '%')})` : ''}`]]],
-    ['Competir', [[null, 'Sin dolor ni derrame, confianza para volver y visto bueno médico']]]];
-  let ph = 0; while (ph < G.length && G[ph][1].every(([ok]) => ok === true)) ph++;
-  $('#rtsPhase').innerHTML = `<h2 style="margin:0 0 4px">Fase actual: ${['movilidad, fuerza y control', 'correr', 'saltar y cambiar de dirección', 'entrenar con el equipo', 'competir'][ph]}</h2>`
-    + G.map(([n, C], i) => `<p style="margin:8px 0 2px"><b>${i < ph ? '<svg class="ic t ag" aria-hidden="true"><use href="#i-ok"/></svg>' : i === ph ? '<svg class="ic t ag" aria-hidden="true"><use href="#i-flecha"/></svg>' : '<svg class="ic t" aria-hidden="true"><use href="#i-candado"/></svg>'} Para pasar a «${n.toLowerCase()}»</b></p><ul style="margin:0;padding-left:18px;list-style:none">${C.map(([ok, t]) => ck(ok, t)).join('')}</ul>`).join('');
+    $('#rtsPhase').innerHTML = rtsFasesHtml(rtsFases(a, inj, side));
+  }
+  if (tipo === 'otra') $('#rtsUp').innerHTML = rtsFasesHtml(rtsFases(a, inj)) + '<p class="mut" style="margin:8px 0 0">Para hombro, codo, muñeca, espalda y otras zonas, las fases avanzan con lo que comprueba el fisioterapeuta, abajo. La lista orienta: el alta la decide el equipo médico.</p>';
+  if (tipo === 'cabeza') $('#rtsCc').innerHTML = rtsCcHtml(a, inj);
+  $('#rtsCk').innerHTML = inj && tipo !== 'cabeza' ? '<h2 style="margin-top:16px">Lo que comprueba el fisio o el médico</h2>' + RTS_CK.filter(([k]) => tipo === 'otra' || k !== 'ges')
+    .map(([k, t]) => `<label class="chk" style="display:block"><input type="checkbox" data-rck="${k}"${inj.ck?.[k] ? ' checked' : ''}> ${t}</label>`).join('') : '';
+  $('#rtsLoad').innerHTML = inj ? rtsCargaHtml(a, inj) : '';
+  $('#rtsAltaBox').innerHTML = !inj ? '' : inj.alta ? '<button id="rtsAlta" data-alta="0">Quitar el alta</button>' : '<button id="rtsAlta" class="mark" data-alta="1">Dar el alta</button>';
 }
+$('#rtsWhich').onchange = () => { rtsSel = $('#rtsWhich').value; renderRTS(); };
+$('#rtsCk').onchange = e => { const k = e.target.dataset?.rck, a = athlete(), inj = db.injuries.find(x => x.id === $('#rtsWhich').value); if (!k || !inj) return;
+  inj.ck = { ...inj.ck }; if (e.target.checked) inj.ck[k] = 1; else delete inj.ck[k]; inj.u = Date.now(); persist(); renderRTS(); };
+$('#rtsCc').onclick = e => { const b = e.target.closest('[data-cc]'), inj = db.injuries.find(x => x.id === $('#rtsWhich').value); if (b && inj) ccAccion(athlete(), inj, b.dataset.cc); };
+$('#rtsCc').onchange = e => { const k = e.target.dataset?.ccm, inj = db.injuries.find(x => x.id === $('#rtsWhich').value); if (!k || !inj?.cc) return;
+  if (e.target.checked) inj.cc[k] = 1; else delete inj.cc[k]; inj.u = Date.now(); persist(); };
+$('#rtsAltaBox').onclick = async e => { const b = e.target.closest('[data-alta]'), inj = db.injuries.find(x => x.id === $('#rtsWhich').value); if (!b || !inj) return;
+  if (b.dataset.alta === '1') { if (!await pregunta('¿Dar el alta de esta lesión? Dejará de contar como lesión activa.', { si: 'Dar el alta' })) return; inj.alta = Date.now(); } else delete inj.alta;
+  inj.u = Date.now(); persist(); refresh(); };
 $('#rtsSide').onchange = renderRTS;
 $('#rtsSave').onclick = () => {
   const a = athlete().id, u = Date.now(), date = new Date().toISOString(); let n = 0;

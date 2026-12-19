@@ -274,7 +274,14 @@ const lesUl = xs => `<ul class="lesUl">${xs.map(x => `<li>${esc(x)}</li>`).join(
 const lesFicha = x => `<details class="lesD" id="lesC-${x.id}"><summary><b>${esc(x.n)}</b><span class="mut">${esc(x.g)}</span></summary>
   <img class="lesFoto" src="lesiones/${x.id}.webp" alt="${esc(T(x.n))}" width="800" height="600" loading="lazy" decoding="async">${lesRealBtn(x)}
   <p>${esc(x.what)}</p><h3>Cómo se reconoce</h3>${lesUl(x.signs)}<h3>Qué hacer</h3>${lesUl(x.first)}<h3>Tiempo orientativo</h3><p>${esc(x.time)}</p>
-  <h3>Consulta a un profesional si</h3>${lesUl(x.doc)}${x.tape ? `<div class="row">${x.tape.map(t => `<button data-tape="${t}"><svg class="ic"><use href="#i-mano"/></svg>${esc(LES_TAPE.find(y => y.id === t).n)}</button>`).join('')}</div>` : ''}</details>`;
+  <h3>Consulta a un profesional si</h3>${lesUl(x.doc)}${x.tape ? `<div class="row">${x.tape.map(t => `<button data-tape="${t}"><svg class="ic"><use href="#i-mano"/></svg>${esc(LES_TAPE.find(y => y.id === t).n)}</button>`).join('')}</div>` : ''}${x.id === 'conmocion' ? '<div class="row"><button data-lesvuelta class="mark"><svg class="ic"><use href="#i-bandera"/></svg>Vuelta al deporte en 6 pasos</button></div>' : ''}</details>`;
+// conmoción: abre el protocolo de 6 pasos con su lesión de cabeza; si no hay ninguna registrada, el registro con la zona puesta
+document.addEventListener('click', e => {
+  if (!e.target.closest?.('[data-lesvuelta]')) return;
+  const a = athlete(), c = lastOf(db.injuries, x => x.athlete === a.id && x.zone === 'Cabeza');
+  if (c) { rtsSel = c.id; return lesTool('Vuelta al deporte'); }
+  lesTool('Registro de lesiones'); $('#iZone').value = 'Cabeza'; $('#iMsg').textContent = 'Guarda la lesión y luego abre «Vuelta al deporte por fases» para seguir los 6 pasos.';
+});
 const lesGuia = x => `<details class="lesD" id="lesT-${x.id}"><summary><b>${esc(x.n)}</b><span class="badge lesM ${x.mat}">${esc(LES_MAT[x.mat])}</span></summary>
   <img class="lesFoto" src="vendajes/${x.id}.webp" alt="${esc(T(x.n))}" width="800" height="600" loading="lazy" decoding="async">
   <p><b>Para qué:</b> ${esc(x.use)}</p><p><b>Necesitas:</b> ${esc(x.need)}</p><ol class="lesUl">${x.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>`;

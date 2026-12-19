@@ -2793,8 +2793,12 @@
       <table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="lsHist"></tbody></table>
     </section>
     <section class="card">
-      <h2>Vuelta al deporte: saltos a una pierna</h2>
-      <p class="mut" id="rtsInj" style="margin-top:0"></p>
+      <h2>Vuelta al deporte por fases</h2>
+      <div class="row" style="margin-top:0"><label style="flex:1">Lesión<select id="rtsWhich" style="width:100%"></select></label></div>
+      <p class="mut" id="rtsInj"></p>
+      <div id="rtsCc" class="hide"></div>
+      <div id="rtsUp" class="hide"></div>
+      <div id="rtsLeg">
       <div class="row" style="margin-top:0"><label>Pierna lesionada<select id="rtsSide"><option value="left">Izquierda</option><option value="right">Derecha</option></select></label></div>
       <div style="overflow-x:auto"><table class="qs"><thead><tr><th>Test</th><th>Izq.</th><th>Der.</th><th>Simetría</th><th></th></tr></thead><tbody id="rtsBody"></tbody></table></div>
       <div class="row"><button id="rtsSave" class="mark">Guardar lo escrito</button><span class="mut" id="rtsMsg"></span></div>
@@ -2803,6 +2807,10 @@
       <ul id="rtsCrit" style="margin:0;padding-left:18px;list-style:none"></ul>
       <table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="rtsHist"></tbody></table>
       <p class="mut" style="margin:8px 0 0">Mejor de 2–3 intentos por pierna. Simetría = pierna lesionada ÷ sana × 100 (en el de 6 m cronometrado, sana ÷ lesionada, porque menos tiempo es mejor). 90 % o más en los saltos y en la fuerza del cuádriceps es el criterio habitual para volver (Noyes 1991; Grindem 2016). La lista orienta: el alta la decide el equipo médico.</p>
+      </div>
+      <div id="rtsCk"></div>
+      <div id="rtsLoad"></div>
+      <div class="row" id="rtsAltaBox"></div>
     </section>
     <section class="card">
       <h2>Planificador semanal</h2>
