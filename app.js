@@ -9648,3 +9648,12 @@ if (/^#demoreloj/.test(location.hash)) setTimeout(() => {
   setMode('tools'); toolOpen(TOOLS.find(x => x.t.startsWith('Sueño, pulso y VFC del reloj')), false); renderHcd();
   $('#hcdMsg').textContent = 'Vista previa: en el navegador no hay Health Connect; estos son datos de ejemplo de una semana.';
 }, 1500);
+// ---- SOLO VISTA PREVIA: enfermedades (#demoenfermedad = enfermo con fiebre | #demoenfermedad-vuelta = curado ayer) ----
+if (/^#demoenfermedad/.test(location.hash)) setTimeout(() => {
+  const a = athlete(), d = n => new Date(Date.now() - n * 864e5).toISOString(), vuelta = /vuelta/.test(location.hash);
+  db.tests = db.tests.filter(x => !(x.athlete === a.id && x.test === 'enf'));
+  db.tests.push({ id: uid(), u: Date.now(), athlete: a.id, date: d(80), test: 'enf', ex: 'gi', fb: false, n: 2, fin: d(78) });
+  db.tests.push(vuelta ? { id: uid(), u: Date.now(), athlete: a.id, date: d(5), test: 'enf', ex: 'cab', fb: false, n: 4, fin: d(1) }
+    : { id: uid(), u: Date.now(), athlete: a.id, date: d(2), test: 'enf', ex: 'gen', fb: true, n: 0 });
+  persist(); setMode('tools'); toolOpen(TOOLS.find(x => x.t === 'Enfermedades'), false); refresh();
+}, 1500);
