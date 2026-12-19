@@ -9658,3 +9658,16 @@ function hechoTras() {   // la llama persist(): solo cuenta si se guardó justo 
   b.classList.remove('hecho'); void b.offsetWidth; b.classList.add('hecho');
   clearTimeout(b._ok); b._ok = setTimeout(() => { b.classList.remove('hecho'); b.querySelector('.okMorph')?.remove(); }, 1100);
 }
+
+// ---------- SOLO VISTA PREVIA (rama avisos-demo, no publicar): #demoavisos o #demoavisos-atleta ----------
+if (/^#demoavisos/.test(location.hash)) {
+  const atl = location.hash === '#demoavisos-atleta', rpc0 = rpc;
+  rpc = async (fn, args, tok) => ['sl_push_set', 'sl_avisos_yo', 'sl_avisos_prueba', 'sl_push_del'].includes(fn) ? null : rpc0(fn, args, tok);
+  if (atl) localStorage.setItem('saltolab_coach', JSON.stringify({ tok: 'DEMO', aid: 'demo' })); else db.team ||= 'DEMO';
+  pushCfgSet({ ep: 'https://demo', hour: '07:00', diario: true, prefs: {} });
+  setTimeout(() => { meTool('Recordatorios', '#avTitulo'); showPush(); }, 1200);
+  const L = atl ? [{ titulo: 'Comentario en tu vídeo', cuerpo: 'Tu entrenador comentó tu vídeo: buen despegue, cuida la rodilla al caer.', ir: 'videos' }]
+    : [{ titulo: 'Vídeo nuevo', cuerpo: 'Ana te envió un vídeo: mira mi salto de hoy.', ir: 'videos' }];
+  setTimeout(() => avisoLlega(L), 3500);
+  $('#avPrueba').onclick = () => { avisoLlega([{ titulo: 'Ímpetu', cuerpo: 'Así suenan y se ven los avisos de Ímpetu.', ir: 'home' }]); $('#pushMsg').textContent = 'Vista previa: así llega con la app abierta.'; };
+}
