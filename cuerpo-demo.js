@@ -51,7 +51,7 @@ function lado() {
     CU.F = V.map((v, i) => ({ img: img(v.M), W, H, L: v.L, r: cuVista(CU_VIS[i].k, v.L, v.M, W, H) }));
     if (q === 'cucmp') { (async () => {
       const w8 = ms => new Promise(r => setTimeout(r, ms));
-      localStorage.removeItem('saltolab_cuerpo');
+      localStorage.removeItem('saltolab_cuerpo'); perf = 'atleta'; db.tests = db.tests.filter(x => x.test !== 'postura'); persist();
       const V2 = [frente(false), lado(), frente(true)]; V2[0].L[11] = { ...V2[0].L[11], y: V2[0].L[11].y - 0.005 }; V2[1].L[8] = { ...V2[1].L[8], x: V2[1].L[8].x - 0.03 }; V2[1].L[0] = { ...V2[1].L[0], x: V2[1].L[0].x - 0.03 };
       for (const [k, VV] of [[0, V], [1, V2]]) { CU.dat = { cm: 175, kg: 70, sexo: 'M', edad: 24 }; CU.F = VV.map((v, i) => ({ img: img(v.M), W, H, L: v.L, r: cuVista(CU_VIS[i].k, v.L, v.M, W, H) }));
         cuResultado(); await w8(200); document.querySelector('[data-cusave]').click(); await w8(800);
