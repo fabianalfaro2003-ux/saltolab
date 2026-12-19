@@ -288,10 +288,10 @@ function supEventos(a) {
   box.querySelectorAll('[data-supc]').forEach(b => b.onclick = () => { supGuarda(a.id, { carga: b.dataset.supc === '1' ? dayKey(Date.now()) : '' }); re(); });
   box.querySelectorAll('[data-supgo]').forEach(b => b.onclick = () => { if (mode !== 'nutri') vIr('nutri'); subOpen(+b.dataset.supgo); });
   $('#supParq')?.addEventListener('click', () => typeof salAbre === 'function' && salAbre(a));
-  $('#supEd')?.addEventListener('click', () => { const v = prompt('Fecha de nacimiento (AAAA-MM-DD), por ejemplo 2000-03-25', a.birth ?? ''); if (v == null) return;
+  $('#supEd')?.addEventListener('click', async () => { const v = await pedir('Fecha de nacimiento', a.birth ?? '', { tipo: 'fecha' }); if (v == null) return;
     const t = v.trim(); if (!(/^\d{4}-\d{2}-\d{2}$/.test(t) && isFinite(Date.parse(t)) && t < dayKey(Date.now()))) return alert('Escribe la fecha como AAAA-MM-DD.');
     a.birth = t; a.u = Date.now(); persist(); refresh(); re(); });
-  $('#supKg')?.addEventListener('click', () => { const v = parseFloat(String(prompt('Peso (kg)', '') ?? '').replace(',', '.')); if (!(v >= 25 && v <= 250)) return;
+  $('#supKg')?.addEventListener('click', async () => { const v = parseFloat(String((await pedir('Peso (kg)', '', { tipo: 'num' })) ?? '').replace(',', '.')); if (!(v >= 25 && v <= 250)) return;
     a.kg = Math.round(v * 10) / 10; a.u = Date.now(); persist(); refresh(); re(); });
 }
 // abrir la herramienta desde otras pantallas (Nutrición)

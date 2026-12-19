@@ -306,7 +306,7 @@ function redEnlaza() {
     if (RED.v === 'post' && RED.post?.id === id) return $('#redComIn')?.focus();
     const x = redPostsDe(id)[0]; if (x) redAbrePost(x); });
   on('#redComOk', redEnviaCom);
-  on('[data-rcdel]', async e => { const id = e.currentTarget.dataset.rcdel; if (!confirm(T('¿Borrar este comentario?'))) return;
+  on('[data-rcdel]', async e => { const id = e.currentTarget.dataset.rcdel; if (!await pregunta(T('¿Borrar este comentario?'))) return;
     try { await redRpc('red_borrar_comentario', { id }); RED.coms = (RED.coms || []).filter(c => c.id !== id);
       const n = Math.max(0, (+RED.post?.comentarios || 0) - 1); redPostsDe(RED.post?.id).forEach(x => x.comentarios = n); redDibuja(); }
     catch (er) { alert(T(er.message)); } });
@@ -330,7 +330,7 @@ function redEnlaza() {
   on('[data-rtsi],[data-rtno]', async e => { const b = e.currentTarget, si = 'rtsi' in b.dataset;
     try { await redRpc('red_reto_responder', { r: b.dataset.rtsi || b.dataset.rtno, si }); if (si && typeof sonido === 'function') sonido('guardado'); redCargaRetos(); } catch (er) { alert(T(er.message)); } });
   on('[data-rtsal]', async e => { const b = e.currentTarget, r = RED.retos?.find(x => x.id === b.dataset.rtsal);
-    if (!confirm(T(b.dataset.mio ? (r?.activo ? '¿Cancelar el reto para todos?' : '¿Borrar el reto para todos?') : '¿Salir del reto?'))) return;
+    if (!await pregunta(T(b.dataset.mio ? (r?.activo ? '¿Cancelar el reto para todos?' : '¿Borrar el reto para todos?') : '¿Salir del reto?'))) return;
     try { await redRpc('red_reto_salir', { r: b.dataset.rtsal }); redCargaRetos(); } catch (er) { alert(T(er.message)); } });
   on('[data-rlist]', async e => { const cual = e.currentTarget.dataset.rlist, p = RED.perfil;
     redIr('lista', { lista: { t: `<span>${cual === 'seguidos' ? 'Siguiendo' : 'Seguidores'}</span>${p.propio ? '' : ' · ' + esc(p.nombre)}`, xs: null } });
@@ -342,7 +342,7 @@ function redEnlaza() {
     try { const n = await redRpc('red_like', { tipo: 'post', objetivo: id, si }); s.textContent = n;
       [RED.post, ...(RED.feed || []), ...(RED.perfil?.posts || [])].filter(x => x?.id === id).forEach(x => { x.yo = si; x.likes = n; }); }
     catch (er) { b.classList.toggle('on', !si); s.textContent = +s.textContent + (si ? -1 : 1); alert(T(er.message)); } });
-  on('[data-rdel]', async e => { if (!confirm(T('¿Borrar esta foto?'))) return;
+  on('[data-rdel]', async e => { if (!await pregunta(T('¿Borrar esta foto?'))) return;
     try { const f = await redRpc('red_borrar_post', { id: e.currentTarget.dataset.rdel }); await redBorraFotos([f]);
       RED.feed = RED.feed?.filter(x => x.foto !== f) ?? null; if (RED.perfil?.posts) { RED.perfil.posts = RED.perfil.posts.filter(x => x.foto !== f); RED.perfil.publicaciones--; }
       if (RED.v === 'post') history.state?.red ? history.back() : redAtras(); else redDibuja(); }
@@ -355,7 +355,7 @@ function redEnlaza() {
   on('[data-racep],[data-rrech]', async e => { const b = e.currentTarget, si = 'racep' in b.dataset, uid = b.dataset.racep || b.dataset.rrech;
     try { await redRpc('red_responder', { o: uid, si }); RED.sol = RED.sol.filter(p => p.uid !== uid); RED.yo.solicitudes = RED.sol.length; redDibuja(); } catch (er) { alert(T(er.message)); } });
   on('#redSeguir', async e => { const p = RED.perfil, bt = e.currentTarget;
-    if (p.sigo !== 'no' && !confirm(T(p.sigo === 'si' ? '¿Dejar de seguir?' : '¿Cancelar la solicitud?'))) return;
+    if (p.sigo !== 'no' && !await pregunta(T(p.sigo === 'si' ? '¿Dejar de seguir?' : '¿Cancelar la solicitud?'))) return;
     try { p.sigo = await redRpc('red_seguir', { o: p.uid, si: p.sigo === 'no' }); if (p.sigo !== 'no' && typeof estalla === 'function') estalla(bt, 'seg'); redAbrePerfil(p.uid, true); if (p.sigo === 'si' && typeof sonido === 'function') sonido('guardado'); } catch (er) { alert(T(er.message)); } });
   on('#redLikeP', async e => { const p = RED.perfil, si = !p.yo_like;
     try { p.likes = await redRpc('red_like', { tipo: 'perfil', objetivo: p.uid, si }); p.yo_like = si; redDibuja(); if (si && typeof sonido === 'function') sonido('guardado');
@@ -434,21 +434,21 @@ function redBadge() {
   $('#meBtn')?.classList.toggle('redPunto', n > 0);
 }
 
-function redOpciones() {
-  const p = RED.perfil, o = prompt([T('Escribe el número:'), '1. ' + T('Bloquear a esta persona (no podrá verte ni seguirte)'), '2. ' + T('Denunciar este perfil'),
-    ...(p.me_sigue ? ['3. ' + T('Quitarla de tus seguidores')] : [])].join('\n'))?.trim();
-  if (o === '1') { if (!confirm(T('¿Bloquear? Dejaréis de seguiros y no podrá ver tu perfil.'))) return;
+async function redOpciones() {
+  const p = RED.perfil, o = await elegir('¿Qué quieres hacer?', [['1', 'Bloquear a esta persona (no podrá verte ni seguirte)'], ['2', 'Denunciar este perfil'],
+    ...(p.me_sigue ? [['3', 'Quitarla de tus seguidores']] : [])]);
+  if (o === '1') { if (!await pregunta(T('¿Bloquear? Dejaréis de seguiros y no podrá ver tu perfil.'))) return;
     redRpc('red_bloquear', { o: p.uid, si: true }).then(() => redAbrePerfil(p.uid, true)).catch(e => alert(T(e.message))); }
   else if (o === '2') redDenuncia('perfil', p.uid);
   else if (o === '3' && p.me_sigue) redRpc('red_responder', { o: p.uid, si: false }).then(() => redAbrePerfil(p.uid, true)).catch(e => alert(T(e.message)));
 }
 async function redDenuncia(tipo, id) {
-  const m = prompt(T('¿Qué pasa? Por ejemplo: foto inapropiada, acoso, suplantación, spam.')); if (m == null) return;
+  const m = await pedir('¿Qué pasa? Por ejemplo: foto inapropiada, acoso, suplantación, spam.'); if (m == null) return;
   try { await redRpc('red_denunciar', { tipo, objetivo: id, motivo: m }); alert(T('Gracias. Revisaremos la denuncia.')); } catch (e) { alert(T(e.message)); }
 }
 async function redPublica(file) {
   if (!file) return;
-  const texto = prompt(T('Escribe un texto para la foto (opcional):'), ''); if (texto === null) return;
+  const texto = await pedir('Escribe un texto para la foto (opcional):', ''); if (texto === null) return;
   const st = $('#redApp .redFeedTop, #redApp .row'); st?.insertAdjacentHTML('afterend', `<p class="mut" id="redSubiendo">${T('Subiendo la foto…')}</p>`);
   let ruta;
   try { ruta = await redSube(file); const x = await redRpc('red_publicar', { foto: ruta, texto });
@@ -484,7 +484,7 @@ function redEnlazaEditor(c) {
     } catch (er) { b.disabled = false; msg(er.message); }
   };
   const del = c.querySelector('#redBorrar'); if (del) del.onclick = async () => {
-    if (!confirm(T('¿Borrar tu perfil de la comunidad? Se borran tus fotos, me gusta y seguidores. Tus datos de entrenamiento no se tocan.'))) return;
+    if (!await pregunta(T('¿Borrar tu perfil de la comunidad? Se borran tus fotos, me gusta y seguidores. Tus datos de entrenamiento no se tocan.'))) return;
     try { await redBorraTodo(); RED.pila.length = 0; RED.v = 'feed'; RED.feed = null; redDibuja(); } catch (er) { msg(er.message); } };
 }
 async function redBorraTodo() {   // también se usa al borrar la cuenta
@@ -577,7 +577,7 @@ async function redCompartirSalto(j) {
   if (redCompartidos.has(j.id)) return alert(T('Ya compartiste este salto.'));
   if (RED.yo === undefined) await redCargaYo();
   if (RED.err) return alert(T(RED.err));
-  if (!RED.yo) { if (confirm(T('Primero crea tu perfil en la Comunidad. ¿Lo creas ahora?'))) vIr('red'); return; }
+  if (!RED.yo) { if (await pregunta(T('Primero crea tu perfil en la Comunidad. ¿Lo creas ahora?'))) vIr('red'); return; }
   let d = $('#redShDlg');
   if (!d) { document.body.insertAdjacentHTML('beforeend', `<dialog id="redShDlg"><h3>Compartir en la Comunidad</h3><img id="redShImg" alt="Tarjeta del salto">
     <label>Texto (opcional)<textarea id="redShTx" maxlength="500" rows="2"></textarea></label><p class="mut" id="redShMsg"></p>

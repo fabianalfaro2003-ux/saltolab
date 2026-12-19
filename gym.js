@@ -440,11 +440,11 @@ function gymEnlaza(c) {
   on('[data-gsal]', () => { const a = athlete(); if (a && typeof salAbre === 'function') { salAbre(a, false); $('#salDlg')?.addEventListener('close', () => entDibuja(), { once: true }); } });
   on('[data-gdia]', e => gymGuiada(GYM.r, +e.currentTarget.dataset.gdia));
   on('#gyImp', () => gymImprime(GYM.r));
-  on('#gyPlan', () => { const err = gymAplica(GYM.r); if (err) alert(err); else entDibuja(); });
+  on('#gyPlan', async () => { const err = await gymAplica(GYM.r); if (err) alert(err); else entDibuja(); });
 }
 
 // ---------- al Planificador: una plantilla por día y el plan en sus días durante las semanas elegidas ----------
-function gymAplica(R) {
+async function gymAplica(R) {
   if (!R) return '';
   const A = R.A, u = Date.now(), st = gymSt(), para = R.o.para, prev = st.apl[para];
   if (!A.length) return 'No hay deportistas para esta rutina.';
@@ -456,7 +456,7 @@ function gymAplica(R) {
   const hoy = dayKey(u), L = eLunes(hoy), F = [];
   for (let w = 0; w < R.o.sem; w++) R.D.forEach((d, k) => { const f = eMas(L, w * 7 + d.d); if (f >= hoy) F.push([f, k]); });
   const choca = A.reduce((n, a) => n + F.filter(([f]) => db.plans.some(p => p.id === planId(f, a.id))).length, 0);
-  const pisa = !choca || confirm(`Hay ${choca} días que ya tienen algo en el Planificador semanal.\n\nAceptar: los reemplaza la rutina de gimnasio.\nCancelar: se quedan como están y la rutina rellena el resto.`);
+  const pisa = !choca || await pregunta(`Hay ${choca} días que ya tienen algo en el Planificador semanal. ¿Los reemplaza la rutina de gimnasio o se quedan como están y la rutina rellena el resto?`, { si: 'Reemplazarlos', no: 'Rellenar el resto' });
   const pre = (A.length === 1 ? A[0].name : entParaNom(para) || 'Equipo').slice(0, 12) + ' · ';
   const rid = R.D.map(d => { const r = { id: uid(), u, athlete: 'team', date: new Date(u).toISOString(), name: (pre + 'Gimnasio ' + d.l + ' · ' + d.n).slice(0, 40),
     rows: d.E.map(e => [e.ex.slice(0, 40), e.s, e.rc, e.k && e.pct ? e.pct : 0]) }; db.routines.push(r); return r.id; });

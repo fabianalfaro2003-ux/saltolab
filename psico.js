@@ -208,14 +208,14 @@ function psiEnlaza(c) {
     else { psiLocalSet([...psiLocal(), x]); PSI.msg = 'Guardado solo en este teléfono.'; }
     PSI.res = null; psiDibuja();
   });
-  c.querySelectorAll('[data-psnosave]').forEach(b => b.onclick = () => { if (confirm('¿Descartar este resultado?')) { PSI.res = null; psiDibuja(); } });
-  c.querySelectorAll('[data-psshare]').forEach(b => b.onclick = () => {
+  c.querySelectorAll('[data-psnosave]').forEach(b => b.onclick = async () => { if (await pregunta('¿Descartar este resultado?')) { PSI.res = null; psiDibuja(); } });
+  c.querySelectorAll('[data-psshare]').forEach(b => b.onclick = async () => {
     const L = psiLocal(), x = L.find(y => y.id === b.dataset.psshare); if (!x) return;
-    if (!confirm('Tu entrenador podrá ver este resultado. ¿Compartirlo?')) return;
+    if (!await pregunta('Tu entrenador podrá ver este resultado. ¿Compartirlo?')) return;
     psiLocalSet(L.filter(y => y !== x)); db.tests.push({ ...x, test: 'psico', u: Date.now() }); persist(); refresh(); PSI.msg = 'Compartido con tu entrenador.'; psiDibuja();
   });
-  c.querySelectorAll('[data-psdel]').forEach(b => b.onclick = () => {
-    if (!confirm('¿Borrar este resultado?')) return;
+  c.querySelectorAll('[data-psdel]').forEach(b => b.onclick = async () => {
+    if (!await pregunta('¿Borrar este resultado?')) return;
     const id = b.dataset.psdel, L = psiLocal();
     if (L.some(y => y.id === id)) psiLocalSet(L.filter(y => y.id !== id));
     else { const i = db.tests.findIndex(y => y.id === id); if (i >= 0) { db.tests.splice(i, 1); db.deleted.push({ id, kind: 'test', u: Date.now() }); persist(); refresh(); } }

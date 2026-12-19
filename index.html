@@ -1361,6 +1361,20 @@
   @keyframes okTraza { to { stroke-dashoffset:0; } }
   @keyframes okBoton { 30% { scale:.96; } 60% { scale:1.03; } }
   @keyframes esqBrillo { to { transform:translateX(100%); } }
+  /* avisos y preguntas propios de la app */
+  .msgDlg { max-width:420px; width:calc(100% - 32px); border-radius:16px; padding:20px; }
+  .msgDlg .msgTxt { margin:0 0 16px; font-size:16px; line-height:1.45; white-space:pre-line; }
+  .msgDlg .msgIn { width:100%; margin:0 0 16px; font-size:16px; }
+  .msgDlg .msgBtns { display:flex; gap:10px; }
+  .msgDlg .msgBtns button { flex:1; min-height:48px; font-size:15px; }
+  .msgDlg .msgTit { margin:0 0 12px; font-size:19px; }
+  .msgDlg .msgLab { display:flex; flex-direction:column; gap:6px; margin:0 0 12px; font-size:14px; flex:1; }
+  .msgDlg .msgLab input { font-size:16px; }
+  .msgDlg .msgFila { display:flex; gap:10px; }
+  .msgDlg .msgErr { min-height:1em; margin:0 0 10px; color:var(--warn,#ffb547); font-size:14px; }
+  .msgDlg .msgOps { display:flex; flex-direction:column; gap:8px; margin:0 0 12px; }
+  .msgDlg .msgOps button { min-height:48px; text-align:left; font-size:15px; }
+  .msgDlg .msgPeligro { background:#e5484d; border-color:#e5484d; color:#fff; }
 </style>
 </head>
 <body>
@@ -3014,6 +3028,7 @@
   <form id="asisForm"><input id="asisQ" type="text" enterkeyhint="send" autocomplete="off" maxlength="300" placeholder="Escribe tu pregunta…" aria-label="Pregunta"><button id="asisEnv" class="mark set" aria-label="Enviar" title="Enviar"><svg class="ic"><use href="#i-flecha"/></svg></button></form>
 </dialog>
 <dialog id="salDlg" aria-labelledby="salTit"></dialog>
+<dialog id="msgDlg" class="msgDlg" role="alertdialog"></dialog>
 <script src="app.js"></script>
 <script src="lesiones.js"></script>
 <script src="red.js"></script>

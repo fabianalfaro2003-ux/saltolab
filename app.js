@@ -263,13 +263,80 @@ db.groups ??= [];   // equipos del entrenador; cada atleta tiene grp = id del eq
 db.deleted ??= [];   // registros borrados, para avisar a los otros teléfonos
 const uid = () => crypto.randomUUID();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// ---------- avisos, preguntas y campos propios de la app (en vez de las ventanas grises del navegador) ----------
+// aviso(texto) muestra un mensaje; pregunta(texto, {si, no, peligro}) devuelve una promesa con true o false;
+// pedir(texto, valor, {tipo}) devuelve el texto escrito o null. Se encolan: si llegan varios, salen uno detrás de otro.
+const MSG = { q: Promise.resolve() };
+const msgTxt = m => { m = String(m ?? ''); return LANG !== 'es' && typeof I18N !== 'undefined' && I18N ? tLines(m) : m; };
+function msgDlg({ txt, si = 'Aceptar', no = null, peligro = false, campo = null }) {
+  const run = () => new Promise(res => {
+    const d = $('#msgDlg'); if (!d) return res(campo ? null : !no);
+    d.innerHTML = `<p class="msgTxt"></p>${campo ? `<input id="msgIn" class="msgIn" ${campo.tipo === 'num' ? 'inputmode="decimal"' : campo.tipo === 'fecha' ? 'type="date"' : ''} autocomplete="off">` : ''}`
+      + `<div class="msgBtns">${no ? `<button type="button" id="msgNo">${esc(no)}</button>` : ''}<button type="button" id="msgSi" class="${peligro ? 'msgPeligro' : 'mark set'}">${esc(si)}</button></div>`;
+    d.querySelector('.msgTxt').textContent = msgTxt(txt);
+    const inp = d.querySelector('#msgIn'); if (inp) inp.value = campo.valor ?? '';
+    let hecho = false;
+    const fin = v => { if (hecho) return; hecho = true; d.onclose = null; if (d.open) d.close(); res(v); };
+    d.querySelector('#msgSi').onclick = () => fin(campo ? inp.value : true);
+    d.querySelector('#msgNo')?.addEventListener('click', () => fin(campo ? null : false));
+    if (inp) inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); fin(inp.value); } };
+    d.onclose = () => fin(campo ? null : !no);   // atrás o Escape: cancelar
+    d.showModal(); (inp || d.querySelector(no ? '#msgNo' : '#msgSi')).focus();
+    if (inp) inp.select?.();
+  });
+  return MSG.q = MSG.q.then(run, run);
+}
+const aviso = txt => msgDlg({ txt });
+const pregunta = (txt, o = {}) => { const v = !o.si && String(txt).match(/^¿(Borrar|Quitar|Descartar|Bloquear)/);
+  return msgDlg({ txt, si: o.si || (v ? v[1] : 'Aceptar'), no: o.no || 'Cancelar', peligro: o.peligro ?? !!v }); };
+const pedir = (txt, valor = '', o = {}) => msgDlg({ txt, si: o.si || 'Aceptar', no: 'Cancelar', campo: { valor: valor ?? '', tipo: o.tipo } });
+window.alert = m => { aviso(m); };
+// elegir(texto, [[valor, etiqueta], …]): una lista de botones; devuelve el valor elegido o null
+function elegir(txt, ops) {
+  const run = () => new Promise(res => {
+    const d = $('#msgDlg'); if (!d) return res(null);
+    d.innerHTML = `<p class="msgTxt"></p><div class="msgOps">${ops.map(([v, n]) => `<button type="button" data-msgop="${esc(v)}">${esc(n)}</button>`).join('')}</div><div class="msgBtns"><button type="button" id="msgNo">Cancelar</button></div>`;
+    d.querySelector('.msgTxt').textContent = msgTxt(txt);
+    let hecho = false; const fin = v => { if (hecho) return; hecho = true; d.onclose = null; if (d.open) d.close(); res(v); };
+    d.querySelectorAll('[data-msgop]').forEach(b => b.onclick = () => fin(b.dataset.msgop));
+    d.querySelector('#msgNo').onclick = () => fin(null); d.onclose = () => fin(null);
+    d.showModal();
+  });
+  return MSG.q = MSG.q.then(run, run);
+}
+// ficha de un atleta en una sola ventana: nombre, peso y estatura (antes eran tres ventanas seguidas)
+function pedirFicha(a = {}) {
+  const run = () => new Promise(res => {
+    const d = $('#msgDlg'); if (!d) return res(null);
+    d.innerHTML = `<h2 class="msgTit">${a.id ? 'Editar atleta' : 'Nuevo atleta'}</h2>
+      <label class="msgLab">Nombre<input id="mfN" maxlength="60" autocomplete="off"></label>
+      <div class="msgFila"><label class="msgLab">Peso (kg)<input id="mfKg" type="number" inputmode="decimal" step="any" min="20" max="250"></label>
+      <label class="msgLab">Estatura (cm)<input id="mfCm" type="number" inputmode="decimal" step="any" min="100" max="230"></label></div>
+      <p class="msgErr" id="mfErr"></p>
+      <div class="msgBtns"><button type="button" id="msgNo">Cancelar</button><button type="button" id="msgSi" class="mark set">Guardar</button></div>`;
+    const N = d.querySelector('#mfN'), K = d.querySelector('#mfKg'), C = d.querySelector('#mfCm'), E = d.querySelector('#mfErr');
+    N.value = a.name && a.name !== 'Atleta 1' ? a.name : (a.name === 'Atleta 1' ? '' : a.name ?? ''); K.value = a.kg ?? ''; C.value = a.cm ?? '';
+    let hecho = false; const fin = v => { if (hecho) return; hecho = true; d.onclose = null; if (d.open) d.close(); res(v); };
+    const ok = () => {
+      const name = N.value.trim().slice(0, 60), kg = parseFloat(String(K.value).replace(',', '.')), cm = parseFloat(String(C.value).replace(',', '.'));
+      if (!name) { E.textContent = msgTxt('Escribe el nombre.'); return N.focus(); }
+      if (!(kg >= 20 && kg <= 250)) { E.textContent = msgTxt('Escribe un peso entre 20 y 250 kg.'); return K.focus(); }
+      if (!(cm >= 100 && cm <= 230)) { E.textContent = msgTxt('Escribe una estatura entre 100 y 230 cm: la cámara la usa para medir.'); return C.focus(); }
+      fin({ name, kg, cm });
+    };
+    d.querySelector('#msgSi').onclick = ok; d.querySelector('#msgNo').onclick = () => fin(null); d.onclose = () => fin(null);
+    [N, K, C].forEach(i => i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
+    d.showModal(); N.focus();
+  });
+  return MSG.q = MSG.q.then(run, run);
+}
 // migración: ids únicos (no 1, 2, 3…) para poder juntar datos de varios teléfonos; u = última edición
 { const map = {}, now = Date.now();
   db.athletes.forEach(a => { if (typeof a.id !== 'string') { map[a.id] = uid(); a.id = map[a.id]; } a.u ??= now; });
   [...db.jumps, ...db.sprints].forEach(r => { r.id ??= uid(); if (r.athlete in map) r.athlete = map[r.athlete]; r.u ??= now; }); }
 const persistLocal = () => localStorage.setItem('saltolab', JSON.stringify(db));
 const persist = () => {   // en modo solo lectura no se guarda nada: se recarga para descartar el cambio
-  if (db.ro) { alert('Modo solo lectura: este cambio no se guarda.'); return location.reload(); }
+  if (db.ro) { aviso('Modo solo lectura: este cambio no se guarda.').then(() => location.reload()); return; }
   persistLocal(); scheduleSync(); clearTimeout(logros.t); logros.t = setTimeout(logros, 500);
   if (typeof redRetosTras === 'function') redRetosTras();   // las marcas del ranking y de los retos se ponen al día solas
   hechoTras(); };   // el botón «Guardar…» que se acaba de tocar se vuelve un check
@@ -292,20 +359,17 @@ function renderAthletes() {
   if ($('#athlete').selectedIndex < 0) $('#athlete').selectedIndex = 0;
   showAthPic();
 }
-function askAthlete(a = {}) {
-  const name = prompt('Nombre del atleta', a.name ?? ''); if (!name) return null;
-  const kg = parseFloat(prompt('Peso (kg)', a.kg ?? 75)) || 75;
-  const cm = parseFloat(prompt('Estatura (cm)', a.cm ?? 175)) || 175;
-  return { ...a, name, kg, cm };
+async function askAthlete(a = {}) {   // una sola ventana con nombre, peso y estatura
+  const r = await pedirFicha(a); return r ? { ...a, ...r } : null;
 }
-$('#addAthlete').onclick = () => {
-  const a = askAthlete(); if (!a) return;
+$('#addAthlete').onclick = async () => {
+  const a = await askAthlete(); if (!a) return;
   const id = uid();
   db.athletes.push({ ...a, id, u: Date.now() }); persist(); renderAthletes();
   $('#athlete').value = id; refresh();
 };
-$('#editAthlete').onclick = () => {
-  const a = askAthlete(athlete()); if (!a) return;
+$('#editAthlete').onclick = async () => {
+  const a = await askAthlete(athlete()); if (!a) return;
   Object.assign(athlete(), a, { u: Date.now() }); const id = a.id; persist(); renderAthletes(); $('#athlete').value = id; refresh();
 };
 $('#athlete').onchange = refresh;
@@ -333,7 +397,7 @@ function pickPhoto(logo = false) {
 function showAthPic() { const a = athlete(); $('#athPic').innerHTML = a ? avHtml(a.foto, a.name) : '<svg class="ic"><use href="#i-atleta"/></svg>'; }
 $('#athPic').onclick = async () => {
   const a = athlete(); if (!a) return;
-  if (a.foto && !confirm(`¿Cambiar la foto de ${a.name}?`)) { if (confirm(`¿Quitar la foto de ${a.name}?`)) { delete a.foto; a.u = Date.now(); persist(); showAthPic(); } return; }
+  if (a.foto && !await pregunta(`¿Cambiar la foto de ${a.name}?`)) { if (await pregunta(`¿Quitar la foto de ${a.name}?`)) { delete a.foto; a.u = Date.now(); persist(); showAthPic(); } return; }
   const x = await pickPhoto(); if (!x) return;
   a.foto = x; a.u = Date.now(); persist(); showAthPic();
 };
@@ -1340,8 +1404,8 @@ $('#liveReach').onclick = liveRecal;
 $('#liveFast').checked = LIVE.fast;
 $('#liveFast').onchange = async () => { LIVE.fast = $('#liveFast').checked; localStorage.setItem('saltolab_fast', LIVE.fast ? '1' : '0'); liveRecal(); try { await liveCam(); } catch (e) { liveMsg('No se pudo cambiar la cámara: ' + esc(e.message)); } };
 // calibrar la escala con un objeto de largo conocido, de pie junto al atleta y a su misma distancia de la cámara
-$('#liveObj').onclick = () => {
-  const L = parseFloat(String(prompt('Largo del objeto en cm (por ejemplo, una regla o un palo de 100 cm). Ponlo vertical junto al atleta, a su misma distancia de la cámara; luego toca sus dos extremos en la imagen.', '100') ?? '').replace(',', '.'));
+$('#liveObj').onclick = async () => {
+  const L = parseFloat(String(await pedir('Largo del objeto en cm (por ejemplo, una regla o un palo de 100 cm). Ponlo vertical junto al atleta, a su misma distancia de la cámara; luego toca sus dos extremos en la imagen.', '100') ?? '').replace(',', '.'));
   if (L > 10) { LIVE.obj = { L, pts: [] }; liveRes('Calibrar<b>Toca un extremo</b>del objeto en la imagen'); }
 };
 function liveSync() {   // al cambiar de prueba: sus campos y su estado desde cero
@@ -2184,14 +2248,14 @@ function renderHist() {
   $('#tHist').innerHTML = tl.map(x => `<tr><td>${new Date(x.date).toLocaleDateString()}</td><td>${testName(x)}</td>${testCells(x)}<td>${del('tests', x.i)}</td></tr>`).join('')
     || '<tr><td colspan="5" class="mut">Sin tests guardados</td></tr>';
   renderExtraHist(a, del);
-  $$('[data-cm]').forEach(b => b.onclick = () => {
+  $$('[data-cm]').forEach(b => b.onclick = async () => {
     const id = b.dataset.cm, prev = noteOf(id).map(n => `· ${n.text}`).join('\n');
-    const t = prompt(`Comentario para ${athlete().name} sobre el ${refDesc(id)}:${prev ? '\n\nYa le escribiste:\n' + prev : ''}`)?.trim(); if (!t) return;
+    const t = (await pedir(`Comentario para ${athlete().name} sobre el ${refDesc(id)}:${prev ? '\n\nYa le escribiste:\n' + prev : ''}`))?.trim(); if (!t) return;
     db.notes.push({ id: uid(), u: Date.now(), athlete: athlete().id, date: new Date().toISOString(), text: t.slice(0, 300), ref: id }); persist(); refresh();
   });
-  $$('[data-del]').forEach(b => b.onclick = () => {
+  $$('[data-del]').forEach(b => b.onclick = async () => {
     const [list, i] = b.dataset.del.split(':');
-    if (confirm('¿Borrar este registro?')) {
+    if (await pregunta('¿Borrar este registro?')) {
       const [r] = db[list].splice(+i, 1);
       db.deleted.push({ id: r.id, kind: { jumps: 'jump', sprints: 'sprint', bodies: 'body', sessions: 'session', wellness: 'wellness', tests: 'test', injuries: 'injury', events: 'event', notes: 'note' }[list], u: Date.now() });
       persist(); refresh();
@@ -2525,9 +2589,9 @@ $('#gDel').onclick = () => {
 function renderWho() {
   { const a = athlete(); $('#hSub').innerHTML = a ? `<div class="chips"><button id="whoSp">${sportOf(a) ? esc(SPORTS[sportOf(a)].n) : '+ Deporte'}</button><button id="whoPos">${a.pos ? esc(a.pos) : '+ Posición'}</button><button id="whoBirth">${a.birth ? (a.age ? a.age + ' años' : new Date(a.birth + 'T12:00').toLocaleDateString()) : '+ Fecha de nacimiento'}</button>${$('.athrow').classList.contains('hide') ? '<button id="whoEd">Peso y estatura</button><button id="whoPic">Foto</button>' : ''}</div>` : '';
     if (a) { $('#whoSp').onclick = () => editSport(a); if ($('#whoEd')) { $('#whoEd').onclick = () => $('#editAthlete').click(); $('#whoPic').onclick = () => $('#athPic').click(); }   // el atleta no tiene la fila del selector
-      $('#whoPos').onclick = () => { const v = prompt('Posición o categoría (ej.: central, opuesto, punta, armador, líbero; delantero; sub-17)', a.pos ?? ''); if (v == null) return;
+      $('#whoPos').onclick = async () => { const v = await pedir('Posición o categoría (ej.: central, opuesto, punta, armador, líbero; delantero; sub-17)', a.pos ?? ''); if (v == null) return;
         if (v.trim()) a.pos = v.trim().slice(0, 30); else delete a.pos; a.u = Date.now(); persist(); refresh(); };
-      $('#whoBirth').onclick = () => { const v = prompt('Fecha de nacimiento (AAAA-MM-DD), por ejemplo 2010-03-25', a.birth ?? ''); if (v == null) return;
+      $('#whoBirth').onclick = async () => { const v = await pedir('Fecha de nacimiento', a.birth ?? '', { tipo: 'fecha' }); if (v == null) return;
         const t = v.trim(); if (t && !(/^\d{4}-\d{2}-\d{2}$/.test(t) && isFinite(Date.parse(t)) && t < dayKey(Date.now()))) return alert('Escribe la fecha como AAAA-MM-DD.');
         if (t) a.birth = t; else delete a.birth; a.u = Date.now(); persist(); refresh(); }; } }
 }
@@ -3196,7 +3260,7 @@ async function renderPhotos() {
   const L = (await IDB.get(nPhKey()).catch(() => null)) ?? [], fig = (p, i) => `<figure><img src="${p.src}" alt="Foto del ${p.d}"><figcaption>${new Date(p.d + 'T12:00').toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: '2-digit' })}</figcaption>${i == null ? '' : `<button data-nphx="${i}" aria-label="Borrar foto">✕</button>`}</figure>`;
   $('#nPhList').innerHTML = (L.length > 1 ? `<p class="mut" style="margin:8px 0 0">Primera y última</p><div class="nph cmp">${fig(L[0])}${fig(L.at(-1))}</div>` : '')
     + (L.length ? `<div class="nph">${L.map(fig).join('')}</div>` : '<p class="mut">Todavía no hay fotos.</p>');
-  $$('[data-nphx]').forEach(b => b.onclick = async () => { if (!confirm('¿Borrar esta foto? No se puede recuperar.')) return; L.splice(+b.dataset.nphx, 1); await IDB.put(nPhKey(), L); renderPhotos(); });
+  $$('[data-nphx]').forEach(b => b.onclick = async () => { if (!await pregunta('¿Borrar esta foto? No se puede recuperar.')) return; L.splice(+b.dataset.nphx, 1); await IDB.put(nPhKey(), L); renderPhotos(); });
 }
 // ---------- pasos: a mano o desde Health Connect (app de Android); solo en este teléfono ----------
 const HC = window.Capacitor?.isNativePlatform?.() && Capacitor.Plugins?.Health;
@@ -3216,7 +3280,7 @@ $('#nStepGoal').addEventListener('change', () => { const S = sGet(), me = S[athl
 async function hcSync(ask) {   // los últimos 7 días, sumados por día; ask = abrir la pantalla de permisos si hace falta
   if (!HC) return;
   try {
-    if (!(await HC.isAvailable()).available) { if (ask && confirm(T('Health Connect no está instalado o está desactivado. ¿Abrir sus ajustes?'))) await HC.openHealthConnectSettings(); return; }
+    if (!(await HC.isAvailable()).available) { if (ask && await pregunta(T('Health Connect no está instalado o está desactivado. ¿Abrir sus ajustes?'))) await HC.openHealthConnectSettings(); return; }
     if (ask) await HC.requestAuthorization({ read: ['steps'] });
     const end = new Date(), start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - 6);
     const r = await HC.queryAggregated({ dataType: 'steps', startDate: start.toISOString(), endDate: end.toISOString(), bucket: 'day', aggregation: 'sum' });
@@ -3566,22 +3630,22 @@ function renderShop(mon) {
   };
 }
 const nTargetOk = () => { const T = nTarget(athlete()); if (!isFinite(T.kcal)) alert('Faltan el peso o la estatura del atleta.'); return isFinite(T.kcal) && T; };
-$('#npGen').onclick = () => {
+$('#npGen').onclick = async () => {
   const T = nTargetOk(); if (!T) return;
-  if (mpGet(nDay()) && !confirm('¿Reemplazar el plan guardado de este día?')) return;
+  if (mpGet(nDay()) && !await pregunta('¿Reemplazar el plan guardado de este día?')) return;
   mpSave(nDay(), genDay(T)); persist(); renderPlanN();
 };
-$('#npGen7').onclick = () => {
+$('#npGen7').onclick = async () => {
   const T = nTargetOk(); if (!T) return;
   const days = [...Array(7)].map((_, i) => addDays(nDay(), i)), had = days.filter(d => mpGet(d)).length;
-  if (!confirm(`¿Generar planes del ${new Date(days[0] + 'T12:00').toLocaleDateString()} al ${new Date(days[6] + 'T12:00').toLocaleDateString()}?` + (had ? `\n${had} día(s) ya tienen plan y se reemplazarán.` : ''))) return;
+  if (!await pregunta(`¿Generar planes del ${new Date(days[0] + 'T12:00').toLocaleDateString()} al ${new Date(days[6] + 'T12:00').toLocaleDateString()}?` + (had ? `\n${had} día(s) ya tienen plan y se reemplazarán.` : ''))) return;
   days.forEach(d => mpSave(d, genDay(T))); persist(); renderPlanN();
 };
-$('#npDel').onclick = () => {
-  const R = mpGet(nDay()); if (!R || !confirm('¿Borrar el plan de este día?')) return;
+$('#npDel').onclick = async () => {
+  const R = mpGet(nDay()); if (!R || !await pregunta('¿Borrar el plan de este día?')) return;
   db.mplans.splice(db.mplans.indexOf(R), 1); db.deleted.push({ id: R.id, kind: 'mplan', u: Date.now() }); persist(); renderPlanN();
 };
-$('#npAll').onclick = () => { if (confirm('¿Añadir las cuatro comidas del plan al diario de este día?')) { nPlanAdd(MEALS); $('#npAll').textContent = 'Añadido ✓'; } };
+$('#npAll').onclick = async () => { if (await pregunta('¿Añadir las cuatro comidas del plan al diario de este día?')) { nPlanAdd(MEALS); $('#npAll').textContent = 'Añadido ✓'; } };
 
 // ---------- escáner de códigos de barras ----------
 // BarcodeDetector nativo (Chrome Android); si no existe (iPhone, Firefox) se carga el mismo API hecho con ZXing.
@@ -4498,8 +4562,8 @@ $('#teamJoin').onclick = () => {
 };
 $('#teamCopy').onclick = () => navigator.clipboard?.writeText(db.team).then(() => $('#teamCopy').textContent = 'Copiado ✓');
 $('#teamSync').onclick = sync;
-$('#teamLeave').onclick = () => {
-  if (!confirm('Este teléfono dejará de sincronizar. Los datos que ya tiene se quedan aquí. ¿Continuar?')) return;
+$('#teamLeave').onclick = async () => {
+  if (!await pregunta('Este teléfono dejará de sincronizar. Los datos que ya tiene se quedan aquí. ¿Continuar?')) return;
   Object.assign(db, { team: null, ro: false, pushedAt: null, pulledAt: null, syncedAt: null }); persistLocal(); showTeam(); syncState('Sin sincronizar');
 };
 // ======================= herramientas del entrenador =======================
@@ -4630,7 +4694,7 @@ function wuAdh(a) {
 }
 const wuPush = ids => { const d = new Date().toISOString(); ids.forEach(id => db.tests.push({ id: uid(), u: Date.now(), athlete: id, date: d, test: 'warm' })); persist(); refresh(); };
 $('#wuSave').onclick = () => wuPush([athlete().id]);
-$('#wuSaveT').onclick = () => { const C = crew(); if (C.length && confirm(`¿Guardar el calentamiento para ${C.length} atletas?`)) wuPush(C.map(a => a.id)); };
+$('#wuSaveT').onclick = async () => { const C = crew(); if (C.length && await pregunta(`¿Guardar el calentamiento para ${C.length} atletas?`)) wuPush(C.map(a => a.id)); };
 // --- día de competición: horario hacia atrás desde la hora del partido ---
 const BAG = ['Uniforme y uno de repuesto', 'Calzado', 'Rodilleras, canilleras o protecciones', 'Botella de agua', 'Comida y snack conocidos', 'Documento o carné', 'Cinta o vendaje', 'Toalla', 'Medicación personal', 'Cargador del teléfono'];
 function renderCd(a) {
@@ -4750,7 +4814,7 @@ $('#acRhr').onchange = $('#acMhr').onchange = () => { const a = athlete(), r = n
 $('#acGo').onclick = async () => {
   if (!BGEO && !navigator.geolocation) return alert('Este teléfono o navegador no da la ubicación.');
   if (!REC.on && BLE && !(await BLE.isLocationEnabled().catch(() => ({ value: true }))).value) {   // la ubicación del teléfono (no el permiso) está apagada
-    if (confirm('La ubicación del teléfono está apagada. ¿Abrir los ajustes para encenderla?')) BLE.openLocationSettings(); return; }
+    if (await pregunta('La ubicación del teléfono está apagada. ¿Abrir los ajustes para encenderla?')) BLE.openLocationSettings(); return; }
   if (REC.on) return acResume(false);
   preStop(); Object.assign(REC, { P: [], on: true, pause: false, paused: 0, t0: Date.now(), type: $('#acType').value, gap: false, mapT: 0, dist: 0, kmN: 0, kT: 0, auto: $('#acAuto').checked, autoP: false, anc: null, cur: PRE.last, laps: [] });
   const onPos = (c, ts) => {
@@ -4771,9 +4835,9 @@ $('#acGo').onclick = async () => {
   };
   if (BGEO) {   // app nativa: sigue grabando con la pantalla apagada (aviso fijo en la barra de notificaciones)
     REC.bg = await BGEO.addWatcher({ backgroundTitle: 'Ímpetu está grabando tu actividad', backgroundMessage: 'Toca para volver a la app.', requestPermissions: true, stale: false, distanceFilter: 0 },
-      (l, e) => { if (e) { const off = /disabled/i.test(e.message);   // el plugin usa NOT_AUTHORIZED también cuando la ubicación del teléfono está apagada
+      async (l, e) => { if (e) { const off = /disabled/i.test(e.message);   // el plugin usa NOT_AUTHORIZED también cuando la ubicación del teléfono está apagada
         $('#acDev').textContent = 'GPS: ' + (off ? 'la ubicación del teléfono está apagada' : e.code === 'NOT_AUTHORIZED' ? 'falta el permiso de ubicación' : e.message);
-        if (off ? confirm('La ubicación del teléfono está apagada. ¿Abrir los ajustes para encenderla?') && BLE : e.code === 'NOT_AUTHORIZED' && confirm('Ímpetu no tiene permiso de ubicación. ¿Abrir los ajustes de la app?')) (off ? BLE.openLocationSettings() : BGEO.openSettings()); return; } if (l) onPos(l, l.time); });
+        if (off ? await pregunta('La ubicación del teléfono está apagada. ¿Abrir los ajustes para encenderla?') && BLE : e.code === 'NOT_AUTHORIZED' && await pregunta('Ímpetu no tiene permiso de ubicación. ¿Abrir los ajustes de la app?')) (off ? BLE.openLocationSettings() : BGEO.openSettings()); return; } if (l) onPos(l, l.time); });
   } else {
     REC.lock = await navigator.wakeLock?.request('screen').catch(() => null);
     REC.w = navigator.geolocation.watchPosition(pos => onPos(pos.coords, pos.timestamp), e => $('#acDev').textContent = 'GPS: ' + e.message, { enableHighAccuracy: true, maximumAge: 0 });
@@ -4914,11 +4978,11 @@ function acSay(t) { if (!$('#acVoz').checked) return;
   if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'es-ES'; u.rate = 1.05; speechSynthesis.speak(u); }
 ['acAuto', 'acVoz'].forEach(k => { $('#' + k).checked = localStorage.getItem('saltolab_' + k) === '1'; $('#' + k).onchange = () => { localStorage.setItem('saltolab_' + k, $('#' + k).checked ? '1' : '0'); if (k === 'acAuto' && REC.on) { REC.auto = $('#acAuto').checked; REC.anc = null; } if (k === 'acVoz' && $('#acVoz').checked) acSay('Avisos por voz activados'); }; });
 $('#acEnd').onclick = async () => {
-  if (!REC.on || !confirm('¿Terminar la actividad?')) return;
+  if (!REC.on || !await pregunta('¿Terminar la actividad?')) return;
   if (REC.bg != null) { BGEO.removeWatcher({ id: REC.bg }); REC.bg = null; } else navigator.geolocation.clearWatch(REC.w); clearInterval(REC.iv); REC.lock?.release?.().catch?.(() => {}); REC.on = false; localStorage.removeItem('saltolab_rec');
   $('#acGo').textContent = '▶ Empezar'; $('#acGo').disabled = false; $('#acPause').disabled = $('#acEnd').disabled = true; recSt('idle'); recClose();
   if (REC.P.length < 5) return alert('La actividad es demasiado corta o no hubo señal de GPS: no se guardó.');
-  const r = Math.max(0, Math.min(10, Math.round(+prompt('¿Qué tan dura fue? RPE de 0 (reposo) a 10 (máximo)', '5') || 5)));
+  const r = Math.max(0, Math.min(10, Math.round(+(await pedir('¿Qué tan dura fue? RPE de 0 (reposo) a 10 (máximo)', '5', { tipo: 'num' })) || 5)));
   const x = await actSave(REC.P, REC.type, r, 'gps:' + REC.t0, athlete(), REC.t0);
   if (REC.laps.length) { x.laps = REC.laps.map(q => [Math.round(q[0]), Math.round(q[1])]); x.u = Date.now(); persist(); }
   GL.heat = null; refresh(); actOpen(x.id);
@@ -4926,7 +4990,7 @@ $('#acEnd').onclick = async () => {
 // actividad sin guardar (el teléfono cerró la app): se ofrece guardarla
 { const v = (() => { try { return JSON.parse(localStorage.getItem('saltolab_rec')); } catch { return null; } })();
   if (v?.P?.length > 4) setTimeout(async () => { const a = db.athletes.find(x => x.id === v.aid); localStorage.removeItem('saltolab_rec');
-    if (a && confirm(`Hay una actividad de ${a.name} sin guardar (${new Date(v.t0).toLocaleString()}). ¿Guardarla?`)) { await actSave(v.P, v.type, 5, 'gps:' + v.t0, a, v.t0); refresh(); } }, 1500); }
+    if (a && await pregunta(`Hay una actividad de ${a.name} sin guardar (${new Date(v.t0).toLocaleString()}). ¿Guardarla?`)) { await actSave(v.P, v.type, 5, 'gps:' + v.t0, a, v.t0); refresh(); } }, 1500); }
 // ---------- Bluetooth: banda de pulso (servicio 0x180D) y potenciómetro (0x1818, con cadencia si la envía) ----------
 // en la app nativa (Android) el Web Bluetooth no existe: se usa el plugin @capacitor-community/bluetooth-le, que entrega los datos en hexadecimal
 const BLE = NATIVE ? Capacitor.Plugins?.BluetoothLe ?? null : null, bleU = x => `0000${x}-0000-1000-8000-00805f9b34fb`;
@@ -4980,7 +5044,7 @@ function renderActs(a) {
   $('#segBox').innerHTML = db.segs.map(g => { const R = C.map(p => { const T = db.sessions.filter(x => x.athlete === p.id && x.seg?.[g.id]).map(x => x.seg[g.id]); return T.length ? [p, Math.min(...T)] : null; }).filter(Boolean).sort((x, y) => x[1] - y[1]);
     return `<h3 style="margin:12px 0 4px"><svg class="ic t" aria-hidden="true"><use href="#i-pin"/></svg>${esc(g.name)} <span class="mut" style="font-weight:400">(${fx(g.len / 1000, 2, 'km')})</span> <button data-segdel="${g.id}" style="padding:2px 8px" aria-label="Borrar segmento">✕</button></h3>`
       + (R.length ? `<ol style="margin:0;padding-left:22px">${R.map(([p, t]) => `<li>${p.id === a.id ? '<b>' : ''}${esc(p.name)}${p.id === a.id ? '</b>' : ''}: ${hms(t)} · ${paceTxt(g.type, g.len, t)}</li>`).join('')}</ol>` : '<p class="mut" style="margin:0">Nadie lo ha recorrido todavía.</p>'); }).join('');
-  $$('[data-segdel]').forEach(b => b.onclick = () => { if (!confirm('¿Borrar este segmento?')) return; const id = b.dataset.segdel; db.segs = db.segs.filter(g => g.id !== id); db.deleted.push({ id, kind: 'seg', u: Date.now() }); db.sessions.forEach(x => { if (x.seg?.[id]) { delete x.seg[id]; x.u = Date.now(); } }); persist(); refresh(); });
+  $$('[data-segdel]').forEach(b => b.onclick = async () => { if (!await pregunta('¿Borrar este segmento?')) return; const id = b.dataset.segdel; db.segs = db.segs.filter(g => g.id !== id); db.deleted.push({ id, kind: 'seg', u: Date.now() }); db.sessions.forEach(x => { if (x.seg?.[id]) { delete x.seg[id]; x.u = Date.now(); } }); persist(); refresh(); });
   ffRender(a); renderFeed(); renderGoals(a);
 }
 async function actOpen(id) {
@@ -5061,7 +5125,7 @@ function renderFeed() {
   $$('[data-cmtgo]').forEach(b => b.onclick = () => { const t = $(`[data-cmtin="${b.dataset.cmtgo}"]`).value.trim().slice(0, 280); if (!t) return;
     db.cmts.push({ id: uid(), u: Date.now(), act: b.dataset.cmtgo, dev: devId(), by: myName(), txt: t, date: new Date().toISOString() }); persist(); renderFeed(); });
   $$('[data-cmtin]').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') $(`[data-cmtgo="${i.dataset.cmtin}"]`).click(); });
-  $$('[data-cmtdel]').forEach(b => b.onclick = () => { const i = db.cmts.findIndex(c => c.id === b.dataset.cmtdel); if (i < 0 || !confirm('¿Borrar tu comentario?')) return; db.cmts.splice(i, 1); db.deleted.push({ id: b.dataset.cmtdel, kind: 'cmt', u: Date.now() }); persist(); renderFeed(); });
+  $$('[data-cmtdel]').forEach(b => b.onclick = async () => { const i = db.cmts.findIndex(c => c.id === b.dataset.cmtdel); if (i < 0 || !await pregunta('¿Borrar tu comentario?')) return; db.cmts.splice(i, 1); db.deleted.push({ id: b.dataset.cmtdel, kind: 'cmt', u: Date.now() }); persist(); renderFeed(); });
   $('#feedMore') && ($('#feedMore').onclick = () => { FEED.n += 10; renderFeed(); });
 }
 // ---------- muro y ranking del equipo: solo entre el entrenador y sus atletas ----------
@@ -5104,13 +5168,13 @@ async function wallPut(kind, o, del) {
   try { await rpc('sl_athlete_push_rows', { token: coach().tok, rows: [{ id: o.id, kind, data: o, u: Date.now(), deleted: !!del }] }); await loadTW(); }
   catch { alert(T('No se pudo enviar. Revisa la conexión a internet.')); }
 }
-$('#wallCard').onclick = e => {
+$('#wallCard').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
   const meta = () => ({ u: Date.now(), dev: devId(), by: myName(), date: new Date().toISOString() });
   if (b.id === 'wGo') { const t = $('#wTxt').value.trim().slice(0, 500); if (!t) return; $('#wTxt').value = ''; wallPut('post', { id: uid(), ...meta(), txt: t }); }
   else if (b.dataset.wk) { const id = `k-${b.dataset.wk.slice(0, 28)}-${devId().slice(0, 28)}`; wallPut('kudo', { id, ...meta(), act: b.dataset.wk }, (db.team ? db : TW).kudos.some(k => k.id === id)); navigator.vibrate?.(15); }
   else if (b.dataset.wc) { const t = $(`[data-wcin="${b.dataset.wc}"]`).value.trim().slice(0, 280); if (t) wallPut('cmt', { id: uid(), ...meta(), act: b.dataset.wc, txt: t }); }
-  else if (b.dataset.wdel && confirm(T('¿Borrar esta publicación?'))) wallPut('post', { id: b.dataset.wdel }, true);
+  else if (b.dataset.wdel && await pregunta(T('¿Borrar esta publicación?'))) wallPut('post', { id: b.dataset.wdel }, true);
 };
 $('#wallCard').onkeydown = e => { if (e.key === 'Enter' && e.target.dataset.wcin) $(`[data-wc="${e.target.dataset.wcin}"]`).click(); };
 $('#wMetric').onchange = renderWall;
@@ -5132,7 +5196,7 @@ function renderGoals(a) {
     return `<div style="border-top:1px solid var(--line);padding:8px 0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b><svg class="ic t" aria-hidden="true"><use href="#i-bandera"/></svg>${esc(c.name)}</b><button data-chdel="${c.id}" style="padding:2px 8px" aria-label="Borrar reto">✕</button></div>
       <p class="mut" style="margin:0;font-size:13px">${CH_M[c.m][0]}${c.type ? ` · ${esc(c.type)}` : ''} · ${new Date(c.from).toLocaleDateString()} – ${new Date(c.to).toLocaleDateString()} · ${st}${c.goal ? ` · meta ${chTxt(c.m, c.goal)}` : ''}</p>
       ${L.length ? `<ol style="margin:6px 0 0;padding-left:22px">${L.map(([p, v], i) => `<li>${i === 0 ? '<svg class="ic t au" aria-hidden="true"><use href="#i-medalla"/></svg>' : ''}${p.id === a.id ? '<b>' : ''}${esc(p.name)}${p.id === a.id ? '</b>' : ''}: ${chTxt(c.m, v)}${c.goal ? bar(v, c.goal) : ''}</li>`).join('')}</ol>` : '<p class="mut" style="margin:4px 0 0">Aún nadie suma en este reto.</p>'}</div>`; }).join('') || '<p class="mut">No hay retos. Crea uno para todo el equipo: cuentan las actividades con GPS de cada atleta.</p>';
-  $$('[data-chdel]').forEach(b => b.onclick = () => { if (!confirm('¿Borrar este reto para todo el equipo?')) return; db.chals = db.chals.filter(c => c.id !== b.dataset.chdel); db.deleted.push({ id: b.dataset.chdel, kind: 'chal', u: Date.now() }); persist(); renderGoals(athlete()); });
+  $$('[data-chdel]').forEach(b => b.onclick = async () => { if (!await pregunta('¿Borrar este reto para todo el equipo?')) return; db.chals = db.chals.filter(c => c.id !== b.dataset.chdel); db.deleted.push({ id: b.dataset.chdel, kind: 'chal', u: Date.now() }); persist(); renderGoals(athlete()); });
 }
 ['gWk', 'gMo'].forEach(k => $('#' + k).onchange = () => { const a = athlete(), v = Math.round(+$('#' + k).value); a[k === 'gWk' ? 'wkm' : 'mkm'] = v > 0 ? v : undefined; a.u = Date.now(); persist(); renderGoals(a); });
 { const t = new Date(), e = new Date(t.getFullYear(), t.getMonth() + 1, 0); $('#chF').value = dayKey(t); $('#chTo').value = dayKey(e); }
@@ -5167,7 +5231,7 @@ function vsDraw() {
 }
 $('#vsSk').onchange = vsDraw;
 $('#vsUndo').onclick = () => { const l = VS.log.pop(); if (!l) return; VS.c[l[0]][l[1]][l[2]]--; localStorage.setItem('saltolab_vs', JSON.stringify(VS)); vsDraw(); };
-$('#vsReset').onclick = () => { if (!VS.log.length || confirm('¿Borrar las estadísticas de este partido sin guardarlas?')) { VS.c = {}; VS.log = []; localStorage.removeItem('saltolab_vs'); vsDraw(); } };
+$('#vsReset').onclick = async () => { if (!VS.log.length || await pregunta('¿Borrar las estadísticas de este partido sin guardarlas?')) { VS.c = {}; VS.log = []; localStorage.removeItem('saltolab_vs'); vsDraw(); } };
 $('#vsSave').onclick = () => {
   const E = Object.entries(VS.c).filter(([, c]) => Object.values(c).some(v => v.some(n => n))); if (!E.length) return alert('Todavía no hay acciones anotadas.');
   const d = new Date().toISOString(), name = $('#vsName').value.trim().slice(0, 40);
@@ -5190,7 +5254,7 @@ const GPS = { w: null };
 $('#cooGps').onclick = async () => {
   if (GPS.w != null) return GPS.stop('Parado.');
   if (!navigator.geolocation) return alert('Este teléfono o navegador no da la ubicación.');
-  if (!confirm('Sal al aire libre, lejos de edificios altos. Pulsa Aceptar justo al empezar a correr: la app cuenta 12 minutos y la distancia.')) return;
+  if (!await pregunta('Sal al aire libre, lejos de edificios altos. Pulsa Aceptar justo al empezar a correr: la app cuenta 12 minutos y la distancia.')) return;
   const lock = await navigator.wakeLock?.request('screen').catch(() => null), t0 = Date.now(); let d = 0, last = null, b6 = false, b11 = false;
   GPS.stop = msg => { navigator.geolocation.clearWatch(GPS.w); GPS.w = null; clearInterval(GPS.iv); lock?.release?.().catch?.(() => {}); $('#cooGps').innerHTML = '<svg class="ic t" aria-hidden="true"><use href="#i-pin"/></svg>Medir con el GPS'; $('#cooGpsTxt').textContent = msg; };
   GPS.w = navigator.geolocation.watchPosition(p => {
@@ -5278,7 +5342,7 @@ function renderCy() {
 }
 $('#cyDate').value = dayKey(Date.now());
 $('#cySave').onclick = () => { const d = $('#cyDate').value; if (!d) return; const S = CY(); if (!S.includes(d)) S.push(d); localStorage.setItem('saltolab_cy', JSON.stringify(S.sort().slice(-24))); renderCy(); };
-$('#cyDel').onclick = () => { if (confirm('¿Borrar todos los datos del ciclo de este teléfono?')) { localStorage.removeItem('saltolab_cy'); renderCy(); } };
+$('#cyDel').onclick = async () => { if (await pregunta('¿Borrar todos los datos del ciclo de este teléfono?')) { localStorage.removeItem('saltolab_cy'); renderCy(); } };
 // --- saltos en un video de partido: tiempo de vuelo de cada salto (h = g·t²/8) del jugador más visible ---
 function mjCount(S, Hcm = 175) {
   const J = []; let air = null, w0 = 0, gnd = false;   // gnd: en el frame anterior estaba en el suelo
@@ -5671,12 +5735,12 @@ function savePlan(day) {
   persist(); renderPlan(); renderRemind();
 }
 $('#plPrev').onclick = () => { plOff--; renderPlan(); };
-$('#plCopy').onclick = () => {
+$('#plCopy').onclick = async () => {
   const a = athlete(), to = db.athletes.filter(x => x.id !== a.id && (a.grp ? x.grp === a.grp : true));
   const g = db.groups.find(x => x.id === a.grp), src = weekDays().map(d => [d, db.plans.find(x => x.id === planId(d, a.id))]).filter(([, p]) => p);
   if (!src.length) return alert('Primero planifica algún día de esta semana para ' + a.name + '.');
   if (!to.length) return alert(g ? `${a.name} es el único atleta de «${g.name}».` : 'No hay más atletas.');
-  if (!confirm(`¿Copiar los ${src.length} días planificados de ${a.name} a ${to.length} atletas${g ? ` de «${g.name}»` : ''}? Se reemplaza lo que tengan esos días.`)) return;
+  if (!await pregunta(`¿Copiar los ${src.length} días planificados de ${a.name} a ${to.length} atletas${g ? ` de «${g.name}»` : ''}? Se reemplaza lo que tengan esos días.`)) return;
   const u = Date.now();
   to.forEach(t => src.forEach(([d, p]) => { const id = planId(d, t.id), q = { ...p, id, u, athlete: t.id }, i = db.plans.findIndex(x => x.id === id);
     if (i >= 0) db.plans[i] = q; else db.plans.push(q); db.deleted = db.deleted.filter(x => x.id !== id); }));
@@ -5712,9 +5776,9 @@ $('#rtSave').onclick = () => {
   $('#rtName').value = $('#rtRows').value = ''; $('#rtMsg').textContent = 'Rutina guardada ✓';
   persist(); renderRoutine(); $('#rtSel').value = id; renderRoutine();
 };
-$('#rtDel').onclick = () => {
+$('#rtDel').onclick = async () => {
   const i = db.routines.findIndex(x => x.id === $('#rtSel').value);
-  if (i < 0 || !confirm('¿Borrar esta rutina para todo el equipo?')) return;
+  if (i < 0 || !await pregunta('¿Borrar esta rutina para todo el equipo?')) return;
   const [r] = db.routines.splice(i, 1); db.deleted.push({ id: r.id, kind: 'routine', u: Date.now() }); persist(); renderRoutine();
 };
 $('#rmSave').onclick = () => {
@@ -6405,8 +6469,8 @@ function renderGC() {
     (GC.laps[b.dataset.gc] ??= []).push(gcT()); GC.hist.push(b.dataset.gc); renderGC();
   });
 }
-$('#gcGo').onclick = () => {
-  if (GC.hist.length && !confirm('¿Empezar de nuevo? Se pierden los tiempos sin guardar.')) return;
+$('#gcGo').onclick = async () => {
+  if (GC.hist.length && !await pregunta('¿Empezar de nuevo? Se pierden los tiempos sin guardar.')) return;
   Object.assign(GC, { t0: performance.now(), laps: {}, hist: [] }); clearInterval(GC.timer);
   GC.timer = setInterval(() => $('#gcClock').textContent = fx(gcT(), 1), 100); $('#gcMsg').textContent = ''; renderGC();
 };
@@ -6492,7 +6556,7 @@ $('#errBtn').onclick = async () => {
   if (!ERR.length) return alert('No hay errores registrados en este teléfono.');
   const txt = `Ímpetu ${APPV} · ${navigator.userAgent}\n` + ERR.map(e => `${e.t} [${e.v}] ${e.m} — ${e.s}`).join('\n');
   try { if (navigator.share) await navigator.share({ title: 'Errores de Ímpetu', text: txt }); else { await navigator.clipboard.writeText(txt); alert(`Copiado: ${ERR.length} errores. Pégalo en un correo o mensaje al desarrollador.`); } } catch (e) { if (e.name === 'AbortError') return; }
-  if (confirm('¿Borrar del teléfono los errores ya compartidos?')) { ERR.length = 0; localStorage.removeItem('saltolab_err'); }
+  if (await pregunta('¿Borrar del teléfono los errores ya compartidos?')) { ERR.length = 0; localStorage.removeItem('saltolab_err'); }
 };
 $('#atAll').onclick = () => $$('[data-at]').forEach(x => x.checked = true);
 $('#atNone').onclick = () => $$('[data-at]').forEach(x => x.checked = false);
@@ -6504,8 +6568,8 @@ $('#atSave').onclick = () => {
   db.deleted = db.deleted.filter(x => x.id !== id);
   atKey = ''; persist(); refresh(); $('#atMsg').textContent = `Asistencia guardada ✓ · ${rec.ids.length} de ${rec.all.length}`;
 };
-$('#atDel').onclick = () => {
-  const rec = atRec($('#atDate').value); if (!rec || !confirm('¿Borrar la asistencia de este día?')) return;
+$('#atDel').onclick = async () => {
+  const rec = atRec($('#atDate').value); if (!rec || !await pregunta('¿Borrar la asistencia de este día?')) return;
   db.atts.splice(db.atts.indexOf(rec), 1); db.deleted.push({ id: rec.id, kind: 'att', u: Date.now() }); atKey = ''; persist(); refresh();
 };
 
@@ -7273,12 +7337,12 @@ function renderGroups() {
     <select data-gath="${esc(a.id)}" style="max-width:55%"><option value="">Sin equipo</option>${gs.map(x => `<option value="${esc(x.id)}"${a.grp === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>`).join('');
   $$('[data-ginv]').forEach(b => b.onclick = () => invOpen(gs.find(x => x.id === b.dataset.ginv)));
   $$('[data-glogo]').forEach(b => b.onclick = () => grpLogo(gs.find(x => x.id === b.dataset.glogo)));
-  $$('[data-gren]').forEach(b => b.onclick = () => { const x = gs.find(y => y.id === b.dataset.gren), n = prompt('Nombre del equipo', x.name)?.trim();
+  $$('[data-gren]').forEach(b => b.onclick = async () => { const x = gs.find(y => y.id === b.dataset.gren), n = (await pedir('Nombre del equipo', x.name))?.trim();
     if (n) { x.name = n.slice(0, 40); x.u = Date.now(); persist(); renderAthletes(); refresh(); } });
   $$('[data-gsp]').forEach(b => b.onclick = async () => { const x = gs.find(y => y.id === b.dataset.gsp), v = await pickSport(`¿Qué deporte practica «${x.name}»?`, x.sport || '');
     if (v === null) return; if (v) x.sport = v; else delete x.sport; x.u = Date.now(); persist(); renderAthletes(); refresh(); $('#teamDlg').open || $('#teamDlg').showModal(); });
-  $$('[data-gdel]').forEach(b => b.onclick = () => { const x = gs.find(y => y.id === b.dataset.gdel);
-    if (!confirm(`¿Borrar el equipo «${x.name}»? Sus atletas y sus datos no se borran: quedan «sin equipo».`)) return;
+  $$('[data-gdel]').forEach(b => b.onclick = async () => { const x = gs.find(y => y.id === b.dataset.gdel);
+    if (!await pregunta(`¿Borrar el equipo «${x.name}»? Sus atletas y sus datos no se borran: quedan «sin equipo».`)) return;
     const u = Date.now(); db.athletes.filter(a => a.grp === x.id).forEach(a => { delete a.grp; a.u = u; });
     gs.splice(gs.indexOf(x), 1); db.deleted.push({ id: x.id, kind: 'group', u });
     if (db.team) rpc('sl_invite_set', { code: db.team, grp: x.id, gname: x.name, token: null }).catch(() => {});
@@ -7287,16 +7351,16 @@ function renderGroups() {
     if (sl.value) a.grp = sl.value; else delete a.grp; a.u = Date.now(); persist(); renderAthletes(); refresh(); });
 }
 async function grpLogo(x, ask = true) {
-  if (ask && x.foto && !confirm(`¿Cambiar el logo de «${x.name}»?`)) { if (confirm(`¿Quitar el logo de «${x.name}»?`)) { delete x.foto; x.u = Date.now(); persist(); renderAthletes(); refresh(); } return; }
+  if (ask && x.foto && !await pregunta(`¿Cambiar el logo de «${x.name}»?`)) { if (await pregunta(`¿Quitar el logo de «${x.name}»?`)) { delete x.foto; x.u = Date.now(); persist(); renderAthletes(); refresh(); } return; }
   const f = await pickPhoto(true); if (!f) return;
   x.foto = f; x.u = Date.now(); persist(); renderAthletes(); refresh(); $('#teamDlg').open || $('#teamDlg').showModal();
 }
 function showGrpLogo() { const g = db.groups.find(x => x.id === $('#grpSel').value); $('#grpLogo').innerHTML = g ? avHtml(g.foto, g.name) : ''; $('#grpLogo').classList.toggle('hide', !g); }
 $('#grpSel').onchange = () => { localStorage.setItem(GRP_KEY, $('#grpSel').value); showGrpLogo(); refresh(); };
-$('#grpNew').onclick = async () => { const n = prompt('Nombre del equipo (por ejemplo «Sub-17» o «Velocidad»)')?.trim(); if (!n) return;
+$('#grpNew').onclick = async () => { const n = (await pedir('Nombre del equipo (por ejemplo «Sub-17» o «Velocidad»)'))?.trim(); if (!n) return;
   const sp = await pickSport(`¿Qué deporte practica «${n.slice(0, 40)}»?`, obGet()?.sport || '');
   const x = { id: uid(), name: n.slice(0, 40), u: Date.now(), ...(sp ? { sport: sp } : {}) }; db.groups.push(x); persist(); renderAthletes(); refresh();
-  if (confirm(`¿Quieres ponerle un logo o una imagen a «${x.name}»? También puedes hacerlo después tocando su círculo.`)) grpLogo(x, false); };
+  if (await pregunta(`¿Quieres ponerle un logo o una imagen a «${x.name}»? También puedes hacerlo después tocando su círculo.`)) grpLogo(x, false); };
 
 // invitación: un código por equipo; el teléfono del entrenador lo recuerda para volver a mostrarlo
 const INV_KEY = 'saltolab_inv', invAll = () => JSON.parse(localStorage.getItem(INV_KEY) || '{}');
@@ -7318,13 +7382,13 @@ async function invMake() {
 async function invOpen(g) {
   if (db.ro) return alert('En modo solo lectura no se pueden crear invitaciones.');
   if (!db.team) {
-    if (!confirm('Para invitar atletas, tus datos se sincronizan en internet con un código privado de equipo. ¿Activarlo ahora?')) return;
+    if (!await pregunta('Para invitar atletas, tus datos se sincronizan en internet con un código privado de equipo. ¿Activarlo ahora?')) return;
     await enterTeam(newCode(), true); if (!db.team) return alert($('#teamErr').textContent || 'No se pudo activar la sincronización.');
   }
   invG = g; $('#invMsg').textContent = ''; $('#invDlg').showModal();
   invAll()[g.id] ? invShow() : invMake();
 }
-$('#invNew').onclick = () => confirm('La invitación anterior dejará de funcionar (los atletas que ya se unieron siguen en el equipo). ¿Crear una nueva?') && invMake();
+$('#invNew').onclick = async () => await pregunta('La invitación anterior dejará de funcionar (los atletas que ya se unieron siguen en el equipo). ¿Crear una nueva?') && invMake();
 $('#invOff').onclick = async () => {
   try { await rpc('sl_invite_set', { code: db.team, grp: invG.id, gname: invG.name, token: null }); } catch (e) { return $('#invMsg').textContent = 'Error: ' + e.message; }
   const all = invAll(); delete all[invG.id]; localStorage.setItem(INV_KEY, JSON.stringify(all)); $('#invDlg').close();
@@ -7359,8 +7423,8 @@ async function coachJoin(raw) {
   let name; try { name = await rpc('sl_invite_info', { invite: code }); }
   catch (e) { return $('#teamErr').textContent = /no válida/.test(e.message) ? 'Esa invitación no existe o fue desactivada. Pide una nueva a tu entrenador.' : 'No se pudo conectar (¿hay internet?).'; }
   let a = athlete();
-  if (!confirm(`¿Unirte al equipo «${name}» como ${a.name}?\n\nTus mediciones de ${a.name} se enviarán a tu entrenador.`)) return;
-  if (a.name === 'Atleta 1') { const b = askAthlete(a); if (!b) return; Object.assign(a, b, { u: Date.now() }); persist(); renderAthletes(); }
+  if (!await pregunta(`¿Unirte al equipo «${name}» como ${a.name}?\n\nTus mediciones de ${a.name} se enviarán a tu entrenador.`)) return;
+  if (a.name === 'Atleta 1') { const b = await askAthlete(a); if (!b) return; Object.assign(a, b, { u: Date.now() }); persist(); renderAthletes(); }
   const tok = [...crypto.getRandomValues(new Uint8Array(24))].map(x => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join('');
   const prev = coach()?.tok || localStorage.getItem('saltolab_coach_prev');
   try { await rpc('sl_join', { invite: code, athlete: a.id, token: tok, prev_token: prev, data: { name: a.name, kg: a.kg, cm: a.cm, ...(a.sex ? { sex: a.sex } : {}) } }); }
@@ -7424,7 +7488,7 @@ function renderCoachCard() {
 $('#cJoin').onclick = () => coachJoin($('#cCode').value);
 $('#cCode').addEventListener('keydown', e => { if (e.key === 'Enter') coachJoin($('#cCode').value); });
 $('#cSync').onclick = async () => { $('#teamErr').textContent = 'Enviando…'; await coachSync(); $('#teamErr').textContent = 'Enviado ✓'; };
-$('#cLeave').onclick = () => { if (confirm('¿Salir del equipo? Tus datos siguen en este teléfono; tu entrenador conserva lo que ya le enviaste.')) { setCoach(null); showCoach(); syncState('Sin sincronizar'); } };
+$('#cLeave').onclick = async () => { if (await pregunta('¿Salir del equipo? Tus datos siguen en este teléfono; tu entrenador conserva lo que ya le enviaste.')) { setCoach(null); showCoach(); syncState('Sin sincronizar'); } };
 $('#cScan').onclick = () => { $('#teamDlg').close(); scanStart(['qr_code'], raw => { $('#teamDlg').showModal(); showCoach();
   const m = String(raw).match(/unirse=([A-Za-z0-9-]{10,12})/) || String(raw).match(/^([A-Za-z0-9]{5}-?[A-Za-z0-9]{5})$/);
   m ? coachJoin(m[1]) : $('#teamErr').textContent = 'Ese QR no es una invitación de Ímpetu.'; }, 'Apunta al código QR de la invitación'); };
@@ -7545,11 +7609,11 @@ function startOb() {
 }
 $('#obDlg').addEventListener('cancel', e => { if (!perf) e.preventDefault(); });   // la primera vez hay que responder
 $('#obRedo').onclick = startOb;
-function obDone() {
+async function obDone() {
   const o = { goals: obA.goals, role: obA.role, focus: Object.fromEntries(obA.goals.map(g => [g, obArr(obA.focus[g])]).filter(([, f]) => f.length)),
     ...(obA.goals.includes('sport') && obA.sport ? { sport: obA.sport } : {}), ...(obA.role === 'atleta' && obA.days ? { days: obA.days } : {}) };
   localStorage.setItem('saltolab_obj', JSON.stringify(o));
-  pickPerf(o.role, obA.data);
+  await pickPerf(o.role, obA.data);
   if (o.role === 'atleta' && perf === 'atleta') {   // lo que ya sabemos se guarda en su ficha: deporte, objetivo de energía y actividad
     const a = athlete(); if (o.sport) a.sport = o.sport;
     if (obA.data) { Object.assign(a, obA.data); if (!me().name) localStorage.setItem('saltolab_me', JSON.stringify({ ...me(), name: obA.data.name })); showMe(); }
@@ -7566,11 +7630,11 @@ function obDone() {
   $('#obEnd').onclick = () => { $('#obDlg').close(); if (!localStorage.getItem('saltolab_tourI')) tourGo(0); };
 }
 // un entrenador que también entrena: su ficha de atleta se crea aparte la primera vez que cambia a atleta
-function pickPerf(k, data) {
+async function pickPerf(k, data) {
   if (k === 'atleta' && !perf && localStorage.getItem('saltolab_simple') == null) localStorage.setItem('saltolab_simple', '1');   // atleta nuevo: empieza sencillo
   if (k === 'atleta' && !selfAth() && (db.groups?.length || db.athletes.length > 1)) {
-    if (!confirm('Vas a usar Ímpetu como atleta. Se creará tu ficha personal, aparte de tus atletas: no se mezcla con sus datos ni sale en las comparaciones del equipo. Puedes volver a entrenador cuando quieras desde el botón de arriba a la derecha.')) return;
-    const m = me(), a = data || askAthlete({ name: m.name || auth()?.name || '' }); if (!a) return;
+    if (!await pregunta('Vas a usar Ímpetu como atleta. Se creará tu ficha personal, aparte de tus atletas: no se mezcla con sus datos ni sale en las comparaciones del equipo. Puedes volver a entrenador cuando quieras desde el botón de arriba a la derecha.')) return;
+    const m = me(), a = data || await askAthlete({ name: m.name || auth()?.name || '' }); if (!a) return;
     const x = { ...a, id: uid(), u: Date.now(), ...(m.foto ? { foto: m.foto } : {}) };
     db.athletes.push(x); localStorage.setItem('saltolab_self', x.id); persist(); accSave().catch(() => {});
   }
@@ -7647,7 +7711,7 @@ async function accEnter(j) {
   let k; try { k = await rpc('sl_account_get', {}, await authTok()); }
   catch (e) { localStorage.removeItem('saltolab_auth'); showAcc(); $('#accMsg').textContent = ''; throw e; }   // sesión rechazada: no queda a medias
   if (k && (k.team || k.coach)) {   // cuenta con datos: se traen a este teléfono
-    if (db.team && k.team && db.team !== k.team && !confirm('Este teléfono ya sincroniza otros datos. ¿Cambiarlos por los de tu cuenta? Lo que solo esté en este teléfono no se borra.')) return showAcc();
+    if (db.team && k.team && db.team !== k.team && !await pregunta('Este teléfono ya sincroniza otros datos. ¿Cambiarlos por los de tu cuenta? Lo que solo esté en este teléfono no se borra.')) return showAcc();
     if (k.perfil) localStorage.setItem('saltolab_perfil', k.perfil);
     if (k.self) localStorage.setItem('saltolab_self', k.self);
     if (k.obj) localStorage.setItem('saltolab_obj', JSON.stringify(k.obj));
@@ -7687,7 +7751,7 @@ $('#accOk').onclick = async () => {
   try { await accEnter(await authPost('verify', { type: 'email', email: $('#accMail').value.trim(), token })); }
   catch (e) { $('#accMsg').textContent = /expired|invalid/i.test(e.message) ? 'El código no es válido o caducó. Pide otro.' : 'Error: ' + e.message; }
 };
-$('#accOut').onclick = () => { if (!confirm('¿Salir de la cuenta? Los datos siguen en este teléfono y en la nube.')) return;
+$('#accOut').onclick = async () => { if (!await pregunta('¿Salir de la cuenta? Los datos siguen en este teléfono y en la nube.')) return;
   localStorage.removeItem('saltolab_auth'); localStorage.removeItem('saltolab_acck'); $('#accMsg').textContent = ''; showAcc(); };
 $('#perfClose').onclick = () => $('#perfDlg').close();
 function me() { try { return JSON.parse(localStorage.getItem('saltolab_me')) || {}; } catch { return {}; } }
@@ -7729,14 +7793,14 @@ $('#meMDel').onclick = async () => { meClose();
   const c = coach();
   const t = 'Se borrarán tu cuenta y tus datos en la nube y en este teléfono: atletas, registros, perfil y avisos. No se puede deshacer.'
     + (c ? ' Lo que tu entrenador tenga guardado de ti sigue en su app.' : '') + '\n\nEscribe BORRAR para confirmar.';
-  if ((prompt(t) ?? '').trim().toUpperCase() !== 'BORRAR') return;
+  if (((await pedir(t, '', { si: 'Borrar' })) ?? '').trim().toUpperCase() !== 'BORRAR') return;
   try {
     if (typeof redBorraTodo === 'function') try { await redBorraTodo(); } catch {}   // fotos y perfil de la comunidad
     await rpc('sl_account_delete', {}, await authTok());
     const pc = pushCfg(); if (pc) try { await rpc('sl_push_del', { endpoint: pc.ep }); } catch {}
     try { await (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription())?.unsubscribe(); } catch {}
     Object.keys(localStorage).filter(k => k.startsWith('saltolab_') && k !== 'saltolab_lang').forEach(k => localStorage.removeItem(k));
-    alert('Tu cuenta y tus datos se borraron.'); location.reload();
+    await aviso('Tu cuenta y tus datos se borraron.'); location.reload();
   } catch (e) { alert('No se pudo borrar la cuenta: ' + e.message + '. Revisa la conexión e inténtalo de nuevo.'); }
 };
 const meTool = (name, el) => { meClose(); setMode('tools'); toolOpen(TOOLS.find(x => x.t.startsWith(name))); if (el) $(el).scrollIntoView({ block: 'center' }); };

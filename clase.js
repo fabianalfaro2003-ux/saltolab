@@ -1091,7 +1091,7 @@ function clEnlaza(c) {
     CL.ptMsg = ''; CL.ptIni = ''; if (typeof sonido === 'function') sonido('ok'); entDibuja(); $('.clPtP')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   c.querySelectorAll('[data-ptw]').forEach(x => x.onclick = () => { const [id, i] = x.dataset.ptw.split(':'), P = clPts().find(p => p.id === id); if (!P || !clPtArma(P, +i)) return;
     entDibuja(); $('.clVista')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  c.querySelectorAll('[data-ptdel]').forEach(x => x.onclick = () => { if (!confirm(T('¿Borrar este plan técnico?'))) return; clPtsSet(clPts().filter(p => p.id !== x.dataset.ptdel)); entDibuja(); });
+  c.querySelectorAll('[data-ptdel]').forEach(x => x.onclick = async () => { if (!await pregunta(T('¿Borrar este plan técnico?'))) return; clPtsSet(clPts().filter(p => p.id !== x.dataset.ptdel)); entDibuja(); });
   on('#clDar', () => clDar(CL.r));
   // editar la clase
   const R = CL.r, recalc = () => { R.edit = true; clResumen(R); entDibuja(); };
@@ -1102,18 +1102,18 @@ function clEnlaza(c) {
   c.querySelectorAll('.clEd [data-cdel]').forEach(x => x.onclick = () => { const d = x.closest('.clEd'); R.B[+d.dataset.b].f.splice(+d.dataset.f, 1); recalc(); });
   c.querySelectorAll('[data-cadd]').forEach(x => x.onchange = () => { if (!x.value) return; const b = R.B[+x.dataset.cadd]; b.f.push(clEdNuevo(x.value, b.k)); recalc(); });
   // mis clases
-  on('#clGuardaMis', () => { if (!R) return; let n = R.mn;
-    if (!R.mid) { n = prompt(T('Nombre de la clase'), `${T(CL_OBJ[R.o.obj][0])} · ${T(SPORTS[R.o.sport]?.n || '')}`); if (n == null) return; n = n.trim().slice(0, 50) || T(CL_OBJ[R.o.obj][0]); }
+  on('#clGuardaMis', async () => { if (!R) return; let n = R.mn;
+    if (!R.mid) { n = await pedir(T('Nombre de la clase'), `${T(CL_OBJ[R.o.obj][0])} · ${T(SPORTS[R.o.sport]?.n || '')}`); if (n == null) return; n = n.trim().slice(0, 50) || T(CL_OBJ[R.o.obj][0]); }
     const nueva = !R.mid; clGuarda(R, n); CL.msg = nueva ? `Guardada en Mis clases como «${n}». Queda en este teléfono.` : 'Cambios guardados en Mis clases.';
     if (typeof sonido === 'function') sonido('ok'); entDibuja(); });
   c.querySelectorAll('[data-clabre]').forEach(x => x.onclick = () => { const r = clAbre(x.dataset.clabre); if (!r) return; CL.r = r; CL.ed = false; CL.msg = ''; entDibuja(); $('.clVista')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  c.querySelectorAll('[data-clborra]').forEach(x => x.onclick = () => { const L = clMis(), k = L.find(z => z.id === x.dataset.clborra); if (!k) return;
-    if (!confirm(T('¿Borrar «{}» de Mis clases?').replace('{}', () => k.n))) return; clMisSet(L.filter(z => z.id !== k.id)); if (CL.r?.mid === k.id) { delete CL.r.mid; delete CL.r.mn; } entDibuja(); });
+  c.querySelectorAll('[data-clborra]').forEach(x => x.onclick = async () => { const L = clMis(), k = L.find(z => z.id === x.dataset.clborra); if (!k) return;
+    if (!await pregunta(T('¿Borrar «{}» de Mis clases?').replace('{}', () => k.n))) return; clMisSet(L.filter(z => z.id !== k.id)); if (CL.r?.mid === k.id) { delete CL.r.mid; delete CL.r.mn; } entDibuja(); });
   on('#clComp', async () => { const t = clTexto(CL.r); try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); CL.msg = 'Clase copiada: pégala donde quieras.'; entDibuja(); } } catch {} });
-  on('#clPlanif', () => {
+  on('#clPlanif', async () => {
     const R = CL.r, d = $('#clFecha').value, para = $('#clParaP')?.value || 'a:' + athlete()?.id, A = entObjetivo(para), u = Date.now(); if (!d || !A.length) return;
     const ya = A.filter(a => db.plans.some(p => p.id === planId(d, a.id))).length;
-    if (ya && !confirm(`${ya} ${ya === 1 ? 'atleta ya tiene' : 'atletas ya tienen'} algo ese día en el Planificador semanal. ¿Reemplazarlo por esta clase?`)) return;
+    if (ya && !await pregunta(`${ya} ${ya === 1 ? 'atleta ya tiene' : 'atletas ya tienen'} algo ese día en el Planificador semanal. ¿Reemplazarlo por esta clase?`)) return;
     A.forEach(a => { const id = planId(d, a.id), i = db.plans.findIndex(x => x.id === id), p = { id, u, athlete: a.id, date: new Date(d + 'T12:00').toISOString(), type: CL_OBJ[R.o.obj][1], min: R.dur, rpe: R.rpe };
       if (i >= 0) db.plans[i] = p; else db.plans.push(p); db.deleted = db.deleted.filter(x => x.id !== id); });
     persist(); refresh(); CL.msg = `Lista en el Planificador semanal para ${A.length === 1 ? A[0].name : A.length + ' atletas'}: ${CL_OBJ[R.o.obj][1]}, ${R.dur} min, RPE ${R.rpe}.`;

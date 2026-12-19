@@ -298,7 +298,7 @@ function entFaseDe(a, day) {
 }
 
 // --- guardar en el planificador y el calendario ---
-function entAplica(G) {
+async function entAplica(G) {
   const o = G.o, st = entSt(), prev = st.macros[o.para], A = entObjetivo(o.para), u = Date.now();
   if (!A.length) return 'No hay atletas para este plan.';
   // lo que puso el macrociclo anterior de este grupo (y nadie cambió después) se quita
@@ -307,7 +307,7 @@ function entAplica(G) {
     prev.ids.e.forEach(id => { const i = db.events.findIndex(x => x.id === id); if (i >= 0 && db.events[i].u <= prev.apl) { db.events.splice(i, 1); db.deleted.push({ id, kind: 'event', u }); } });
   }
   const ses = G.S.flatMap(s => s.ses), choca = A.reduce((n, a) => n + ses.filter(z => db.plans.some(p => p.id === planId(z.d, a.id))).length, 0);
-  const pisa = !choca || confirm(`Hay ${choca} días que ya tienen algo en el Planificador semanal.\n\nAceptar: los reemplaza el macrociclo.\nCancelar: se quedan como están y el macrociclo rellena el resto.`);
+  const pisa = !choca || await pregunta(`Hay ${choca} días que ya tienen algo en el Planificador semanal. ¿Los reemplaza el macrociclo o se quedan como están y el macrociclo rellena el resto?`, { si: 'Reemplazarlos', no: 'Rellenar el resto' });
   const ids = { p: [], e: [] };
   A.forEach(a => ses.forEach(z => {
     const id = planId(z.d, a.id), i = db.plans.findIndex(x => x.id === id); if (i >= 0 && !pisa) return;
@@ -325,9 +325,9 @@ function entAplica(G) {
   persist(); refresh();
   return '';
 }
-function entQuita(para) {
+async function entQuita(para) {
   const st = entSt(), m = st.macros[para]; if (!m) return;
-  if (!confirm('¿Quitar este macrociclo? Se borran del Planificador y del Calendario las sesiones y fases que puso y que nadie cambió después.')) return;
+  if (!await pregunta('¿Quitar este macrociclo? Se borran del Planificador y del Calendario las sesiones y fases que puso y que nadie cambió después.')) return;
   const u = Date.now();
   m.ids?.p.forEach(id => { const i = db.plans.findIndex(x => x.id === id); if (i >= 0 && db.plans[i].u <= m.apl) { db.plans.splice(i, 1); db.deleted.push({ id, kind: 'plan', u }); } });
   m.ids?.e.forEach(id => { const i = db.events.findIndex(x => x.id === id); if (i >= 0 && db.events[i].u <= m.apl) { db.events.splice(i, 1); db.deleted.push({ id, kind: 'event', u }); } });
@@ -752,8 +752,8 @@ function entEnlaza(c) {
   on('[data-cx]', e => { const o = entLee(); o.comps.splice(+e.currentTarget.dataset.cx, 1); ENT.f = o; ENT.prev = null; ENT.msg = ''; entDibuja(); });
   on('#entVer', () => { const o = entLee(), err = entValida(o); ENT.f = o; ENT.msg = err; ENT.prev = err ? null : entGenera(o); entDibuja();
     if (!err) $('.entVista')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  on('#entApl', () => { const G = ENT.prev || entGenCache(entSt().macros[entForm().para]); if (!G) return;
-    const err = entAplica(G); const ns = G.S.reduce((x, s) => x + s.ses.length, 0) * entObjetivo(G.o.para).length;
+  on('#entApl', async () => { const G = ENT.prev || entGenCache(entSt().macros[entForm().para]); if (!G) return;
+    const err = await entAplica(G); const ns = G.S.reduce((x, s) => x + s.ses.length, 0) * entObjetivo(G.o.para).length;
     ENT.prev = null; ENT.f = null; ENT.msg = err || `Listo: ${ns} sesiones en el Planificador semanal y ${G.fases.length} fases en el Calendario de temporada.`;
     if (!err && typeof sonido === 'function') sonido('sesion'); entDibuja(); });
   on('#entQuitar', () => entQuita(entForm().para));
