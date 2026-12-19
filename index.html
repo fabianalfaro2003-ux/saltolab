@@ -1097,6 +1097,16 @@
     #fabMenu:popover-open .fabGrid button { animation:fabFicha .5s cubic-bezier(.2,1.4,.4,1) backwards; animation-delay:calc(70ms + var(--i, 0) * 38ms); }
     #fabMenu:popover-open .fabGrid .ico { animation:fabIcono .6s cubic-bezier(.2,1.8,.4,1) backwards; animation-delay:calc(160ms + var(--i, 0) * 38ms); }
   }
+  /* aviso que llega con la app abierta: franja arriba */
+  .avisoT { position:fixed; z-index:9998; left:50%; top:calc(env(safe-area-inset-top) + 10px); translate:-50% 0; width:min(92vw, 440px); display:flex; gap:10px; align-items:flex-start; text-align:left;
+    padding:12px 14px; border-radius:16px; border:1px solid color-mix(in srgb, var(--acc) 45%, transparent); background:color-mix(in srgb, var(--card) 92%, var(--acc)); color:var(--tx);
+    box-shadow:0 10px 30px rgba(0,0,0,.35); animation:avisoEntra .38s cubic-bezier(.2,.9,.3,1.25) both; transition:opacity .4s, translate .4s; font:inherit; }
+  .avisoT .ic { flex:none; width:22px; height:22px; color:var(--acc); margin-top:1px; animation:avisoCampana .7s ease .15s; transform-origin:50% 10%; }
+  .avisoT b { display:block; font-size:14px; } .avisoT span { font-size:13px; line-height:1.35; } .avisoT i { color:var(--mut); font-style:normal; }
+  .avisoT.fuera { opacity:0; translate:-50% -20px; }
+  @keyframes avisoEntra { from { opacity:0; translate:-50% -24px; scale:.96; } }
+  @keyframes avisoCampana { 20% { rotate:16deg; } 45% { rotate:-12deg; } 70% { rotate:6deg; } }
+  .avOpc label { display:flex; align-items:center; gap:8px; margin:6px 0; } .avDiario input[type=time] { width:auto; margin:0 0 0 4px; }
   /* entrada: el logo sale en menos de un segundo al abrir la app (no tapa nada: no recibe toques) */
   #intro { display:none; }
   @media (prefers-reduced-motion:no-preference) {
@@ -1576,7 +1586,7 @@
       <button role="menuitem" id="meMSport"></button>
       <button role="menuitem" id="meMRole"></button>
       <hr>
-      <button role="menuitem" id="meMPush">Avisos diarios</button>
+      <button role="menuitem" id="meMPush">Avisos al teléfono</button>
       <button role="menuitem" id="meMSnd">Sonidos: activados</button>
       <label>Tema <select id="temaSel" style="width:auto"><option value="oscuro">Oscuro</option><option value="claro">Claro</option><option value="auto">Como el teléfono</option></select></label>
       <label>Idioma <select class="langSel" style="width:auto"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option></select></label>
@@ -3088,9 +3098,16 @@
       <label><input type="checkbox" id="remPlan"> Mostrar la sesión planificada de hoy</label>
       <label>Avisar si no hay tests en <input type="number" id="remWeeks" min="0" step="1" style="width:70px"> semanas (0 = no avisar)</label>
       <p class="mut" style="margin:8px 0 0">Los avisos salen arriba al abrir la app, para el atleta seleccionado.</p>
-      <h3 style="margin:16px 0 0;font-size:15px">Avisos con la app cerrada</h3>
-      <p class="mut" style="margin:4px 0 0">Una notificación al día, a la hora que elijas, con la sesión planificada y el recordatorio del bienestar (al entrenador: cuántos atletas tienen sesión ese día). Se prepara con lo que hay en la app al cerrarla, para los próximos 7 días.</p>
-      <div class="row" style="align-items:flex-end"><label>Hora<input type="time" id="pushHour" value="07:00"></label><button id="pushOn" class="mark set">Activar avisos</button><button id="pushOff" class="hide">Desactivar</button></div>
+      <h3 id="avTitulo" style="margin:16px 0 0;font-size:15px">Avisos al teléfono</h3>
+      <p class="mut" style="margin:4px 0 0">Ímpetu te avisa aunque la app esté cerrada: al atleta, cuando su entrenador cambia el plan o comenta su vídeo; al entrenador, cuando un atleta envía un vídeo, se lesiona o marca un bienestar bajo. Y, si quieres, un recordatorio al día con la sesión planificada.</p>
+      <div class="row"><button id="pushOn" class="mark set"><svg class="ic t" aria-hidden="true"><use href="#i-campana"/></svg>Activar avisos</button><button id="pushOff" class="hide">Desactivar avisos</button></div>
+      <div id="avOpc" class="hide avOpc">
+        <p class="mut" style="margin:10px 0 2px">Avisarme cuando:</p>
+        <div id="avTipos"></div>
+        <label class="avDiario"><input type="checkbox" id="avDiario"> Recordatorio diario a las <input type="time" id="pushHour" value="07:00"></label>
+        <div class="row"><button id="avSonido"><svg class="ic t" aria-hidden="true"><use href="#i-campana"/></svg>Escuchar el tono</button><button id="avPrueba">Enviar un aviso de prueba</button></div>
+        <p class="mut" id="avTono" style="margin:6px 0 0"></p>
+      </div>
       <p class="mut" id="pushMsg" style="margin:6px 0 0"></p>
     </section>
   </div>

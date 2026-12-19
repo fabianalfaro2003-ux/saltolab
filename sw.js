@@ -1,5 +1,5 @@
 // ponytail: caché primero, todo offline. Al cambiar index.html o app.js, sube la versión para que los teléfonos la actualicen.
-const CACHE = 'saltolab-v222', MODELS = 'saltolab-modelos';   // el detector de postura (~20 MB) no se borra al actualizar
+const CACHE = 'saltolab-v223', MODELS = 'saltolab-modelos';   // el detector de postura (~20 MB) no se borra al actualizar
 // Al instalar solo se baja lo necesario para abrir (código, iconos y la figura de Hoy). Las fotos se guardan al verlas y,
 // con el teléfono quieto unos segundos después de abrir, el resto se baja de a poco (rellena). Otros idiomas y el mapa, al usarlos.
 const FILES = ['./', './index.html', './lang.js', './app.js', './lesiones.js', './red.js', './entreno.js', './tecnica.js', './guia.js', './clase.js', './asistente.js', './psico.js', './cuerpo.js', './salud.js', './gym.js', './supl.js', './guia-salto.webp', './manifest.json', './icon-192.png', './icon-512.png', './maskable-512.png', './monochrome-512.png', './apple-touch-icon.png', './favicon.ico', './favicon.svg', './cuerpo.webp', './cuerpo-m.webp', './cuerpo-f.webp', './cuerpo-m.bin', './cuerpo-f.bin', './fuentes/inter.woff2', './fuentes/space-grotesk.woff2'];
@@ -46,19 +46,31 @@ self.addEventListener('fetch', e => {
   })));
 });
 
-// Aviso diario: llega vacío y aquí se pide el texto del día al servidor.
+// Avisos: llegan vacíos y aquí se piden al servidor los que tiene este teléfono (plan, vídeos, lesiones, Comunidad, aviso diario).
+// Con la app abierta y a la vista no sale notificación: la app hace sonar el tono de Ímpetu y muestra una franja.
+// Los navegadores no dejan elegir el sonido de una notificación: suena el tono del teléfono, con la vibración propia de Ímpetu.
 const SB = 'https://vropwhnzmdqiigrtiapr.supabase.co', SB_KEY = 'sb_publishable_SSB1Uxgk3yCq_S0HM0PT4Q_zBDUXF7A';
+const IR = { videos: './?go=videos', equipo: './?go=equipo', red: './?go=red', plan: './?go=plan' }, VIBRA = [60, 40, 60, 40, 180];
 self.addEventListener('push', e => e.waitUntil((async () => {
-  let body = 'Abre Ímpetu para ver lo que toca hoy.';
+  let L = [];
   try {
     const sub = await self.registration.pushManager.getSubscription();
-    const r = await fetch(`${SB}/rest/v1/rpc/sl_push_texts`, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) });
-    const t = await r.json(), d = new Date().toLocaleDateString('sv');
-    if (t && t[d]) body = t[d];
+    const r = await fetch(`${SB}/rest/v1/rpc/sl_push_pend`, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) });
+    if (r.ok) L = await r.json();
   } catch {}
-  await self.registration.showNotification('Ímpetu', { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'diario' });
+  if (!Array.isArray(L)) L = [];
+  const w = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).find(c => c.visibilityState === 'visible' && c.focused);
+  if (w) { if (L.length) w.postMessage({ avisos: L }); return; }
+  if (!L.length) L = [{ titulo: 'Ímpetu', cuerpo: 'Abre Ímpetu para ver lo nuevo.', tag: 'impetu', ir: 'home' }];
+  const opt = a => ({ body: a.cuerpo, icon: 'icon-192.png', badge: 'monochrome-512.png', tag: a.tag || 'impetu', renotify: true, vibrate: VIBRA, data: { ir: a.ir }, timestamp: Date.now() });
+  if (L.length > 3) await self.registration.showNotification('Ímpetu', { ...opt({ cuerpo: `Tienes ${L.length} avisos nuevos: ` + L.slice(-3).map(a => a.cuerpo).join(' · '), tag: 'resumen', ir: 'home' }) });
+  else for (const a of L) await self.registration.showNotification(a.titulo || 'Ímpetu', opt(a));
 })()));
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(w => w.length ? w[0].focus() : self.clients.openWindow('./')));
+  const ir = e.notification.data?.ir, url = IR[ir] || './';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(w => {
+    if (!w.length) return self.clients.openWindow(url);
+    w[0].postMessage({ ir }); return w[0].focus();
+  }));
 });

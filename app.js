@@ -8065,7 +8065,7 @@ const TOOL_D = {   // ícono y para qué sirve cada herramienta (por el comienzo
   'Planificador semanal': ['cal', 'Sesiones de la semana con su carga prevista.'],
   'Calendario de temporada': ['cal', 'Fases, partidos y competiciones del año.'],
   'Plantillas de rutinas': ['nota', 'Ejercicios, series y cargas según el 1RM.'],
-  'Recordatorios': ['reloj', 'Avisos del bienestar, la sesión del día y los tests.'],
+  'Recordatorios': ['reloj', 'Avisos al teléfono: plan, vídeos, lesiones, bienestar y el recordatorio diario.'],
   'Día de competición': ['trofeo', 'Comida, líquidos, cafeína y maleta del día.'],
   'Sueño, pulso y VFC del reloj': ['luna', 'Trae de Health Connect el sueño, el pulso en reposo y la VFC.'],
   'Vídeos para el entrenador': ['video', 'El atleta envía un vídeo y el entrenador lo comenta en el segundo exacto.'],
@@ -8905,7 +8905,7 @@ $('#meMDel').onclick = async () => { meClose();
   } catch (e) { alert('No se pudo borrar la cuenta: ' + e.message + '. Revisa la conexión e inténtalo de nuevo.'); }
 };
 const meTool = (name, el) => { meClose(); setMode('tools'); toolOpen(TOOLS.find(x => x.t.startsWith(name))); if (el) $(el).scrollIntoView({ block: 'center' }); };
-$('#meMPush').onclick = () => meTool('Recordatorios', '#pushHour');
+$('#meMPush').onclick = () => meTool('Recordatorios', '#avTitulo');
 $('#meMRed').onclick = () => { meClose(); vIr('red'); };
 $('#meMBk').onclick = () => meTool('Copia de seguridad');
 // ---------- botón flotante: acciones rápidas ----------
@@ -8940,15 +8940,25 @@ $('#meName').onchange = () => { const n = $('#meName').value.trim().slice(0, 60)
 $('#perfBtn').addEventListener('click', showAcc);
 // vuelta desde el enlace del correo o desde Google: #access_token=…
 { const go = new URLSearchParams(location.search).get('go');   // atajos del ícono de la app
-  if (go) { history.replaceState(null, '', location.pathname); setTimeout(() => go === 'cmj' ? firstCmj() : go === 'lista' ? (setMode('cmp'), subOpen(subCards('cmp').findIndex(c => c.contains($('#atSave'))))) : setMode('home'), 400); } }
+  if (go) { history.replaceState(null, '', location.pathname); setTimeout(() => go === 'cmj' ? firstCmj() : go === 'lista' ? (setMode('cmp'), subOpen(subCards('cmp').findIndex(c => c.contains($('#atSave'))))) : ['videos', 'equipo', 'red', 'plan'].includes(go) ? avisoIr(go) : setMode('home'), 400); } }   // también los avisos: ?go=videos…
 { const h = new URLSearchParams(location.hash.slice(1));
   if (h.get('access_token')) { history.replaceState(null, '', location.pathname); accEnter(Object.fromEntries(h)).catch(e => alert('No se pudo entrar: ' + e.message)); }
   else if (h.get('error_description')) { history.replaceState(null, '', location.pathname); alert('No se pudo entrar: ' + h.get('error_description').replace(/\+/g, ' ')); } }
 showAcc();
 
-// ---------- avisos con la app cerrada (Web Push): el servidor despierta al teléfono a la hora elegida y el service worker muestra el texto del día ----------
+// ---------- avisos al teléfono con la app cerrada ----------
+// Web: Web Push; el servidor despierta al teléfono y el service worker pide sus avisos (sl_push_pend).
+// App de Android: notificaciones de Firebase en el canal «impetu_avisos», que suena con el tono propio de Ímpetu.
+// Avisos: el aviso diario (a la hora elegida) y lo que pasa en el equipo (plan, vídeos, lesiones…) y en Comunidad.
 const VAPID_PUB = 'BEyyJGpcc1fbFELQ-hL3M4SelEEUkWmmbqHghmpt7-rqkspoq1vThf-k1p_Nx_xc6ZsBWhnTMStpuNxEv3CxVBo';
+const PN = NATIVE ? Capacitor.Plugins?.PushNotifications ?? null : null, AV_VIBRA = [60, 40, 60, 40, 180];
+const AV_TIPOS = {   // [clave, texto, a quién]
+  coach: [['video', 'Un atleta te envía un vídeo'], ['lesion', 'Un atleta registra una lesión'], ['bienestar', 'Un atleta marca un bienestar bajo (12 de 25 o menos)'], ['enfermo', 'Un atleta avisa que está enfermo'], ['equipo', 'Un atleta se une a tu equipo']],
+  atleta: [['plan', 'Tu entrenador cambia tu plan o te asigna una rutina'], ['nota', 'Tu entrenador comenta tu vídeo o te deja una nota'], ['evento', 'Hay una competición nueva en el calendario']],
+  red: [['red', 'Comunidad: comentarios, seguidores y retos'], ['like', 'Comunidad: «me gusta»']]
+};
 function pushCfg() { try { return JSON.parse(localStorage.getItem('saltolab_push')); } catch { return null; } }
+function pushCfgSet(c) { localStorage.setItem('saltolab_push', JSON.stringify(c)); }
 function pushTexts() {
   const isCoach = localStorage.getItem('saltolab_perfil') === 'coach', a = (coach() && db.athletes.find(x => x.id === coach().aid)) || athlete(), out = {};
   for (let i = 0; i < 8; i++) {
@@ -8968,35 +8978,106 @@ function pushTexts() {
 }
 async function pushSave() {
   const c = pushCfg(); if (!c || !navigator.onLine) return;
-  const [h, m] = c.hour.split(':').map(Number), n = new Date(); n.setHours(h, m, 0, 0); if (n <= Date.now()) n.setDate(n.getDate() + 1);
-  const texts = pushTexts(), sig = JSON.stringify([c.hour, texts, dayKey(Date.now())]);
-  if (sig === c.sig) return;
-  await rpc('sl_push_set', { endpoint: c.ep, next_at: n.toISOString(), tz: -n.getTimezoneOffset(), texts });
-  localStorage.setItem('saltolab_push', JSON.stringify({ ...c, sig }));
+  const [h, m] = (c.hour || '07:00').split(':').map(Number), n = new Date(); n.setHours(h, m, 0, 0); if (n <= Date.now()) n.setDate(n.getDate() + 1);
+  const texts = c.diario === false ? {} : pushTexts(), sig = JSON.stringify([c.hour, texts, dayKey(Date.now())]);
+  if (sig !== c.sig) { await rpc('sl_push_set', { endpoint: c.ep, next_at: n.toISOString(), tz: -n.getTimezoneOffset(), texts }); pushCfgSet({ ...pushCfg(), sig }); }
+  await avisosYo();
+}
+// quién es este teléfono para el servidor: con el mismo código o enlace con que ya sincroniza (entrenador, ayudante o atleta)
+function avQuien() {
+  const at = coach()?.tok || athTok(), coachP = localStorage.getItem('saltolab_perfil') === 'coach';
+  if (db.team && !db.ro && (coachP || !at)) return db.rol ? { rol: 'coach', ctok: db.team } : { rol: 'coach', code: db.team };
+  if (at) return { rol: 'atleta', atok: at };
+  return { rol: null };
+}
+async function avisosYo() {
+  const c = pushCfg(); if (!c || !navigator.onLine) return;
+  const q = avQuien(), args = { endpoint: c.ep, code: q.code ?? null, ctok: q.ctok ?? null, atok: q.atok ?? null, prefs: c.prefs || {}, diario: c.diario !== false };
+  const sig = JSON.stringify(args) + '|' + (auth()?.email || '');
+  if (sig === c.yo) return;
+  await rpc('sl_avisos_yo', args, auth() ? await authTok().catch(() => null) : null);
+  pushCfgSet({ ...pushCfg(), yo: sig });
+}
+// app de Android: canal con el tono propio y token de Firebase (el canal no se puede cambiar después: su sonido queda fijo)
+let pnListo = null;
+function pnEscucha() {
+  if (!PN || pnListo) return pnListo; 
+  pnListo = new Promise((ok, no) => {
+    PN.addListener('registration', t => ok('fcm:' + t.value));
+    PN.addListener('registrationError', e => no(new Error(e?.error || 'Firebase no respondió')));
+  });
+  PN.addListener('pushNotificationReceived', n => avisoLlega([{ titulo: n.title, cuerpo: n.body, ir: n.data?.ir }]));   // con la app abierta
+  PN.addListener('pushNotificationActionPerformed', a => avisoIr(a.notification?.data?.ir));
+  return pnListo;
+}
+async function pushNativo() {
+  await PN.createChannel({ id: 'impetu_avisos', name: 'Avisos de Ímpetu', description: 'Plan, vídeos, lesiones, Comunidad y el aviso diario', importance: 4, sound: 'impetu_aviso.wav', vibration: true, lights: true, lightColor: '#73E2A7', visibility: 1 });
+  let p = await PN.checkPermissions(); if (p.receive !== 'granted') p = await PN.requestPermissions();
+  if (p.receive !== 'granted') throw new Error('no diste permiso para notificaciones. Puedes activarlo en Ajustes → Apps → Ímpetu → Notificaciones');
+  const tok = pnEscucha(); await PN.register();
+  return Promise.race([tok, new Promise((_, no) => setTimeout(() => no(new Error('Firebase no respondió; revisa la conexión e inténtalo de nuevo')), 15000))]);
+}
+async function pushWeb() {
+  if (NATIVE) throw new Error('esta versión de la app de Android todavía no trae los avisos. Llegan con la próxima actualización');   // la app nativa no usa el service worker
+  if (!('PushManager' in window) || !navigator.serviceWorker || !('Notification' in window))
+    throw new Error('este navegador no permite avisos con la app cerrada. En iPhone (iOS 16.4 o más) primero instala la app: Compartir → «Añadir a pantalla de inicio», y ábrela desde el ícono');
+  if (await Notification.requestPermission() !== 'granted') throw new Error('no diste permiso para notificaciones. Puedes activarlo en los ajustes del navegador para esta página');
+  const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('la app no terminó de instalarse; recarga la página e inténtalo de nuevo')), 8000))]), key = Uint8Array.from(atob(VAPID_PUB.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0));
+  const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  return sub.endpoint;
 }
 function showPush() {
-  const c = pushCfg(); $('#pushOn').classList.toggle('hide', !!c); $('#pushOff').classList.toggle('hide', !c);
-  if (c) $('#pushHour').value = c.hour;
+  const c = pushCfg(); $('#pushOn').classList.toggle('hide', !!c); $('#pushOff').classList.toggle('hide', !c); $('#avOpc').classList.toggle('hide', !c);
+  $('#avTono').textContent = T(PN ? 'Suenan con el tono de Ímpetu.' : 'Con la app abierta suenan con el tono de Ímpetu. Con la app cerrada el teléfono usa su tono de notificaciones, porque los navegadores no dejan poner uno propio; en la app de Android suenan con el tono de Ímpetu.');
+  if (!c) return;
+  $('#pushHour').value = c.hour || '07:00'; $('#avDiario').checked = c.diario !== false; $('#pushHour').disabled = c.diario === false;
+  const q = avQuien(), P = c.prefs || {}, L = [...(q.rol ? AV_TIPOS[q.rol] : []), ...(auth() ? AV_TIPOS.red : [])];
+  const fila = ([k, t]) => `<label><input type="checkbox" data-av="${k}"${P[k] ?? k !== 'like' ? ' checked' : ''}> ${esc(T(t))}</label>`;
+  $('#avTipos').innerHTML = L.map(fila).join('') + (q.rol ? '' : `<p class="mut" style="margin:4px 0 0">${esc(T('Para los avisos del equipo, une este teléfono a tu equipo en Equipo (con tu código de entrenador o el enlace que te envió tu entrenador).'))}</p>`)
+    + (auth() ? '' : `<p class="mut" style="margin:4px 0 0">${esc(T('Con una cuenta también te avisa de Comunidad: comentarios, seguidores y retos.'))}</p>`);
+  $('#avTipos').querySelectorAll('[data-av]').forEach(x => x.onchange = () => { const c2 = pushCfg(); if (!c2) return; pushCfgSet({ ...c2, prefs: { ...(c2.prefs || {}), [x.dataset.av]: x.checked } }); avisosYo().catch(() => {}); });
 }
 $('#pushOn').onclick = async () => {
-  const msg = t => $('#pushMsg').textContent = t;
-  if (!('PushManager' in window) || !navigator.serviceWorker || !('Notification' in window))
-    return msg('Este navegador no permite avisos con la app cerrada. En iPhone (iOS 16.4 o más) primero instala la app: Compartir → «Añadir a pantalla de inicio», y ábrela desde el ícono.');
-  if (await Notification.requestPermission() !== 'granted') return msg('No diste permiso para notificaciones. Puedes activarlo en los ajustes del navegador para esta página.');
+  const msg = t => $('#pushMsg').textContent = t; msg(T('Activando…'));
   try {
-    const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('la app no terminó de instalarse; recarga la página e inténtalo de nuevo')), 8000))]), key = Uint8Array.from(atob(VAPID_PUB.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0));
-    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-    localStorage.setItem('saltolab_push', JSON.stringify({ ep: sub.endpoint, hour: $('#pushHour').value || '07:00' }));
-    await pushSave(); showPush(); msg(`Listo: te avisaremos cada día a las ${$('#pushHour').value || '07:00'} cuando haya algo planificado.`);
-  } catch (e) { localStorage.removeItem('saltolab_push'); msg('No se pudieron activar: ' + e.message); }
+    const ep = PN ? await pushNativo() : await pushWeb();
+    pushCfgSet({ ep, hour: $('#pushHour').value || '07:00', diario: true, prefs: {} });
+    await pushSave(); showPush(); msg(T('Listo: te avisaremos de lo que pase en el equipo y cada día a las {} si hay algo planificado.').replace('{}', pushCfg().hour));
+  } catch (e) { localStorage.removeItem('saltolab_push'); showPush(); msg(T('No se pudieron activar:') + ' ' + T(e.message) + '.'); }
 };
 $('#pushOff').onclick = async () => {
-  const c = pushCfg(); localStorage.removeItem('saltolab_push'); showPush(); $('#pushMsg').textContent = 'Avisos desactivados.';
+  const c = pushCfg(); localStorage.removeItem('saltolab_push'); showPush(); $('#pushMsg').textContent = T('Avisos desactivados.');
   if (c) try { await rpc('sl_push_del', { endpoint: c.ep }); } catch {}
+  if (PN) { try { await PN.unregister(); } catch {} return; }
   try { await (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription())?.unsubscribe(); } catch {}
 };
-$('#pushHour').onchange = () => { const c = pushCfg(); if (!c) return; localStorage.setItem('saltolab_push', JSON.stringify({ ...c, hour: $('#pushHour').value || '07:00', sig: '' })); pushSave().catch(() => {}); };
+$('#pushHour').onchange = () => { const c = pushCfg(); if (!c) return; pushCfgSet({ ...c, hour: $('#pushHour').value || '07:00', sig: '' }); pushSave().catch(() => {}); };
+$('#avDiario').onchange = () => { const c = pushCfg(); if (!c) return; pushCfgSet({ ...c, diario: $('#avDiario').checked, sig: '' }); $('#pushHour').disabled = !$('#avDiario').checked; pushSave().catch(() => {}); };
+$('#avSonido').onclick = () => { sndDespierta(); setTimeout(() => sonido('aviso'), 30); navigator.vibrate?.(AV_VIBRA); };
+$('#avPrueba').onclick = async () => {
+  const c = pushCfg(), msg = t => $('#pushMsg').textContent = t; if (!c) return;
+  try { await pushSave(); await rpc('sl_avisos_prueba', { endpoint: c.ep }); msg(T('Aviso de prueba enviado. Si tienes la app abierta, suena aquí; ciérrala o bloquea el teléfono para verlo como notificación.')); }
+  catch (e) { msg(T('No se pudo enviar:') + ' ' + T(e.message)); }
+};
 document.addEventListener('visibilitychange', () => { if (document.hidden) pushSave().catch(() => {}); });   // al cerrar la app se envían los textos al día
+// un aviso que llega con la app abierta y a la vista: suena el tono de Ímpetu y sale una franja arriba (tocarla lleva a lo avisado)
+function avisoLlega(L) {
+  if (!L?.length) return;
+  sonido('aviso'); navigator.vibrate?.(AV_VIBRA);
+  const a = L[L.length - 1], b = document.createElement('button'); b.type = 'button'; b.className = 'avisoT'; b.setAttribute('role', 'status');
+  b.innerHTML = `<svg class="ic t" aria-hidden="true"><use href="#i-campana"/></svg><span><b>${esc(a.titulo || 'Ímpetu')}</b>${esc(a.cuerpo || '')}${L.length > 1 ? ` <i>${esc(T('y {} más').replace('{}', L.length - 1))}</i>` : ''}</span>`;
+  b.onclick = () => { b.remove(); avisoIr(a.ir); };
+  $$('.avisoT').forEach(x => x.remove()); document.body.append(b); setTimeout(() => b.classList.add('fuera'), 6000); setTimeout(() => b.remove(), 6500);
+  if (mode === 'red' || a.ir === 'red') typeof redMiraAvisos === 'function' && redMiraAvisos();
+}
+function avisoIr(k) {
+  if (k === 'videos') vidIr();
+  else if (k === 'equipo') { setMode(localStorage.getItem('saltolab_perfil') === 'coach' ? 'cmp' : 'home'); scrollTo({ top: 0 }); }
+  else if (k === 'red') setMode('red');
+  else setMode('home');
+}
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.avisos) avisoLlega(e.data.avisos); else if (e.data?.ir) avisoIr(e.data.ir); });
+if (PN && pushCfg()) pnEscucha();   // para oír los avisos que llegan con la app abierta y abrir el que se toca
 showPush(); pushSave().catch(() => {});
 
 if (perf) applyPerf(perf);
@@ -9441,6 +9522,8 @@ function sonido(k) {
     else if (k === 'fabAbre') {   // soplido que sube y tres notas que brillan, para el botón flotante
       sndAire(t, 0.24, 700, 5200, 0.07); [784, 1175, 1568].forEach((f, i) => sndNota(f, t + 0.04 + i * 0.045, 0.16, { vol: 0.06 }));
     } else if (k === 'fabCierra') { sndAire(t, 0.16, 3000, 800, 0.05); sndNota(1047, t, 0.1, { vol: 0.05, f2: 698 }); }
+    else if (k === 'aviso') sndAviso(t);
+    else if (k === 'entrada') sndEntrada(t);
     else if (k === 'sesion') {   // acorde cálido
       [523, 659, 784].forEach((f, i) => sndNota(f, t + i * 0.05, 0.5, { tipo: 'triangle', vol: 0.08 })); sndNota(1047, t + 0.18, 0.45, { vol: 0.05 });
     } else if (k === 'logro') {   // pequeña fanfarria
@@ -9448,6 +9531,18 @@ function sonido(k) {
       sndNota(523, t + 0.38, 0.6, { vol: 0.08 }); sndAire(t + 0.38, 0.6, 5000, 10000, 0.05);
     }
   } catch {}
+}
+// El tono de Ímpetu: tres notas que suben como un salto (sol, re, sol) y un brillo. Es el de los avisos y el final de la entrada.
+// El mismo tono, grabado, va en la app de Android como sonido de las notificaciones (sonidos/impetu_aviso.wav).
+function sndAviso(t) {
+  sndNota(784, t, 0.14, { tipo: 'triangle', vol: 0.13 }); sndNota(1175, t + 0.1, 0.16, { tipo: 'triangle', vol: 0.13 });
+  sndNota(1568, t + 0.2, 0.5, { vol: 0.11 }); sndNota(3136, t + 0.2, 0.35, { vol: 0.025 }); sndAire(t + 0.18, 0.35, 3000, 8000, 0.035);
+}
+// entrada: un golpe suave y un soplido mientras suben las barras del logo, una nota por barra, y el tono cuando se dibuja el nombre
+function sndEntrada(t) {
+  sndNota(130, t + 0.02, 0.25, { vol: 0.18, f2: 90 }); sndAire(t, 0.55, 300, 4200, 0.06);
+  [392, 440, 523, 587, 659].forEach((f, i) => sndNota(f, t + 0.06 + i * 0.05, 0.12, { tipo: 'triangle', vol: 0.05 }));
+  sndAviso(t + 0.36);
 }
 // En el móvil el navegador solo deja arrancar el audio al SOLTAR el dedo (pointerup, touchend o click), no al apoyarlo.
 // iPhone además pide que suene algo en ese momento, así que se toca un instante de silencio. Si el audio se corta
@@ -9467,6 +9562,18 @@ addEventListener('pointerdown', e => {   // cada botón hace un clic suave (el a
   const b = e.target.closest?.('button, [role="button"], [role="menuitem"], summary');
   if (b && !b.disabled && e.button <= 0 && !b.closest('#tabbar, nav.seg')) sonido('toque');   // las pestañas suenan al cambiar
 }, { passive: true, capture: true });
+// sonido de la entrada: solo donde se puede sonar sin tocar antes la pantalla (la app de Android y, en Android, la app instalada desde
+// Chrome). En el navegador y en iPhone el audio sigue bloqueado hasta el primer toque y la entrada queda muda, como antes.
+// Va a tiempo con la animación aunque el código termine de cargar tarde; si ya pasó casi toda, no suena.
+{ const svg = $('#intro svg');
+  if (svg && SND.on && !document.hidden) {
+    const ac = sndCtx(true), va = () => {
+      const an = svg.getAnimations?.()[0], pas = an ? an.currentTime / 1000 : 0;
+      if (ac?.state !== 'running' || !$('#intro') || pas > 0.7) return;
+      try { sndEntrada(ac.currentTime + 0.01 - pas); } catch {}
+    };
+    if (ac) ac.state === 'running' ? va() : ac.resume().then(va).catch(() => {});
+  } }
 function sndBtn() { const b = $('#meMSnd'); if (b) b.textContent = SND.on ? 'Sonidos: activados' : 'Sonidos: desactivados'; }
 $('#meMSnd')?.addEventListener('click', () => {
   SND.on = !SND.on; localStorage.setItem('saltolab_snd', SND.on ? '1' : '0'); sndBtn();
