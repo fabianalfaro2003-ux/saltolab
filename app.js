@@ -9592,3 +9592,51 @@ if (/^#demojovenes/.test(location.hash)) setTimeout(() => {
 }, 1500);
 // ---- SOLO VISTA PREVIA: recuperación ----
 if (/^#demorecu/.test(location.hash)) setTimeout(() => { setMode('tools'); toolOpen(TOOLS.find(x => x.t.startsWith('Recuperación con evidencia')), false); }, 1500);
+// ---- SOLO VISTA PREVIA: vídeos para el entrenador (#demovideo-entrenador | #demovideo-atleta). Sin servidor: todo queda en este navegador ----
+if (/^#demovideo/.test(location.hash)) {
+  coachSync = async () => {}; sync = async () => {};   // los códigos de ejemplo no existen en el servidor
+  setTimeout(async () => {
+    const q = location.hash.split('-')[1] || 'entrenador', d = h => new Date(Date.now() - h * 36e5).toISOString();
+    const hazVid = async seg => {   // un vídeo de ejemplo: una figura que salta
+      const c = document.createElement('canvas'); c.width = 640; c.height = 360; const g = c.getContext('2d');
+      const tipo = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp8', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
+      const st = c.captureStream(30), rec = new MediaRecorder(st, { mimeType: tipo }), C = []; rec.ondataavailable = e => { if (e.data.size) C.push(e.data); };
+      const t0 = performance.now(); rec.start(500);
+      await new Promise(ok => { const f = () => { const t = (performance.now() - t0) / 1000, y = 250 - Math.max(0, Math.sin(t * 2.2)) * 110;
+        g.fillStyle = '#10201c'; g.fillRect(0, 0, 640, 360); g.fillStyle = '#2b4a42'; g.fillRect(0, 300, 640, 60);
+        g.strokeStyle = '#7ee0b0'; g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); g.arc(320, y - 70, 18, 0, 7); g.moveTo(320, y - 50); g.lineTo(320, y);
+        g.moveTo(320, y); g.lineTo(295, y + 48); g.moveTo(320, y); g.lineTo(345, y + 48); g.moveTo(320, y - 40); g.lineTo(285, y - 10); g.moveTo(320, y - 40); g.lineTo(355, y - 10); g.stroke();
+        g.fillStyle = '#fff'; g.font = '20px sans-serif'; g.fillText('Ímpetu · ejemplo  ' + t.toFixed(1) + ' s', 20, 34);
+        if (t >= seg) return ok(); requestAnimationFrame(f); }; f(); });
+      rec.stop(); await new Promise(ok => rec.onstop = ok); st.getTracks().forEach(t => t.stop());
+      return new Blob(C, { type: tipo.split(';')[0] });
+    };
+    const ej = await hazVid(5), url = URL.createObjectURL(ej);
+    vidTrae = async () => url; vidApi = async o => o.op === 'subir' ? { url: 'ejemplo' } : { ok: true };
+    vidSube = async (u, b, e, p) => { for (let i = 1; i <= 10; i++) { p?.(i / 10); await new Promise(r => setTimeout(r, 150)); } };
+    const A = athlete(), B = db.athletes.find(x => x.id !== A.id) ?? A;
+    if (q === 'entrenador') {
+      localStorage.setItem('saltolab_perfil', 'coach'); localStorage.removeItem('saltolab_coach'); db.team = db.team || 'DEMO0-DEMO0';
+      if (!db.videos.some(v => v.id === 'demo_v1')) {
+        db.videos.push({ id: 'demo_v1', u: 1, athlete: A.id, date: d(3), dur: 5, mb: 1.2, ext: 'webm', txt: 'Mira la caída del CMJ' },
+          { id: 'demo_v2', u: 1, athlete: B.id, date: d(20), dur: 5, mb: 1.1, ext: 'webm', txt: 'El arranque del sprint' },
+          { id: 'demo_v3', u: 1, athlete: A.id, date: d(120), dur: 5, mb: 1.3, ext: 'webm', txt: '' });
+        db.notes.push({ id: uid(), u: 1, athlete: A.id, date: d(100), text: 'Buen brazo al despegar.', ref: 'demo_v3', s: 1.2 },
+          { id: uid(), u: 1, athlete: A.id, date: d(100), text: 'Aquí la rodilla derecha se va hacia dentro al caer.', ref: 'demo_v3', s: 3.4 });
+        persistLocal(); vidVisto('demo_v3');
+      }
+      setMode('tools'); toolOpen(TOOLS.find(x => x.t.startsWith('Vídeos para el entrenador')), false); renderVid(); vidAbre('demo_v3');
+    } else {
+      localStorage.setItem('saltolab_perfil', 'atleta'); db.team = null;
+      localStorage.setItem('saltolab_coach', JSON.stringify({ tok: 'DEMO', name: 'Club Ímpetu', aid: A.id, pushedAt: Date.now() }));
+      if (!db.videos.some(v => v.id === 'demo_v3')) {
+        db.videos.push({ id: 'demo_v3', u: 1, athlete: A.id, date: d(120), dur: 5, mb: 1.3, ext: 'webm', txt: 'La caída del salto' });
+        db.notes.push({ id: uid(), u: Date.now(), athlete: A.id, date: d(100), text: 'Aquí la rodilla derecha se va hacia dentro al caer.', ref: 'demo_v3', s: 3.4 });
+        persistLocal();
+      }
+      setMode('tools'); toolOpen(TOOLS.find(x => x.t.startsWith('Vídeos para el entrenador')), false);
+      Object.assign(VID, { file: new File([ej], 'ejemplo.' + (ej.type.includes('mp4') ? 'mp4' : 'webm'), { type: ej.type }), dur: 5, ini: 0, msg: '' });
+      $('#vdNew').innerHTML = ''; renderVid(); vidNuevo();
+    }
+  }, 1500);
+}
