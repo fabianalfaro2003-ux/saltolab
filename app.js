@@ -262,6 +262,7 @@ db.foods ??= [];
 db.waters ??= [];
 db.mplans ??= [];
 db.groups ??= [];   // equipos del entrenador; cada atleta tiene grp = id del equipo
+db.cfgs ??= [];   // planificación del entrenador (macrociclos, Mis clases, plan técnico, gimnasio): viaja con la sincronización y la cuenta
 db.deleted ??= [];   // registros borrados, para avisar a los otros teléfonos
 const uid = () => crypto.randomUUID();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -367,7 +368,11 @@ async function askAthlete(a = {}) {   // una sola ventana con nombre, peso y est
 $('#addAthlete').onclick = async () => {
   const a = await askAthlete(); if (!a) return;
   const id = uid();
-  db.athletes.push({ ...a, id, u: Date.now() }); persist(); renderAthletes();
+  db.athletes.push({ ...a, id, u: Date.now() });
+  // el «Atleta 1» de ejemplo que trae la app nueva se quita al añadir el primero de verdad (solo si nadie lo tocó)
+  const ej = db.athletes.find(x => x.name === 'Atleta 1' && x.kg === 75 && x.cm === 175 && x.id !== selfId() && !Object.values(LISTS).some(L => L().some(r => r.athlete === x.id)));
+  if (ej) { db.athletes.splice(db.athletes.indexOf(ej), 1); db.deleted.push({ id: ej.id, kind: 'athlete', u: Date.now() }); }
+  persist(); renderAthletes();
   $('#athlete').value = id; refresh();
 };
 $('#editAthlete').onclick = async () => {
@@ -4254,6 +4259,52 @@ function todaySug(a) {
   return fv.ratio < 1 ? `${ok}<b>Hoy: fuerza.</b> Sentadilla pesada (80–90 % del 1RM), 4 × 3–5 con descansos largos. Tu perfil tiene déficit de fuerza (${fx(fv.FVimb, 0, '%')}).${isFinite(rm) ? ` Peso orientativo: ~${Math.round(rm * 0.85 / 2.5) * 2.5} kg (85 % de tu 1RM estimado).` : ''}${blk}`
     : `${ok}<b>Hoy: velocidad.</b> Saltos sin carga o asistidos y lanzamientos, 4 × 5 a máxima velocidad. Tu perfil tiene déficit de velocidad (${fx(fv.FVimb, 0, '%')}).${blk}`;
 }
+// pestaña Equipo: la lista de atletas arriba del menú, con lo que hay que mirar de cada uno; tocar uno abre su ficha en Hoy
+function renderEqLista() {
+  const box = $('#eqRows'); if (!box) return; const td = dayKey(Date.now()), C = crew().sort((x, y) => x.name.localeCompare(y.name));
+  const ult = a => Math.max(0, ...[db.jumps, db.sprints, db.tests, db.sessions, db.wellness].flatMap(L => L.filter(r => r.athlete === a.id).map(r => Date.parse(r.date))));
+  const fila = a => { const t = ult(a), d = t ? Math.floor((Date.now() - t) / 864e5) : null, al = athAlerts(a).filter(([c]) => c === 'lv0'), bi = db.wellness.some(w => w.athlete === a.id && dayKey(w.date) === td);
+    return `<button class="eqR" data-eqid="${esc(a.id)}"><span class="av sm">${avHtml(a.foto, a.name)}</span><span><b translate="no">${esc(a.name)}</b><small><span>${d == null ? 'Sin datos todavía' : d === 0 ? 'Último registro: hoy' : d === 1 ? 'Último registro: ayer' : `Último registro: hace ${d} días`}</span>${bi ? ' · <span>bienestar de hoy ✓</span>' : ''}</small></span>${al.length ? `<em>${esc(al[0][1])}</em>` : ''}<svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>`; };
+  box.innerHTML = !C.length ? '<p class="mut">Todavía no hay atletas. Añádelos o invítalos para empezar.</p>'
+    : C.slice(0, 8).map(fila).join('') + (C.length > 8 ? `<details><summary>Ver los ${C.length}</summary>${C.slice(8).map(fila).join('')}</details>` : '');
+  box.querySelectorAll('[data-eqid]').forEach(b => b.onclick = () => { $('#athlete').value = b.dataset.eqid; refresh(); setMode('home'); scrollTo({ top: 0 }); });
+}
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-eqa]'); if (!b) return; const k = b.dataset.eqa;
+  if (k === 'atleta') $('#addAthlete').click();
+  else if (k === 'invitar') { $('#teamErr').textContent = ''; showTeam(); showCoach(); renderGroups(); $('#teamDlg').showModal(); }
+  else if (k === 'ent' && typeof ENT === 'object') { ENT.v = 'hoy'; ENT.msg = ''; vIr('entreno'); } });
+// el día del equipo para el entrenador, arriba de la ficha del atleta (la figura 3D sigue igual debajo)
+function renderEquipoHoy(on, AL) {
+  const box = $('#hEquipo'); box.classList.toggle('hide', !on); if (!on) return;
+  const td = dayKey(Date.now()), C = crew().filter(x => !(x.name === 'Atleta 1' && !db.jumps.some(j => j.athlete === x.id))), n = C.length, ids = new Set(C.map(x => x.id));
+  const g = db.groups.find(x => x.id === localStorage.getItem(GRP_KEY));
+  if (!n) { box.innerHTML = `<div class="hEqTop"><small>Tu equipo hoy</small><b>Todavía no tienes atletas</b></div><p class="mut" style="margin:0">Añádelos con su peso y estatura, o invítalos para que lo que midan en su teléfono te llegue solo.</p>`
+    + '<div class="row"><button data-heq="atleta" class="mark set">Añadir atleta</button><button data-heq="invitar">Invitar</button></div>'; }
+  else {
+    const L = [], ic = k => `<svg class="ic" aria-hidden="true"><use href="#i-${k}"/></svg>`, nom = A => `<span translate="no">${A.slice(0, 4).map(x => esc(x.name)).join(', ')}</span>` + (A.length > 4 ? ` <span>y ${A.length - 4} más</span>` : '');
+    const bi = C.filter(x => db.wellness.some(w => w.athlete === x.id && dayKey(w.date) === td)), falta = C.filter(x => !bi.includes(x));
+    L.push(`<li>${ic('corazon')}<span><span>Bienestar de hoy:</span> <b>${bi.length}/${n}</b>${falta.length && bi.length ? `<span class="mut"><span>Faltan:</span> ${nom(falta)}</span>` : !bi.length ? '<span class="mut">Nadie lo ha enviado todavía.</span>' : ''}</span></li>`);
+    const al = AL.filter(r => ids.has(r.x.id));
+    L.push(al.length ? `<li class="al">${ic('alerta')}<span><b>${al.length}</b> <span>${al.length === 1 ? 'necesita atención' : 'necesitan atención'}</span><span class="mut">${al.slice(0, 4).map(r => `<span translate="no">${esc(r.x.name)}</span> (${r.al.map(z => `<span>${esc(z[1].toLowerCase())}</span>`).join(', ')})`).join(' · ')}</span></span></li>`
+      : `<li>${ic('ok')}<span>Nadie con alertas de bienestar, carga o lesiones.</span></li>`);
+    const P = db.plans.filter(p => ids.has(p.athlete) && dayKey(p.date) === td && p.type !== 'Descanso'), cnt = {};
+    P.forEach(p => cnt[p.type] = (cnt[p.type] || 0) + 1);
+    const tipos = Object.entries(cnt).sort((x, y) => y[1] - x[1]);
+    L.push(`<li>${ic('cal')}<span>${tipos.length ? `<span>Hoy toca:</span> ${tipos.map(([t, k]) => `<b>${esc(t)}</b> (${k})`).join(' · ')}` : '<span>Hoy no hay nada planificado.</span>'}</span></li>`);
+    const comp = db.events.filter(e => e.type === 'Competición' && dayKey(e.date) >= td && (e.athlete === 'equipo' || ids.has(e.athlete))).sort((x, y) => x.date < y.date ? -1 : 1)[0];
+    if (comp) { const dd = Math.round((Date.parse(dayKey(comp.date) + 'T12:00') - Date.parse(td + 'T12:00')) / 864e5);
+      L.push(`<li>${ic('trofeo')}<span><span>Próxima competición:</span> ${comp.name ? `<b translate="no">${esc(comp.name)}</b>` : '<b>Competición</b>'} <span>${dd === 0 ? 'hoy' : dd === 1 ? 'mañana' : `en ${dd} días`}</span></span></li>`); }
+    if (!db.team || !Object.keys(invAll()).length) L.push(`<li>${ic('qr')}<span><span>Ningún atleta conectado todavía.</span><span class="mut">Invítalos y su bienestar, sus saltos y sus molestias te llegan solos.</span></span></li>`);
+    box.innerHTML = `<div class="hEqTop"><small>Tu equipo hoy</small>${g ? `<b translate="no">${esc(g.name)}</b>` : '<b>Todos tus atletas</b>'}<span>${n} ${n === 1 ? 'atleta' : 'atletas'}</span></div><ul>${L.join('')}</ul>`
+      + `<div class="row"><button data-heq="eq" class="mark set">Ver el equipo</button><button data-heq="clase">Clase de hoy</button>${!db.team || !Object.keys(invAll()).length ? '<button data-heq="invitar">Invitar</button>' : ''}</div>`
+      + '<p id="hEqSel">Debajo, la ficha del atleta que elijas arriba.</p>';
+  }
+  box.querySelectorAll('[data-heq]').forEach(b => b.onclick = () => { const k = b.dataset.heq;
+    if (k === 'eq') { setMode('cmp'); scrollTo({ top: 0 }); }
+    else if (k === 'atleta') $('#addAthlete').click();
+    else if (k === 'invitar') { $('#teamErr').textContent = ''; showTeam(); showCoach(); renderGroups(); $('#teamDlg').showModal(); }
+    else if (k === 'clase' && typeof ENT === 'object') { ENT.v = 'clase'; ENT.msg = ''; vIr('entreno'); } });
+}
 function renderHome() {
   const a = athlete(); if (!a) return;
   clearTimeout(logros.t); logros.t = setTimeout(logros, 500);   // reto u objetivo recién cumplido: celebración
@@ -4337,7 +4388,9 @@ function renderHome() {
   // al entrenador: quién necesita atención hoy
   const AL = localStorage.getItem('saltolab_perfil') === 'coach' || crew().length > 1 ? crew().map(x => ({ x, al: athAlerts(x).filter(([c]) => c === 'lv0') })).filter(r => r.al.length) : [];
   $('#hAlert').innerHTML = AL.length ? `<svg class="ic t aw" aria-hidden="true"><use href="#i-alerta"/></svg><b>${AL.length === 1 ? '1 atleta necesita' : AL.length + ' atletas necesitan'} atención hoy:</b> ${AL.map(r => `${esc(r.x.name)} (${r.al.map(z => z[1].toLowerCase()).join(', ')})`).join(' · ')}` : '';
-  $('#hAlert').classList.toggle('hide', !AL.length); $('#hAlert').onclick = () => { setMode('cmp'); scrollTo({ top: 0 }); };
+  const cEq = esCoach(); $('#hAlert').classList.toggle('hide', !AL.length || cEq); $('#hAlert').onclick = () => { setMode('cmp'); scrollTo({ top: 0 }); };
+  renderEquipoHoy(cEq, AL);
+  $('#hFirst').innerHTML = `<svg class="ic"><use href="#i-atleta"/></svg>` + (cEq ? `<span>Medir el salto de </span><span translate="no">${esc(a.name)}</span>` : '<span>Mide tu salto en 1 minuto con la cámara</span>');
   // forma de la figura: músculo del somatotipo; delgadez por el peso y la estatura de hoy;
   // grasa por el % de grasa si es más reciente que el somatotipo (~4,5 puntos de % grasa por unidad de endomorfia; base atlética 9 % en hombres, 17 % en mujeres)
   const kgN = V.kg[0], cmN = V.cm[0], fatNew = fatB && (!so || fatB.date > so.date);
@@ -4346,7 +4399,7 @@ function renderHome() {
     so ? so.soma[1] : H3REF[1],
     isFinite(kgN / cmN) && kgN > 0 ? ectoHC(kgN, cmN) : so ? so.soma[2] : H3REF[2]] : null, cmN);
 }
-function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); renderWall(); }
+function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); } renderRemind(); renderWall(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -4387,7 +4440,7 @@ const num = x => Number.isFinite(+x) ? +x : undefined;
 const okId = x => typeof x === 'string' && /^[\w-]{1,64}$/.test(x) ? x : null;
 const okFoto = x => typeof x === 'string' && x.length <= 30000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x);
 const okDate = x => isNaN(Date.parse(x)) ? null : new Date(x).toISOString();
-const NUMS = { test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', 'len', 'dist', 'left', 'right', 'loss', 'ct', 'ft', 'pb', 'pf'], event: [], note: [], att: [], food: ['g', 'kcal', 'p', 'f', 'c'], group: [], water: ['ml'], mplan: [], injury: ['sev', 'days'], plan: ['min', 'rpe'], routine: [], rm: ['kg'],
+const NUMS = { cfg: [], test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', 'len', 'dist', 'left', 'right', 'loss', 'ct', 'ft', 'pb', 'pf'], event: [], note: [], att: [], food: ['g', 'kcal', 'p', 'f', 'c'], group: [], water: ['ml'], mplan: [], injury: ['sev', 'days'], plan: ['min', 'rpe'], routine: [], rm: ['kg'],
   athlete: ['kg', 'cm', 'hpo', 'age', 'act', 'obj', 'goalKg', 'reach', 'reachT', 'wkm', 'mkm'], seg: ['len'], kudo: [], cmt: [], post: [], chal: ['goal'], body: ['kg', 'cm', 'bmi', 'waist', 'neck', 'hip', 'fat', 'ffm'], session: ['min', 'rpe', 'load', 'km', 'up', 'hr', 'hrMax', 'trimp', 'pw'], wellness: ['sleep', 'fatigue', 'soreness', 'stress', 'mood', 'score'], jump: ['load', 'fps', 'h', 'ft', 'pw', 'ct', 'rsi', 'n', 'dur', 'fatigue', 'pwkg', 'stiff', 'reach', 'reachJ', 'hipRise', 'vapp', 'knee', 'ref', 'refR'], goal: ['target', 'start'],
   sprint: ['fps', 'vmax', 'tau', 'err', 'F0', 'V0', 'Pmax', 'km', 'Sfv', 'd', 'tModel', 'ratio', 'FVimb'] };
 function clean(kind, d, id, u) {
@@ -4413,6 +4466,7 @@ function clean(kind, d, id, u) {
   if (kind === 'kudo' || kind === 'cmt') { o.act = okId(d.act); o.dev = okId(d.dev); o.by = String(d.by ?? '').slice(0, 40) || 'Alguien'; o.date = okDate(d.date);
     if (kind === 'cmt') o.txt = String(d.txt ?? '').slice(0, 280).trim(); return o.act && o.date && (kind === 'kudo' || o.txt) ? o : null; }
   if (kind === 'chal') { o.name = String(d.name ?? '').slice(0, 40); o.m = CH_M[d.m] ? d.m : 'km'; o.type = AC_T.includes(d.type) ? d.type : ''; o.from = okDate(d.from); o.to = okDate(d.to); return o.name && o.from && o.to ? o : null; }
+  if (kind === 'cfg') { const k = CFG_KEYS[String(id).replace(/^cfg_/, '')]; if (!k || d.k !== k || typeof d.v !== 'string' || d.v.length > 400000) return null; try { JSON.parse(d.v); } catch { return null; } o.k = k; o.v = d.v; return o; }
   if (kind === 'group') { o.name = String(d.name ?? '').slice(0, 40); if (okSport(d.sport)) o.sport = d.sport; if (okFoto(d.foto)) o.foto = d.foto; return o.name ? o : null; }
   o.athlete = okId(d.athlete); o.date = okDate(d.date);
   if (!o.athlete || !o.date) return null;
@@ -4451,7 +4505,18 @@ function clean(kind, d, id, u) {
     o.zone = INJ_ZONES.includes(d.zone) ? d.zone : 'Otra'; o.side = ['—', 'Izquierda', 'Derecha', 'Ambos'].includes(d.side) ? d.side : '—';
     o.note = String(d.note ?? '').slice(0, 120); return o.days >= 0 && o.sev >= 1 && o.sev <= 3 ? o : null;
   }
-  if (kind === 'plan') { o.type = [...SESS_TYPES, 'Descanso'].includes(d.type) ? d.type : null; if (okId(d.rt)) o.rt = d.rt; return o.type && o.min >= 0 && o.rpe >= 0 ? o : null; }
+  if (kind === 'plan') { o.type = [...SESS_TYPES, 'Descanso'].includes(d.type) ? d.type : null; if (okId(d.rt)) o.rt = d.rt;
+    // del macrociclo del entrenador: fase, descarga, días hasta la competición, opciones de la clase y su «por qué»; y la clase que él mismo armó
+    if (/^[GEPTCX]$/.test(d.f)) o.f = d.f; if (d.ds === 1) o.ds = 1; if ([-1, 0, 1].includes(d.cd)) o.cd = d.cd;
+    const plano = x => x && typeof x === 'object' && !Array.isArray(x) && JSON.stringify(x).length <= 3000 && Object.values(x).every(v => v == null || ['string', 'number', 'boolean'].includes(typeof v));
+    if (plano(d.co)) o.co = Object.fromEntries(Object.entries(d.co).map(([k, v]) => [k, typeof v === 'string' ? v.replace(/[<>"'`]/g, '').slice(0, 60) : v]));
+    if (Array.isArray(d.cw)) o.cw = d.cw.slice(0, 8).filter(w => Array.isArray(w) && typeof w[1] === 'string').map(([k, t]) => [String(k).slice(0, 12), t.slice(0, 200)]);
+    if (d.cr && typeof d.cr === 'object' && Array.isArray(d.cr.B) && JSON.stringify(d.cr).length <= 60000) {   // la clase se pinta tal cual: ningún texto puede traer marcas de HTML
+      const lim = (x, n = 0) => n > 8 ? null : typeof x === 'string' ? x.replace(/[<>"'`]/g, '').slice(0, 400) : typeof x === 'number' ? (isFinite(x) ? x : 0) : typeof x === 'boolean' || x == null ? x
+        : Array.isArray(x) ? x.slice(0, 200).map(y => lim(y, n + 1)) : typeof x === 'object' ? Object.fromEntries(Object.entries(x).slice(0, 80).map(([k, v]) => [String(k).replace(/[^\w-]/g, '').slice(0, 30), lim(v, n + 1)])) : null;
+      o.cr = lim(d.cr); }
+    if (typeof d.cn === 'string') o.cn = d.cn.slice(0, 60);
+    return o.type && o.min >= 0 && o.rpe >= 0 ? o : null; }
   if (kind === 'rm') { o.ex = String(d.ex ?? '').slice(0, 30); return o.ex && o.kg > 0 ? o : null; }
   if (kind === 'routine') {
     o.name = String(d.name ?? '').slice(0, 40);
@@ -4481,7 +4546,27 @@ const SESS_TYPES = ['Fuerza', 'Velocidad', 'Pliometría', 'Resistencia', 'Técni
 const CH_M = { km: ['Distancia', 'km'], min: ['Tiempo', 'min'], n: ['Actividades', ''], up: ['Desnivel', 'm'] };
 const LISTS = { athlete: () => db.athletes, jump: () => db.jumps, sprint: () => db.sprints, body: () => db.bodies, session: () => db.sessions, wellness: () => db.wellness, goal: () => db.goals, test: () => db.tests,
   injury: () => db.injuries, plan: () => db.plans, routine: () => db.routines, rm: () => db.rms, event: () => db.events, note: () => db.notes, att: () => db.atts, food: () => db.foods, water: () => db.waters, mplan: () => db.mplans, group: () => db.groups,
-  seg: () => db.segs, kudo: () => db.kudos, cmt: () => db.cmts, chal: () => db.chals, post: () => db.posts };
+  seg: () => db.segs, kudo: () => db.kudos, cmt: () => db.cmts, chal: () => db.chals, post: () => db.posts, cfg: () => db.cfgs };
+// planificación guardada en el teléfono que también viaja a los otros teléfonos del equipo (y a la cuenta, que usa la misma sincronización)
+const CFG_KEYS = { ent: 'saltolab_ent', mis: 'saltolab_misclases', pt: 'saltolab_plantec', gym: 'saltolab_gym', asp: 'saltolab_claspvisto' };
+// llega la planificación de otro teléfono: se junta con la de este (nada se pierde) y lo que cambie se vuelve a subir
+function cfgAplica(it) {
+  const loc = localStorage.getItem(it.k); let v = it.v;
+  if (loc && loc !== it.v) try {
+    const L = JSON.parse(loc), R = JSON.parse(it.v);
+    if (Array.isArray(L) && Array.isArray(R)) { const ids = new Set(R.map(x => x?.id)); v = JSON.stringify([...R, ...L.filter(x => x?.id && !ids.has(x.id))]); }
+    else if (L && R && typeof L === 'object' && typeof R === 'object') v = JSON.stringify({ ...L, ...R, ...(L.macros || R.macros ? { macros: { ...(L.macros || {}), ...(R.macros || {}) } } : {}), ...(L.apl || R.apl ? { apl: { ...(L.apl || {}), ...(R.apl || {}) } } : {}) });
+  } catch {}
+  try { localStorage.setItem(it.k, v); } catch {}
+  if (typeof ENT_C === 'object' && ENT_C?.clear) ENT_C.clear();
+}
+function cfgScan() {   // lo que cambió en este teléfono pasa a db.cfgs para subirse
+  if (db.ro) return; let ch = false;
+  for (const [s, k] of Object.entries(CFG_KEYS)) { const v = localStorage.getItem(k); if (v == null) continue;
+    const id = 'cfg_' + s, it = db.cfgs.find(x => x.id === id); if (it?.v === v) continue;
+    if (it) Object.assign(it, { v, u: Date.now() }); else db.cfgs.push({ id, k, v, u: Date.now() }); ch = true; }
+  if (ch) persistLocal(); return ch;
+}
 function merge(rows) {
   let changed = false;
   for (const r of rows) {
@@ -4495,6 +4580,7 @@ function merge(rows) {
     } else {
       const item = clean(r.kind, r.data, r.id, u); if (!item) continue;
       if (i >= 0) list[i] = item; else list.push(item);
+      if (r.kind === 'cfg') cfgAplica(item);   // la planificación de otro teléfono del equipo
       if (tomb) db.deleted.splice(db.deleted.indexOf(tomb), 1);
     }
     changed = true;
@@ -4512,7 +4598,7 @@ async function sync() {
   syncing = true; syncState('Sincronizando…');
   try {
     // 1) subir lo editado desde la última subida
-    const t = Date.now(), since = db.pushedAt ?? 0;
+    cfgScan(); const t = Date.now(), since = db.pushedAt ?? 0;
     const rows = Object.entries(LISTS).flatMap(([kind, get]) => get().filter(x => x.u > since)
         .map(x => ({ id: x.id, kind, data: x, deleted: false, u: x.u })))
       .concat(db.deleted.filter(d => d.u > since).map(d => ({ id: d.id, kind: d.kind, data: null, deleted: true, u: d.u })));
@@ -7372,10 +7458,27 @@ async function grpLogo(x, ask = true) {
 }
 function showGrpLogo() { const g = db.groups.find(x => x.id === $('#grpSel').value); $('#grpLogo').innerHTML = g ? avHtml(g.foto, g.name) : ''; $('#grpLogo').classList.toggle('hide', !g); }
 $('#grpSel').onchange = () => { localStorage.setItem(GRP_KEY, $('#grpSel').value); showGrpLogo(); refresh(); };
-$('#grpNew').onclick = async () => { const n = (await pedir('Nombre del equipo (por ejemplo «Sub-17» o «Velocidad»)'))?.trim(); if (!n) return;
-  const sp = await pickSport(`¿Qué deporte practica «${n.slice(0, 40)}»?`, obGet()?.sport || '');
-  const x = { id: uid(), name: n.slice(0, 40), u: Date.now(), ...(sp ? { sport: sp } : {}) }; db.groups.push(x); persist(); renderAthletes(); refresh();
-  if (await pregunta(`¿Quieres ponerle un logo o una imagen a «${x.name}»? También puedes hacerlo después tocando su círculo.`)) grpLogo(x, false); };
+// equipo nuevo en una sola ventana: nombre y deporte (el logo se pone después tocando su círculo)
+function pedirEquipo() {
+  const run = () => new Promise(res => {
+    const d = $('#msgDlg'); if (!d) return res(null);
+    d.innerHTML = `<h2 class="msgTit">Nuevo equipo</h2>
+      <label class="msgLab">Nombre<input id="meN" maxlength="40" autocomplete="off" placeholder="Por ejemplo «Sub-17» o «Velocidad»"></label>
+      <label class="msgLab">Deporte<select id="meS"><option value="">Sin deporte</option>${Object.entries(SPORTS).map(([k, x]) => `<option value="${k}">${esc(x.n)}</option>`).join('')}</select></label>
+      <p class="mut" style="margin:6px 0 0">El logo se lo pones después tocando su círculo.</p><p class="msgErr" id="meErr"></p>
+      <div class="msgBtns"><button type="button" id="msgNo">Cancelar</button><button type="button" id="msgSi" class="mark set">Crear equipo</button></div>`;
+    const N = d.querySelector('#meN'), S = d.querySelector('#meS'); S.value = obGet()?.sport || '';
+    let hecho = false; const fin = v => { if (hecho) return; hecho = true; d.onclose = null; if (d.open) d.close(); res(v); };
+    const ok = () => { const name = N.value.trim().slice(0, 40); if (!name) { d.querySelector('#meErr').textContent = msgTxt('Escribe el nombre del equipo.'); return N.focus(); } fin({ name, sport: S.value }); };
+    d.querySelector('#msgSi').onclick = ok; d.querySelector('#msgNo').onclick = () => fin(null); d.onclose = () => fin(null);
+    N.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } };
+    d.showModal(); N.focus();
+  });
+  return MSG.q = MSG.q.then(run, run);
+}
+$('#grpNew').onclick = async () => { const r = await pedirEquipo(); if (!r) { $('#teamDlg').open || $('#teamDlg').showModal(); return; }
+  const x = { id: uid(), name: r.name, u: Date.now(), ...(okSport(r.sport) ? { sport: r.sport } : {}) }; db.groups.push(x); persist(); renderAthletes(); refresh();
+  $('#teamDlg').open || $('#teamDlg').showModal(); };
 
 // invitación: un código por equipo; el teléfono del entrenador lo recuerda para volver a mostrarlo
 const INV_KEY = 'saltolab_inv', invAll = () => JSON.parse(localStorage.getItem(INV_KEY) || '{}');
@@ -7397,7 +7500,7 @@ async function invMake() {
 async function invOpen(g) {
   if (db.ro) return alert('En modo solo lectura no se pueden crear invitaciones.');
   if (!db.team) {
-    if (!await pregunta('Para invitar atletas, tus datos se sincronizan en internet con un código privado de equipo. ¿Activarlo ahora?')) return;
+    if (!await pregunta('Para invitar atletas, tus datos se guardan en internet con un código privado de sincronización (solo lo tienen tus teléfonos). ¿Activarlo ahora?')) return;
     await enterTeam(newCode(), true); if (!db.team) return alert($('#teamErr').textContent || 'No se pudo activar la sincronización.');
   }
   invG = g; $('#invMsg').textContent = ''; $('#invDlg').showModal();
@@ -7416,7 +7519,15 @@ $('#invShare').onclick = async () => {
 $('#invClose').onclick = () => $('#invDlg').close();
 
 // ---------- atleta unido al equipo de su entrenador ----------
-const C_KINDS = ['jump', 'sprint', 'test', 'body', 'wellness', 'session'], C_FROM = ['plan', 'routine', 'rm', 'note'];   // C_FROM: solo los escribe el entrenador
+const C_KINDS = ['jump', 'sprint', 'test', 'body', 'wellness', 'session'], C_FROM = ['plan', 'routine', 'rm', 'note', 'event'];   // C_FROM: solo los escribe el entrenador
+// lo que el atleta elige compartir además: sus lesiones (sí, salvo que lo quite) y su alimentación (solo si lo activa)
+const C_INJ = ['injury'], C_NUT = ['food', 'water', 'mplan'];
+const cKinds = (c = coach()) => [...C_KINDS, ...(c?.shInj !== false ? C_INJ : []), ...(c?.shNut ? C_NUT : [])];
+async function coachPushKinds(kinds, borrar) {   // al activar se envía todo lo de esos tipos; al quitarlo se borra de lo que ve el entrenador
+  const c = coach(); if (!c) return;
+  const rows = kinds.flatMap(k => LISTS[k]().filter(r => r.athlete === c.aid).map(x => borrar ? { id: x.id, kind: k, deleted: true, u: Date.now() } : { id: x.id, kind: k, data: x, deleted: false, u: x.u }));
+  for (let i = 0; i < rows.length; i += 400) await rpc('sl_athlete_push_rows', { token: c.tok, rows: rows.slice(i, i + 400) });
+}
 function coach() { return JSON.parse(localStorage.getItem('saltolab_coach') || 'null'); }   // declaradas como función: scheduleSync las usa desde el arranque
 function setCoach(c) {
   // al salir guarda el último enlace: con él este teléfono puede volver a unirse con el mismo atleta
@@ -7426,11 +7537,26 @@ function setCoach(c) {
 function showCoach() {
   const c = coach(), ath = perf === 'atleta';
   $('#teamAth').classList.toggle('hide', !ath); if (ath) { $('#teamOff').classList.add('hide'); $('#teamOn').classList.add('hide'); }
-  $('#grpBox').classList.toggle('hide', perf !== 'coach'); $('#teamTitle').textContent = perf === 'atleta' ? 'Mi equipo' : 'Mis equipos';
+  // entrenador: primero sus atletas y equipos; los teléfonos, ayudantes y enlaces van aparte
+  const tel = perf !== 'atleta' && TEAMV === 'tel';
+  $('#grpBox').classList.toggle('hide', perf !== 'coach' || tel); $('#teamTel').classList.toggle('hide', ath || perf === 'coach' && !tel); $('#teamTelBack').classList.toggle('hide', !tel);
+  $('#teamTitle').textContent = perf === 'atleta' ? 'Mi equipo' : tel ? 'Mis teléfonos y ayudantes' : 'Mis atletas y equipos';
   $('#syncLine').classList.toggle('hide', ath);
   $('#cOff').classList.toggle('hide', !!c); $('#cOn').classList.toggle('hide', !c);
-  if (c) { $('#cName').textContent = c.name; $('#cLogo').innerHTML = avHtml(c.gfoto, c.name); $('#cAth').textContent = db.athletes.find(a => a.id === c.aid)?.name ?? 'tu atleta'; }
+  if (c) { $('#cName').textContent = c.name; $('#cLogo').innerHTML = avHtml(c.gfoto, c.name); $('#cAth').textContent = db.athletes.find(a => a.id === c.aid)?.name ?? 'tu atleta';
+    $('#cShInj').checked = c.shInj !== false; $('#cShNut').checked = !!c.shNut; }
 }
+// el atleta decide qué más ve su entrenador; al quitarlo, se borra de lo que su entrenador ya tenía
+[['#cShInj', 'shInj', C_INJ], ['#cShNut', 'shNut', C_NUT]].forEach(([sel, k, kinds]) => $(sel).onchange = async () => {
+  const c = coach(); if (!c) return; const on = $(sel).checked;
+  setCoach({ ...c, [k]: on }); $('#teamErr').textContent = on ? 'Enviando…' : 'Quitando…';
+  try { await coachPushKinds(kinds, !on); $('#teamErr').textContent = on ? 'Listo: tu entrenador ya lo ve.' : 'Listo: tu entrenador ya no lo ve.'; }
+  catch { setCoach({ ...coach(), [k]: !on }); $(sel).checked = !on; $('#teamErr').textContent = 'No se pudo conectar (¿hay internet?). No cambió nada: inténtalo con conexión.'; }
+});
+var TEAMV = 'atl';   // var: showCoach puede correr antes de esta línea al arrancar
+$('#teamTelBtn').onclick = () => { TEAMV = 'tel'; showTeam(); showCoach(); $('#teamDlg').scrollTop = 0; };
+$('#teamTelBack').onclick = () => { TEAMV = 'atl'; showTeam(); showCoach(); renderGroups(); $('#teamDlg').scrollTop = 0; };
+$('#teamDlg').addEventListener('close', () => { TEAMV = 'atl'; });
 async function coachJoin(raw) {
   const code = String(raw).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{5})(?=.)/, '$1-');
   $('#teamErr').textContent = '';
@@ -7438,7 +7564,7 @@ async function coachJoin(raw) {
   let name; try { name = await rpc('sl_invite_info', { invite: code }); }
   catch (e) { return $('#teamErr').textContent = /no válida/.test(e.message) ? 'Esa invitación no existe o fue desactivada. Pide una nueva a tu entrenador.' : 'No se pudo conectar (¿hay internet?).'; }
   let a = athlete();
-  if (!await pregunta(`¿Unirte al equipo «${name}» como ${a.name}?\n\nTus mediciones de ${a.name} se enviarán a tu entrenador.`)) return;
+  if (!await pregunta(`¿Unirte al equipo «${name}» como ${a.name}?\n\nTus mediciones de ${a.name} y las lesiones que registres se enviarán a tu entrenador. Lo que comes solo si lo activas en «Mi equipo». Puedes cambiarlo cuando quieras.`)) return;
   if (a.name === 'Atleta 1') { const b = await askAthlete(a); if (!b) return; Object.assign(a, b, { u: Date.now() }); persist(); renderAthletes(); }
   const tok = [...crypto.getRandomValues(new Uint8Array(24))].map(x => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join('');
   const prev = coach()?.tok || localStorage.getItem('saltolab_coach_prev');
@@ -7453,13 +7579,13 @@ async function coachSync() {
   const c = coach(); if (!c || cSyncing || !navigator.onLine) return; cSyncing = true;
   try {
     const t = Date.now(), mine = r => r.athlete === c.aid && r.u > c.pushedAt;
-    const rows = C_KINDS.flatMap(k => LISTS[k]().filter(mine).map(x => ({ id: x.id, kind: k, data: x, deleted: false, u: x.u })))
-      .concat(db.deleted.filter(d => C_KINDS.includes(d.kind) && d.u > c.pushedAt).map(d => ({ id: d.id, kind: d.kind, deleted: true, u: d.u })));
+    const K = cKinds(c), rows = K.flatMap(k => LISTS[k]().filter(mine).map(x => ({ id: x.id, kind: k, data: x, deleted: false, u: x.u })))
+      .concat(db.deleted.filter(d => K.includes(d.kind) && d.u > c.pushedAt).map(d => ({ id: d.id, kind: d.kind, deleted: true, u: d.u })));
     for (let i = 0; i < rows.length; i += 400) await rpc('sl_athlete_push_rows', { token: c.tok, rows: rows.slice(i, i + 400) });
     setCoach({ ...c, pushedAt: t });
     // lo que el entrenador le midió: entra con el mismo id de atleta (gana la edición más reciente)
     const got = await rpc('sl_athlete_pull', { token: c.tok }), ids = got.filter(r => C_FROM.includes(r.kind)).map(r => r.id);
-    let ch = merge(got.filter(r => [...C_KINDS, ...C_FROM].includes(r.kind)).map(r => ({ ...r, data: r.kind === 'routine' ? r.data : { ...r.data, athlete: c.aid } })));
+    let ch = merge(got.filter(r => [...C_KINDS, ...C_FROM, ...C_INJ].includes(r.kind)).map(r => ({ ...r, data: r.kind === 'routine' || r.kind === 'event' && r.data?.athlete === 'equipo' ? r.data : { ...r.data, athlete: c.aid } })));
     // lo que el entrenador borró o cambió de atleta desaparece también aquí
     (c.from ?? []).filter(id => !ids.includes(id)).forEach(id => C_FROM.forEach(k => { const L = LISTS[k](), i = L.findIndex(x => x.id === id); if (i >= 0) { L.splice(i, 1); db.deleted.push({ id, kind: k, u: Date.now() }); ch = true; } }));
     const g = got.find(r => r.kind === 'group')?.data;
@@ -7522,7 +7648,7 @@ function applyPerf(k) {
   if (k === 'atleta' && localStorage.getItem('saltolab_simple') === '1') P.tabs = P.tabs.filter(t => ['home', 'measure', 'prog'].includes(t));   // modo sencillo
   $$('#tabbar button').forEach(b => b.classList.toggle('hide', !P.tabs.includes(b.dataset.mode)));
   P.tabs.forEach(t => bar.append(bar.querySelector(`[data-mode="${t}"]`)));
-  $('#perfName').textContent = P.n; $('#perfBtn use').setAttribute('href', '#' + P.ic); $('#teamLbl').textContent = k === 'atleta' ? 'Mi equipo' : 'Equipos';
+  $('#perfName').textContent = P.n; $('#perfBtn use').setAttribute('href', '#' + P.ic); $('#teamLbl').textContent = k === 'atleta' ? 'Mi equipo' : 'Mis atletas'; if ($('#fabEqD')) $('#fabEqD').textContent = k === 'atleta' ? 'Unirte al equipo de tu entrenador' : 'Equipos e invitaciones';
   toolSel = null; renderToolHub();
   renderAthletes(); const me = selfAth();
   if (k === 'atleta' && me) $('#athlete').value = me.id;
@@ -7564,15 +7690,16 @@ const obTools = () => { const L = obFoci().map(f => OB_TOOLS[f] || []), out = []
 let obA = {};
 const obSalud = () => { try { return !salVigente(salUlt(athlete()?.id)); } catch { return false; } };   // salud.js carga después
 const obSteps = a => { const G = a.goals.length ? a.goals : ['sport'], at = (a.role || 'atleta') === 'atleta';   // sin respuesta aún: se cuenta como atleta de rendimiento, así el total no salta
-  return ['goal', 'role', ...(G.includes('sport') ? ['sport'] : []), ...G.map(g => 'focus:' + g), ...(at ? ['data', 'days', ...(obSalud() || a.salud ? ['salud'] : [])] : [])]; };
+  // primero para quién es: desde el paso 2 el total ya es el de su camino (atleta o entrenador)
+  return ['role', 'goal', ...(G.includes('sport') ? ['sport'] : []), ...G.map(g => 'focus:' + g), ...(at ? ['data', 'days', ...(obSalud() || a.salud ? ['salud'] : [])] : ['cname'])]; };
 function obQ(k, a) {
   const co = a.role === 'coach';
-  if (k === 'goal') return ['¿Para qué quieres usar Ímpetu?', 'Puedes elegir una o varias. Así te mostramos primero lo que más te sirve; todas las herramientas siguen disponibles cuando las necesites.', [
+  if (k === 'goal') return [co ? '¿Con qué trabajas con tus atletas?' : '¿Para qué quieres usar Ímpetu?', 'Puedes elegir una o varias. Así te mostramos primero lo que más te sirve; todas las herramientas siguen disponibles cuando las necesites.', [
     ['sport', 'Rendimiento deportivo', 'Saltar más alto, correr más rápido y rendir mejor en tu deporte.'],
     ['gym', 'Gimnasio y fuerza', 'Ganar músculo o fuerza con rutinas, cargas y tu 1RM.'],
     ['fit', 'Fitness y forma física', 'Mejorar tu condición, perder grasa o mantenerte en forma.'],
     ['health', 'Salud y bienestar', 'Moverte más, descansar mejor y cuidar tu cuerpo.']]];
-  if (k === 'role') return ['¿Para quién es?', '', [['atleta', 'Para mí', 'Llevo mi propio entrenamiento.'],
+  if (k === 'role') return ['¿Cómo vas a usar Ímpetu?', '', [['atleta', 'Para mí', 'Llevo mi propio entrenamiento.'],
     ['coach', 'Para entrenar a otros', 'Soy entrenador o preparador: sigo a varios atletas o clientes.']]];
   if (k === 'sport') return [co ? '¿Qué deporte entrenas?' : '¿Qué deporte practicas?', 'Ajusta las pruebas y los valores de referencia a ese deporte.', null];
   if (k === 'data') return ['Tus datos', 'Con esto se calculan tu nutrición, tus valores de referencia y tus percentiles por edad. Solo los ves tú (y tu entrenador si te unes a su equipo).', null];
@@ -7584,9 +7711,10 @@ const OB_GOALS = { sport: 'Rendimiento deportivo', gym: 'Gimnasio y fuerza', fit
 function obShow(i) {
   const st = obSteps(obA), k = st[i]; if (!k) return obDone();
   if (k === 'salud') return obSalShow(i, st.length);
+  if (k === 'cname') return obNomShow(i, st.length);
   const [q, d, opts] = obQ(k, obA), g = k.startsWith('focus:') && k.slice(6), cur = obA[k];
   const sel = k === 'goal' ? obA.goals : g ? (obA.focus[g] = obArr(obA.focus[g])) : null;   // preguntas de varias respuestas
-  $('#obBox').innerHTML = `<p class="mut" style="margin:4px 0 0;font-size:13px">Paso ${i + 1} de ${st.length}</p><h2 style="margin-top:4px">${q}</h2>${d ? `<p class="mut" style="margin:0">${d}</p>` : ''}`
+  $('#obBox').innerHTML = `<p class="mut" style="margin:4px 0 0;font-size:13px">${i ? `Paso ${i + 1} de ${st.length}` : 'Paso 1'}</p><h2 style="margin-top:4px">${q}</h2>${d ? `<p class="mut" style="margin:0">${d}</p>` : ''}`
     + (k === 'data' ? (d => `<div class="row" style="margin-top:12px;flex-wrap:wrap">
         <label style="flex:1 1 100%">Nombre<input id="obName" maxlength="60" value="${esc(d.name ?? '')}"></label>
         <label style="flex:1">Sexo<select id="obSex"><option value="">Elige</option><option value="M">Hombre</option><option value="F">Mujer</option></select></label>
@@ -7616,6 +7744,18 @@ function obShow(i) {
   } else if (!opts) { $('#obSport').value = obA.sport || ''; $('#obSpOk').onclick = () => { obA.sport = $('#obSport').value; obShow(i + 1); }; }
   if (i) $('#obBack').onclick = () => obShow(i - 1);
 }
+// entrenador: su nombre (lo ven sus atletas en los mensajes y en el muro) y, si quiere, el de su club
+function obNomShow(i, n) {
+  const d0 = obData0();
+  $('#obBox').innerHTML = `<p class="mut" style="margin:4px 0 0;font-size:13px">Paso ${i + 1} de ${n}</p><h2 style="margin-top:4px">¿Cómo te llamas?</h2>`
+    + `<p class="mut" style="margin:0">Tus atletas verán este nombre en tus mensajes y en el muro del equipo.</p>`
+    + `<label style="display:block;margin-top:12px">Tu nombre<input id="obCN" maxlength="60" autocomplete="name" style="width:100%"></label><p id="obErr" style="color:var(--warn,#ffb547);margin:6px 0 0"></p>`
+    + `<button id="obCNOk" style="width:100%;margin-top:10px;background:var(--acc);color:#0c1010;border-color:var(--acc)">Continuar</button><button id="obBack" style="margin-top:12px">Atrás</button>`;
+  $('#obCN').value = obA.cname ?? d0.name ?? '';
+  $('#obCNOk').onclick = () => { const v = $('#obCN').value.trim().slice(0, 60); if (!v) return $('#obErr').textContent = 'Escribe tu nombre.'; obA.cname = v; obShow(i + 1); };
+  $('#obCN').onkeydown = e => { if (e.key === 'Enter') $('#obCNOk').click(); };
+  $('#obBack').onclick = () => obShow(i - 1);
+}
 function obSalShow(i, n) {
   obA.salud = 1; const R = obA.salR ||= Array(SAL_Q.length).fill(null), listo = R.every(v => v != null);
   $('#obBox').innerHTML = `<p class="mut" style="margin:4px 0 0;font-size:13px">Paso ${i + 1} de ${n}</p><h2 style="margin-top:4px">Tu salud antes de entrenar</h2>`
@@ -7642,6 +7782,7 @@ async function obDone() {
   const o = { goals: obA.goals, role: obA.role, focus: Object.fromEntries(obA.goals.map(g => [g, obArr(obA.focus[g])]).filter(([, f]) => f.length)),
     ...(obA.goals.includes('sport') && obA.sport ? { sport: obA.sport } : {}), ...(obA.role === 'atleta' && obA.days ? { days: obA.days } : {}) };
   localStorage.setItem('saltolab_obj', JSON.stringify(o));
+  if (o.role === 'coach' && obA.cname) { localStorage.setItem('saltolab_me', JSON.stringify({ ...me(), name: obA.cname })); }
   await pickPerf(o.role, obA.data);
   if (o.role === 'atleta' && perf === 'atleta') {   // lo que ya sabemos se guarda en su ficha: deporte, objetivo de energía y actividad
     const a = athlete(); if (o.sport) a.sport = o.sport;

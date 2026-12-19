@@ -261,6 +261,19 @@
   #nl-badge-frame { display:none !important; }   /* aviso que inserta Netlify: tapa los botones */
   /* cámara con guía */
   #hAlert { display:block; width:100%; text-align:left; margin:0 0 10px; padding:10px 12px; border:1px solid var(--warn); border-radius:12px; background:color-mix(in srgb, var(--warn) 8%, transparent); color:var(--tx); font-size:14px; line-height:1.4; }
+  #hEquipo { margin:0 0 14px; padding:12px; border:1px solid var(--line); border-radius:14px; background:color-mix(in srgb, var(--acc) 6%, var(--card)); }
+  #hEquipo .hEqTop { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:6px; } #hEquipo .hEqTop small { width:100%; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--mut); }
+  #hEquipo .hEqTop b { font-size:18px; } #hEquipo .hEqTop span { color:var(--mut); font-size:13px; }
+  #hEquipo ul { list-style:none; margin:0; padding:0; } #hEquipo li { display:flex; gap:8px; align-items:flex-start; padding:7px 0; border-top:1px solid var(--line); font-size:14px; line-height:1.4; }
+  #hEquipo li > .ic { margin-top:2px; } #hEquipo li b { color:var(--acc); } #hEquipo li.al b { color:var(--warn); } #hEquipo li .mut { display:block; }
+  #hEquipo .row { margin-top:8px; } #hEquipo .row button { flex:1; }
+  #eqRows { margin-top:8px; } #eqRows button.eqR { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:none; border:0; border-top:1px solid var(--line); border-radius:0; padding:9px 2px; }
+  #eqRows .eqR > span:nth-child(2) { flex:1; min-width:0; } #eqRows .eqR b { display:block; font-size:15px; } #eqRows .eqR small { display:block; color:var(--mut); font-size:12px; }
+  #eqRows .eqR em { font-style:normal; font-size:12px; padding:2px 8px; border-radius:10px; background:color-mix(in srgb, var(--warn) 18%, transparent); color:var(--warn); white-space:nowrap; }
+  #eqRows .eqR .ic.chev { transform:rotate(-90deg); color:var(--mut); } #eqRows details { border-top:0; margin:0; } #eqRows summary { color:var(--acc); font-size:14px; }
+  .teamTelBtn { display:flex; align-items:center; gap:10px; width:100%; text-align:left; margin-top:16px; padding:12px; border-radius:12px; }
+  .teamTelBtn span { flex:1; } .teamTelBtn b { display:block; } .teamTelBtn small { display:block; color:var(--mut); font-size:12px; margin-top:2px; } .teamTelBtn .chev { transform:rotate(-90deg); color:var(--mut); }
+  #hEqSel { font-size:12px; color:var(--mut); margin:2px 0 0; }
   #hPR button { border:1px solid var(--line); border-radius:10px; padding:6px 10px; font-size:13px; background:none; min-height:0; }
   #hToday { margin:10px 0 0; padding:10px 12px; border:1px solid var(--line); border-radius:12px; font-size:14px; } #hToday:empty { display:none; } #hToday b { color:var(--acc); }
   #hFirst { width:100%; margin:10px 0 0; }
@@ -1463,7 +1476,7 @@
   <div class="top">
     <div class="brand"><h1><svg class="logo" role="img" aria-label="Ímpetu" xmlns="http://www.w3.org/2000/svg" viewBox="-20 14 880 246"><g fill="#73e2a7" transform="translate(-25.7 -0.5) scale(.95)"><rect x="27" y="123" width="26" height="88" rx="13"/><rect x="71" y="65" width="26" height="88" rx="13"/><rect x="115" y="46" width="26" height="88" rx="13"/><rect x="159" y="65" width="26" height="88" rx="13"/><rect x="203" y="123" width="26" height="88" rx="13"/></g><g transform="translate(244 0)"><g fill="none" stroke="#f3f7f5" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M20 111V189"/><path d="M15 75L35 47" stroke-width="19"/><path d="M68 111V189M68 140a25 25 0 0 1 50 0V189M118 140a25 25 0 0 1 50 0V189"/><path d="M216 111V238"/><circle cx="255" cy="150" r="39"/><path d="M338 150H416A39 39 0 1 0 406 176"/><path d="M464 74V172a18 18 0 0 0 18 18H494M446 111H492"/><path d="M536 111V164a25 25 0 0 0 50 0M586 111V189"/></g></g></svg>
 </h1><button id="perfBtn" class="hide" title="Cambiar de perfil"><svg class="ic"><use href="#i-atleta"/></svg><span id="perfName">Elige perfil</span><svg class="ic chev"><use href="#i-chev"/></svg></button></div>
-    <button id="teamBtn" title="Equipos e invitaciones"><svg class="ic"><use href="#i-equipo"/></svg><span id="teamLbl">Equipos</span></button>
+    <button id="teamBtn" title="Equipos e invitaciones"><svg class="ic"><use href="#i-equipo"/></svg><span id="teamLbl">Mis atletas</span></button>
     <button id="meBtn" class="av" popovertarget="meMenu" aria-label="Mi perfil" title="Mi perfil"><svg class="ic"><use href="#i-engranaje"/></svg></button>
     <div id="meMenu" popover role="menu" aria-label="Mi perfil">
       <div class="mhead"><span class="av" id="meMAv"></span><div style="min-width:0"><b id="meMName"></b><span id="meMMail"></span></div></div>
@@ -1523,7 +1536,7 @@
   <p class="fabSec">Equipo y más</p>
   <div class="fabGrid">
     <button role="menuitem" data-fab="atleta"><span class="ico"><svg class="ic"><use href="#i-atleta"/></svg></span><b>Añadir atleta</b><small>Nombre, peso y estatura</small></button>
-    <button role="menuitem" data-fab="equipo"><span class="ico"><svg class="ic"><use href="#i-equipo"/></svg></span><b id="fabEqL">Equipos</b><small>Invitaciones y sincronización</small></button>
+    <button role="menuitem" data-fab="equipo"><span class="ico"><svg class="ic"><use href="#i-equipo"/></svg></span><b id="fabEqL">Mis atletas</b><small id="fabEqD">Equipos e invitaciones</small></button>
     <button role="menuitem" data-fab="entreno"><span class="ico"><svg class="ic"><use href="#i-brujula"/></svg></span><b>Entrenador</b><small>Qué toca hoy y el plan</small></button>
     <button role="menuitem" data-fab="calent"><span class="ico"><svg class="ic"><use href="#i-fuego"/></svg></span><b>Calentamiento</b><small>Para prevenir lesiones</small></button>
     <button role="menuitem" data-fab="red" id="fabRed"><span class="ico redTi"><svg class="ic"><use href="#i-coment"/></svg></span><b>Comunidad</b><small>Fotos, retos y ranking</small></button>
@@ -1607,8 +1620,10 @@
     <div id="grpList"></div>
     <div class="row"><button id="grpNew" class="mark set" style="flex:1">+ Crear equipo</button></div>
     <details style="margin-top:10px"><summary>Cambiar atletas de equipo</summary><div id="grpAssign"></div></details>
-    <h3 style="margin:18px 0 0;font-size:15px">Sincronizar con otros teléfonos</h3>
+    <button id="teamTelBtn" class="teamTelBtn"><span><b>Mis teléfonos y ayudantes</b><small>Usar tus datos en otro teléfono, un código para ayudantes o padres y el enlace de bienestar</small></span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
   </div>
+  <div id="teamTel">
+  <button id="teamTelBack" class="hide" style="margin:0 0 8px">‹ Mis atletas y equipos</button>
   <p class="mut" id="syncLine" style="margin:6px 0 0">Estado: <b id="syncState">Sin sincronizar</b></p>
   <div id="teamOff">
     <p class="mut">Usa tus datos en varios teléfonos (por ejemplo, el tuyo y el de un ayudante). Se sincroniza solo cuando hay internet.</p>
@@ -1629,11 +1644,14 @@
     <div id="cOn" class="hide">
       <p style="display:flex;align-items:center;gap:10px"><span id="cLogo" class="av" style="width:40px;height:40px;font-size:14px"></span><span>Estás en el equipo <b id="cName"></b>.</span></p>
       <p class="mut" style="margin-top:0">Lo que midas en esta app como <b id="cAth"></b> se envía a tu entrenador cuando hay internet. Tu entrenador no ve los demás atletas que tengas en este teléfono.</p>
+      <p class="mut" style="margin:10px 0 2px">Además, tu entrenador ve:</p>
+      <label class="chk"><input type="checkbox" id="cShInj"> Mis lesiones y molestias registradas</label>
+      <label class="chk"><input type="checkbox" id="cShNut"> Lo que como y bebo (Nutrición)</label>
       <div class="row"><button id="cSync" style="flex:1">Enviar ahora</button><button id="cLeave" style="flex:1">Salir del equipo</button></div>
     </div>
   </div>
   <div id="teamOn" class="hide">
-    <p class="mut">Código del equipo. Compártelo solo con tu equipo: quien lo tenga puede ver y editar los datos.</p>
+    <p class="mut">Código de sincronización. Dalo solo a tus otros teléfonos o a un ayudante de confianza: quien lo tenga puede ver y editar todos los datos. Tus atletas no lo necesitan: ellos entran con la invitación de su equipo.</p>
     <p style="font:700 22px/1.2 ui-monospace,monospace;letter-spacing:.06em;text-align:center;margin:8px 0" id="teamShow"></p>
     <div class="row"><button id="teamCopy" style="flex:1">Copiar código</button><button id="teamSync" style="flex:1">Sincronizar ahora</button></div>
     <p class="mut" id="teamInfo"></p>
@@ -1646,7 +1664,8 @@
     <p id="roShow" class="hide" style="font:700 20px/1.2 ui-monospace,monospace;letter-spacing:.06em;text-align:center;margin:8px 0"></p>
     </div>
     <p id="roNote" class="mut hide" style="margin-top:14px">Este teléfono está en <b>modo solo lectura</b>: ves los datos del equipo, pero lo que cambies aquí no se guarda.</p>
-    <div class="row"><button id="teamLeave" style="flex:1">Salir del equipo en este teléfono</button></div>
+    <div class="row"><button id="teamLeave" style="flex:1">Dejar de sincronizar este teléfono</button></div>
+  </div>
   </div>
   <p id="teamErr" style="color:var(--warn);margin:10px 0 0"></p>
   <div class="row"><button id="teamClose" style="flex:1">Cerrar</button></div>
@@ -2035,6 +2054,7 @@
     </section>
 
   <!-- ========== COMPARAR ========== -->
+  <section class="card hide subK" data-show="cmp" id="eqLista" style="grid-column:1/-1"><h2>Tus atletas</h2><div class="vBtns izq" id="eqAcc"><button data-eqa="atleta" class="mark set">Añadir atleta</button><button data-eqa="invitar">Invitar y organizar</button><button data-eqa="ent">Entrenador y clases</button></div><div id="eqRows"></div></section>
   <section class="card hide subS" data-show="cmp" style="grid-column:1/-1">
     <div class="row" style="margin-top:0;align-items:center"><h2 style="flex:1;margin:0">Resumen de la semana</h2>
       <button id="wkPrev" aria-label="Semana anterior">‹</button><b id="wkLbl" style="min-width:120px;text-align:center"></b><button id="wkNext" aria-label="Semana siguiente">›</button></div>
@@ -2165,6 +2185,7 @@
   <section class="card hide" data-show="home" id="homeCard" style="grid-column:1/-1">
     <canvas id="hPart" aria-hidden="true"></canvas>
     <button id="hAlert" class="hide"></button>
+    <div id="hEquipo" class="hide" aria-label="Tu equipo hoy"></div>
     <h2 id="hName"></h2><div id="hSub"></div>
     <!-- lo que toca hoy va arriba, antes de la figura, para verlo sin desplazarse -->
     <button id="hFirst" class="mark set hide"><svg class="ic"><use href="#i-atleta"/></svg>Mide tu salto en 1 minuto con la cámara</button>

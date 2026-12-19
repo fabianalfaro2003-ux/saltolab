@@ -604,9 +604,10 @@ function clAuto(a) {
   const ctx = entFaseDe(a, td), p = pl(td);
   let obj = null, min = base.min, nivel = nivel0, descanso = false;
   if (ctx) why.push(['fase', `Fase del macrociclo: ${ENT_FASES[ctx.f].n}${ctx.desc ? ', semana de descarga' : ''}.`]);
-  if (compite(td)) { obj = 'activacion'; min = 45; why.push(['plan', 'Hoy compite: solo una activación corta que despierte sin cansar.']); }
-  else if (compite(eMas(td, 1))) { obj = 'activacion'; min = 45; why.push(['plan', 'Mañana compite: activación corta con estímulos rápidos y nada de fatiga.']); }
-  else if (compite(eMas(td, -1))) { obj = 'prevencion'; min = 45; why.push(['plan', 'Ayer compitió: hoy toca recuperar.']); }
+  const cd = d => pl(d)?.cd;   // el plan del entrenador dice si hay competición cerca aunque el calendario no esté en este teléfono
+  if (compite(td) || cd(td) === 0) { obj = 'activacion'; min = 45; why.push(['plan', 'Hoy compite: solo una activación corta que despierte sin cansar.']); }
+  else if (compite(eMas(td, 1)) || cd(td) === -1) { obj = 'activacion'; min = 45; why.push(['plan', 'Mañana compite: activación corta con estímulos rápidos y nada de fatiga.']); }
+  else if (compite(eMas(td, -1)) || cd(td) === 1) { obj = 'prevencion'; min = 45; why.push(['plan', 'Ayer compitió: hoy toca recuperar.']); }
   else if (p && p.type !== 'Descanso') {
     obj = CL_TIPO[p.type] || 'tecnica';
     if (obj === 'aerobica' && (p.rpe || 0) >= 8 && SPORTS[sportOf(a)]?.t === 'eq' && nivel !== 'ini') obj = 'anaerobica';
@@ -639,6 +640,10 @@ function clAuto(a) {
   if (ctx?.G) { o.fase = ctx.f; o.desc = !!ctx.desc;
     const s = ctx.G.S.find(x => td >= x.lunes && td <= eMas(x.lunes, 6)), z = s?.ses.find(y => y.d === td), M = z && !descanso ? clMacroO(ctx.G, s, z, clMacroP(ctx.G)) : null;
     if (M && M.obj === obj) { Object.assign(o, { asp: M.asp, etapa: M.etapa, mod: M.mod, v: M.v }); const as = M.asp && clAspDe(M.sport, M.asp); if (as) why.push(['nota', M.etapa ? `Aspecto técnico de este mesociclo: ${as.n}. ${CL_ETAPA[M.etapa].n}.` : `Aspecto técnico de este mesociclo: ${as.n}.`]); } }
+  // sin el macrociclo en este teléfono (el atleta): la clase sale de las opciones que mandó su entrenador con el plan
+  else if (p?.co && !descanso && p.co.obj === obj) { const M = p.co;
+    Object.assign(o, { asp: M.asp || '', etapa: M.etapa || '', mod: M.mod || 'sep', v: M.v || 0, ...(M.fase ? { fase: M.fase, desc: !!M.desc } : {}), ...(M.ens ? { ens: M.ens, pr: M.pr } : {}) });
+    (p.cw || []).filter(([k]) => k !== 'plan' && k !== 'fase').forEach(w => why.push(w)); }
   return { o, why, descanso };
 }
 const CL_WHY = { plan: 'cal', fase: 'brujula', carga: 'prog', estado: 'corazon', nota: 'nota', ciencia: 'ciencia' };
@@ -951,8 +956,11 @@ function clParaOps() {
 function clHtml() {
   const a = athlete(), f = clForm(), esC = clEsC();
   const sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, n]) => `<option value="${k}"${String(k) === String(v) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
-  const A = a && clAuto(a);
-  let h = A ? `<div class="clHoy"><div class="clHoyT"><small>${entIco('rayo')}Clase automática</small><h3>${A.descanso ? 'Hoy toca descanso' : `Hoy: ${esc(CL_OBJ[A.o.obj][0])}`} <span class="mut">· ${A.o.min} min</span></h3></div>`
+  const A = a && clAuto(a), pc = !esC && a && db.plans.find(x => x.id === planId(dayKey(Date.now()), a.id))?.cr && db.plans.find(x => x.id === planId(dayKey(Date.now()), a.id));
+  let h = pc ? `<div class="clHoy"><div class="clHoyT"><small>${entIco('brujula')}De tu entrenador</small><h3>Hoy: ${esc(pc.cn || CL_OBJ[pc.cr.o?.obj]?.[0] || pc.type)} <span class="mut">· ${+pc.cr.dur || pc.min} min</span></h3></div>`
+      + `<p class="mut" style="margin:4px 0 0">Tu entrenador preparó esta clase para hoy y te la mandó tal cual.</p>` + clAutoHtml({ why: A.why.filter(([k]) => k === 'estado' || k === 'carga') })
+      + `<div class="vBtns izq"><button id="clAuto" class="mark set">${entIco('play')}Ver la clase de tu entrenador</button></div></div>`
+    : A ? `<div class="clHoy"><div class="clHoyT"><small>${entIco('rayo')}Clase automática</small><h3>${A.descanso ? 'Hoy toca descanso' : `Hoy: ${esc(CL_OBJ[A.o.obj][0])}`} <span class="mut">· ${A.o.min} min</span></h3></div>`
     + clAutoHtml(A) + `<div class="vBtns izq"><button id="clAuto" class="mark set">${entIco('play')}${A.descanso ? 'Armar la sesión suave' : 'Armar la clase de hoy'}</button></div></div>` : '';
   const op = esC ? clOpHtml() + clPtHtml() + clNotaHtml() : ''; h += op;
   if (A || op) h += `<h3 class="entH3">O ármala a tu medida</h3>`;
@@ -1032,7 +1040,7 @@ function clVista(R, esC) {
   h += CL.ed ? `<div class="vBtns izq"><button id="clEd" class="mark set">${entIco('ok')}Terminar de editar</button></div>`
     : `<div class="vBtns izq"><button id="clDar" class="mark set">${entIco('play')}Dar la clase</button><button id="clEd">${entIco('editar')}Editar la clase</button>`
       + `<button id="clGuardaMis">${entIco('nota')}${R.mid ? 'Guardar los cambios' : 'Guardar en Mis clases'}</button><button id="clComp">Compartir la clase</button></div>`;
-  if (esC || athlete()) h += `<div class="entForm clForm clPlan"><label>Fecha<input type="date" id="clFecha" value="${dayKey(Date.now())}"></label>${clParaDe(R).length ? `<label>Para${`<select id="clParaP">${clParaDe(R).map(([k, n]) => `<option value="${k}"${k === R.o.para ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`}</label>` : ''}</div><div class="vBtns izq"><button id="clPlanif">Ponerla en el Planificador semanal</button></div>`;
+  if (esC || athlete()) h += `<div class="entForm clForm clPlan"><label>Fecha<input type="date" id="clFecha" value="${dayKey(Date.now())}"></label>${clParaDe(R).length ? `<label>Para${`<select id="clParaP">${clParaDe(R).map(([k, n]) => `<option value="${k}"${k === R.o.para ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`}</label>` : ''}</div><div class="vBtns izq"><button id="clPlanif">${esC ? 'Mandarla a sus atletas' : 'Ponerla en el Planificador semanal'}</button></div>${esC ? '<p class="mut">Queda en el Planificador semanal y a cada atleta unido a tu equipo le llega esta misma clase en su app, con tus cambios.</p>' : ''}`;
   if (CL.msg) h += `<p class="entNota">${entIco('ok')}${esc(CL.msg)}</p>`;
   h += `<p class="mut">Es una propuesta de partida basada en la ciencia del entrenamiento: ajústala a tu grupo. Ímpetu no sustituye a un entrenador ni a un profesional de la salud.</p></div>`;
   return h;
@@ -1044,7 +1052,13 @@ function clLee() {
   if (r.tipo === 'ind') { r.jug = 1; r.para = clEsC() ? (r.quien ? 'a:' + r.quien : 'n') : 'a'; }
   return r;
 }
-function clArmaAuto() { const a = athlete(), A = clAuto(a); if (!A) return null; CL.seed = 0; CL.r = clMacroVar(clGenera({ ...A.o, a, seed: 0 }), A.o.v); CL.r.auto = A; return CL.r; }
+function clArmaAuto() { const a = athlete(), A = clAuto(a); if (!A) return null; CL.seed = 0;
+  const p = a && db.plans.find(x => x.id === planId(dayKey(Date.now()), a.id));
+  if (p?.cr && !clEsC()) {   // la clase que armó y mandó su entrenador, tal cual
+    const R = JSON.parse(JSON.stringify(p.cr)); R.D = {}; R.o = { ...(R.o || {}), quien: a.id }; R.avisos ||= [];
+    R.auto = { o: { ...A.o, ...R.o }, why: [['plan', `Tu entrenador preparó esta clase para hoy${p.cn ? `: ${p.cn}` : ''}.`], ...A.why.filter(([k]) => k === 'estado' || k === 'carga')], deEnt: 1 };
+    return CL.r = R; }
+  CL.r = clMacroVar(clGenera({ ...A.o, a, seed: 0 }), A.o.v); CL.r.auto = A; return CL.r; }
 function clArma() {
   const f = clLee(), a = athlete(); CL.o = f; localStorage.setItem(CL_KEY, JSON.stringify({ o: f }));
   const q = f.para?.startsWith('a:') ? db.athletes.find(x => x.id === f.para.slice(2)) : null;
@@ -1104,7 +1118,7 @@ function clEnlaza(c) {
   // mis clases
   on('#clGuardaMis', async () => { if (!R) return; let n = R.mn;
     if (!R.mid) { n = await pedir(T('Nombre de la clase'), `${T(CL_OBJ[R.o.obj][0])} · ${T(SPORTS[R.o.sport]?.n || '')}`); if (n == null) return; n = n.trim().slice(0, 50) || T(CL_OBJ[R.o.obj][0]); }
-    const nueva = !R.mid; clGuarda(R, n); CL.msg = nueva ? `Guardada en Mis clases como «${n}». Queda en este teléfono.` : 'Cambios guardados en Mis clases.';
+    const nueva = !R.mid; clGuarda(R, n); CL.msg = nueva ? (db.team ? `Guardada en Mis clases como «${n}». También llega a tus otros teléfonos y a tu cuenta.` : `Guardada en Mis clases como «${n}». Queda en este teléfono; con tu cuenta o la sincronización activada también se guarda en internet.`) : 'Cambios guardados en Mis clases.';
     if (typeof sonido === 'function') sonido('ok'); entDibuja(); });
   c.querySelectorAll('[data-clabre]').forEach(x => x.onclick = () => { const r = clAbre(x.dataset.clabre); if (!r) return; CL.r = r; CL.ed = false; CL.msg = ''; entDibuja(); $('.clVista')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   c.querySelectorAll('[data-clborra]').forEach(x => x.onclick = async () => { const L = clMis(), k = L.find(z => z.id === x.dataset.clborra); if (!k) return;
@@ -1114,9 +1128,12 @@ function clEnlaza(c) {
     const R = CL.r, d = $('#clFecha').value, para = $('#clParaP')?.value || 'a:' + athlete()?.id, A = entObjetivo(para), u = Date.now(); if (!d || !A.length) return;
     const ya = A.filter(a => db.plans.some(p => p.id === planId(d, a.id))).length;
     if (ya && !await pregunta(`${ya} ${ya === 1 ? 'atleta ya tiene' : 'atletas ya tienen'} algo ese día en el Planificador semanal. ¿Reemplazarlo por esta clase?`)) return;
-    A.forEach(a => { const id = planId(d, a.id), i = db.plans.findIndex(x => x.id === id), p = { id, u, athlete: a.id, date: new Date(d + 'T12:00').toISOString(), type: CL_OBJ[R.o.obj][1], min: R.dur, rpe: R.rpe };
+    // la clase completa viaja con el plan (sin los datos de cada atleta): el atleta la ve igual en su app
+    const cr = clEsC() ? JSON.parse(JSON.stringify({ ...R, o: { ...R.o, a: undefined }, D: undefined, auto: undefined, mid: undefined, edit: undefined })) : null, crOk = cr && JSON.stringify(cr).length <= 60000;
+    A.forEach(a => { const id = planId(d, a.id), i = db.plans.findIndex(x => x.id === id), old = i >= 0 ? db.plans[i] : null;
+      const p = { id, u, athlete: a.id, date: new Date(d + 'T12:00').toISOString(), type: CL_OBJ[R.o.obj][1], min: R.dur, rpe: R.rpe, ...(old?.f ? { f: old.f } : {}), ...(old?.ds ? { ds: 1 } : {}), ...(old?.cd != null ? { cd: old.cd } : {}), ...(crOk ? { cr, cn: (R.mn || CL_OBJ[R.o.obj][0]).slice(0, 60) } : {}) };
       if (i >= 0) db.plans[i] = p; else db.plans.push(p); db.deleted = db.deleted.filter(x => x.id !== id); });
-    persist(); refresh(); CL.msg = `Lista en el Planificador semanal para ${A.length === 1 ? A[0].name : A.length + ' atletas'}: ${CL_OBJ[R.o.obj][1]}, ${R.dur} min, RPE ${R.rpe}.`;
+    persist(); refresh(); CL.msg = `Lista en el Planificador semanal para ${A.length === 1 ? A[0].name : A.length + ' atletas'}: ${CL_OBJ[R.o.obj][1]}, ${R.dur} min, RPE ${R.rpe}.${crOk ? ' Los atletas unidos a tu equipo la ven completa en su app.' : ''}`;
     if (typeof sonido === 'function') sonido('sesion'); entDibuja();
   });
 }

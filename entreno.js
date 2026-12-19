@@ -290,6 +290,8 @@ function entGenCache(m) { const k = JSON.stringify(m.o); if (!ENT_C.has(k)) ENT_
 function entFaseDe(a, day) {
   const G = entMacroDe(a, day);
   if (G) { const s = G.S.find(x => day >= x.lunes && day <= eMas(x.lunes, 6)); return s && { f: s.f, desc: s.desc, meso: s.meso, sem: s.i + 1, tot: G.S.length, G, bl: s.bl, pd: s.pd }; }
+  const pl = a && db.plans.find(x => x.id === planId(day, a.id));   // el plan que mandó el entrenador trae la fase del macrociclo
+  if (pl?.f && ENT_FASES[pl.f]) return { f: pl.f, desc: !!pl.ds };
   const E = db.events.filter(x => dayKey(x.date) <= day && dayKey(x.end ?? x.date) >= day), has = t => E.find(x => x.type === t);
   const desc = !!has('Semana de descarga'), pre = has('Pretemporada');
   const f = has('Puesta a punto') ? 'T' : has('Transición') ? 'X' : has('Periodo competitivo') ? 'C'
@@ -309,9 +311,15 @@ async function entAplica(G) {
   const ses = G.S.flatMap(s => s.ses), choca = A.reduce((n, a) => n + ses.filter(z => db.plans.some(p => p.id === planId(z.d, a.id))).length, 0);
   const pisa = !choca || await pregunta(`Hay ${choca} días que ya tienen algo en el Planificador semanal. ¿Los reemplaza el macrociclo o se quedan como están y el macrociclo rellena el resto?`, { si: 'Reemplazarlos', no: 'Rellenar el resto' });
   const ids = { p: [], e: [] };
+  // lo que el atleta necesita para ver en su teléfono la misma clase y el mismo «por qué» que el entrenador: fase, descarga, competición cerca y opciones de la clase
+  const semDe = new Map(G.S.flatMap(s => s.ses.map(z => [z, s]))), cDias = new Set(G.C.map(c => c.d)), P = typeof clMacroP === 'function' ? clMacroP(G) : null;
+  const extra = new Map(ses.map(z => { const s = semDe.get(z), x = { f: s?.f, ...(s?.desc ? { ds: 1 } : {}) };
+    if (cDias.has(eMas(z.d, 1))) x.cd = -1; else if (cDias.has(z.d)) x.cd = 0; else if (cDias.has(eMas(z.d, -1))) x.cd = 1;
+    if (P && s) try { const o = clMacroO(G, s, z, P); if (o) { const { quien, ...co } = o; x.co = co; x.cw = clMacroWhy(G, s, z, o).slice(0, 8).map(([k, t]) => [k, String(t).slice(0, 200)]); } } catch {}
+    return [z, x]; }));
   A.forEach(a => ses.forEach(z => {
     const id = planId(z.d, a.id), i = db.plans.findIndex(x => x.id === id); if (i >= 0 && !pisa) return;
-    const p = { id, u, athlete: a.id, date: new Date(z.d + 'T12:00').toISOString(), type: z.type, min: z.min, rpe: z.rpe };
+    const p = { id, u, athlete: a.id, date: new Date(z.d + 'T12:00').toISOString(), type: z.type, min: z.min, rpe: z.rpe, ...extra.get(z) };
     if (i >= 0) db.plans[i] = p; else db.plans.push(p);
     db.deleted = db.deleted.filter(x => x.id !== id); ids.p.push(id);
   }));
@@ -538,7 +546,7 @@ function entDibuja() {
   const ecg = '0,20 30,20 38,20 44,8 50,32 56,4 62,26 68,20 100,20 130,20 138,20 144,8 150,32 156,4 162,26 168,20 200,20';
   c.innerHTML = `<div class="entHero"><div class="entAura" aria-hidden="true"><i></i><i></i><i></i></div>`
     + `<div class="entMarca" aria-hidden="true"><span class="entAnillo"></span><svg class="ic"><use href="#i-brujula"/></svg></div>`
-    + `<div class="entTit"><small>Tu entrenador personal</small><h2>${ENT_TABS[ENT.v][0] === 'Hoy' ? 'Entrenador' : esc(ENT_TABS[ENT.v][0])}</h2><p>${esc(ENT_TABS[ENT.v][2])}</p></div>`
+    + `<div class="entTit"><small>${perf === 'coach' || esCoach() ? 'Tu asistente para planificar' : 'Tu entrenador personal'}</small><h2>${ENT_TABS[ENT.v][0] === 'Hoy' ? 'Entrenador' : esc(ENT_TABS[ENT.v][0])}</h2><p>${esc(ENT_TABS[ENT.v][2])}</p></div>`
     + `<svg class="entEcg" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><polyline points="${ecg}"/></svg></div>`
     + `<nav class="seg entSeg" style="--n:${K.length};--i:${i0}"><span class="entInd" aria-hidden="true"></span>${K.map(b).join('')}</nav>`
     + `<div class="entCuerpo${nueva ? ' entEntra' : ''}">${ENT.v === 'plan' ? entPlanHtml() : ENT.v === 'aprende' ? entAprendeHtml() : ENT.v === 'clase' ? clHtml() : ENT.v === 'gym' ? gymHtml() : entHoyHtml()}</div>`;
@@ -563,7 +571,7 @@ function entHoyHtml() {
     : rd.lv === 1 ? ['y', 'Hoy llegas un poco por debajo de lo normal.', 'Baja un poco: una serie menos en cada ejercicio y el esfuerzo 1–2 puntos menos.']
     : ['g', 'Hoy llegas bien.', 'Entrena como está planificado.'];
   h += `<div class="entEst">${est ? `<p><i class="dot ${est[0]}" aria-hidden="true"></i><b>${est[1]}</b> ${est[2]}</p><p class="mut">${rd.why.map(([, t]) => esc(t)).join(' · ')}</p>`
-    : `<p>${entIco('corazon')}<b>¿Cómo ${yo ? 'llegas' : 'llega'} hoy?</b> Con el bienestar de 1 minuto o un CMJ, el entrenador ajusta la sesión a ${yo ? 'tu' : 'su'} estado.</p>`}
+    : `<p>${entIco('corazon')}<b>¿Cómo ${yo ? 'llegas' : 'llega'} hoy?</b> Con el bienestar de 1 minuto o un CMJ, la sesión se ajusta a ${yo ? 'tu' : 'su'} estado.</p>`}
     <div class="vBtns izq"><button data-eir="bienestar">Registrar el bienestar</button><button data-eir="cmj">Medir un CMJ</button></div></div>`;
   if (!p) {
     const enMacro = ctx?.G || Object.keys(st.macros).length;
@@ -588,7 +596,7 @@ function entHoyHtml() {
   const L = eLunes(td), wk = [...Array(7).keys()].map(i => eMas(L, i));
   h += `<h3 class="entH3">${yo ? 'Tu semana' : 'Su semana'}</h3><div class="entSem">` + wk.map((d, i) => {
     const q = db.plans.find(x => x.id === planId(d, a.id)), hecho = db.sessions.some(x => x.athlete === a.id && dayKey(x.date) === d);
-    return `<div class="${d === td ? 'hoy' : ''}${q ? '' : ' libre'}"><small>${DSEM3[i]} ${+d.slice(8)}</small><b>${q ? esc(q.type === 'Partido' ? (SPORTS[sportOf(a)]?.t === 'eq' ? 'Partido' : 'Competición') : q.type) : 'Descanso'}</b>${q && q.type !== 'Descanso' ? `<small>${q.min} min · ${q.rpe}/10</small>` : ''}${hecho ? entIco('ok', 'ag') : ''}</div>`; }).join('') + '</div>';
+    return `<div class="${d === td ? 'hoy' : ''}${q ? '' : ' libre'}"><small>${DSEM3[i]} ${+d.slice(8)}</small><b>${q ? esc(q.type === 'Partido' ? (SPORTS[sportOf(a)]?.t === 'eq' ? 'Partido' : 'Competición') : q.type) : (Object.keys(entSt().macros).length || ctx ? 'Descanso' : 'Sin plan')}</b>${q && q.type !== 'Descanso' ? `<small>${q.min} min · ${q.rpe}/10</small>` : ''}${hecho ? entIco('ok', 'ag') : ''}</div>`; }).join('') + '</div>';
   return h;
 }
 
@@ -788,7 +796,7 @@ function entGuiada(a) {
     if (cd && GS.end) { const left = (GS.end - Date.now()) / 1000; cd.textContent = mmss(Math.max(0, left)); if (left <= 0) { GS.end = 0; navigator.vibrate?.([300, 100, 300]); say('Tiempo', true); } } }, 500);
 }
 // botón en la pantalla Hoy y en la tarjeta del entrenador
-function entBoton() { return `<div style="margin-top:6px"><button data-ent style="padding:4px 10px">${entIco('brujula')}Tu entrenador: qué toca y cómo hacerlo</button></div>`; }
+function entBoton() { return `<div style="margin-top:6px"><button data-ent style="padding:4px 10px">${entIco('brujula')}${perf === 'coach' || esCoach() ? 'Entrenador: qué toca hoy y cómo darlo' : 'Tu entrenador: qué toca y cómo hacerlo'}</button></div>`; }
 document.addEventListener('click', e => { if (e.target.closest?.('[data-ent]')) { ENT.v = 'hoy'; vIr('entreno'); } });
 if (mode === 'home') refresh();
 
