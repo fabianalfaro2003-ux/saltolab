@@ -411,10 +411,27 @@ $('#athPic').onclick = async () => {
 
 // ---------- pestañas ----------
 let mode = 'jump', subSel = null;   // subSel: pantalla abierta de Progreso, Todo el equipo o Nutrición (null = menú)
+// ---------- rapidez: Entrenador (clases, técnica, gimnasio, guías), asistente, psicología y suplementos se cargan después de mostrar Hoy ----------
+// Así la app abre sin leer unos 570 KB de código que la primera pantalla no usa. Si se toca una de esas pantallas antes, se espera a que lleguen.
+const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri']), L: ['tecnica', 'guia', 'clase', 'asistente', 'psico', 'gym', 'supl'] };
+MODS.p = new Promise(ok => MODS.ok = ok);
+function modsCarga() {
+  if (MODS.ini) return MODS.p; MODS.ini = 1; let n = MODS.L.length;
+  const fin = () => { if (--n) return; MODS.listo = true; MODS.ok(); if (mode !== 'home') refresh(); };
+  MODS.L.forEach(f => { const s = document.createElement('script'); s.src = f + '.js'; s.async = false; s.onload = s.onerror = fin; document.body.append(s); });   // async = false: corren en este orden
+  return MODS.p;
+}
+document.addEventListener('DOMContentLoaded', () => requestAnimationFrame(() => setTimeout(modsCarga, 30)));
+addEventListener('click', e => {   // botones de esos archivos tocados antes de que lleguen: se repite el toque al llegar
+  if (MODS.listo) return; const b = e.target.closest?.('#asisFab, #nSupBtn, [data-supgo]'); if (!b) return;
+  e.preventDefault(); e.stopImmediatePropagation(); modsCarga().then(() => b.click());
+}, true);
 const MEASURE = ['jump', 'sprint', 'fv', 'gps'];
 let lastMeasure = 'jump';
 function setMode(m) {
   if (m === 'measure') m = lastMeasure;
+  if (!MODS.listo && MODS.de.has(m)) { MODS.quiere = m; modsCarga().then(() => { if (MODS.quiere === m) { MODS.quiere = null; setMode(m); } }); return; }   // su archivo aún no llega
+  MODS.quiere = null;
   if (m !== mode) lineChart.vistas?.clear();   // al volver a Progreso las líneas se dibujan otra vez
   if (m !== mode) subSel = null;
   if (MEASURE.includes(m)) lastMeasure = m;
@@ -4430,7 +4447,9 @@ if ('serviceWorker' in navigator && !window.Capacitor?.isNativePlatform?.()) {
       b.innerHTML = '<span>Hay una versión nueva de Ímpetu</span><button type="button">Actualizar</button>'; b.querySelector('button').onclick = reload; document.body.append(b); }
     addEventListener('visibilitychange', () => { if (!document.hidden && !ocupado()) reload(); });
   });
-  navigator.serviceWorker.register('sw.js');
+  // se instala al terminar de abrir, para no quitarle internet a la primera pantalla; 15 s después se guarda el resto de a poco (no con ahorro de datos)
+  addEventListener('load', () => { navigator.serviceWorker.register('sw.js');
+    setTimeout(() => { if (!navigator.connection?.saveData) navigator.serviceWorker.ready.then(r => r.active?.postMessage('rellena')).catch(() => {}); }, 15000); });
   // la app instalada puede quedar abierta días en segundo plano: al volver a ella se busca una versión nueva
   document.addEventListener('visibilitychange', () => { if (!document.hidden && H3.m) h3Go(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => {}); });

@@ -6,11 +6,19 @@
      Si agregas un servicio nuevo (otra API, otro CDN, otro mapa), añade su dirección aquí o el navegador lo bloqueará. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org https://upload.wikimedia.org https://thumb.wikimedia.org; media-src 'self' data: blob:; connect-src 'self' data: blob: https://vropwhnzmdqiigrtiapr.supabase.co https://world.openfoodfacts.org https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://storage.googleapis.com https://tiles.openfreemap.org https://ibasemaps-api.arcgis.com https://s3.amazonaws.com; frame-src https://www.youtube-nocookie.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script src="lang.js"></script>
+<!-- rapidez: se piden todos a la vez mientras se lee la página y corren en este orden al terminar de leerla.
+     tecnica, guia, clase, asistente, psico, gym y supl se cargan después de mostrar Hoy (modsCarga en app.js). -->
+<script src="app.js" defer></script>
+<script src="lesiones.js" defer></script>
+<script src="red.js" defer></script>
+<script src="entreno.js" defer></script>
+<script src="cuerpo.js" defer></script>
+<script src="salud.js" defer></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ímpetu</title>
 <link rel="manifest" href="manifest.json">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="preload" href="fuentes/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fuentes/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="theme-color" content="#070b0b">
 <link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -19,6 +27,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Ímpetu">
 <style>
+  /* fuentes guardadas en la app (fuentes/LEEME.txt): antes venían de Google Fonts y la primera pantalla esperaba esa conexión */
+  @font-face { font-family:'Inter'; font-style:normal; font-weight:400 700; font-display:swap; src:url(fuentes/inter.woff2) format('woff2'); }
+  @font-face { font-family:'Space Grotesk'; font-style:normal; font-weight:500 700; font-display:swap; src:url(fuentes/space-grotesk.woff2) format('woff2'); }
   * { box-sizing:border-box; }
   body { margin:0; font:15px/1.45 Inter,system-ui,sans-serif; background:var(--bg); color:var(--tx); }
   header { padding:18px 16px 4px; display:flex; gap:14px; flex-wrap:wrap; align-items:center; max-width:1200px; margin:auto; }
@@ -3150,18 +3161,5 @@
 </dialog>
 <dialog id="salDlg" aria-labelledby="salTit"></dialog>
 <dialog id="msgDlg" class="msgDlg" role="alertdialog"></dialog>
-<script src="app.js"></script>
-<script src="lesiones.js"></script>
-<script src="red.js"></script>
-<script src="entreno.js"></script>
-<script src="tecnica.js"></script>
-<script src="guia.js"></script>
-<script src="clase.js"></script>
-<script src="asistente.js"></script>
-<script src="psico.js"></script>
-<script src="cuerpo.js"></script>
-<script src="salud.js"></script>
-<script src="gym.js"></script>
-<script src="supl.js"></script>
 </body>
 </html>

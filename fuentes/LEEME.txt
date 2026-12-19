@@ -1,0 +1,4 @@
+Fuentes guardadas aquí para que la app no dependa de Google Fonts al abrir (más rápido y sin conexión).
+Inter (Rasmus Andersson) y Space Grotesk (Florian Karsten), ambas con licencia SIL Open Font License 1.1:
+https://openfontlicense.org
+Solo el grupo de letras latino (incluye español y portugués), fuentes variables 400–700 y 500–700, bajadas de Google Fonts.

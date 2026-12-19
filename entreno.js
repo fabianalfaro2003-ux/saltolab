@@ -801,7 +801,7 @@ function entGuiada(a) {
 // botón en la pantalla Hoy y en la tarjeta del entrenador
 function entBoton() { return `<div style="margin-top:6px"><button data-ent style="padding:4px 10px">${entIco('brujula')}${perf === 'coach' || esCoach() ? 'Entrenador: qué toca hoy y cómo darlo' : 'Tu entrenador: qué toca y cómo hacerlo'}</button></div>`; }
 document.addEventListener('click', e => { if (e.target.closest?.('[data-ent]')) { ENT.v = 'hoy'; vIr('entreno'); } });
-if (mode === 'home') refresh();
+if (mode === 'home') renderHome();   // el botón del Entrenador aparece en Hoy (antes refresh() rehacía también Medir y Progreso)
 
 // ---------- Tabla del macrociclo: la misma información en pantalla, en Excel (.xlsx) y para imprimir o guardar en PDF ----------
 // Periodos y tipos de mesociclo y microciclo según la nomenclatura clásica (Matveyev; Bompa y Buzzichelli 2018).
