@@ -4445,7 +4445,7 @@ const DEMO_CO = (location.search.match(/[?&]demo=(co|ayu)/) || [])[1];
 if (DEMO_CO && !localStorage.getItem('saltolab_demo')) {
   const u = Date.now() - 864e5;
   localStorage.clear(); localStorage.setItem('saltolab_demo', DEMO_CO);
-  Object.entries({ saltolab_perfil: 'coach', saltolab_noacc: '1', saltolab_tourI: 'done', saltolab_me: JSON.stringify({ name: DEMO_CO === 'co' ? 'Fabian' : 'Carlos' }) }).forEach(([k, v]) => localStorage.setItem(k, v));
+  Object.entries({ saltolab_lang: (location.search.match(/[?&]l=(es|en|pt)/) || [, 'es'])[1], saltolab_perfil: 'coach', saltolab_noacc: '1', saltolab_tourI: 'done', saltolab_me: JSON.stringify({ name: DEMO_CO === 'co' ? 'Fabian' : 'Carlos' }) }).forEach(([k, v]) => localStorage.setItem(k, v));
   localStorage.setItem('saltolab', JSON.stringify({ team: DEMO_CO === 'co' ? 'DEMO-DEMO-DEMO' : 'demo', ...(DEMO_CO === 'ayu' ? { rol: 'ayudante', cid: 'c1', chead: 'Fabian', cgrps: ['g1'], cname: 'Carlos' } : {}),
     groups: [{ id: 'g1', name: 'Sub-15', sport: 'futbol', u }, { id: 'g2', name: 'Sub-17', sport: 'futbol', u }],
     athletes: [{ id: 'a1', name: 'Ana', kg: 50, cm: 160, grp: 'g1', u }, { id: 'a2', name: 'Beto', kg: 62, cm: 172, grp: 'g1', u }, ...(DEMO_CO === 'co' ? [{ id: 'a3', name: 'Caro', kg: 58, cm: 165, grp: 'g2', u }] : [])], jumps: [] }));
