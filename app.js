@@ -9583,3 +9583,10 @@ if (/^#democalor/.test(location.hash)) setTimeout(() => {
   setMode('tools'); toolOpen(TOOLS.find(x => x.t.startsWith('Calor y altitud')), false);
   $('#hcT').value = 31; $('#hcH').value = 65; $('#hcSol').value = '1'; $('#alDeM').value = 2600; $('#alAM').value = 20; $('#alDe').value = 'Bogotá'; $('#alA').value = 'Barranquilla'; renderCalor();
 }, 1500);
+// ---- SOLO VISTA PREVIA: carga sana en jóvenes ----
+if (/^#demojovenes/.test(location.hash)) setTimeout(() => {
+  const a = athlete(); a.age = 13;
+  if (!db.sessions.some(x => x.type === 'demo joven')) { for (let k = 0; k < 7; k++) db.sessions.push({ id: uid(), u: Date.now(), athlete: a.id, date: new Date(Date.now() - k * 864e5).toISOString(), type: 'demo joven', min: 120, rpe: 6, load: 720 }); persist(); }
+  const O = JSON.parse(localStorage.getItem('saltolab_jov') || '{}'); O[a.id] = { l: 4, e: [1, 1, 1] }; localStorage.setItem('saltolab_jov', JSON.stringify(O));
+  setMode('tools'); toolOpen(TOOLS.find(x => x.t.startsWith('Carga sana en jóvenes')), false);
+}, 1500);
