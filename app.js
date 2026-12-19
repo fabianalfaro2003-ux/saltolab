@@ -4431,7 +4431,7 @@ function renderHome() {
     so ? so.soma[1] : H3REF[1],
     isFinite(kgN / cmN) && kgN > 0 ? ectoHC(kgN, cmN) : so ? so.soma[2] : H3REF[2]] : null, cmN);
 }
-function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); renderEA(); renderCalor(); renderJov(); } renderRemind(); renderWall(); }
+function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); renderEA(); renderCalor(); renderJov(); renderRecu(); } renderRemind(); renderWall(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -5617,6 +5617,27 @@ $('#eaQ').onchange = e => { const k = e.target.dataset?.eaq; if (!k) return; con
 $('#eaOut').onclick = e => { const b = e.target.closest('[data-eago]'); if (!b) return;
   if (b.dataset.eago === 'nutri') { setMode('nutri'); return scrollTo({ top: 0 }); }
   toolOpen(TOOLS.find(t => t.t.startsWith('Composición corporal'))); };
+// ---------- recuperación con evidencia (Dupuy 2018; Moore 2022; Piñero 2024; Mah 2011; Botonis 2021) ----------
+const RC = { sue: ['A', 'Dormir lo suficiente', 'Adultos 7–9 horas; jóvenes 8–10. Dormir más mejora el rendimiento: basquetbolistas que buscaron 10 horas en la cama corrieron más rápido y acertaron más tiros.'],
+  com: ['A', 'Comer y beber', 'En las 2 horas siguientes, carbohidratos y unos 0,3 g de proteína por kilo; repón entre el 100 % y el 120 % del peso perdido en líquidos.'],
+  sie: ['B', 'Siesta', 'De 20–30 minutos, o más larga (35–90 minutos) si durmió poco. Deja al menos 30 minutos entre la siesta y entrenar para despertarse del todo.'],
+  mas: ['B', 'Masaje', 'Es el método con más efecto sobre el dolor muscular y la sensación de cansancio.'],
+  cmp: ['B', 'Ropa de compresión', 'Medias o mallas de compresión unas horas después: bajan el dolor muscular y la sensación de cansancio.'],
+  fri: ['B', 'Agua fría', 'Unos 10 minutos a 10–15 °C ayudan a recuperar la potencia y bajan el dolor a las 24 horas. Justo después de la fuerza puede frenar la ganancia de músculo: úsala en torneos y semanas de partidos, no después del gimnasio.'],
+  act: ['C', 'Recuperación activa', 'Trote o bici suave 10–15 minutos: baja un poco el dolor, pero no el cansancio.'],
+  est: ['No sirve', 'Estiramientos para el dolor muscular', 'No reducen el dolor ni el cansancio después de entrenar. Sirven para la movilidad, en otro momento.'] };
+const RC_PLAN = { fza: ['sue', 'com', 'mas', 'cmp'], par: ['com', 'sue', 'fri', 'cmp', 'mas', 'sie'], res: ['com', 'sue', 'cmp', 'act'], sua: ['sue', 'com'] };
+const rcChip = n => `<span class="badge ${n === 'A' || n === 'B' ? 'lv2' : n === 'C' ? 'lv1' : 'lv0'}" style="margin-right:6px">${n}</span>`;
+function renderRecu() {
+  const a = athlete(), ses = $('#rcSes').value, px = +$('#rcProx').value, L = [...RC_PLAN[ses]];
+  if (px === 1 && !L.includes('sie')) L.push('sie'); if (px === 3 && ses === 'par') L.splice(L.indexOf('fri'), 1);
+  const W = lastOf(db.wellness, w => w.athlete === a.id && w.hrs && Date.now() - Date.parse(w.date) < 2 * 864e5), mn = a.age && a.age < 18 ? 8 : 7;
+  $('#rcPlan').innerHTML = `<ol style="margin:0;padding-left:22px">${L.map(k => `<li style="margin:6px 0">${rcChip(RC[k][0])}<b>${RC[k][1]}</b><br><span class="mut">${RC[k][2]}</span></li>`).join('')}</ol>`
+    + (ses === 'fza' ? '<p style="margin:6px 0 0">Hoy sin agua fría: después de la fuerza puede frenar la ganancia de músculo.</p>' : '')
+    + (W ? `<p style="margin:6px 0 0"><span>Anoche durmió</span> <b>${fx(W.hrs, 1, 'h')}</b>. ${W.hrs < mn ? '<span>Es poco: hoy la siesta y acostarse antes cuentan más que cualquier otra cosa.</span>' : '<span>Bien.</span>'}</p>` : '');
+  $('#rcLista').innerHTML = `<ul style="margin:0;padding-left:0;list-style:none">${Object.values(RC).map(([n, t, d]) => `<li style="margin:8px 0">${rcChip(n)}<b>${t}</b><br><span class="mut">${d}</span></li>`).join('')}</ul>`;
+}
+['#rcSes', '#rcProx'].forEach(id => $(id).onchange = renderRecu);
 // ---------- calor (WBGT) y altitud ----------
 // límites de WBGT (°C) de la ISO 7243 según el gasto (moderado, alto, muy alto), aclimatado / no aclimatado (Brimicombe 2024)
 const HC_LIM = { m: [28, 26], a: [26, 23], x: [25, 20] };
@@ -6244,6 +6265,12 @@ const SCI = [
     'Mountjoy M, Ackerman KE, Bailey DM, et al. (2023). 2023 International Olympic Committee\'s (IOC) consensus statement on Relative Energy Deficiency in Sport (REDs). British Journal of Sports Medicine, 57(17), 1073–1097.',
     'Loucks AB, Kiens B, Wright HH (2011). Energy availability in athletes. Journal of Sports Sciences, 29(sup1), S7–S15.',
     'Ainsworth BE, Haskell WL, Herrmann SD, et al. (2011). 2011 Compendium of Physical Activities: a second update of codes and MET values. Medicine & Science in Sports & Exercise, 43(8), 1575–1581.']],
+  ['Recuperación con evidencia', 'Niveles de evidencia de cada método a partir de metaanálisis: masaje, compresión e inmersión reducen el dolor muscular y la sensación de cansancio; los estiramientos no; el agua fría ayuda a recuperar la potencia y el dolor a las 24 h, pero justo después de la fuerza puede frenar la ganancia de músculo. Dormir más mejora el rendimiento. El plan según la sesión es un criterio de Ímpetu.', [
+    'Dupuy O, Douzi W, Theurot D, Bosquet L, Dugué B (2018). An evidence-based approach for choosing post-exercise recovery techniques to reduce markers of muscle damage, soreness, fatigue, and inflammation: a systematic review with meta-analysis. Frontiers in Physiology, 9, 403.',
+    'Moore E, Fuller JT, Buckley JD, et al. (2022). Impact of cold-water immersion compared with passive recovery following a single bout of strenuous exercise on athletic performance in physically active participants: a systematic review with meta-analysis and meta-regression. Sports Medicine, 52(7), 1667–1688.',
+    'Piñero A, Burke R, Augustin F, et al. (2024). Throwing cold water on muscle growth: a systematic review with meta-analysis of the effects of postexercise cold water immersion on resistance training-induced hypertrophy. European Journal of Sport Science, 24(2), 177–189.',
+    'Mah CD, Mah KE, Kezirian EJ, Dement WC (2011). The effects of sleep extension on the athletic performance of collegiate basketball players. Sleep, 34(7), 943–950.',
+    'Botonis PG, Koutouvakis N, Toubekis AG (2021). The impact of daytime napping on athletic performance: a narrative review. Scandinavian Journal of Medicine & Science in Sports, 31(12), 2164–2177.']],
   ['Calor y altitud', 'WBGT estimado = 0,567 × temperatura + 0,393 × presión de vapor + 3,94 (fórmula simple que en pleno sol se queda corta: por eso se sube un nivel). Límites de WBGT según la intensidad y la aclimatación de la norma ISO 7243; los niveles del semáforo son un criterio de Ímpetu. Pausas según el nivel de calor (Hosokawa 2021). Aclimatación de 60–90 min al día durante 2 semanas (Racinais 2023). Altitud: el VO₂máx baja ~6,3 % por cada 1000 m sobre los 300 m.', [
     'Racinais S, Hosokawa Y, Akama T, et al. (2023). IOC consensus statement on recommendations and regulations for sport events in the heat. British Journal of Sports Medicine, 57(1), 8–25.',
     'Hosokawa Y, Adams WM, Casa DJ, et al. (2021). Roundtable on preseason heat safety in secondary school athletics: environmental monitoring during activities in the heat. Journal of Athletic Training, 56(4), 362–371.',
@@ -7572,7 +7599,7 @@ const TOOL_CATS = [
   ['Fuerza y potencia', ['Fuerza máxima', 'Fuerza relativa', 'Índices de salto', 'Saltos en un video de partido', 'Salto horizontal', 'Lanzamiento de disco', 'Prensión manual', 'Calculadora de discos']],
   ['Velocidad y resistencia', ['Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Test Bronco', 'Tiempo de reacción']],
   ['Movimiento y vuelta al deporte', ['Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad', 'Copenhagen y puente', 'Calentamiento preventivo']],
-  ['Planificación y carga', ['Carga de entrenamiento', 'Carga por RPE', 'Planificador semanal', 'Calendario de temporada', 'Plantillas de rutinas', 'Recordatorios', 'Día de competición', 'Calor y altitud', 'Importar actividades del reloj']],
+  ['Planificación y carga', ['Carga de entrenamiento', 'Carga por RPE', 'Planificador semanal', 'Calendario de temporada', 'Plantillas de rutinas', 'Recordatorios', 'Día de competición', 'Recuperación con evidencia', 'Calor y altitud', 'Importar actividades del reloj']],
   ['Durante la sesión', ['Temporizador de intervalos', 'Pitidos para tests', 'Metrónomo', 'Estadísticas de partido']],
   ['Datos y referencias', ['Valores de referencia', 'Validación de la cámara', 'Copia de seguridad', 'Importar desde planilla']]];
 const NO_ATH = ['Planificación y carga', 'Durante la sesión', 'Datos y referencias'];   // no usan peso, estatura ni edad
@@ -7635,6 +7662,7 @@ const TOOL_D = {   // ícono y para qué sirve cada herramienta (por el comienzo
   'Plantillas de rutinas': ['nota', 'Ejercicios, series y cargas según el 1RM.'],
   'Recordatorios': ['reloj', 'Avisos del bienestar, la sesión del día y los tests.'],
   'Día de competición': ['trofeo', 'Comida, líquidos, cafeína y maleta del día.'],
+  'Recuperación con evidencia': ['luna', 'Sueño, siesta, agua fría, masaje y compresión: qué funciona y cuándo.'],
   'Calor y altitud': ['sol', 'Riesgo por calor, aclimatación y viajes entre la altura y la costa.'],
   'Importar actividades del reloj': ['descargar', 'Trae actividades .gpx de Strava, Garmin u otras apps.'],
   'Temporizador de intervalos': ['reloj', 'Trabajo y descanso con avisos de sonido.'],
