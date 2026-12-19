@@ -4431,7 +4431,7 @@ function renderHome() {
     so ? so.soma[1] : H3REF[1],
     isFinite(kgN / cmN) && kgN > 0 ? ectoHC(kgN, cmN) : so ? so.soma[2] : H3REF[2]] : null, cmN);
 }
-function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); renderEA(); renderCalor(); } renderRemind(); renderWall(); }
+function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); renderEA(); renderCalor(); renderJov(); } renderRemind(); renderWall(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -5548,6 +5548,35 @@ $('#osSave').onclick = () => {
   $('#osTxt').textContent = sub ? `Puntuación ${sc}/100: problema importante. Avísale a tu entrenador o a tu fisioterapeuta.` : sc ? `Puntuación ${sc}/100: problema leve; vigílalo la próxima semana.` : 'Sin problemas esta semana.';
   $('[name=os0][value="0"]').checked = true; osSync();
 };
+// ---------- carga sana en jóvenes (menores de 18): horas frente a la edad, juego libre, especialización y descanso (Jayanthi 2015; Brenner 2016) ----------
+const jovGet = () => { try { const o = JSON.parse(localStorage.getItem('saltolab_jov') || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
+function jovCalc(a, now = Date.now()) {
+  if (!(a.age > 0 && a.age < 18)) return null;
+  const S = db.sessions.filter(x => x.athlete === a.id && x.min > 0), d7 = dailyLoads(S.map(x => ({ date: x.date, load: x.min })), 28, now);
+  const h7 = d7.slice(0, 7).reduce((t, m) => t + m, 0) / 60, h4 = d7.reduce((t, m) => t + m, 0) / 60 / 4, desc = d7.slice(0, 7).filter(m => !m).length;
+  const P = jovGet()[a.id] ?? {}, esp = (P.e ?? []).filter(Boolean).length, mat = lastOf(db.tests, x => x.athlete === a.id && x.test === 'mat');
+  return { age: a.age, h7, h4, desc, libre: P.l, esp, off: mat?.off, ses: S.length };
+}
+function renderJov() {
+  const a = athlete(), r = jovCalc(a), P = jovGet()[a.id] ?? {};
+  if (document.activeElement !== $('#jvLibre')) $('#jvLibre').value = P.l ?? '';
+  $$('[data-jve]').forEach(c => c.checked = !!(P.e ?? [])[+c.dataset.jve]);
+  if (!r) { $('#jvOut').innerHTML = `<p class="mut" style="margin:0">${a.age >= 18 ? 'Esta herramienta es para menores de 18 años.' : 'Escribe la edad del atleta (arriba) para usarla.'}</p>`; $('#jvTxt').textContent = ''; return; }
+  const ic = ok => `<svg class="ic t ${ok ? 'ag' : 'aw'}" aria-hidden="true"><use href="#i-${ok ? 'ok' : 'alerta'}"/></svg>`, L = [];
+  if (!r.ses) L.push('<li class="mut">Registra las sesiones con su duración en «Carga de entrenamiento» para contar las horas.</li>');
+  else {
+    L.push(`<li>${ic(r.h7 <= r.age)} <span>Últimos 7 días:</span> <b>${fx(r.h7, 1, 'h')}</b> <span>de deporte organizado, con</span> <b>${fx(r.age, 0)}</b> <span>años.</span> ${r.h7 > r.age ? '<span>Son más horas que años: baja el volumen.</span>' : '<span>Por debajo de su edad.</span>'}</li>`);
+    L.push(`<li>${ic(r.desc >= 1)} <span>Días sin entrenar esta semana:</span> <b>${r.desc}</b>. ${r.desc >= 1 ? '<span>Bien: 1 o 2 días de descanso por semana.</span>' : '<span>Necesita al menos 1 o 2 días de descanso por semana.</span>'}</li>`);
+    if (r.libre > 0) { const q = r.h7 / r.libre; L.push(`<li>${ic(q <= 2)} <span>Deporte organizado frente a juego libre:</span> <b>${fx(q, 1)} a 1</b>. ${q > 2 ? '<span>Más del doble: que tenga más tiempo de juego libre.</span>' : '<span>Equilibrado.</span>'}</li>`); }
+    else if (r.libre === 0) L.push(`<li>${ic(false)} <span>Sin juego libre: jugar sin entrenador (en el parque, con amigos) también cuenta y protege.</span></li>`);
+  }
+  if (isFinite(r.off) && Math.abs(r.off) <= 1) L.push(`<li>${ic(false)} <span>Está en el estirón (Maduración): vigila el volumen de saltos y las cargas altas, y los dolores de rodilla o talón.</span></li>`);
+  $('#jvOut').innerHTML = `<ul style="margin:0;padding-left:0;list-style:none;display:grid;gap:6px">${L.join('')}</ul>`;
+  $('#jvTxt').innerHTML = r.esp >= 3 ? `<span>Especialización alta.</span> ${r.age < 15 ? '<span>Antes de los 15 o 16 años conviene probar varios deportes y tener 2 o 3 meses al año sin su deporte.</span>' : '<span>Que tenga 2 o 3 meses al año sin su deporte, repartidos.</span>'}`
+    : r.esp === 2 ? '<span>Especialización moderada.</span>' : '<span>Especialización baja.</span>';
+}
+$('#jvLibre').addEventListener('input', () => { const a = athlete(), O = jovGet(), v = parseFloat($('#jvLibre').value); (O[a.id] ??= {}).l = isFinite(v) && v >= 0 ? v : undefined; localStorage.setItem('saltolab_jov', JSON.stringify(O)); renderJov(); });
+$$('[data-jve]').forEach(c => c.onchange = () => { const a = athlete(), O = jovGet(), P = O[a.id] ??= {}; P.e = [0, 1, 2].map(i => $(`[data-jve="${i}"]`).checked ? 1 : 0); localStorage.setItem('saltolab_jov', JSON.stringify(O)); renderJov(); });
 // ---------- energía disponible (REDs): (kcal comidas − gasto del ejercicio) ÷ masa libre de grasa; señales de alerta solo en este teléfono ----------
 const EA_Q = [['reg', 'Le falta la regla 3 meses o más, o le llega muy irregular (sin anticonceptivos hormonales)', 'F'], ['hue', 'Ha tenido una fractura por estrés u otra lesión de hueso en el último año'],
   ['can', 'Está cansado o sin energía casi todos los días, aunque duerma bien'], ['pes', 'Ha bajado de peso sin buscarlo o rinde menos sin un motivo claro'],
@@ -5962,6 +5991,7 @@ function athAlerts(a) {
   if (wt && (wt.score <= 12 || wt.score < 0.9 * avg)) al.push(['lv0', 'Bienestar bajo']);
   if (r > 1.5) al.push(['lv0', 'Carga muy alta']); else if (r > 1.3) al.push(['lv1', 'Carga en aumento']);
   if (db.injuries.some(x => x.athlete === a.id && injActive(x))) al.push(['lv0', 'Lesionado']);
+  const jv = jovCalc(a); if (jv && jv.h7 > jv.age) al.push(['lv1', 'Más horas que años']);
   if (!lastTest) al.push(['lv1', 'Sin tests']); else if (Date.now() - lastTest > 4 * WEEK) al.push(['lv1', `Sin tests hace ${Math.floor((Date.now() - lastTest) / WEEK)} sem.`]);
   return al;
 }
@@ -6221,6 +6251,9 @@ const SCI = [
     'Brimicombe C, Lo CHB, Pappenberger F, et al. (2023). Wet Bulb Globe Temperature: indicating extreme heat risk on a global grid. GeoHealth, 7(2), e2022GH000701.',
     'Wehrlin JP, Hallén J (2006). Linear decrease in VO2max and performance with increasing altitude in endurance athletes. European Journal of Applied Physiology, 96(4), 404–412.',
     'Garvican-Lewis LA, Halliday I, Abbiss CR, Saunders PU, Gore CJ (2015). Altitude exposure at 1800 m increases haemoglobin mass in distance runners. Journal of Sports Science and Medicine, 14(2), 413–417.']],
+  ['Carga sana en jóvenes', 'Horas de deporte organizado de los últimos 7 días (minutos de las sesiones) frente a la edad en años; relación con las horas de juego libre; especialización con 3 preguntas (0–1 baja, 2 moderada, 3 alta); días sin sesión en la semana.', [
+    'Jayanthi NA, LaBella CR, Fischer D, Pasulka J, Dugas LR (2015). Sports-specialized intensive training and the risk of injury in young athletes: a clinical case-control study. American Journal of Sports Medicine, 43(4), 794–801.',
+    'Brenner JS, Council on Sports Medicine and Fitness (2016). Sports specialization and intensive training in young athletes. Pediatrics, 138(3), e20162148.']],
   ['Carga de entrenamiento y planificador', 'Carga = RPE de sesión × minutos; monotonía; relación aguda:crónica (7 / 28 días).', [
     'Foster C (1998). Monitoring training in athletes with reference to overtraining syndrome. Medicine & Science in Sports & Exercise, 30(7), 1164–1168.',
     'Foster C, Florhaug JA, Franklin J, et al. (2001). A new approach to monitoring exercise training. Journal of Strength and Conditioning Research, 15(1), 109–115.',
@@ -7535,7 +7568,7 @@ $$('nav button').forEach(b => b.addEventListener('click', showGuideV));
 
 // ---------- índice de herramientas: una a la vez, por categorías y con buscador ----------
 const TOOL_CATS = [
-  ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Molestias semanales', 'Ciclo menstrual', 'Energía y nutrición diaria', 'Energía disponible', 'Maduración', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Registro de lesiones', 'Salud antes de entrenar']],
+  ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Molestias semanales', 'Ciclo menstrual', 'Energía y nutrición diaria', 'Energía disponible', 'Maduración', 'Carga sana en jóvenes', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Registro de lesiones', 'Salud antes de entrenar']],
   ['Fuerza y potencia', ['Fuerza máxima', 'Fuerza relativa', 'Índices de salto', 'Saltos en un video de partido', 'Salto horizontal', 'Lanzamiento de disco', 'Prensión manual', 'Calculadora de discos']],
   ['Velocidad y resistencia', ['Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Test Bronco', 'Tiempo de reacción']],
   ['Movimiento y vuelta al deporte', ['Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad', 'Copenhagen y puente', 'Calentamiento preventivo']],
@@ -7568,6 +7601,7 @@ const TOOL_D = {   // ícono y para qué sirve cada herramienta (por el comienzo
   'Energía y nutrición diaria': ['fuego', 'Calorías y macronutrientes según el entrenamiento.'],
   'Energía disponible': ['fuego', 'Si come lo suficiente para lo que entrena (REDs).'],
   'Maduración': ['sube', 'Pico de crecimiento y edad biológica en jóvenes.'],
+  'Carga sana en jóvenes': ['escudo', 'Horas de deporte frente a la edad, juego libre y especialización.'],
   'Tasa de sudoración': ['matraz', 'Cuánto líquido pierde y cuánto beber.'],
   'Variabilidad de la frecuencia': ['corazon', 'VFC de la mañana para ver la recuperación.'],
   'Registro de lesiones': ['curita', 'Lesiones, días de baja y vuelta al entrenamiento.'],
