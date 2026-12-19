@@ -55,6 +55,7 @@ declare
   q text := coalesce(current_setting('sl.quien', true), ''); d jsonb := new.data; ath text := new.data ->> 'athlete';
   nuevo boolean := tg_op = 'INSERT' or old.deleted; nom text; t text; c text; tp text; ir text; tg text; dia text; s record;
 begin
+  begin   -- un fallo aquí nunca debe frenar la sincronización
   if new.deleted or d is null or ath is null then return null; end if;
   if q = 'atleta' then   -- del atleta al entrenador
     select coalesce(nullif(a.data ->> 'name', ''), 'Un atleta') into nom from public.items a where a.team = new.team and a.id = ath and a.kind = 'athlete';
@@ -97,6 +98,8 @@ begin
       if public.sl_aviso_quiere(s.prefs, tp) then perform public.sl_aviso_cola(s.endpoint, tp, t, c, ir, tg); end if;
     end loop;
   end if;
+  exception when others then raise warning 'aviso: %', sqlerrm;
+  end;
   return null;
 end $$;
 
@@ -104,11 +107,14 @@ end $$;
 create or replace function public.sl_aviso_union() returns trigger language plpgsql security definer set search_path to '' as $$
 declare s record;
 begin
+  begin   -- un fallo aquí nunca debe frenar la sincronización
   for s in select p.endpoint, p.prefs from public.push_subs p where p.team = new.team and p.rol = 'coach' and p.coach_id is null loop
     if public.sl_aviso_quiere(s.prefs, 'equipo') then
       perform public.sl_aviso_cola(s.endpoint, 'equipo', 'Equipo', left(new.name, 40) || ' se unió a tu equipo.', 'equipo', 'union:' || new.athlete);
     end if;
   end loop;
+  exception when others then raise warning 'aviso: %', sqlerrm;
+  end;
   return null;
 end $$;
 
@@ -128,6 +134,7 @@ end $$;
 create or replace function public.sl_aviso_red_tg() returns trigger language plpgsql security definer set search_path to '' as $$
 declare dueno uuid;
 begin
+  begin   -- un fallo aquí nunca debe frenar la sincronización
   if tg_table_name = 'red_comentarios' then
     select uid into dueno from public.red_posts where id = new.post;
     perform public.sl_aviso_red(dueno, new.uid, 'red', 'Comunidad', '{} comentó tu foto: ' || left(new.texto, 80), 'cmt:' || new.id);
@@ -147,18 +154,23 @@ begin
       perform public.sl_aviso_red(new.objetivo, new.uid, 'like', 'Comunidad', 'A {} le gustó tu perfil.', 'likep');
     end if;
   end if;
+  exception when others then raise warning 'aviso: %', sqlerrm;
+  end;
   return null;
 end $$;
 
 -- 5. Al terminar cada guardado, si quedó algún aviso en la cola, se despierta a la función que los envía (una sola vez)
 create or replace function public.sl_aviso_envia() returns trigger language plpgsql security definer set search_path to '' as $$
 begin
+  begin   -- un fallo aquí nunca debe frenar la sincronización
   if coalesce(current_setting('sl.avisar', true), '') = '1' then
     perform set_config('sl.avisar', '', true);
     perform net.http_post(url := 'https://vropwhnzmdqiigrtiapr.supabase.co/functions/v1/push-diario',
       headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron', (select cron_secret from public.push_cfg where id = 1)),
       body := '{"ya": true}'::jsonb);
   end if;
+  exception when others then raise warning 'aviso: %', sqlerrm;
+  end;
   return null;
 end $$;
 
