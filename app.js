@@ -4345,11 +4345,15 @@ if ('serviceWorker' in navigator && !window.Capacitor?.isNativePlatform?.()) {
   const hadController = !!navigator.serviceWorker.controller;
   let reloaded = false;
   const reload = () => { if (!reloaded) { reloaded = true; location.reload(); } };
+  // ocupado: con un vídeo cargado, la cámara, una grabación GPS, un cronómetro o una ventana abierta no se recarga sola
+  const ocupado = () => !!(v.src || LIVE.on || REC.on || GS || GC.t0 || !$('#cam').classList.contains('hide') || document.querySelector('dialog[open]') || document.activeElement?.matches('input, textarea, select'));
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController) return;
-    // si está llenando algo, se recarga cuando salga de la app para no perderlo
-    if (document.querySelector('dialog[open]') || document.activeElement?.matches('input, textarea, select')) addEventListener('visibilitychange', () => document.hidden && reload());
-    else reload();
+    if (!ocupado()) return reload();
+    // si está haciendo algo, se avisa con una franja y se recarga cuando lo pida o al volver a la app sin nada a medias
+    if (!$('#nuevaV')) { const b = document.createElement('div'); b.id = 'nuevaV'; b.className = 'nuevaV'; b.setAttribute('role', 'status');
+      b.innerHTML = '<span>Hay una versión nueva de Ímpetu</span><button type="button">Actualizar</button>'; b.querySelector('button').onclick = reload; document.body.append(b); }
+    addEventListener('visibilitychange', () => { if (!document.hidden && !ocupado()) reload(); });
   });
   navigator.serviceWorker.register('sw.js');
   // la app instalada puede quedar abierta días en segundo plano: al volver a ella se busca una versión nueva

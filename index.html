@@ -1362,6 +1362,8 @@
   @keyframes okBoton { 30% { scale:.96; } 60% { scale:1.03; } }
   @keyframes esqBrillo { to { transform:translateX(100%); } }
   /* avisos y preguntas propios de la app */
+  .nuevaV { position:fixed; left:12px; right:12px; bottom:calc(84px + env(safe-area-inset-bottom)); z-index:60; display:flex; align-items:center; gap:10px; justify-content:space-between; padding:10px 12px 10px 16px; border-radius:14px; background:var(--card); border:1px solid var(--acc); box-shadow:0 12px 32px rgba(0,0,0,.4); font-size:15px; }
+  .nuevaV button { min-height:40px; background:var(--acc); color:#0c1010; border-color:var(--acc); }
   .msgDlg { max-width:420px; width:calc(100% - 32px); border-radius:16px; padding:20px; }
   .msgDlg .msgTxt { margin:0 0 16px; font-size:16px; line-height:1.45; white-space:pre-line; }
   .msgDlg .msgIn { width:100%; margin:0 0 16px; font-size:16px; }
