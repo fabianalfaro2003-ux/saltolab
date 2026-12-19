@@ -9032,7 +9032,7 @@ function showPush() {
   if (!c) return;
   $('#pushHour').value = c.hour || '07:00'; $('#avDiario').checked = c.diario !== false; $('#pushHour').disabled = c.diario === false;
   const q = avQuien(), P = c.prefs || {}, L = [...(q.rol ? AV_TIPOS[q.rol] : []), ...(auth() ? AV_TIPOS.red : [])];
-  const fila = ([k, t]) => `<label><input type="checkbox" data-av="${k}"${P[k] ?? k !== 'like' ? ' checked' : ''}> ${esc(T(t))}</label>`;
+  const fila = ([k, t]) => `<label class="chk avChk"><input type="checkbox" data-av="${k}"${P[k] ?? k !== 'like' ? ' checked' : ''}> ${esc(T(t))}</label>`;
   $('#avTipos').innerHTML = L.map(fila).join('') + (q.rol ? '' : `<p class="mut" style="margin:4px 0 0">${esc(T('Para los avisos del equipo, une este teléfono a tu equipo en Equipo (con tu código de entrenador o el enlace que te envió tu entrenador).'))}</p>`)
     + (auth() ? '' : `<p class="mut" style="margin:4px 0 0">${esc(T('Con una cuenta también te avisa de Comunidad: comentarios, seguidores y retos.'))}</p>`);
   $('#avTipos').querySelectorAll('[data-av]').forEach(x => x.onchange = () => { const c2 = pushCfg(); if (!c2) return; pushCfgSet({ ...c2, prefs: { ...(c2.prefs || {}), [x.dataset.av]: x.checked } }); avisosYo().catch(() => {}); });
