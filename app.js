@@ -3320,6 +3320,100 @@ async function hcSync(ask) {   // los últimos 7 días, sumados por día; ask = 
 }
 $('#nStepSync').onclick = () => hcSync(true);
 if (HC && localStorage.getItem('saltolab_hc')) hcSync(false);   // ya dio permiso antes: se actualiza al abrir la app
+// ---------- sueño, pulso en reposo y VFC del reloj, desde Health Connect (app de Android) ----------
+// Lee los últimos 8 días. El sueño de cada noche (sin los ratos despierto) llena las horas del bienestar de ese día; la VFC
+// (rMSSD de la noche, mediana) entra como medición de VFC del día, salvo que ese día ya haya una escrita a mano; el pulso en
+// reposo se queda solo en este teléfono y avisa si sube 5 lpm o más sobre su media (Buchheit 2014).
+const HCD_K = 'saltolab_hcsalud', HCD_TIPOS = ['sleep', 'restingHeartRate', 'heartRateVariability'];
+const hcdGet = () => { try { return JSON.parse(localStorage.getItem(HCD_K) || '{}'); } catch { return {}; } };
+const hcdImp = () => { try { return new Set(JSON.parse(localStorage.getItem('saltolab_hcimp') || '[]')); } catch { return new Set(); } };
+const hcdMed = L => { const s = [...L].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+// noches de sueño: cada tramo cuenta para el día en que termina si termina antes de las 14:00 (las siestas no cuentan)
+function hcdSueno(samples) {
+  const N = {};
+  (samples ?? []).forEach(x => {
+    const fin = new Date(x.endDate); if (isNaN(fin) || fin.getHours() >= 14) return;
+    const min = x.stages?.length ? x.stages.filter(s => s.stage !== 'awake' && s.stage !== 'inBed').reduce((t, s) => t + (s.durationMinutes ?? (Date.parse(s.endDate) - Date.parse(s.startDate)) / 6e4), 0)
+      : x.sleepState === 'awake' || x.sleepState === 'inBed' ? 0 : +x.value;
+    if (min > 0) { const d = dayKey(fin); N[d] = (N[d] || 0) + min; }
+  });
+  return Object.fromEntries(Object.entries(N).filter(([, m]) => m >= 60 && m <= 16 * 60).map(([d, m]) => [d, Math.round(m / 6) / 10]));
+}
+// VFC de la noche: mediana de las mediciones entre las 00:00 y las 10:00
+function hcdVfc(samples) {
+  const N = {};
+  (samples ?? []).forEach(x => { const t = new Date(x.startDate), v = +x.value; if (isNaN(t) || t.getHours() >= 10 || !(v > 3 && v < 300)) return; (N[dayKey(t)] ??= []).push(v); });
+  return Object.fromEntries(Object.entries(N).map(([d, L]) => [d, Math.round(hcdMed(L) * 10) / 10]));
+}
+async function hcdTrae(ask) {
+  const msg = t => { const m = $('#hcdMsg'); if (m) m.textContent = t; };
+  if (!HC) return;
+  try {
+    if (!(await HC.isAvailable()).available) {
+      if (ask && await pregunta(T('Health Connect no está instalado o está desactivado. ¿Abrir sus ajustes?'))) await HC.openHealthConnectSettings(); return; }
+    if (ask) {
+      msg(T('Pidiendo permiso a Health Connect…'));
+      let r; try { r = await HC.requestAuthorization({ read: HCD_TIPOS }); }
+      catch { return msg(T('Esta versión de la app de Android no puede leer el sueño, el pulso ni la VFC. Hace falta actualizarla.')); }
+      if (Array.isArray(r?.readAuthorized) && !r.readAuthorized.some(t => HCD_TIPOS.includes(t))) return msg(T('Health Connect no dio permiso. Puedes darlo en sus ajustes, en los permisos de Ímpetu.'));
+    }
+    msg(T('Leyendo Health Connect…'));
+    const a = athlete(), end = new Date(), start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - 7);
+    const q = { startDate: start.toISOString(), endDate: end.toISOString() }, lee = p => p.catch(() => null);
+    const [S, R, V] = await Promise.all([lee(HC.readSamples({ ...q, dataType: 'sleep', limit: 300 })),
+      lee(HC.queryAggregated({ ...q, dataType: 'restingHeartRate', bucket: 'day', aggregation: 'average' })), lee(HC.readSamples({ ...q, dataType: 'heartRateVariability', limit: 500 }))]);
+    if (!S && !R && !V) return msg(T('No se pudo leer Health Connect. Revisa que Ímpetu tenga permiso en sus ajustes.'));
+    const D = hcdGet(), me = D[a.id] ??= {}, dia = d => (me[d] ??= {});
+    const sue = hcdSueno(S?.samples), vfc = hcdVfc(V?.samples);
+    Object.entries(sue).forEach(([d, h]) => dia(d).s = h);
+    (R?.samples ?? []).forEach(x => { const v = +x.value; if (v > 25 && v < 130) dia(dayKey(new Date(x.startDate))).r = Math.round(v); });
+    Object.entries(vfc).forEach(([d, v]) => dia(d).v = v);
+    Object.keys(me).filter(d => Date.now() - Date.parse(d) > 60 * 864e5).forEach(d => delete me[d]);
+    localStorage.setItem(HCD_K, JSON.stringify(D));
+    // al bienestar y a la VFC del atleta: sin pisar lo escrito a mano
+    let ch = false; const imp = hcdImp();
+    Object.entries(sue).forEach(([d, h]) => db.wellness.filter(w => w.athlete === a.id && dayKey(w.date) === d && !w.hrs).forEach(w => { w.hrs = h; w.u = Date.now(); ch = true; }));
+    Object.entries(vfc).forEach(([d, v]) => {
+      const L = db.tests.filter(t => t.athlete === a.id && t.test === 'hrv' && dayKey(t.date) === d);
+      if (L.some(t => !imp.has(t.id))) return;   // ese día la escribió a mano
+      const t = L[0]; if (t && t.v === v) return;
+      if (t) { t.v = v; t.u = Date.now(); } else { const id = uid(); db.tests.push({ id, u: Date.now(), athlete: a.id, date: new Date(d + 'T07:00').toISOString(), test: 'hrv', v }); imp.add(id); }
+      ch = true;
+    });
+    localStorage.setItem('saltolab_hcimp', JSON.stringify([...imp].slice(-200)));
+    const hoy = me[dayKey(Date.now())]?.s; if (hoy && $('#wHrs') && !$('#wHrs').value && document.activeElement !== $('#wHrs')) $('#wHrs').value = String(hoy).replace('.', ',');
+    localStorage.setItem('saltolab_hcd', '1');
+    if (ch) persist();
+    msg(Object.keys(sue).length + Object.keys(vfc).length + (R?.samples?.length || 0) ? '' : T('Health Connect no tiene datos de sueño, pulso ni VFC de esta semana. Revisa que la app de tu reloj los guarde en Health Connect.'));
+    renderHcd(); if (ch) refresh();
+  } catch (e) { if (ask) msg(T('No se pudo leer Health Connect: {}').replace('{}', e?.message ?? e)); }
+}
+// pulso en reposo de hoy (o el último) frente a la media de los días anteriores
+function hcdPulso(aid) {
+  const me = hcdGet()[aid] ?? {}, L = Object.keys(me).filter(d => me[d].r && Date.now() - Date.parse(d) < 9 * 864e5).sort();
+  if (L.length < 5) return null;
+  const ult = L.at(-1); if (Date.now() - Date.parse(ult + 'T12:00') > 2 * 864e5) return null;
+  const hoy = me[ult].r, base = mean(L.slice(0, -1).map(d => me[d].r));
+  return { hoy, base, alto: hoy >= base + 5 };
+}
+function renderHcd() {
+  const box = $('#hcdOut'); if (!box) return;
+  $('#hcdGo').classList.toggle('hide', !HC); $('#hcdNo').classList.toggle('hide', !!HC);
+  const a = athlete(), me = hcdGet()[a.id] ?? {}, td = new Date(); td.setHours(12, 0, 0, 0);
+  const dias = [...Array(7)].map((_, i) => dayKey(new Date(td - i * 864e5)));
+  if (!dias.some(d => me[d])) { box.innerHTML = HC ? `<p class="mut" style="margin:0">${T('Toca «Traer de Health Connect» para ver la última semana.')}</p>` : ''; return; }
+  const c = v => v == null ? '<span class="mut">—</span>' : v;
+  let h = `<table><thead><tr><th>Día</th><th>Sueño</th><th>Pulso en reposo</th><th>VFC (rMSSD)</th></tr></thead><tbody>`
+    + dias.map(d => { const x = me[d] ?? {}; return `<tr><td>${new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' })}</td><td>${c(x.s != null ? fx(x.s, 1, 'h') : null)}</td><td>${c(x.r != null ? fx(x.r, 0, 'lpm') : null)}</td><td>${c(x.v != null ? fx(x.v, 0, 'ms') : null)}</td></tr>`; }).join('') + '</tbody></table>';
+  const S = dias.map(d => me[d]?.s).filter(Boolean), mn = a.age && a.age < 18 ? 8 : 7, P = hcdPulso(a.id), V = hrvStats(a.id), L = [];
+  if (S.length >= 3) { const m = mean(S); L.push([m >= mn ? 2 : m >= mn - 1 ? 1 : 0, `<span>Sueño:</span> <b>${fx(m, 1, 'h')}</b> <span>de media.</span> ${m >= mn ? '<span>Bien.</span>' : `<span>${mn === 8 ? 'A su edad se recomiendan 8–10 horas.' : 'Se recomiendan 7–9 horas.'}</span>`}`]); }
+  if (P) L.push([P.alto ? 1 : 2, `<span>Pulso en reposo:</span> <b>${fx(P.hoy, 0, 'lpm')}</b> <span>(habitual ${fx(P.base, 0)}).</span> ${P.alto ? '<span>5 lpm o más por encima: puede ser cansancio, poco sueño, calor o el comienzo de una enfermedad.</span>' : '<span>Normal.</span>'}`]);
+  if (V) L.push([V.low ? 1 : 2, `<span>VFC:</span> <span>${V.txt}</span>`]);
+  h += L.length ? `<ul style="margin:8px 0 0;padding-left:0;list-style:none">${L.map(([l, t]) => `<li style="margin:6px 0">${['<i class="dot r" aria-hidden="true"></i>', '<i class="dot y" aria-hidden="true"></i>', '<i class="dot g" aria-hidden="true"></i>'][l]} ${t}</li>`).join('')}</ul>` : '';
+  box.innerHTML = h;
+}
+$('#hcdGo').onclick = () => hcdTrae(true);
+if (HC && localStorage.getItem('saltolab_hcd')) setTimeout(() => hcdTrae(false), 2500);   // ya dio permiso: se actualiza al abrir la app
 // ---------- IA (Claude) a través de la función «ia» de Supabase: la clave vive en el servidor ----------
 async function ia(body) {
   const tok = await authTok().catch(() => null); if (!tok) throw new Error(T('Entra con tu cuenta para usar la IA.'));
@@ -4436,7 +4530,7 @@ function renderHome() {
     so ? so.soma[1] : H3REF[1],
     isFinite(kgN / cmN) && kgN > 0 ? ectoHC(kgN, cmN) : so ? so.soma[2] : H3REF[2]] : null, cmN);
 }
-function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); renderEA(); renderCalor(); renderJov(); renderRecu(); renderVid(); } renderRemind(); renderWall(); }
+function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); renderEA(); renderCalor(); renderJov(); renderRecu(); renderVid(); renderHcd(); } renderRemind(); renderWall(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -6516,6 +6610,11 @@ const SCI = [
   ['Carga sana en jóvenes', 'Horas de deporte organizado de los últimos 7 días (minutos de las sesiones) frente a la edad en años; relación con las horas de juego libre; especialización con 3 preguntas (0–1 baja, 2 moderada, 3 alta); días sin sesión en la semana.', [
     'Jayanthi NA, LaBella CR, Fischer D, Pasulka J, Dugas LR (2015). Sports-specialized intensive training and the risk of injury in young athletes: a clinical case-control study. American Journal of Sports Medicine, 43(4), 794–801.',
     'Brenner JS, Council on Sports Medicine and Fitness (2016). Sports specialization and intensive training in young athletes. Pediatrics, 138(3), e20162148.']],
+  ['Sueño, pulso y VFC del reloj', 'Horas de sueño recomendadas (7–9 en adultos, 8–10 en adolescentes); pulso en reposo 5 lpm o más sobre su media como señal de cansancio o enfermedad; VFC como media de 7 días del ln rMSSD.', [
+    'Watson NF, Badr MS, Belenky G, et al. (2015). Recommended amount of sleep for a healthy adult: a joint consensus statement of the American Academy of Sleep Medicine and Sleep Research Society. Sleep, 38(6), 843–844.',
+    'Paruthi S, Brooks LJ, D\'Ambrosio C, et al. (2016). Recommended amount of sleep for pediatric populations: a consensus statement of the American Academy of Sleep Medicine. Journal of Clinical Sleep Medicine, 12(6), 785–786.',
+    'Buchheit M (2014). Monitoring training status with HR measures: do all roads lead to Rome? Frontiers in Physiology, 5, 73.',
+    'Plews DJ, Laursen PB, Stanley J, Kilding AE, Buchheit M (2013). Training adaptation and heart rate variability in elite endurance athletes: opening the door to effective monitoring. Sports Medicine, 43(9), 773–781.']],
   ['Carga de entrenamiento y planificador', 'Carga = RPE de sesión × minutos; monotonía; relación aguda:crónica (7 / 28 días).', [
     'Foster C (1998). Monitoring training in athletes with reference to overtraining syndrome. Medicine & Science in Sports & Exercise, 30(7), 1164–1168.',
     'Foster C, Florhaug JA, Franklin J, et al. (2001). A new approach to monitoring exercise training. Journal of Strength and Conditioning Research, 15(1), 109–115.',
@@ -6722,6 +6821,8 @@ function readiness(aid) {
   if (isFinite(r)) { why.push([r > 1.5 ? 0 : r > 1.3 ? 1 : 2, `Relación aguda:crónica ${fx(r, 2)}`]); if (r > 1.3) lv = Math.min(lv, r > 1.5 ? 0 : 1); }
   const hv = hrvStats(aid);
   if (hv && isFinite(hv.bm)) set(hv.low ? 1 : 2, `VFC: ${hv.txt.toLowerCase()}`);
+  const pr = hcdPulso(aid);   // del reloj, por Health Connect
+  if (pr) set(pr.alto ? 1 : 2, `Pulso en reposo ${fx(pr.hoy, 0, 'lpm')} (habitual ${fx(pr.base, 0)})`);
   const os = db.tests.filter(x => x.athlete === aid && x.test === 'ostrc' && Date.now() - Date.parse(x.date) < 8 * 864e5).sort(SORT_DESC)[0];
   if (os) set(os.sub ? 1 : 2, `Molestias de la semana: ${os.v}/100${os.sub ? ' (problema importante)' : ''}`);
   if (db.injuries.some(x => x.athlete === aid && injActive(x))) { why.push([0, 'Lesión activa']); lv = 0; data++; }
@@ -7830,7 +7931,7 @@ $$('nav button').forEach(b => b.addEventListener('click', showGuideV));
 
 // ---------- índice de herramientas: una a la vez, por categorías y con buscador ----------
 const TOOL_CATS = [
-  ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Molestias semanales', 'Ciclo menstrual', 'Energía y nutrición diaria', 'Energía disponible', 'Maduración', 'Carga sana en jóvenes', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Registro de lesiones', 'Salud antes de entrenar']],
+  ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Molestias semanales', 'Ciclo menstrual', 'Energía y nutrición diaria', 'Energía disponible', 'Maduración', 'Carga sana en jóvenes', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Sueño, pulso y VFC del reloj', 'Registro de lesiones', 'Salud antes de entrenar']],
   ['Fuerza y potencia', ['Fuerza máxima', 'Fuerza relativa', 'Índices de salto', 'Saltos en un video de partido', 'Salto horizontal', 'Lanzamiento de disco', 'Prensión manual', 'Calculadora de discos']],
   ['Velocidad y resistencia', ['Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Test Bronco', 'Tiempo de reacción']],
   ['Movimiento y vuelta al deporte', ['Vídeos para el entrenador', 'Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad', 'Copenhagen y puente', 'Calentamiento preventivo']],
@@ -7897,6 +7998,7 @@ const TOOL_D = {   // ícono y para qué sirve cada herramienta (por el comienzo
   'Plantillas de rutinas': ['nota', 'Ejercicios, series y cargas según el 1RM.'],
   'Recordatorios': ['reloj', 'Avisos del bienestar, la sesión del día y los tests.'],
   'Día de competición': ['trofeo', 'Comida, líquidos, cafeína y maleta del día.'],
+  'Sueño, pulso y VFC del reloj': ['luna', 'Trae de Health Connect el sueño, el pulso en reposo y la VFC.'],
   'Vídeos para el entrenador': ['video', 'El atleta envía un vídeo y el entrenador lo comenta en el segundo exacto.'],
   'Recuperación con evidencia': ['luna', 'Sueño, siesta, agua fría, masaje y compresión: qué funciona y cuándo.'],
   'Calor y altitud': ['sol', 'Riesgo por calor, aclimatación y viajes entre la altura y la costa.'],
