@@ -245,6 +245,16 @@ addEventListener('error', e => logErr(e.message, e.error?.stack || `${e.filename
 addEventListener('unhandledrejection', e => logErr(e.reason?.message ?? e.reason, e.reason?.stack));
 // teléfono de gama baja: sin figura 3D y con el detector ligero desde el principio
 const LOWEND = (navigator.deviceMemory ?? 8) <= 2 || (navigator.hardwareConcurrency ?? 8) <= 2 || !!navigator.connection?.saveData;
+// --- SOLO VISTA PREVIA (rama entrenadores-demo, no publicar) ---
+const DEMO_CO = (location.search.match(/[?&]demo=(co|ayu)/) || [])[1];
+if (DEMO_CO && localStorage.getItem('saltolab_demo') !== DEMO_CO) {
+  const u = Date.now() - 864e5;
+  localStorage.clear(); localStorage.setItem('saltolab_demo', DEMO_CO);
+  Object.entries({ saltolab_lang: (location.search.match(/[?&]l=(es|en|pt)/) || [, 'es'])[1], saltolab_perfil: 'coach', saltolab_noacc: '1', saltolab_tourI: 'done', saltolab_me: JSON.stringify({ name: DEMO_CO === 'co' ? 'Fabian' : 'Carlos' }) }).forEach(([k, v]) => localStorage.setItem(k, v));
+  localStorage.setItem('saltolab', JSON.stringify({ team: DEMO_CO === 'co' ? 'DEMO-DEMO-DEMO' : 'demo', ...(DEMO_CO === 'ayu' ? { rol: 'ayudante', cid: 'c1', chead: 'Fabian', cgrps: ['g1'], cname: 'Carlos' } : {}),
+    groups: [{ id: 'g1', name: 'Sub-15', sport: 'futbol', u }, { id: 'g2', name: 'Sub-17', sport: 'futbol', u }],
+    athletes: [{ id: 'a1', name: 'Ana', kg: 50, cm: 160, grp: 'g1', u }, { id: 'a2', name: 'Beto', kg: 62, cm: 172, grp: 'g1', u }, ...(DEMO_CO === 'co' ? [{ id: 'a3', name: 'Caro', kg: 58, cm: 165, grp: 'g2', u }] : [])], jumps: [] }));
+}
 const db = JSON.parse(localStorage.getItem('saltolab') || '{"athletes":[{"id":1,"name":"Atleta 1","kg":75,"cm":175}],"jumps":[]}');
 db.sprints ??= [];
 db.bodies ??= [];
@@ -4441,16 +4451,6 @@ navigator.storage?.persist?.();
 // El servidor solo se usa con el código del equipo; las tablas no son accesibles directamente.
 const SB_URL = 'https://vropwhnzmdqiigrtiapr.supabase.co', SB_KEY = 'sb_publishable_SSB1Uxgk3yCq_S0HM0PT4Q_zBDUXF7A';
 // --- SOLO VISTA PREVIA (rama entrenadores-demo, no publicar): respuestas inventadas del servidor para ver las pantallas ---
-const DEMO_CO = (location.search.match(/[?&]demo=(co|ayu)/) || [])[1];
-if (DEMO_CO && localStorage.getItem('saltolab_demo') !== DEMO_CO) {
-  const u = Date.now() - 864e5;
-  localStorage.clear(); localStorage.setItem('saltolab_demo', DEMO_CO);
-  Object.entries({ saltolab_lang: (location.search.match(/[?&]l=(es|en|pt)/) || [, 'es'])[1], saltolab_perfil: 'coach', saltolab_noacc: '1', saltolab_tourI: 'done', saltolab_me: JSON.stringify({ name: DEMO_CO === 'co' ? 'Fabian' : 'Carlos' }) }).forEach(([k, v]) => localStorage.setItem(k, v));
-  localStorage.setItem('saltolab', JSON.stringify({ team: DEMO_CO === 'co' ? 'DEMO-DEMO-DEMO' : 'demo', ...(DEMO_CO === 'ayu' ? { rol: 'ayudante', cid: 'c1', chead: 'Fabian', cgrps: ['g1'], cname: 'Carlos' } : {}),
-    groups: [{ id: 'g1', name: 'Sub-15', sport: 'futbol', u }, { id: 'g2', name: 'Sub-17', sport: 'futbol', u }],
-    athletes: [{ id: 'a1', name: 'Ana', kg: 50, cm: 160, grp: 'g1', u }, { id: 'a2', name: 'Beto', kg: 62, cm: 172, grp: 'g1', u }, ...(DEMO_CO === 'co' ? [{ id: 'a3', name: 'Caro', kg: 58, cm: 165, grp: 'g2', u }] : [])], jumps: [] }));
-  location.reload();
-}
 const DEMO_R = { sl_coach_list: () => ({ coaches: [{ id: 'c1', name: 'Carlos (preparador físico)', role: 'ayudante', grps: ['g1'], seen: new Date(Date.now() - 3 * 36e5).toISOString() },
     { id: 'c2', name: 'Laura', role: 'lector', grps: null, seen: new Date(Date.now() - 2 * 864e5).toISOString() }],
     invites: [{ id: 'i1', name: 'Andrés', role: 'ayudante', grps: ['g2'], exp: new Date(Date.now() + 6 * 864e5).toISOString() }] }),
