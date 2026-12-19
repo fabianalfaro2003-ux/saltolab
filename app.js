@@ -5600,9 +5600,9 @@ const AL_CIU = [['Bogotá', 2600], ['Tunja', 2800], ['Pasto', 2530], ['Manizales
 const alDrop = h => Math.max(0, (h - 300) / 1000 * 6.3);   // % de VO2máx perdido frente a 300 m (Wehrlin y Hallén 2006)
 let hcIni = false;
 function renderCalor() {
-  if (!hcIni) { hcIni = true; const o = '<option value="">Otra altura</option>' + AL_CIU.map(([n, m]) => `<option value="${m}">${n}</option>`).join('');
+  if (!hcIni) { hcIni = true; const o = '<option value="">Otra altura</option>' + AL_CIU.map(([n]) => `<option>${n}</option>`).join('');
     $('#alDe').innerHTML = o; $('#alA').innerHTML = o; const P = JSON.parse(localStorage.getItem('saltolab_alt') || '{}');
-    if (P.de != null) $('#alDeM').value = P.de; if (P.a != null) $('#alAM').value = P.a; ['#alDe', '#alA'].forEach((id, i) => $(id).value = AL_CIU.some(([, m]) => String(m) === String([P.de, P.a][i])) ? String([P.de, P.a][i]) : ''); }
+    if (P.de != null) $('#alDeM').value = P.de; if (P.a != null) $('#alAM').value = P.a; $('#alDe').value = P.cde ?? ''; $('#alA').value = P.ca ?? ''; }
   const t = parseFloat($('#hcT').value), rh = parseFloat($('#hcH').value), wm = parseFloat($('#hcW').value), sol = $('#hcSol').value === '1', it = $('#hcInt').value, ac = $('#hcAc').value === '1';
   const med = isFinite(wm), W = med ? wm : isFinite(t) && rh >= 0 && rh <= 100 ? hcWbgt(t, rh) : NaN;
   if (!isFinite(W)) $('#hcOut').innerHTML = '<p class="mut" style="margin:0">Escribe la temperatura y la humedad del lugar (las da cualquier app del clima), o el WBGT si tienes un medidor.</p>';
@@ -5615,7 +5615,7 @@ function renderCalor() {
       + (menor && lv >= 1 ? '<p class="mut" style="margin:4px 0 0">Los niños y adolescentes necesitan pausas y bebida más a menudo: que no esperen a tener sed.</p>' : '');
   }
   const de = parseFloat($('#alDeM').value), A = parseFloat($('#alAM').value);
-  localStorage.setItem('saltolab_alt', JSON.stringify({ de: isFinite(de) ? de : null, a: isFinite(A) ? A : null }));
+  localStorage.setItem('saltolab_alt', JSON.stringify({ de: isFinite(de) ? de : null, a: isFinite(A) ? A : null, cde: $('#alDe').value, ca: $('#alA').value }));
   if (!isFinite(de) || !isFinite(A)) return $('#alOut').innerHTML = '<p class="mut" style="margin:0">Elige dónde vive y a dónde va a entrenar o competir.</p>';
   const dif = A - de, dv = alDrop(A) - alDrop(de); let h;
   if (Math.abs(dif) < 700) h = '<p style="margin:0">La diferencia de altura es pequeña: casi no cambia el rendimiento.</p>';
@@ -5628,8 +5628,8 @@ function renderCalor() {
   $('#alOut').innerHTML = h;
 }
 ['#hcT', '#hcH', '#hcW', '#hcSol', '#hcInt', '#hcAc', '#alDeM', '#alAM'].forEach(id => $(id).addEventListener('input', renderCalor));
-['#alDe', '#alA'].forEach(id => $(id).onchange = () => { if ($(id).value) $(id + 'M').value = $(id).value; renderCalor(); });
-['#alDeM', '#alAM'].forEach(id => $(id).addEventListener('input', () => { const s = $(id.slice(0, -1)); s.value = [...s.options].some(o => o.value === $(id).value) ? $(id).value : ''; }));
+['#alDe', '#alA'].forEach(id => $(id).onchange = () => { const c = AL_CIU.find(([n]) => n === $(id).value); if (c) $(id + 'M').value = c[1]; renderCalor(); });
+['#alDeM', '#alAM'].forEach(id => $(id).addEventListener('input', () => { const s = $(id.slice(0, -1)), c = AL_CIU.find(([n]) => n === s.value); if (c && String(c[1]) !== $(id).value) s.value = ''; }));
 $('#hcSud').onclick = () => toolOpen(TOOLS.find(t => t.t.startsWith('Tasa de sudoración')));
 // --- ciclo menstrual: solo en este teléfono (localStorage), nunca en db ni en la nube ---
 const CY = () => { try { return (JSON.parse(localStorage.getItem('saltolab_cy')) || []).sort(); } catch { return []; } };
