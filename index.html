@@ -217,6 +217,19 @@
   video { width:100%; max-height:60vh; background:#000; border-radius:12px; display:block; }
   button, select, input { font:inherit; color:var(--tx); background:var(--raise); border:1px solid var(--line); border-radius:10px; padding:9px 12px; }
   button { cursor:pointer; } button:hover { border-color:var(--acc); }
+  .vdFila { display:flex; align-items:flex-start; gap:10px; width:100%; text-align:left; margin:6px 0; padding:10px 12px; }
+  .vdFila .ic { flex:none; margin-top:2px; }
+  .vdFila > span { flex:1; }
+  .vdFila.on { border-color:var(--acc); }
+  .vdFila em { flex:none; font-style:normal; }
+  .vdH { margin:14px 0 4px; font-size:13px; }
+  .vdCaja { border:1px solid var(--line); border-radius:14px; padding:12px; }
+  .vdTit { display:flex; align-items:center; gap:6px; margin-bottom:6px; }
+  .vdTit .vdLnk { margin-left:auto; }
+  .vdCtl button { flex:1; min-width:0; padding:8px 4px; }
+  .vdCtl button.on { border-color:var(--acc); color:var(--acc); }
+  .vdCm { margin:6px 0; }
+  button.vdLnk { background:none; border:0; padding:0 2px; color:var(--acc); font:inherit; font-weight:600; text-decoration:underline; cursor:pointer; }
   button.mark { background:color-mix(in srgb, var(--acc) 14%, var(--card)); border-color:color-mix(in srgb, var(--acc) 40%, var(--line)); }
   button.mark.set { background:var(--acc); border-color:var(--acc); color:var(--onacc); font-weight:600; }
   .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; }
@@ -2413,6 +2426,14 @@
       </div>
       <div id="alOut" style="margin-top:8px"></div>
       <p class="mut" style="margin:8px 0 0">El WBGT es la temperatura que tiene en cuenta el calor, la humedad, el sol y el viento; lo ideal es medirlo en la cancha con un medidor. Sin medidor se estima con la temperatura y la humedad, y en pleno sol esa estimación se queda corta, por eso se sube un nivel. Límites según la intensidad y la aclimatación (ISO 7243); el semáforo es un criterio de Ímpetu. Calor: consenso del COI (Racinais 2023). Altitud: el VO₂máx baja ~6 % por cada 1000 m (Wehrlin y Hallén 2006).</p>
+    </section>
+    <section class="card">
+      <h2>Vídeos para el entrenador</h2>
+      <p class="mut" style="margin:0 0 8px">El atleta envía un vídeo corto de su técnica y el entrenador lo ve a cámara lenta y lo comenta en el segundo exacto.</p>
+      <div id="vdNew"></div>
+      <input type="file" id="vdFile" accept="video/*" class="hide">
+      <div id="vdVer" style="margin-top:8px"></div>
+      <div id="vdLista" style="margin-top:8px"></div>
     </section>
     <section class="card">
       <h2>Recuperación con evidencia</h2>

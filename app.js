@@ -262,7 +262,8 @@ db.foods ??= [];
 db.waters ??= [];
 db.mplans ??= [];
 db.groups ??= [];   // equipos del entrenador; cada atleta tiene grp = id del equipo
-db.cfgs ??= [];   // planificación del entrenador (macrociclos, Mis clases, plan técnico, gimnasio): viaja con la sincronización y la cuenta
+db.cfgs ??= [];
+db.videos ??= [];   // vídeos del atleta a su entrenador: aquí solo los datos; el archivo está en el servidor 30 días   // planificación del entrenador (macrociclos, Mis clases, plan técnico, gimnasio): viaja con la sincronización y la cuenta
 db.deleted ??= [];   // registros borrados, para avisar a los otros teléfonos
 const uid = () => crypto.randomUUID();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -2210,6 +2211,7 @@ function refDesc(id) {
   const j = db.jumps.find(x => x.id === id); if (j) return `salto ${j.type} del ${new Date(j.date).toLocaleDateString()} (${j.h.toFixed(1)} cm)`;
   const s = db.sprints.find(x => x.id === id); if (s) return `sprint del ${new Date(s.date).toLocaleDateString()} (${s.splits.at(-1)[0]} m en ${s.splits.at(-1)[1].toFixed(2)} s)`;
   const t = db.tests.find(x => x.id === id); if (t) return `${testName(t)} del ${new Date(t.date).toLocaleDateString()}`;
+  const v = db.videos.find(x => x.id === id); if (v) return `vídeo del ${new Date(v.date).toLocaleDateString()}`;
   return 'una medición';
 }
 function jDeslizar(H) {   // arrastrar a la izquierda abre «Borrar»; tocar fuera o arrastrar a la derecha lo cierra
@@ -4316,6 +4318,8 @@ function renderEquipoHoy(on, AL) {
         : `<li>${ic('ok')}<span>Nadie con alertas de bienestar, carga o lesiones.</span></li>`);
       const rg = A.map(x => [x, rtsEstado(x)]).filter(([, e]) => e);
       if (rg.length) L.push(`<li>${ic('bandera')}<span><span>Vuelven de lesión:</span> <b>${rg.length}</b><span class="mut">${rg.slice(0, 4).map(([x, e]) => `<span translate="no">${esc(x.name)}</span> (<span>${e[0]}</span>${e[1] ? ` <span>${e[1]}</span>` : ''})`).join(' · ')}</span></span></li>`);
+      const vis = vidVistos(), vn = A.filter(x => db.videos.some(v => v.athlete === x.id && vidVivo(v) && !vis.has(v.id)));
+      if (vn.length) L.push(`<li>${ic('video')}<span><span>Vídeos sin ver de:</span> ${nom(vn)} <button class="vdLnk" data-heq="videos">Verlos</button></span></li>`);
       const cnt = {}; db.plans.filter(p => ids.has(p.athlete) && dayKey(p.date) === td && p.type !== 'Descanso').forEach(p => cnt[p.type] = (cnt[p.type] || 0) + 1);
       const tipos = Object.entries(cnt).sort((x, y) => y[1] - x[1]);
       L.push(`<li>${ic('cal')}<span>${tipos.length ? `<span>Hoy toca:</span> ${tipos.map(([t, c]) => `<b>${esc(t)}</b> (${c})`).join(' · ')}` : '<span>Hoy no hay nada planificado.</span>'}</span></li>`);
@@ -4334,7 +4338,8 @@ function renderEquipoHoy(on, AL) {
     if (k === 'eq') { const v = b.dataset.heqv; if (v) { localStorage.setItem(GRP_KEY, v === '_' ? '' : v); renderGroups(); } setMode('cmp'); scrollTo({ top: 0 }); }
     else if (k === 'atleta') $('#addAthlete').click();
     else if (k === 'invitar') { $('#teamErr').textContent = ''; showTeam(); showCoach(); renderGroups(); $('#teamDlg').showModal(); }
-    else if (k === 'clase' && typeof ENT === 'object') { ENT.v = 'clase'; ENT.msg = ''; vIr('entreno'); } });
+    else if (k === 'clase' && typeof ENT === 'object') { ENT.v = 'clase'; ENT.msg = ''; vIr('entreno'); }
+    else if (k === 'videos') vidIr(); });
 }
 function renderHome() {
   const a = athlete(); if (!a) return;
@@ -4431,7 +4436,7 @@ function renderHome() {
     so ? so.soma[1] : H3REF[1],
     isFinite(kgN / cmN) && kgN > 0 ? ectoHC(kgN, cmN) : so ? so.soma[2] : H3REF[2]] : null, cmN);
 }
-function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); renderEA(); renderCalor(); renderJov(); renderRecu(); } renderRemind(); renderWall(); }
+function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); renderEA(); renderCalor(); renderJov(); renderRecu(); renderVid(); } renderRemind(); renderWall(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -4474,7 +4479,7 @@ const num = x => Number.isFinite(+x) ? +x : undefined;
 const okId = x => typeof x === 'string' && /^[\w-]{1,64}$/.test(x) ? x : null;
 const okFoto = x => typeof x === 'string' && x.length <= 30000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x);
 const okDate = x => isNaN(Date.parse(x)) ? null : new Date(x).toISOString();
-const NUMS = { cfg: [], test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', 'len', 'dist', 'left', 'right', 'loss', 'ct', 'ft', 'pb', 'pf'], event: [], note: [], att: [], food: ['g', 'kcal', 'p', 'f', 'c'], group: [], water: ['ml'], mplan: [], injury: ['sev', 'days'], plan: ['min', 'rpe'], routine: [], rm: ['kg'],
+const NUMS = { cfg: [], test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', 'len', 'dist', 'left', 'right', 'loss', 'ct', 'ft', 'pb', 'pf'], event: [], note: ['s'], video: ['dur', 'mb'], att: [], food: ['g', 'kcal', 'p', 'f', 'c'], group: [], water: ['ml'], mplan: [], injury: ['sev', 'days'], plan: ['min', 'rpe'], routine: [], rm: ['kg'],
   athlete: ['kg', 'cm', 'hpo', 'age', 'act', 'obj', 'goalKg', 'reach', 'reachT', 'wkm', 'mkm'], seg: ['len'], kudo: [], cmt: [], post: [], chal: ['goal'], body: ['kg', 'cm', 'bmi', 'waist', 'neck', 'hip', 'fat', 'ffm'], session: ['min', 'rpe', 'load', 'km', 'up', 'hr', 'hrMax', 'trimp', 'pw'], wellness: ['sleep', 'fatigue', 'soreness', 'stress', 'mood', 'score'], jump: ['load', 'fps', 'h', 'ft', 'pw', 'ct', 'rsi', 'n', 'dur', 'fatigue', 'pwkg', 'stiff', 'reach', 'reachJ', 'hipRise', 'vapp', 'knee', 'ref', 'refR'], goal: ['target', 'start'],
   sprint: ['fps', 'vmax', 'tau', 'err', 'F0', 'V0', 'Pmax', 'km', 'Sfv', 'd', 'tModel', 'ratio', 'FVimb'] };
 function clean(kind, d, id, u) {
@@ -4536,6 +4541,7 @@ function clean(kind, d, id, u) {
     return o;
   }
   if (kind === 'note') { o.text = String(d.text ?? '').slice(0, 300); if (okId(d.ref)) o.ref = d.ref; return o.text ? o : null; }
+  if (kind === 'video') { o.ext = ['mp4', 'webm', 'mov'].includes(d.ext) ? d.ext : null; o.txt = String(d.txt ?? '').slice(0, 200); return o.ext && o.dur > 0 && o.dur <= 60 ? o : null; }   // vídeo para el entrenador (el archivo va aparte)
   if (kind === 'injury') {
     o.zone = INJ_ZONES.includes(d.zone) ? d.zone : 'Otra'; o.side = ['—', 'Izquierda', 'Derecha', 'Ambos'].includes(d.side) ? d.side : '—';
     o.note = String(d.note ?? '').slice(0, 120);
@@ -4588,7 +4594,7 @@ const SESS_TYPES = ['Fuerza', 'Velocidad', 'Pliometría', 'Resistencia', 'Técni
 const CH_M = { km: ['Distancia', 'km'], min: ['Tiempo', 'min'], n: ['Actividades', ''], up: ['Desnivel', 'm'] };
 const LISTS = { athlete: () => db.athletes, jump: () => db.jumps, sprint: () => db.sprints, body: () => db.bodies, session: () => db.sessions, wellness: () => db.wellness, goal: () => db.goals, test: () => db.tests,
   injury: () => db.injuries, plan: () => db.plans, routine: () => db.routines, rm: () => db.rms, event: () => db.events, note: () => db.notes, att: () => db.atts, food: () => db.foods, water: () => db.waters, mplan: () => db.mplans, group: () => db.groups,
-  seg: () => db.segs, kudo: () => db.kudos, cmt: () => db.cmts, chal: () => db.chals, post: () => db.posts, cfg: () => db.cfgs };
+  seg: () => db.segs, kudo: () => db.kudos, cmt: () => db.cmts, chal: () => db.chals, post: () => db.posts, cfg: () => db.cfgs, video: () => db.videos };
 // planificación guardada en el teléfono que también viaja a los otros teléfonos del equipo (y a la cuenta, que usa la misma sincronización)
 const CFG_MAX = 190000;   // el servidor guarda hasta 200 KB por planificación
 const CFG_KEYS = { ent: 'saltolab_ent', mis: 'saltolab_misclases', pt: 'saltolab_plantec', gym: 'saltolab_gym', asp: 'saltolab_claspvisto' };
@@ -5638,6 +5644,235 @@ function renderRecu() {
   $('#rcLista').innerHTML = `<ul style="margin:0;padding-left:0;list-style:none">${Object.values(RC).map(([n, t, d]) => `<li style="margin:8px 0">${rcChip(n)}<b>${t}</b><br><span class="mut">${d}</span></li>`).join('')}</ul>`;
 }
 ['#rcSes', '#rcProx'].forEach(id => $(id).onchange = renderRecu);
+// ---------- vídeos del atleta a su entrenador ----------
+// El atleta unido al equipo graba o elige un vídeo corto: el teléfono lo pasa a 720p sin sonido (hasta 30 s) y lo sube por
+// la función «video» del servidor, que firma la subida y cada vista (el depósito es privado). El entrenador lo ve a cámara
+// lenta, cuadro a cuadro, y comenta en el segundo exacto: cada comentario es una nota (ref = vídeo, s = segundo) que el
+// atleta recibe como los demás mensajes. Los vídeos se borran solos a los 30 días; la fila y los comentarios quedan.
+const VID_S = 30, VID_MB = 15, VID_DIAS = 30;
+const VID = { sel: null, file: null, ini: 0, dur: 0, msg: '', busy: false, prev: null };
+const vidBlobs = new Map();
+const vidVivo = v => Date.now() - Date.parse(v.date) < VID_DIAS * 864e5;
+const vidSeg = s => { s = Math.max(0, Math.floor(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const vidVistos = () => { try { return new Set(JSON.parse(localStorage.getItem('saltolab_vvisto') || '[]')); } catch { return new Set(); } };
+function vidVisto(id) { const S = vidVistos(); if (S.has(id)) return; localStorage.setItem('saltolab_vvisto', JSON.stringify([...S, id].slice(-500))); }
+function vidQuien() {   // quién pide en este teléfono: atleta unido, entrenador principal, ayudante o solo ver
+  const c = coach(); if (localStorage.getItem('saltolab_perfil') === 'atleta' && c) return { q: 'a', tok: c.tok, ath: c.aid };
+  if (db.team) return { q: db.ro ? (db.rol ? 'c' : 'r') : db.rol ? 'c' : 'h', tok: db.team };
+  return null;
+}
+async function vidApi(o) {
+  const w = vidQuien(); if (!w) throw new Error('sin equipo');
+  const r = await fetch(`${SB_URL}/functions/v1/video`, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...o, q: w.q, tok: w.tok, ath: o.ath ?? w.ath ?? null }) });
+  const b = await r.json().catch(() => null);
+  if (!r.ok) { const e = new Error(b?.error || `Error ${r.status}`); e.st = r.status; throw e; }
+  return b;
+}
+async function vidTrae(v) {   // el archivo del vídeo, con un enlace firmado que vale 10 minutos
+  if (vidBlobs.has(v.id)) return vidBlobs.get(v.id);
+  const { url } = await vidApi({ op: 'ver', id: v.id, ext: v.ext, ath: v.athlete });
+  const r = await fetch(url); if (!r.ok) { const e = new Error('no está'); e.st = 404; throw e; }
+  const u = URL.createObjectURL(await r.blob()); vidBlobs.set(v.id, u); return u;
+}
+// el teléfono lo pasa a 720p y ~2 Mbps sin sonido: 30 s ≈ 8 MB. Sin MediaRecorder se envía tal cual si es corto y liviano.
+async function vidPrepara(file, ini, onP) {
+  const src = URL.createObjectURL(file), v = document.createElement('video');
+  v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = src;
+  v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none'; document.body.append(v);
+  try {
+    await new Promise((ok, ko) => { v.onloadedmetadata = ok; v.onerror = () => ko(new Error('formato')); });
+    const D = isFinite(v.duration) ? v.duration : 0, fin = Math.min(D, ini + VID_S), dur = fin - ini;
+    const original = () => {
+      if (D > VID_S + 0.5) throw new Error('largo'); if (file.size > VID_MB * 1048576) throw new Error('grande');
+      return { blob: file, ext: /quicktime/.test(file.type) ? 'mov' : /webm/.test(file.type) ? 'webm' : 'mp4', dur: D };
+    };
+    const tipo = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(t => window.MediaRecorder?.isTypeSupported?.(t));
+    const cv = document.createElement('canvas');
+    if (!tipo || !cv.captureStream || !(v.videoWidth > 0) || !(dur > 0)) return original();
+    const k = Math.min(1, 720 / Math.min(v.videoWidth, v.videoHeight));
+    cv.width = Math.round(v.videoWidth * k / 2) * 2; cv.height = Math.round(v.videoHeight * k / 2) * 2;
+    const g = cv.getContext('2d'), st = cv.captureStream(30), C = [];
+    const rec = new MediaRecorder(st, { mimeType: tipo, videoBitsPerSecond: 2e6 });
+    rec.ondataavailable = e => { if (e.data.size) C.push(e.data); };
+    v.currentTime = ini; await new Promise(ok => { v.onseeked = ok; setTimeout(ok, 3000); });
+    const parado = new Promise(ok => rec.onstop = ok);
+    g.drawImage(v, 0, 0, cv.width, cv.height); rec.start(1000); await v.play();
+    await new Promise((ok, ko) => {
+      let ult = v.currentTime, quieto = 0;
+      const vigila = setInterval(() => {   // si el teléfono pausa el vídeo (pantalla apagada, otra app), se intenta seguir
+        if (v.currentTime > ult) { ult = v.currentTime; quieto = 0; return; }
+        if (++quieto >= 15) { clearInterval(vigila); ko(new Error('pausa')); } else v.play().catch(() => {});
+      }, 1000);
+      const paso = () => {
+        g.drawImage(v, 0, 0, cv.width, cv.height); onP?.(Math.min(1, (v.currentTime - ini) / dur));
+        if (v.ended || v.currentTime >= fin) { clearInterval(vigila); return ok(); }
+        v.requestVideoFrameCallback ? v.requestVideoFrameCallback(paso) : requestAnimationFrame(paso);
+      };
+      paso();
+    });
+    v.pause(); rec.stop(); await parado; st.getTracks().forEach(t => t.stop());
+    const blob = new Blob(C, { type: tipo.split(';')[0] });
+    if (!blob.size) return original();
+    if (blob.size > VID_MB * 1048576) throw new Error('grande');
+    return { blob, ext: /mp4/.test(tipo) ? 'mp4' : 'webm', dur };
+  } finally { v.remove(); URL.revokeObjectURL(src); }
+}
+const VID_MIME = { mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' };
+function vidSube(url, blob, ext, onP) {
+  return new Promise((ok, ko) => {
+    const x = new XMLHttpRequest(); x.open('PUT', url); x.setRequestHeader('Content-Type', VID_MIME[ext]); x.setRequestHeader('x-upsert', 'false');
+    x.upload.onprogress = e => { if (e.lengthComputable) onP?.(e.loaded / e.total); };
+    x.onload = () => x.status < 300 ? ok() : ko(new Error('subida ' + x.status)); x.onerror = () => ko(new Error('red')); x.send(blob);
+  });
+}
+const vidMenor = () => { const a = db.athletes.find(x => x.id === coach()?.aid) ?? athlete(); return !!(a?.age && a.age < 18); };
+// lo que se envía: elegir, recortar, nota y botón
+function vidNuevo() {
+  const box = $('#vdNew'), w = vidQuien(); if (!box) return;
+  if (w?.q !== 'a') { box.innerHTML = ''; return; }
+  if (VID.prev) { URL.revokeObjectURL(VID.prev); VID.prev = null; }
+  if (!VID.file) {
+    const men = vidMenor(), tut = localStorage.getItem('saltolab_vidtutor') === '1';
+    box.innerHTML = `<p style="margin:0 0 8px"><span>Graba o elige un vídeo de hasta 30 segundos.</span> <span class="mut">Se envía sin sonido, lo ven solo tu entrenador y sus ayudantes, y se borra a los 30 días.</span></p>`
+      + (men ? `<label class="chk" style="margin:0 0 8px"><input type="checkbox" id="vdTut"${tut ? ' checked' : ''}> <span>Mi madre, mi padre o mi tutor saben que envío vídeos a mi entrenador.</span></label>` : '')
+      + `<button class="mark set" id="vdElegir"${men && !tut ? ' disabled' : ''}><svg class="ic" aria-hidden="true"><use href="#i-grabar"/></svg><span>Grabar o elegir un vídeo</span></button>`
+      + (VID.msg ? `<p style="margin:8px 0 0">${VID.msg}</p>` : '');
+    $('#vdTut')?.addEventListener('change', e => { localStorage.setItem('saltolab_vidtutor', e.target.checked ? '1' : '0'); vidNuevo(); });
+    $('#vdElegir').onclick = () => { VID.msg = ''; $('#vdFile').value = ''; $('#vdFile').click(); };
+    return;
+  }
+  VID.prev = URL.createObjectURL(VID.file);
+  const largo = VID.dur > VID_S + 0.5;
+  box.innerHTML = `<video id="vdPrev" src="${VID.prev}" muted playsinline controls preload="metadata" style="width:100%;max-height:50vh;border-radius:12px;background:#000"></video>`
+    + (largo ? `<label style="display:block;margin-top:8px"><span>Dura</span> ${vidSeg(VID.dur)}<span>: se envían 30 segundos desde el</span> <b id="vdIniT">${vidSeg(VID.ini)}</b>
+      <input type="range" id="vdIni" min="0" max="${Math.floor(VID.dur - VID_S)}" step="1" value="${VID.ini}" style="width:100%"></label>` : '')
+    + `<label style="display:block;margin-top:8px">Qué quieres que mire tu entrenador<textarea id="vdTxt" maxlength="200" rows="2" style="width:100%" placeholder="Por ejemplo: la caída del salto"></textarea></label>`
+    + `<div class="row"><button class="mark set" id="vdGo"${VID.busy ? ' disabled' : ''}>Enviar a mi entrenador</button><button id="vdNo"${VID.busy ? ' disabled' : ''}>Cancelar</button></div>`
+    + `<p id="vdMsg" style="margin:8px 0 0">${VID.msg}</p>`;
+  $('#vdIni')?.addEventListener('input', e => { VID.ini = +e.target.value; $('#vdIniT').textContent = vidSeg(VID.ini); const p = $('#vdPrev'); if (p) p.currentTime = VID.ini; });
+  $('#vdNo').onclick = () => { VID.file = null; VID.msg = ''; vidNuevo(); };
+  $('#vdGo').onclick = vidEnvia;
+}
+$('#vdFile').onchange = async e => {
+  const f = e.target.files?.[0]; if (!f) return;
+  if (!/^video\//.test(f.type) && !/\.(mp4|mov|webm|m4v)$/i.test(f.name)) { VID.msg = 'Ese archivo no es un vídeo.'; return vidNuevo(); }
+  const v = document.createElement('video'), u = URL.createObjectURL(f); v.preload = 'metadata'; v.muted = true; v.src = u;
+  VID.dur = await new Promise(ok => { v.onloadedmetadata = () => ok(isFinite(v.duration) ? v.duration : 0); v.onerror = () => ok(-1); setTimeout(() => ok(0), 8000); });
+  URL.revokeObjectURL(u);
+  if (VID.dur < 0) { VID.msg = 'Este teléfono no puede abrir ese vídeo. Prueba con otro.'; return vidNuevo(); }
+  Object.assign(VID, { file: f, ini: 0, msg: '' }); vidNuevo();
+};
+async function vidEnvia() {
+  const c = coach(); if (!c || !VID.file || VID.busy) return;
+  if (!navigator.onLine) { VID.msg = 'Sin conexión: el vídeo se envía con internet.'; return vidNuevo(); }
+  const txt = ($('#vdTxt')?.value || '').trim().slice(0, 200), pon = t => { VID.msg = t; const m = $('#vdMsg'); if (m) m.textContent = t; };
+  VID.busy = true; vidNuevo(); $('#vdTxt') && ($('#vdTxt').value = txt);
+  try {
+    pon('Preparando el vídeo… deja Ímpetu abierta.');
+    const P = await vidPrepara(VID.file, VID.ini, p => pon(`Preparando el vídeo… ${Math.round(p * 100)} %`));
+    const id = uid(), mb = Math.max(0.01, Math.round(P.blob.size / 1048576 * 100) / 100);
+    pon('Enviando…');
+    const { url } = await vidApi({ op: 'subir', id, ext: P.ext, mb });
+    await vidSube(url, P.blob, P.ext, p => pon(`Enviando… ${Math.round(p * 100)} %`));
+    db.videos.push({ id, u: Date.now(), athlete: c.aid, date: new Date().toISOString(), dur: Math.round(P.dur * 10) / 10, mb, ext: P.ext, txt });
+    vidBlobs.set(id, URL.createObjectURL(P.blob)); persist();
+    VID.file = null; VID.msg = 'Enviado ✓ Tu entrenador lo verá en su app y te contestará aquí.'; sonido?.('guardar');
+  } catch (e) {
+    VID.msg = e.message === 'largo' ? 'Este teléfono no puede recortar el vídeo: recórtalo a 30 segundos en la galería y vuelve a elegirlo.'
+      : e.message === 'grande' ? 'El vídeo pesa demasiado (más de 15 MB). Recórtalo en la galería o grábalo más corto.'
+      : e.message === 'formato' ? 'Este teléfono no puede abrir ese vídeo. Prueba con otro.'
+      : e.message === 'pausa' ? 'Se pausó mientras se preparaba. Deja Ímpetu abierta y con la pantalla encendida, e inténtalo de nuevo.'
+      : e.message === 'cupo' ? 'Tu equipo llegó al límite de vídeos guardados. Los vídeos se borran solos a los 30 días; también puedes borrar los tuyos que ya vio tu entrenador.'
+      : e.st === 403 ? 'Tu entrenador te quitó del equipo o renovó tu acceso. Pídele una nueva invitación.'
+      : 'No se pudo enviar (¿hay internet?). Inténtalo de nuevo.';
+  } finally { VID.busy = false; vidNuevo(); renderVid(); }
+}
+// las listas: el atleta ve los suyos; el entrenador, los que no ha visto de todo el equipo y los del atleta elegido
+function vidFila(v, nom) {
+  const n = db.notes.filter(x => x.ref === v.id).length, vivo = vidVivo(v), nuevo = vidQuien()?.q !== 'a' && vivo && !vidVistos().has(v.id);
+  return `<button class="vdFila${VID.sel === v.id ? ' on' : ''}" data-vdab="${esc(v.id)}"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span>`
+    + (nom ? `<b translate="no">${esc(nom)}</b> · ` : '') + `<span>${new Date(v.date).toLocaleDateString()}</span> · ${vidSeg(v.dur)}`
+    + (v.txt ? `<br><span class="mut" translate="no">«${esc(v.txt)}»</span>` : '')
+    + `<br><span class="mut">${!vivo ? '<span>Se borró a los 30 días</span>' : n ? `<span>${n === 1 ? '1 comentario' : `${n} comentarios`}</span>` : '<span>Sin comentarios todavía</span>'}</span>`
+    + `</span>${nuevo ? '<em class="badge lv1">Nuevo</em>' : ''}</button>`;
+}
+function renderVid() {
+  const box = $('#vdLista'); if (!box) return;
+  const w = vidQuien(), D = (L) => L.sort((x, y) => x.date < y.date ? 1 : -1);
+  if (!w) {
+    const atl = localStorage.getItem('saltolab_perfil') === 'atleta';
+    box.innerHTML = `<p style="margin:0">${atl ? 'Para enviar vídeos a tu entrenador, únete a su equipo con la invitación que te dio.' : 'Tus atletas te envían vídeos aquí cuando se unen a tu equipo con su invitación.'}</p>`
+      + `<button id="vdEq" style="margin-top:8px">${atl ? 'Unirme a un equipo' : 'Invitar a mis atletas'}</button>`;
+    $('#vdEq').onclick = () => { $('#teamErr').textContent = ''; showTeam(); showCoach(); renderGroups(); $('#teamDlg').showModal(); };
+    $('#vdVer').innerHTML = ''; VID.sel = null; return;
+  }
+  if (!$('#vdNew').childElementCount) vidNuevo();
+  let h = '';
+  if (w.q === 'a') {
+    const M = D(db.videos.filter(v => v.athlete === w.ath));
+    h = M.length ? `<h3 class="vdH">Tus vídeos</h3>${M.map(v => vidFila(v)).join('')}` : '';
+  } else {
+    const vis = vidVistos(), N = D(db.videos.filter(v => vidVivo(v) && !vis.has(v.id) && db.athletes.some(a => a.id === v.athlete)));
+    const a = athlete(), M = D(db.videos.filter(v => v.athlete === a.id));
+    h = (N.length ? `<h3 class="vdH"><span>Sin ver</span> (${N.length})</h3>${N.map(v => vidFila(v, db.athletes.find(x => x.id === v.athlete)?.name)).join('')}` : '<p class="mut" style="margin:0">No tienes vídeos nuevos.</p>')
+      + `<h3 class="vdH"><span>De</span> <span translate="no">${esc(a.name)}</span></h3>`
+      + (M.length ? M.map(v => vidFila(v)).join('') : '<p class="mut" style="margin:0">Todavía no te ha enviado vídeos.</p>');
+  }
+  box.innerHTML = h;
+  box.querySelectorAll('[data-vdab]').forEach(b => b.onclick = () => vidAbre(b.dataset.vdab));
+  vidComentarios();
+}
+// el reproductor: cámara lenta, cuadro a cuadro y comentarios en el segundo exacto
+async function vidAbre(id, s) {
+  const v = db.videos.find(x => x.id === id), box = $('#vdVer'); if (!v || !box) return;
+  VID.sel = id; const w = vidQuien(), nom = db.athletes.find(x => x.id === v.athlete)?.name ?? '';
+  if (w?.q !== 'a') vidVisto(id);
+  const puede = w && w.q !== 'a' && !db.ro, borra = w && (w.q === 'a' || w.q === 'h');
+  box.innerHTML = `<div class="vdCaja"><div class="vdTit"><b>${w?.q === 'a' ? '<span>Tu vídeo</span>' : `<span translate="no">${esc(nom)}</span>`}</b> · <span>${new Date(v.date).toLocaleDateString()}</span><button class="vdLnk" id="vdCerrar">Cerrar</button></div>`
+    + (v.txt ? `<p style="margin:4px 0 8px" translate="no">«${esc(v.txt)}»</p>` : '')
+    + (vidVivo(v) ? `<video id="vdPlay" playsinline controls muted preload="auto" style="width:100%;max-height:60vh;border-radius:12px;background:#000"></video>
+      <div class="row vdCtl"><button data-vdv="0.25">0,25×</button><button data-vdv="0.5">0,5×</button><button data-vdv="1" class="on">1×</button><button data-vdq="-1" aria-label="Cuadro anterior">‹</button><button data-vdq="1" aria-label="Cuadro siguiente">›</button></div>
+      <p class="mut" id="vdEst" style="margin:4px 0 0">Cargando el vídeo…</p>`
+      : '<p class="mut">Este vídeo se borró a los 30 días. Los comentarios siguen aquí.</p>')
+    + `<div id="vdCms"></div>`
+    + (puede && vidVivo(v) ? `<label style="display:block;margin-top:8px">Comentario<textarea id="vdCm" maxlength="300" rows="2" style="width:100%" placeholder="Por ejemplo: la rodilla se va hacia dentro al caer"></textarea></label>
+      <button class="mark set" id="vdCmGo">Comentar en el <span id="vdCmT">0:00</span></button>` : '')
+    + (borra ? `<p style="margin:12px 0 0"><button class="vdLnk" id="vdBorra">Borrar este vídeo</button></p>` : '') + `</div>`;
+  $('#vdCerrar').onclick = () => { VID.sel = null; box.innerHTML = ''; renderVid(); };
+  renderVid(); box.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  const P = $('#vdPlay');
+  if (P) {
+    box.querySelectorAll('[data-vdv]').forEach(b => b.onclick = () => { P.playbackRate = +b.dataset.vdv; box.querySelectorAll('[data-vdv]').forEach(x => x.classList.toggle('on', x === b)); });
+    box.querySelectorAll('[data-vdq]').forEach(b => b.onclick = () => { P.pause(); P.currentTime = Math.max(0, Math.min(P.duration || 0, P.currentTime + b.dataset.vdq / 30)); });
+    P.ontimeupdate = () => { const t = $('#vdCmT'); if (t) t.textContent = vidSeg(P.currentTime); };
+    try { P.src = await vidTrae(v); $('#vdEst').textContent = ''; if (s != null) P.onloadedmetadata = () => { P.currentTime = s; }; }
+    catch (e) { $('#vdEst').textContent = e.st === 404 ? 'Este vídeo ya no está en el servidor (se borran a los 30 días).' : e.st === 403 ? 'Ya no tienes acceso a este vídeo.' : 'No se pudo cargar el vídeo (¿hay internet?).'; }
+  }
+  $('#vdCmGo')?.addEventListener('click', () => {
+    const t = $('#vdCm').value.trim(); if (!t) return $('#vdCm').focus();
+    db.notes.push({ id: uid(), u: Date.now(), athlete: v.athlete, date: new Date().toISOString(), text: t.slice(0, 300), ref: v.id, s: Math.round((P?.currentTime || 0) * 10) / 10 });
+    $('#vdCm').value = ''; persist(); vidComentarios(); renderVid(); sonido?.('guardar');
+  });
+  $('#vdBorra')?.addEventListener('click', async () => {
+    if (!await pregunta('¿Borrar este vídeo? Se borra también del teléfono de tu entrenador y no se puede recuperar. Los comentarios quedan.', { si: 'Borrar', peligro: true })) return;
+    try { if (vidVivo(v)) await vidApi({ op: 'borrar', id: v.id, ext: v.ext, ath: v.athlete }); }
+    catch (e) { if (e.st !== 404) return aviso('No se pudo borrar (¿hay internet?). Inténtalo de nuevo.'); }
+    const i = db.videos.findIndex(x => x.id === v.id); if (i >= 0) db.videos.splice(i, 1);
+    db.deleted.push({ id: v.id, kind: 'video', u: Date.now() }); const u = vidBlobs.get(v.id); if (u) { URL.revokeObjectURL(u); vidBlobs.delete(v.id); }
+    VID.sel = null; box.innerHTML = ''; persist(); renderVid();
+  });
+  vidComentarios();
+}
+function vidComentarios() {
+  const box = $('#vdCms'); if (!box || !VID.sel) return;
+  const L = db.notes.filter(n => n.ref === VID.sel).sort((x, y) => (x.s ?? 0) - (y.s ?? 0) || (x.date < y.date ? -1 : 1));
+  box.innerHTML = L.length ? `<h3 class="vdH">Comentarios</h3>` + L.map(n => `<p class="vdCm"><button class="vdLnk" data-vds="${n.s ?? 0}">${vidSeg(n.s)}</button> <span translate="no">${esc(n.text)}</span></p>`).join('')
+    : (vidQuien()?.q === 'a' ? '<p class="mut" style="margin:8px 0 0">Tu entrenador todavía no lo ha comentado.</p>' : '');
+  box.querySelectorAll('[data-vds]').forEach(b => b.onclick = () => { const P = $('#vdPlay'); if (P) { P.pause(); P.currentTime = +b.dataset.vds; } });
+}
+// atajo desde la tarjeta «De tu entrenador» y desde Hoy del entrenador
+function vidIr(id, s) { setMode('tools'); toolOpen(TOOLS.find(x => x.t.startsWith('Vídeos para el entrenador'))); if (id) vidAbre(id, s); }
 // ---------- calor (WBGT) y altitud ----------
 // límites de WBGT (°C) de la ISO 7243 según el gasto (moderado, alto, muy alto), aclimatado / no aclimatado (Brimicombe 2024)
 const HC_LIM = { m: [28, 26], a: [26, 23], x: [25, 20] };
@@ -7598,7 +7833,7 @@ const TOOL_CATS = [
   ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Molestias semanales', 'Ciclo menstrual', 'Energía y nutrición diaria', 'Energía disponible', 'Maduración', 'Carga sana en jóvenes', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Registro de lesiones', 'Salud antes de entrenar']],
   ['Fuerza y potencia', ['Fuerza máxima', 'Fuerza relativa', 'Índices de salto', 'Saltos en un video de partido', 'Salto horizontal', 'Lanzamiento de disco', 'Prensión manual', 'Calculadora de discos']],
   ['Velocidad y resistencia', ['Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Test Bronco', 'Tiempo de reacción']],
-  ['Movimiento y vuelta al deporte', ['Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad', 'Copenhagen y puente', 'Calentamiento preventivo']],
+  ['Movimiento y vuelta al deporte', ['Vídeos para el entrenador', 'Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad', 'Copenhagen y puente', 'Calentamiento preventivo']],
   ['Planificación y carga', ['Carga de entrenamiento', 'Carga por RPE', 'Planificador semanal', 'Calendario de temporada', 'Plantillas de rutinas', 'Recordatorios', 'Día de competición', 'Recuperación con evidencia', 'Calor y altitud', 'Importar actividades del reloj']],
   ['Durante la sesión', ['Temporizador de intervalos', 'Pitidos para tests', 'Metrónomo', 'Estadísticas de partido']],
   ['Datos y referencias', ['Valores de referencia', 'Validación de la cámara', 'Copia de seguridad', 'Importar desde planilla']]];
@@ -7662,6 +7897,7 @@ const TOOL_D = {   // ícono y para qué sirve cada herramienta (por el comienzo
   'Plantillas de rutinas': ['nota', 'Ejercicios, series y cargas según el 1RM.'],
   'Recordatorios': ['reloj', 'Avisos del bienestar, la sesión del día y los tests.'],
   'Día de competición': ['trofeo', 'Comida, líquidos, cafeína y maleta del día.'],
+  'Vídeos para el entrenador': ['video', 'El atleta envía un vídeo y el entrenador lo comenta en el segundo exacto.'],
   'Recuperación con evidencia': ['luna', 'Sueño, siesta, agua fría, masaje y compresión: qué funciona y cuándo.'],
   'Calor y altitud': ['sol', 'Riesgo por calor, aclimatación y viajes entre la altura y la costa.'],
   'Importar actividades del reloj': ['descargar', 'Trae actividades .gpx de Strava, Garmin u otras apps.'],
@@ -8032,7 +8268,7 @@ $('#coSalir').onclick = async () => {
     setTimeout(() => { TEAMV = 'tel'; showTeam(); showCoach(); $('#teamDlg').showModal(); cUnirme(m[1].toUpperCase()); }, 300); } }
 
 // ---------- atleta unido al equipo de su entrenador ----------
-const C_KINDS = ['jump', 'sprint', 'test', 'body', 'wellness', 'session'], C_FROM = ['plan', 'routine', 'rm', 'note', 'event'];   // C_FROM: solo los escribe el entrenador
+const C_KINDS = ['jump', 'sprint', 'test', 'body', 'wellness', 'session', 'video'], C_FROM = ['plan', 'routine', 'rm', 'note', 'event'];   // C_FROM: solo los escribe el entrenador
 // lo que el atleta elige compartir además: sus lesiones (sí, salvo que lo quite) y su alimentación (solo si lo activa)
 const C_INJ = ['injury'], C_NUT = ['food', 'water', 'mplan'];
 const cKinds = (c = coach()) => [...C_KINDS, ...(c?.shInj !== false ? C_INJ : []), ...(c?.shNut ? C_NUT : [])];
@@ -8131,7 +8367,11 @@ function renderCoachCard() {
   const next = plans.filter(p => dayKey(p.date) > td).slice(0, 6);
   $('#ccNext').innerHTML = next.length ? `<p class="mut" style="margin:10px 0 2px">Próximos días</p><p style="margin:0">${next.map(p => `${DN[new Date(p.date).getDay()]} ${+dayKey(p.date).slice(8)}: ${esc(p.type)}${p.rt ? ' · ' + esc(db.routines.find(r => r.id === p.rt)?.name ?? '') : ''}`).join(' · ')}</p>` : '';
   const notes = db.notes.filter(n => n.athlete === c.aid).sort((x, y) => x.date < y.date ? 1 : -1).slice(0, 5), seen = c.seen ?? 0;
-  $('#ccMsgs').innerHTML = notes.length ? `<p class="mut" style="margin:10px 0 2px">Mensajes</p>` + notes.map(n => `<p style="margin:4px 0">${n.u > seen ? '<b style="color:var(--acc)">● </b>' : ''}<span class="mut">${new Date(n.date).toLocaleDateString()}${n.ref ? ' · sobre tu ' + refDesc(n.ref) : ''}:</span> ${esc(n.text)}</p>`).join('') : '';
+  $('#ccMsgs').innerHTML = notes.length ? `<p class="mut" style="margin:10px 0 2px">Mensajes</p>` + notes.map(n => { const vd = n.ref && db.videos.some(v => v.id === n.ref);
+    return `<p style="margin:4px 0">${n.u > seen ? '<b style="color:var(--acc)">● </b>' : ''}${vd ? `<span class="mut">${new Date(n.date).toLocaleDateString()} · </span><span class="mut">sobre tu vídeo</span><span class="mut"> (${vidSeg(n.s)}):</span>` : `<span class="mut">${new Date(n.date).toLocaleDateString()}${n.ref ? ' · sobre tu ' + refDesc(n.ref) : ''}:</span>`} ${esc(n.text)}${vd ? ` <button class="vdLnk" data-ccvd="${esc(n.ref)}" data-ccs="${n.s ?? 0}">Ver el vídeo</button>` : ''}</p>`; }).join('') : '';
+  $('#ccMsgs').innerHTML += `<button id="ccVid" style="margin-top:10px"><svg class="ic" aria-hidden="true"><use href="#i-grabar"/></svg><span>Enviar un vídeo a mi entrenador</span></button>`;
+  $('#ccMsgs').querySelectorAll('[data-ccvd]').forEach(b => b.onclick = () => vidIr(b.dataset.ccvd, +b.dataset.ccs));
+  $('#ccVid').onclick = () => vidIr();
   if (notes.length && notes[0].u > seen) setTimeout(() => setCoach({ ...coach(), seen: Math.max(...notes.map(n => n.u)) }), 4000);   // se marcan leídos tras verlos
   $('#ccDone')?.addEventListener('click', () => {
     const min = Math.round(nv('#ccMin')), rpe = +$('#ccRpe').value; if (!(min > 0)) return alert('Escribe cuántos minutos entrenaste.');
