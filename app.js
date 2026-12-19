@@ -4316,6 +4316,15 @@ function renderHome() {
   const first = !db.jumps.some(mine); $('#hFirst').classList.toggle('hide', !first);
   $('#hFirst').onclick = () => { setMode('jump'); $('#type').value = 'CMJ'; $('#type').onchange(); $('#liveBtn').click(); };
   $('#hToday').innerHTML = (first ? '' : blkTxt(a) + todaySug(a)) + (typeof entBoton === 'function' ? entBoton() : '');
+  // sin cuenta y ya con datos: recordar que solo están en este teléfono (se puede posponer 30 días)
+  const sinCta = noAcc() && !auth() && !document.body.classList.contains('ath') && (db.jumps.length + db.sprints.length + db.tests.length + db.sessions.length > 0)
+    && !(Date.now() - +(localStorage.getItem('saltolab_ctaNo') || 0) < 30 * 864e5);
+  if (sinCta) {
+    $('#hToday').insertAdjacentHTML('afterbegin', `<div class="hCuenta" role="note"><svg class="ic" aria-hidden="true"><use href="#i-candado"/></svg><div><b>Tus datos solo están en este teléfono</b><span>Crea tu cuenta gratis y no los pierdes si cambias de teléfono o se borra la app.</span>`
+      + `<div class="row"><button id="hCtaSi" class="mark set">Crear mi cuenta</button><button id="hCtaNo">Ahora no</button></div></div></div>`);
+    $('#hCtaSi').onclick = () => { $('#accMsg').textContent = ''; $('#loginDlg').showModal(); };
+    $('#hCtaNo').onclick = () => { localStorage.setItem('saltolab_ctaNo', String(Date.now())); renderHome(); };
+  }
   $('[data-adj]')?.addEventListener('click', () => { const q = db.plans.find(x => x.id === planId(dayKey(Date.now()), a.id)); if (!q) return;
     Object.assign(q, { min: Math.round(q.min * 0.75), rpe: Math.max(2, q.rpe - 2), u: Date.now() }); localStorage.setItem('saltolab_adj', q.id); persist(); refresh(); });
   $('[data-gs]')?.addEventListener('click', () => gsOpen(a));

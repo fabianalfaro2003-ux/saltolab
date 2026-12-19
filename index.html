@@ -1362,6 +1362,10 @@
   @keyframes okBoton { 30% { scale:.96; } 60% { scale:1.03; } }
   @keyframes esqBrillo { to { transform:translateX(100%); } }
   /* avisos y preguntas propios de la app */
+  .hCuenta { display:flex; gap:12px; align-items:flex-start; margin:10px 0; padding:12px 14px; border-radius:14px; background:color-mix(in srgb, var(--acc) 10%, var(--card)); border:1px solid color-mix(in srgb, var(--acc) 40%, transparent); }
+  .hCuenta > .ic { flex:none; width:22px; height:22px; color:var(--acc); margin-top:2px; }
+  .hCuenta b { display:block; font-size:15px; } .hCuenta span { display:block; font-size:14px; color:var(--mut); margin-top:2px; }
+  .hCuenta .row { margin-top:10px; gap:8px; } .hCuenta .row button { flex:1; min-height:44px; }
   .nuevaV { position:fixed; left:12px; right:12px; bottom:calc(84px + env(safe-area-inset-bottom)); z-index:60; display:flex; align-items:center; gap:10px; justify-content:space-between; padding:10px 12px 10px 16px; border-radius:14px; background:var(--card); border:1px solid var(--acc); box-shadow:0 12px 32px rgba(0,0,0,.4); font-size:15px; }
   .nuevaV button { min-height:40px; background:var(--acc); color:#0c1010; border-color:var(--acc); }
   .msgDlg { max-width:420px; width:calc(100% - 32px); border-radius:16px; padding:20px; }
