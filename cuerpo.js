@@ -10,7 +10,7 @@
 // (test 'postura') y lo ve su entrenador; nunca va a Comunidad. Las fotos nunca se comparten.
 
 const CU = { v: 'inicio', i: 0, F: [null, null, null], res: null, msg: '', lm: null, s: null, face: 'environment', vivo: null,
-  ok0: 0, cuenta: 0, tCuenta: null, mot: null, motT: 0, ult: null, dat: null, guardaFotos: false, ver: null };
+  ok0: 0, cuenta: 0, tCuenta: null, mot: null, motT: 0, ult: null, dat: null, guardaFotos: localStorage.getItem('saltolab_cufotos') !== '0', ver: null, cmp: null };
 const CU_KEY = 'saltolab_cuerpo', CU_FIG = 'saltolab_cuerpofig';
 const CU_VIS = [
   { k: 'fr', n: 'De frente', c: 'Foto 1 de 3', ins: 'Ponte de frente a la cámara, con los pies separados al ancho de la cadera y los brazos un poco separados del cuerpo. Mira al frente.' },
@@ -250,19 +250,21 @@ function cuDibuja() {
   else if (CU.v === 'res') h = cuResHtml(CU.res, true);
   else if (CU.v === 'ver') h = cuResHtml(CU.ver, false);
   else if (CU.v === 'gal') h = cuGalHtml();
+  else if (CU.v === 'cmp') h = cuCmpHtml();
   c.innerHTML = h + (CU.msg ? `<p class="cuMsg" role="status">${esc(CU.msg)}</p>` : '');
   cuEnlaza(c);
   if (CU.v === 'cam') cuCamara();
   if (CU.v === 'rev') cuPinta($('#cuRevC'), CU.F[CU.i], true);
   if (CU.v === 'res') [0, 1, 2].forEach(i => CU.F[i] && cuPinta($('#cuResC' + i), CU.F[i], false));
-  if (CU.v === 'ver' && CU.ver?.fotos) cuFotosGuardadas(CU.ver.id);
+  if (CU.v === 'ver' && CU.ver) cuFotosGuardadas(CU.ver.id);
+  if (CU.v === 'cmp') cuCmpFotos();
 }
 function cuInicioHtml(a) {
   const d = cuDatos(), yo = cuYo(), men = d.edad != null && d.edad < 18, nom = `<span translate="no">${esc(a.name)}</span>`;
   const L = cuDe(a.id);
   let h = `<div class="cuHero"><span class="cuOrb">${cuIco('atleta')}</span><div><small>Evaluación con fotos</small><h2>Postura y forma del cuerpo</h2>`
     + `<p>${yo ? 'Con 3 fotos, Ímpetu mide tu postura, compara tu lado izquierdo con el derecho y estima la forma de tu cuerpo.' : 'Con 3 fotos, Ímpetu mide la postura del atleta, compara su lado izquierdo con el derecho y estima la forma de su cuerpo.'}</p></div></div>`;
-  h += `<div class="cuPriv">${cuIco('candado')}<div><b>Las fotos no salen de este teléfono</b><p>Se analizan aquí mismo, sin internet ni inteligencia artificial en un servidor, y se borran al terminar.`
+  h += `<div class="cuPriv">${cuIco('candado')}<div><b>Las fotos no salen de este teléfono</b><p>Se analizan aquí mismo, sin internet ni inteligencia artificial en un servidor, y se borran al terminar${yo && !men ? ', salvo que elijas guardarlas en este teléfono para comparar' : ''}.`
     + ` No van a Comunidad ni ${yo ? 'a tu entrenador' : 'a nadie más'}.${yo ? ' Solo los números, y solo si tú eliges compartirlos.' : ''}</p></div></div>`;
   h += `<p class="cuAviso">${cuIco('alerta')}<span>Es una orientación, no un diagnóstico médico. Si algo destaca o tienes dolor, consulta a un fisioterapeuta o a un médico del deporte.</span></p>`;
   if (men) h += `<div class="cuMen">${cuIco('escudo')}<div><b>${yo ? 'Eres menor de edad' : 'Atleta menor de edad'}</b><p>${yo
@@ -287,7 +289,8 @@ function cuInicioHtml(a) {
     + '<li><b>Cintura y cadera en cm:</b> unos ±3–5 cm. <b>% de grasa estimado:</b> unos ±5 puntos. Solo para adultos.</li>'
     + '<li><b>Lo que no mide:</b> las curvas de la columna, la escoliosis, los pies planos ni el largo real de las piernas. Eso lo valora un profesional a mano.</li>'
     + '<li>Para comparar en el tiempo, repite cada 4–8 semanas con la misma ropa, la misma luz y el teléfono en el mismo sitio.</li></ul></details>';
-  if (L.length) h += `<h3 class="cuH3">${yo ? 'Tus evaluaciones' : `Evaluaciones de ${nom}`}</h3><div class="cuHist">` + L.map(x => { const I = cuLee(x.m), n = I.filter(i => i.lv).length;
+  if (L.length) h += `<h3 class="cuH3">${yo ? 'Tus evaluaciones' : `Evaluaciones de ${nom}`}</h3>`
+    + (L.length > 1 ? `<div class="cuBtns"><button class="mark" data-cucmpgo="${L[1].id},${L[0].id}">${cuIco('comparar')}Comparar la última con la anterior</button></div>` : '') + `<div class="cuHist">` + L.map(x => { const I = cuLee(x.m), n = I.filter(i => i.lv).length;
     return `<div class="cuHi"><button data-cuver="${x.id}"><b>${new Date(x.date).toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' })}</b><small>${n ? (n === 1 ? '1 punto para revisar' : `${n} puntos para revisar`) : 'Todo dentro de lo habitual'}</small>`
       + `<i>${x.priv ? (cuIco('candado') + 'Solo en este teléfono') : (cuIco('equipo') + (perf === 'atleta' ? 'Compartida con tu entrenador' : 'En la ficha del atleta'))}</i></button>`
       + (x.priv && coach() && perf === 'atleta' ? `<button class="sm" data-cushare="${x.id}">Compartir</button>` : '') + `<button class="sm" data-cudel="${x.id}" aria-label="Borrar evaluación">${cuIco('no')}</button></div>`; }).join('') + '</div>';
@@ -328,7 +331,7 @@ function cuResHtml(R, nuevo) {
     + `<h2>${rev.length ? (rev.length === 1 ? '1 punto para revisar' : `${rev.length} puntos para revisar`) : 'Postura dentro de lo habitual'}</h2>`
     + `<p>${rev.length ? 'Es una orientación: abajo tienes qué significa cada cosa y ejercicios que pueden ayudar.' : 'No hay diferencias destacadas. Mantén la fuerza del tronco y repite en unas semanas.'}</p></div></div>`;
   if (nuevo) h += `<div class="cuFotos">${[0, 1, 2].map(i => CU.F[i] ? `<figure><canvas id="cuResC${i}"></canvas><figcaption>${CU_VIS[i].n}</figcaption></figure>` : '').join('')}</div>`;
-  else if (R.fotos) h += `<div class="cuFotos" id="cuFotosG"></div>`;
+  else h += `<div class="cuFotos" id="cuFotosG"></div>`;
   const fr = I.filter(x => x.z === 'fr'), la = I.filter(x => x.z === 'la');
   if (fr.length) h += `<h3 class="cuH3">De frente y de espaldas</h3><ul class="cuLista">${fr.map(fila).join('')}</ul>`;
   if (la.length) h += `<h3 class="cuH3">De lado</h3><ul class="cuLista">${la.map(fila).join('')}</ul>`;
@@ -358,11 +361,12 @@ function cuResHtml(R, nuevo) {
     const share = yo && coach() && perf === 'atleta';
     h += `<div class="cuGuardar">`
       + (share ? `<label class="cuCk"><input type="checkbox" id="cuShare"><span>Compartir los números con mi entrenador <small>(nunca las fotos)</small></span></label>` : '')
-      + (yo && !men ? `<label class="cuCk"><input type="checkbox" id="cuFotosK"${CU.guardaFotos ? ' checked' : ''}><span>Guardar también las fotos en este teléfono, para compararlas más adelante</span></label>` : '')
+      + (yo && !men ? `<label class="cuCk"><input type="checkbox" id="cuFotosK"${CU.guardaFotos ? ' checked' : ''}><span>Guardar las fotos en este teléfono para compararlas más adelante <small>(privadas: no se suben a internet ni las ve nadie más)</small></span></label>` : '')
       + (b ? `<label class="cuCk"><input type="checkbox" id="cuFig" checked><span>Usar esta estimación en la figura de Hoy <small>(hasta que midas el somatotipo con plicómetro)</small></span></label>` : '')
       + `<p class="mut cuPeq">${yo ? (perf === 'atleta' && coach() ? 'Sin marcar «Compartir», el resultado solo se guarda en este teléfono.' : 'El resultado se guarda solo en este teléfono.') : 'El resultado (solo números) se guarda en la ficha del atleta. Las fotos no se guardan.'}</p>`
       + `<div class="cuBtns"><button class="mark set" data-cusave>${cuIco('ok')}Guardar resultado</button><button data-cudesc>Descartar</button></div></div>`;
-  } else h += `<div class="cuBtns"><button data-cuvolver>Volver</button></div>`;
+  } else { const otras = cuDe(athlete().id).filter(x => x.id !== R.id);
+    h += `<div class="cuBtns">${otras.length ? `<button class="mark" data-cucmpgo="${otras.find(x => x.date < R.date)?.id || otras[0].id},${R.id}">${cuIco('comparar')}Comparar con otra evaluación</button>` : ''}<button data-cuvolver>Volver</button></div>`; }
   return h;
 }
 // dibuja la foto con el esqueleto y las líneas de referencia
@@ -407,7 +411,9 @@ function cuEnlaza(c) {
   on('[data-curep]', () => { CU.F[CU.i] = null; CU.v = CU.gal ? 'gal' : 'cam'; cuDibuja(); });
   on('[data-cusig]', () => { if (CU.i < 2) { CU.i++; CU.v = CU.gal ? 'gal' : 'cam'; cuDibuja(); scrollTo({ top: 0 }); } else cuResultado(); });
   on('[data-cuver]', b => { const x = cuDe(athlete().id).find(y => y.id === b.dataset.cuver); if (!x) return; CU.ver = x; CU.v = 'ver'; CU.msg = ''; cuDibuja(); scrollTo({ top: 0 }); });
-  on('[data-cuvolver]', () => { CU.v = 'inicio'; CU.ver = null; cuDibuja(); });
+  on('[data-cuvolver]', () => { CU.v = 'inicio'; CU.ver = null; CU.cmp = null; cuDibuja(); });
+  on('[data-cucmpgo]', b => { CU.cmp = b.dataset.cucmpgo.split(','); CU.v = 'cmp'; CU.msg = ''; cuDibuja(); scrollTo({ top: 0 }); });
+  c.querySelectorAll('[data-cucmp]').forEach(sl => sl.onchange = () => { CU.cmp[+sl.dataset.cucmp] = sl.value; cuDibuja(); });
   on('[data-cudesc]', async () => { if (!await pregunta('¿Descartar este resultado? Las fotos se borran.')) return; CU.res = null; CU.F = [null, null, null]; CU.v = 'inicio'; CU.msg = ''; cuDibuja(); });
   on('[data-cusave]', () => cuGuarda());
   on('[data-cushare]', async b => { const L = cuLocal(), x = L.find(y => y.id === b.dataset.cushare); if (!x) return;
@@ -418,7 +424,7 @@ function cuEnlaza(c) {
     else { const i = db.tests.findIndex(y => y.id === id); if (i >= 0) { db.tests.splice(i, 1); db.deleted.push({ id, kind: 'test', u: Date.now() }); persist(); refresh(); } }
     cuIdbDel(id); const fg = cuFigs(); if (fg[athlete().id]?.id === id) { delete fg[athlete().id]; localStorage.setItem(CU_FIG, JSON.stringify(fg)); }
     CU.msg = 'Borrada.'; cuDibuja(); });
-  const fk = $('#cuFotosK'); if (fk) fk.onchange = () => CU.guardaFotos = fk.checked;
+  const fk = $('#cuFotosK'); if (fk) fk.onchange = () => { CU.guardaFotos = fk.checked; localStorage.setItem('saltolab_cufotos', fk.checked ? '1' : '0'); };
 }
 // ---------- cámara con chequeos en vivo ----------
 function cuMotPermiso() {   // el nivel del teléfono (en iPhone pide permiso con un toque)
@@ -533,12 +539,15 @@ async function cuGuarda() {
   const share = !yo || (perf === 'atleta' && !!coach() && !!$('#cuShare')?.checked);
   const fotos = yo && !cuMenor(x.d) && !!$('#cuFotosK')?.checked;
   if ($('#cuFig')?.checked && x.b) { const fg = cuFigs(); fg[a.id] = { id: x.id, endo: x.b.endo, date: x.date }; localStorage.setItem(CU_FIG, JSON.stringify(fg)); }
-  if (fotos) { try { await cuIdbPut(x.id, CU.F.map(F => F ? F.img : null)); x.fotos = 1; } catch { CU.msg = 'No se pudieron guardar las fotos en este teléfono.'; } }
+  if (fotos) { try { await cuIdbPut(x.id, CU.F.map(F => F ? cuPlano(F) : null)); x.fotos = 1; } catch { CU.msg = 'No se pudieron guardar las fotos en este teléfono.'; } }
   if (share) { const { fotos: _f, ...y } = x; db.tests.push({ ...y, test: 'postura', u: Date.now() }); persist(); refresh(); CU.msg = yo ? 'Guardado y compartido con tu entrenador (solo los números).' : 'Guardado en la ficha del atleta.'; }
   else { cuLocalSet([...cuLocal(), x]); CU.msg ||= 'Guardado solo en este teléfono.'; }
   sonido('guardado'); CU.res = null; CU.F = [null, null, null]; CU.v = 'inicio'; cuDibuja(); scrollTo({ top: 0 });
   if (typeof renderHome === 'function' && mode === 'home') renderHome();
 }
+// foto para guardar: la imagen, los puntos y las líneas de referencia (sin la silueta ni funciones)
+function cuPlano(F) { const r = F.r ? JSON.parse(JSON.stringify(F.r)) : null; return { img: F.img, W: F.W, H: F.H, L: F.L, r }; }
+const cuFotoDe = v => !v ? null : typeof v === 'string' ? { img: v } : v;   // las primeras guardaban solo la imagen
 // figura de Hoy: endomorfia estimada con fotos, solo si no hay somatotipo medido ni % de grasa (lo decide renderHome)
 function cuFigEndo(a) { const f = a && cuFigs()[a.id]; return f && isFinite(f.endo) ? f.endo : null; }
 // ---------- fotos guardadas en este teléfono (IndexedDB; nunca salen de aquí) ----------
@@ -549,9 +558,51 @@ const cuIdbPut = (k, v) => cuIdbOp('readwrite', s => s.put(v, k));
 const cuIdbGet = k => cuIdbOp('readonly', s => s.get(k));
 const cuIdbDel = k => cuIdbOp('readwrite', s => s.delete(k)).catch(() => {});
 async function cuFotosGuardadas(id) {
-  let A; try { A = await cuIdbGet(id); } catch { return; } const c = $('#cuFotosG'); if (!c || !A) return;
-  c.innerHTML = A.map((s, i) => s ? `<figure><img src="${s}" alt=""><figcaption>${CU_VIS[i].n}</figcaption></figure>` : '').join('')
+  let A; try { A = await cuIdbGet(id); } catch { return; } const c = $('#cuFotosG'); if (!c) return;
+  if (!A) return c.remove();
+  A = A.map(cuFotoDe);
+  c.innerHTML = A.map((F, i) => F ? `<figure><canvas data-cuvf="${i}"></canvas><figcaption>${CU_VIS[i].n}</figcaption></figure>` : '').join('')
     + `<button class="sm" data-cuborrafotos>${cuIco('no')}Borrar las fotos</button>`;
+  c.querySelectorAll('[data-cuvf]').forEach(cv => cuPinta(cv, A[+cv.dataset.cuvf], false));
   c.querySelector('[data-cuborrafotos]').onclick = async () => { if (!await pregunta('¿Borrar las fotos de este teléfono? Los números se quedan.')) return;
     await cuIdbDel(id); const L = cuLocal(), x = L.find(y => y.id === id); if (x) { delete x.fotos; cuLocalSet(L); } if (CU.ver) delete CU.ver.fotos; c.remove(); };
+}
+// ---------- comparar dos evaluaciones: fotos lado a lado y cuánto cambió cada medida ----------
+// [clave, nombre, unidad, decimales, lo bueno es acercarse a 0 (true) o solo informar (false)]
+const CU_CMP = [['hom', 'Diferencia de altura de los hombros', 'cm', 1, 1], ['cabA', 'Inclinación de la cabeza', '°', 0, 1], ['pel', 'Diferencia de altura de la cadera', 'cm', 1, 1],
+  ['tro', 'Desplazamiento del tronco', 'cm', 1, 1], ['rodI', 'Rodilla izquierda (de frente)', '°', 0, 1], ['rodD', 'Rodilla derecha (de frente)', '°', 0, 1],
+  ['cabAd', 'Cabeza adelantada', 'cm', 1, 1], ['homAd', 'Hombros respecto a la cadera', 'cm', 1, 1], ['cadAd', 'Cadera respecto al tobillo', 'cm', 1, 0],
+  ['rodL', 'Rodillas de lado', '°', 0, 1], ['mus', 'Diferencia de ancho de los muslos', '%', 0, 1], ['pan', 'Diferencia de ancho de las pantorrillas', '%', 0, 1]];
+const CU_CMPB = [['cin', 'Cintura', 'cm', 0], ['cad', 'Cadera', 'cm', 0], ['whtr', 'Cintura / estatura', '', 2], ['grasa', '% de grasa estimado', '%', 0]];
+function cuCmpHtml() {
+  const L = cuDe(athlete().id), A = L.find(x => x.id === CU.cmp?.[0]), B = L.find(x => x.id === CU.cmp?.[1]);
+  if (!A || !B) return '';
+  const [an, ah] = new Date(A.date) <= new Date(B.date) ? [A, B] : [B, A], dt = x => new Date(x.date).toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' });
+  const sel = (k, v) => `<select data-cucmp="${k}" aria-label="${k ? 'Evaluación más reciente' : 'Evaluación anterior'}">${L.map(x => `<option value="${x.id}"${x.id === v.id ? ' selected' : ''}>${dt(x)}</option>`).join('')}</select>`;
+  let h = `<div class="cuHero sm"><span class="cuOrb">${cuIco('comparar')}</span><div><small>Comparar evaluaciones</small><h2>Antes y ahora</h2>`
+    + `<p>Las fotos y las medidas de dos días, lado a lado. Para que la comparación valga, usa la misma ropa, la misma luz y el teléfono en el mismo sitio.</p></div></div>`
+    + `<div class="cuCmpSel"><label>Antes${sel(0, an)}</label><label>Ahora${sel(1, ah)}</label></div>`
+    + `<div id="cuCmpF"></div>`;
+  const ff = (k, v, u, d) => isFinite(v) ? `${fx(k[4] ? Math.abs(v) : v, d)}${u === '°' ? '°' : u ? ' ' + u : ''}` : '—';
+  const fil = CU_CMP.filter(k => isFinite(an.m[k[0]]) || isFinite(ah.m[k[0]])).map(k => {
+    const a = an.m[k[0]], b = ah.m[k[0]], ok = isFinite(a) && isFinite(b), dif = ok ? Math.abs(b) - Math.abs(a) : NaN, um = k[2] === 'cm' ? 0.5 : k[2] === '%' ? 2 : 1.5;
+    const ev = !ok || !k[4] ? '' : dif <= -um ? 'mejor' : dif >= um ? 'peor' : 'igual';
+    return `<tr class="${ev}"><td>${esc(k[1])}</td><td>${ff(k, a, k[2], k[3])}</td><td><b>${ff(k, b, k[2], k[3])}</b></td><td>${ev === 'mejor' ? cuIco('baja') + '<span>Mejor</span>' : ev === 'peor' ? cuIco('sube') + '<span>Más diferencia</span>' : ev ? cuIco('igual') + '<span>Igual</span>' : ok && Math.abs(b - a) < um ? cuIco('igual') + '<span>Igual</span>' : ok ? `<span>${b > a ? '+' : ''}${ff(k, b - a, k[2], k[3])}</span>` : ''}</td></tr>`; }).join('');
+  h += `<h3 class="cuH3">Postura</h3><div class="cuTW"><table class="cuCmpT"><thead><tr><th>Medida</th><th>${dt(an)}</th><th>${dt(ah)}</th><th>Cambio</th></tr></thead><tbody>${fil}</tbody></table></div>`
+    + `<p class="mut cuPeq">«Mejor» quiere decir más cerca de lo habitual (más recto o más simétrico). Los cambios menores que el margen de error (unos 0,5 cm o 1–2°) cuentan como «Igual».</p>`;
+  if (an.b || ah.b) h += `<h3 class="cuH3">Forma del cuerpo <small class="mut">(estimación)</small></h3><div class="cuTW"><table class="cuCmpT"><thead><tr><th>Medida</th><th>${dt(an)}</th><th>${dt(ah)}</th><th>Cambio</th></tr></thead><tbody>`
+    + CU_CMPB.map(([k, n, u, d]) => { const a = an.b?.[k], b = ah.b?.[k], dv = isFinite(a) && isFinite(b) ? b - a : NaN;
+      return `<tr><td>${esc(n)}</td><td>${isFinite(a) ? fx(a, d, u) : '—'}</td><td><b>${isFinite(b) ? fx(b, d, u) : '—'}</b></td><td>${isFinite(dv) ? (dv > 0 ? '+' : '') + fx(dv, d, u) : ''}</td></tr>`; }).join('')
+    + `</tbody></table></div><p class="mut cuPeq">La cintura y el % de grasa estimados con fotos tienen un margen de unos ±3–5 cm y ±5 puntos: mira la tendencia de varias evaluaciones, no un solo cambio.</p>`;
+  return h + `<div class="cuBtns"><button data-cuvolver>Volver</button></div>`;
+}
+async function cuCmpFotos() {
+  const c = $('#cuCmpF'); if (!c) return; const L = cuDe(athlete().id), X = CU.cmp.map(id => L.find(x => x.id === id)).sort((a, b) => new Date(a.date) - new Date(b.date));
+  let P; try { P = await Promise.all(X.map(x => cuIdbGet(x.id))); } catch { P = [null, null]; }
+  P = P.map(A => A ? A.map(cuFotoDe) : null);
+  if (!P[0] && !P[1]) { c.innerHTML = '<p class="mut cuPeq">No hay fotos guardadas en este teléfono para estas evaluaciones: se comparan solo los números.</p>'; return; }
+  c.innerHTML = [0, 1, 2].filter(i => P[0]?.[i] || P[1]?.[i]).map(i => `<h3 class="cuH3">${CU_VIS[i].n}</h3><div class="cuCmpFila">`
+    + [0, 1].map(j => `<figure>${P[j]?.[i] ? `<canvas data-cucf="${j}-${i}"></canvas>` : '<div class="cuSinFoto">Sin foto</div>'}<figcaption>${j ? 'Ahora' : 'Antes'}</figcaption></figure>`).join('') + '</div>').join('')
+    + (!P[0] || !P[1] ? '<p class="mut cuPeq">Una de las dos evaluaciones no tiene fotos guardadas en este teléfono.</p>' : '');
+  c.querySelectorAll('[data-cucf]').forEach(cv => { const [j, i] = cv.dataset.cucf.split('-').map(Number); cuPinta(cv, P[j][i], false); });
 }
