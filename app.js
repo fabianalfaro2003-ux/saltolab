@@ -4440,7 +4440,25 @@ navigator.storage?.persist?.();
 // ---------- equipo compartido (Supabase) ----------
 // El servidor solo se usa con el código del equipo; las tablas no son accesibles directamente.
 const SB_URL = 'https://vropwhnzmdqiigrtiapr.supabase.co', SB_KEY = 'sb_publishable_SSB1Uxgk3yCq_S0HM0PT4Q_zBDUXF7A';
+// --- SOLO VISTA PREVIA (rama entrenadores-demo, no publicar): respuestas inventadas del servidor para ver las pantallas ---
+const DEMO_CO = (location.search.match(/[?&]demo=(co|ayu)/) || [])[1];
+if (DEMO_CO && !localStorage.getItem('saltolab_demo')) {
+  const u = Date.now() - 864e5;
+  localStorage.clear(); localStorage.setItem('saltolab_demo', DEMO_CO);
+  Object.entries({ saltolab_perfil: 'coach', saltolab_noacc: '1', saltolab_tourI: 'done', saltolab_me: JSON.stringify({ name: DEMO_CO === 'co' ? 'Fabian' : 'Carlos' }) }).forEach(([k, v]) => localStorage.setItem(k, v));
+  localStorage.setItem('saltolab', JSON.stringify({ team: DEMO_CO === 'co' ? 'DEMO-DEMO-DEMO' : 'demo', ...(DEMO_CO === 'ayu' ? { rol: 'ayudante', cid: 'c1', chead: 'Fabian', cgrps: ['g1'], cname: 'Carlos' } : {}),
+    groups: [{ id: 'g1', name: 'Sub-15', sport: 'futbol', u }, { id: 'g2', name: 'Sub-17', sport: 'futbol', u }],
+    athletes: [{ id: 'a1', name: 'Ana', kg: 50, cm: 160, grp: 'g1', u }, { id: 'a2', name: 'Beto', kg: 62, cm: 172, grp: 'g1', u }, ...(DEMO_CO === 'co' ? [{ id: 'a3', name: 'Caro', kg: 58, cm: 165, grp: 'g2', u }] : [])], jumps: [] }));
+  location.reload();
+}
+const DEMO_R = { sl_coach_list: () => ({ coaches: [{ id: 'c1', name: 'Carlos (preparador físico)', role: 'ayudante', grps: ['g1'], seen: new Date(Date.now() - 3 * 36e5).toISOString() },
+    { id: 'c2', name: 'Laura', role: 'lector', grps: null, seen: new Date(Date.now() - 2 * 864e5).toISOString() }],
+    invites: [{ id: 'i1', name: 'Andrés', role: 'ayudante', grps: ['g2'], exp: new Date(Date.now() + 6 * 864e5).toISOString() }] }),
+  sl_coach_invite: () => 'i2', sl_coach_set: () => null, sl_coach_remove: () => null, sl_coach_invite_del: () => null,
+  sl_c_info: () => ({ id: 'c1', role: 'ayudante', grps: ['g1'], head: 'Fabian', name: 'Carlos' }), sl_c_pull: () => [], sl_c_push: () => ({ n: 0, rej: [] }), sl_c_get: () => [],
+  sl_push: () => 0, sl_pull: () => [] };
 async function rpc(fn, args, tok) {
+  if (DEMO_CO && DEMO_R[fn]) return DEMO_R[fn](args);
   const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
     method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(args) });
   const body = await r.json().catch(() => null);
