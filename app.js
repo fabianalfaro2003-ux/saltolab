@@ -4442,7 +4442,7 @@ navigator.storage?.persist?.();
 const SB_URL = 'https://vropwhnzmdqiigrtiapr.supabase.co', SB_KEY = 'sb_publishable_SSB1Uxgk3yCq_S0HM0PT4Q_zBDUXF7A';
 // --- SOLO VISTA PREVIA (rama entrenadores-demo, no publicar): respuestas inventadas del servidor para ver las pantallas ---
 const DEMO_CO = (location.search.match(/[?&]demo=(co|ayu)/) || [])[1];
-if (DEMO_CO && !localStorage.getItem('saltolab_demo')) {
+if (DEMO_CO && localStorage.getItem('saltolab_demo') !== DEMO_CO) {
   const u = Date.now() - 864e5;
   localStorage.clear(); localStorage.setItem('saltolab_demo', DEMO_CO);
   Object.entries({ saltolab_lang: (location.search.match(/[?&]l=(es|en|pt)/) || [, 'es'])[1], saltolab_perfil: 'coach', saltolab_noacc: '1', saltolab_tourI: 'done', saltolab_me: JSON.stringify({ name: DEMO_CO === 'co' ? 'Fabian' : 'Carlos' }) }).forEach(([k, v]) => localStorage.setItem(k, v));
