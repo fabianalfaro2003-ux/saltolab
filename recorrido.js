@@ -42,7 +42,9 @@ function rcCss() {
   const s = document.createElement('style'); s.id = 'rcCss';
   s.textContent = `
 #rcDlg { position:fixed; inset:0; width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; background:transparent; color:var(--tx); overflow:hidden; }
-#rcDlg::backdrop { background:transparent; }
+#rcDlg#rcDlg { padding:0 !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; animation:none !important; transform:none !important; }
+#rcDlg#rcDlg::before { display:none !important; content:none !important; }
+#rcDlg::backdrop { background:transparent !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
 #rcDlg .rcVelo { position:absolute; inset:0; background:rgba(4,8,8,.62); }
 #rcDlg.paso .rcVelo { background:transparent; }
 #rcHueco { position:absolute; border-radius:14px; box-shadow:0 0 0 200vmax rgba(4,8,8,.66); outline:2px solid var(--acc); outline-offset:2px; pointer-events:none; transition:left .28s ease, top .28s ease, width .28s ease, height .28s ease; }
@@ -59,7 +61,7 @@ function rcCss() {
 .rcBl .ic { width:18px; height:18px; color:var(--acc); margin-top:2px; grid-row:span 2; }
 .rcBl b { font-size:14px; } .rcBl p { margin:0; color:var(--mut); font-size:14px; line-height:1.45; }
 .rcBtns { display:flex; gap:8px; margin-top:14px; } .rcBtns button { flex:1; min-height:46px; }
-.rcBtns .rcSi { background:var(--acc); color:#0c1010; border-color:var(--acc); font-weight:700; }
+.rcBtns .rcSi { background:var(--acc); color:#0c1010; border-color:var(--acc); font-weight:700; flex:1.6; }
 .rcNo { display:block; margin:10px auto 0; background:none !important; border:0 !important; color:var(--mut); font-size:13px; text-decoration:underline; min-height:32px; }
 .rcBur { position:absolute; width:min(360px, calc(100vw - 20px)); background:var(--card); border:1px solid var(--acc); border-radius:16px; padding:14px 14px 12px; box-shadow:0 14px 40px rgba(0,0,0,.5); transition:left .28s ease, top .28s ease; }
 .rcBur .rcNum { display:flex; align-items:center; justify-content:space-between; color:var(--mut); font-size:12px; margin-bottom:6px; }
@@ -112,7 +114,7 @@ function rcAbre(k, e, manual) {
     typeof aviso === 'function' && aviso('Listo, no saldrán más recorridos. Para volver a verlos: ⚙ arriba a la derecha › «Recorridos: desactivados».'); });
   if (!d.open) d.showModal();
   if (typeof sonido === 'function') try { sonido('fabAbre'); } catch { }
-  d.querySelector(n ? '#rcVa' : '#rcAhora')?.focus();
+  d.querySelector(n ? '#rcVa' : '#rcAhora')?.focus({ preventScroll: true });
 }
 function rcPaso(i) {
   const d = $('#rcDlg'), P = RCX.pasos; if (!d?.open) return;
@@ -131,8 +133,8 @@ function rcPaso(i) {
   d.querySelector('#rcSig').onclick = () => rcPaso(i + 1);
   d.querySelector('.rcVelo').onclick = () => rcPaso(i + 1);
   try { el.scrollIntoView({ block: 'center', behavior: 'instant' }); } catch { el.scrollIntoView(); }
-  rcColoca();
-  d.querySelector('#rcSig').focus();
+  rcColoca(); requestAnimationFrame(() => requestAnimationFrame(rcColoca)); setTimeout(rcColoca, 350);   // por si la página aún se estaba moviendo
+  d.querySelector('#rcSig').focus({ preventScroll: true });
 }
 // el hueco sobre la parte y el globo debajo o encima, sin salirse de la pantalla
 function rcColoca() {
