@@ -190,7 +190,7 @@ function pnAnima(d) {   // cifras que suben y barras que se llenan; sin animaciÃ
   if (quieto) return;
   d.querySelectorAll('.pnN').forEach(el => {
     const v = parseFloat(el.dataset.v), dd = +el.dataset.d; if (!isFinite(v)) return; const t0 = performance.now(), D = 900 + Math.random() * 400;
-    const step = t => { const k = Math.min(1, (t - t0) / D), e = 1 - (1 - k) ** 3; el.textContent = fx(v * e, dd); if (k < 1) PNA.raf.push(requestAnimationFrame(step)); };
+    const step = t => { const k = Math.max(0, Math.min(1, (t - t0) / D)), e = 1 - (1 - k) ** 3; el.textContent = fx(v * e, dd); if (k < 1) PNA.raf.push(requestAnimationFrame(step)); };
     el.textContent = fx(0, dd); PNA.raf.push(requestAnimationFrame(step));
   });
 }
