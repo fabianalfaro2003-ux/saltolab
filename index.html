@@ -1501,6 +1501,16 @@
   .msgDlg .msgOps { display:flex; flex-direction:column; gap:8px; margin:0 0 12px; }
   .msgDlg .msgOps button { min-height:48px; text-align:left; font-size:15px; }
   .msgDlg .msgPeligro { background:#e5484d; border-color:#e5484d; color:#fff; }
+  .r1Av { display:flex; gap:8px; align-items:flex-start; margin:8px 0; padding:10px 12px; border-radius:12px; background:var(--raise); border:1px solid var(--line); } .r1Av .ic { flex:none; margin-top:2px; }
+  .r1Ck { display:grid; gap:8px; } .r1Ck label { display:flex; gap:10px; align-items:flex-start; font-weight:400; font-size:14px; line-height:1.35; color:var(--tx); } .r1Ck input { flex:none; width:22px !important; height:22px; min-height:0 !important; margin:0; }
+  .r1Calc { margin-top:8px; } .r1Calc summary { cursor:pointer; color:var(--acc); }
+  .r1Cab { display:flex; flex-direction:column; gap:6px; margin-bottom:10px; } .r1Cab small { display:block; color:var(--mut); } .r1Cab b { font-size:1.1em; }
+  .r1Bar { display:block; height:6px; border-radius:3px; background:var(--line); overflow:hidden; } .r1Bar i { display:block; height:100%; background:var(--acc); border-radius:3px; transition:width .3s; }
+  .r1Desc { text-align:center; padding:12px; margin-bottom:10px; border-radius:12px; background:color-mix(in srgb, var(--acc) 12%, var(--card)); } .r1Desc span { display:block; color:var(--mut); } .r1Desc b { display:block; font-size:2.6em; font-variant-numeric:tabular-nums; line-height:1.15; } .r1Desc .row { justify-content:center; }
+  .r1Paso, .r1Res { padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--raise); } .r1Paso small, .r1Res small { display:block; color:var(--mut); } .r1Paso > b, .r1Res > b { display:block; font-size:2em; line-height:1.2; margin:2px 0 4px; } .r1Paso p, .r1Res p { margin:6px 0 0; }
+  .r1x { font-size:.6em; color:var(--mut); font-weight:600; }
+  .r1Sens { display:grid; gap:8px; margin-top:8px; } .r1Sens button { display:flex; flex-direction:column; align-items:flex-start; text-align:left; padding:10px 12px; } .r1Sens small { color:var(--mut); }
+  .r1Ok { display:flex; gap:8px; align-items:flex-start; font-weight:600; }
 </style>
 </head>
 <body>
@@ -2663,6 +2673,11 @@
       </div>
       <table style="margin-top:10px"><thead><tr><th>% 1RM</th><th>Carga</th><th>Reps aprox.</th></tr></thead><tbody id="oPct"></tbody></table>
       <p class="mut" style="margin:8px 0 0">Promedio de las fórmulas de Epley y Brzycki. Más fiable con series de menos de 10 repeticiones llevadas al fallo.</p>
+      <div class="row"><button data-r1ir>Medirlo de verdad: test directo de 1RM</button></div>
+    </section>
+    <section class="card">
+      <h2>Test directo de 1RM</h2>
+      <div id="r1Box"><p class="mut">Cargando…</p></div>
     </section>
     <section class="card">
       <h2>Zonas de frecuencia cardíaca</h2>
@@ -2961,7 +2976,7 @@
       <div class="row" style="margin-top:0"><label style="flex:1">Rutina<select id="rtSel" style="width:100%"></select></label><button id="rtDel">Borrar</button></div>
       <table><thead><tr><th>Ejercicio</th><th>Series × reps</th><th>%1RM</th><th>Carga</th></tr></thead><tbody id="rtBody"></tbody></table>
       <div class="row"><label>Ejercicio<input id="rmEx" list="rmList" maxlength="30" style="width:140px"></label><datalist id="rmList"></datalist>
-        <label>1RM (kg)<input type="number" id="rmKg" step="0.5" inputmode="decimal" style="width:90px"></label><button id="rmSave">Guardar 1RM</button></div>
+        <label>1RM (kg)<input type="number" id="rmKg" step="0.5" inputmode="decimal" style="width:90px"></label><button id="rmSave">Guardar 1RM</button><button data-r1ir>Hacer el test directo</button></div>
       <p class="mut" id="rmTxt"></p>
       <details><summary>Nueva rutina (para todo el equipo)</summary>
         <label>Nombre<input id="rtName" maxlength="40"></label>

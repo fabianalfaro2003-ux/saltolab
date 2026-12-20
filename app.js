@@ -414,7 +414,7 @@ $('#athPic').onclick = async () => {
 let mode = 'jump', subSel = null;   // subSel: pantalla abierta de Progreso, Todo el equipo o Nutrición (null = menú)
 // ---------- rapidez: Entrenador (clases, técnica, gimnasio, guías), asistente, psicología y suplementos se cargan después de mostrar Hoy ----------
 // Así la app abre sin leer unos 570 KB de código que la primera pantalla no usa. Si se toca una de esas pantallas antes, se espera a que lleguen.
-const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri']), L: ['tecnica', 'guia', 'clase', 'asistente', 'psico', 'gym', 'supl', 'panel'] };
+const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri']), L: ['tecnica', 'guia', 'clase', 'asistente', 'psico', 'gym', 'supl', 'panel', 'rm1'] };
 MODS.p = new Promise(ok => MODS.ok = ok);
 function modsCarga() {
   if (MODS.ini) return MODS.p; MODS.ini = 1; let n = MODS.L.length;
@@ -927,7 +927,7 @@ const HOPS = { single: { name: 'Salto simple a una pierna', unit: 'cm' }, cmj1: 
 const MOB = { lunge: { name: 'Rodilla a la pared', unit: 'cm' }, lungeA: { name: 'Inclinación de la tibia', unit: '°' }, slr: { name: 'Elevación de pierna recta', unit: '°' } };
 // nota técnica (1–5) de un aspecto del deporte, guardada como «deporte:aspecto»
 const tecNom = ex => { const [sp, k] = String(ex ?? '').split(':'); return ((typeof clAspDe === 'function' && clAspDe(sp, k)?.n) || k || 'técnica').toLowerCase(); };
-const testName = x => x.test === 'tec' ? `Técnica: ${esc(tecNom(x.ex))}` : x.test === 'vbt' ? `VBT ${esc(x.ex ?? '')}` : x.test === 'vbtset' ? `Serie ${esc(x.ex ?? '')}` : x.test === 'mob' ? MOB[x.ex]?.name ?? 'Movilidad' : x.test === 'hop' ? HOPS[x.ex]?.name ?? 'Salto a una pierna' : TESTS[x.test]?.name ?? EXTRA_TESTS[x.test] ?? x.test;
+const testName = x => x.test === 'rm1' ? `1RM ${esc(x.ex ?? '')}` : x.test === 'tec' ? `Técnica: ${esc(tecNom(x.ex))}` : x.test === 'vbt' ? `VBT ${esc(x.ex ?? '')}` : x.test === 'vbtset' ? `Serie ${esc(x.ex ?? '')}` : x.test === 'mob' ? MOB[x.ex]?.name ?? 'Movilidad' : x.test === 'hop' ? HOPS[x.ex]?.name ?? 'Salto a una pierna' : TESTS[x.test]?.name ?? EXTRA_TESTS[x.test] ?? x.test;
 function testCells(x) {
   if (x.test === 'tec') return `<td><b>${x.v} de 5</b></td><td></td>`;
   if (x.test === 'vbt') return `<td><b>${fx(x.v, 2, 'm/s')}</b></td><td>${fx(x.kg, 1, 'kg')}</td>`;
@@ -949,6 +949,7 @@ function testCells(x) {
   if (x.test === 'vstat') return `<td><b>${esc(x.name || 'Partido')}</b></td><td>${Object.entries(x.c).map(([k, v]) => `${VS_SK[k]} ${vsTxt(v)}`).join(' · ')}</td>`;
   if (x.test === 'psico') return `<td><b>${typeof psiMedia === 'function' && x.s ? psiMedia(x.s) : '—'}/100</b></td><td>media de 8 habilidades</td>`;
   if (x.test === 'postura') { const n = typeof cuLee === 'function' && x.m ? cuLee(x.m).filter(i => i.lv).length : 0; return `<td><b>${n ? (n === 1 ? '1 punto para revisar' : n + ' puntos para revisar') : 'dentro de lo habitual'}</b></td><td>${x.b ? 'cintura ' + fx(x.b.cin, 0, 'cm') : ''}</td>`; }
+  if (x.test === 'rm1') return `<td><b>${fx(x.kg, x.kg % 1 ? 1 : 0, 'kg')}</b></td><td>${x.tipo === 'r' ? 'estimado con repeticiones' : 'test directo'}${Array.isArray(x.a) ? ` · ${x.a.length} ${x.a.length === 1 ? 'intento' : 'intentos'}` : ''}</td>`;
   if (x.test === 'parq') return `<td><b>${x.ok ? 'apto' : x.med ? 'visto bueno médico' : 'consultar a un médico'}</b></td><td></td>`;
   if (x.test === 'ostrc') return `<td><b>${x.v}/100</b></td><td>${x.sub ? '<svg class="ic t aw" aria-hidden="true"><use href="#i-alerta"/></svg>problema importante' : x.v ? 'problema leve' : 'sin problemas'}${x.v && OS_TP[x.tp] ? ` · <span>${OS_TP[x.tp].toLowerCase()}</span>` : ''}</td>`;
   if (x.test === 'enf') return `<td><b><span>${ENF_T[x.ex] ?? 'Enfermedad'}</span></b></td><td>${x.fb ? '<span>con fiebre</span> · ' : ''}${x.fin ? `${enfDias(x)} <span>días</span>` : '<span>sigue enfermo</span>'}</td>`;
@@ -4574,7 +4575,7 @@ function renderHome() {
     so ? so.soma[1] : H3REF[1],
     isFinite(kgN / cmN) && kgN > 0 ? ectoHC(kgN, cmN) : so ? so.soma[2] : H3REF[2]] : null, cmN);
 }
-function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); renderEA(); renderCalor(); renderJov(); renderRecu(); renderVid(); renderHcd(); renderEnf(); } renderRemind(); renderWall(); }
+function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); renderEA(); renderCalor(); renderJov(); renderRecu(); renderVid(); renderHcd(); renderEnf(); if (typeof r1Dibuja === 'function') r1Dibuja(); } renderRemind(); renderWall(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -4583,7 +4584,7 @@ if ('serviceWorker' in navigator && !window.Capacitor?.isNativePlatform?.()) {
   let reloaded = false;
   const reload = () => { if (!reloaded) { reloaded = true; location.reload(); } };
   // ocupado: con un vídeo cargado, la cámara, una grabación GPS, un cronómetro o una ventana abierta no se recarga sola
-  const ocupado = () => !!(v.src || LIVE.on || REC.on || GS || GC.t0 || !$('#cam').classList.contains('hide') || document.querySelector('dialog[open]') || document.activeElement?.matches('input, textarea, select'));
+  const ocupado = () => !!(v.src || LIVE.on || REC.on || GS || GC.t0 || !$('#cam').classList.contains('hide') || (typeof r1Ocupado === 'function' && r1Ocupado()) || document.querySelector('dialog[open]') || document.activeElement?.matches('input, textarea, select'));
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController) return;
     if (!ocupado()) return reload();
@@ -4621,7 +4622,7 @@ const NUMS = { cfg: [], test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', '
   athlete: ['kg', 'cm', 'hpo', 'age', 'act', 'obj', 'goalKg', 'reach', 'reachT', 'wkm', 'mkm'], seg: ['len'], kudo: [], cmt: [], post: [], chal: ['goal'], body: ['kg', 'cm', 'bmi', 'waist', 'neck', 'hip', 'fat', 'ffm'], session: ['min', 'rpe', 'load', 'km', 'up', 'hr', 'hrMax', 'trimp', 'pw'], wellness: ['sleep', 'fatigue', 'soreness', 'stress', 'mood', 'score'], jump: ['load', 'fps', 'h', 'ft', 'pw', 'ct', 'rsi', 'n', 'dur', 'fatigue', 'pwkg', 'stiff', 'reach', 'reachJ', 'hipRise', 'vapp', 'knee', 'ref', 'refR'], goal: ['target', 'start'],
   sprint: ['fps', 'vmax', 'tau', 'err', 'F0', 'V0', 'Pmax', 'km', 'Sfv', 'd', 'tModel', 'ratio', 'FVimb'] };
 // campos propios de algunas mediciones (molestias, salud, psicología, postura, enfermedad): solo números, sí/no y textos cortos
-const T_LIBRE = { ostrc: ['q', 'sub', 'tp'], parq: ['ok', 'med'], psico: ['s', 'r'], postura: ['m', 'b', 'd'], enf: ['ex', 'fb'] };
+const T_LIBRE = { ostrc: ['q', 'sub', 'tp'], parq: ['ok', 'med'], psico: ['s', 'r'], postura: ['m', 'b', 'd'], enf: ['ex', 'fb'], rm1: ['ex', 'tipo', 'a'] };
 const tPlano = (x, n = 0) => n > 6 ? undefined : typeof x === 'number' ? (isFinite(x) ? x : undefined) : typeof x === 'boolean' ? x
   : typeof x === 'string' ? x.replace(/[<>"'`]/g, '').slice(0, 80) : Array.isArray(x) ? x.slice(0, 80).map(y => tPlano(y, n + 1) ?? null)
   : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).slice(0, 80).filter(([k]) => /^[\w-]{1,30}$/.test(k)).map(([k, v]) => [k, tPlano(v, n + 1)]).filter(([, v]) => v !== undefined)) : undefined;
@@ -4658,7 +4659,8 @@ function clean(kind, d, id, u) {
     const k = d.test; T_LIBRE[k].forEach(f => { const v = tPlano(d[f]); if (v !== undefined) o[f] = v; else delete o[f]; });
     if (k === 'enf') { o.fin = okDate(d.fin) ?? undefined; if (!o.fin) delete o.fin; }
     const ok = k === 'ostrc' ? o.v >= 0 && o.v <= 100 : k === 'parq' ? typeof o.ok === 'boolean' : k === 'psico' ? !!o.s && typeof o.s === 'object'
-      : k === 'postura' ? !!o.m && typeof o.m === 'object' : k === 'enf' ? ['cab', 'pec', 'gen', 'gi', 'otra'].includes(o.ex) && (o.fb === undefined || typeof o.fb === 'boolean') : false;
+      : k === 'postura' ? !!o.m && typeof o.m === 'object' : k === 'enf' ? ['cab', 'pec', 'gen', 'gi', 'otra'].includes(o.ex) && (o.fb === undefined || typeof o.fb === 'boolean')
+      : k === 'rm1' ? o.kg > 0 && typeof o.ex === 'string' && !!o.ex && (o.tipo === 'd' || o.tipo === 'r') && (o.a === undefined || Array.isArray(o.a)) : false;
     return ok ? (o.test = k, o) : null;
   }
   if (kind === 'test') {
@@ -4715,7 +4717,7 @@ function clean(kind, d, id, u) {
       o.cr = lim(d.cr); }
     if (typeof d.cn === 'string') o.cn = d.cn.slice(0, 60);
     return o.type && o.min >= 0 && o.rpe >= 0 ? o : null; }
-  if (kind === 'rm') { o.ex = String(d.ex ?? '').slice(0, 30); return o.ex && o.kg > 0 ? o : null; }
+  if (kind === 'rm') { o.ex = String(d.ex ?? '').slice(0, 30); if (d.m === 'd' || d.m === 'e') o.m = d.m; return o.ex && o.kg > 0 ? o : null; }   // m: medido con el test directo o estimado
   if (kind === 'routine') {
     o.name = String(d.name ?? '').slice(0, 40);
     o.rows = Array.isArray(d.rows) ? d.rows.slice(0, 30).filter(Array.isArray).map(([ex, sets, reps, pct]) => [String(ex ?? '').slice(0, 40), num(sets) || 1, String(reps ?? '').slice(0, 10), num(pct) || 0]).filter(r => r[0]) : [];
@@ -6625,6 +6627,13 @@ const SCI = [
     'LeSuer DA, McCormick JH, Mayhew JL, Wasserstein RL, Arnold MD (1997). The accuracy of prediction equations for estimating 1-RM performance in the bench press, squat, and deadlift. Journal of Strength and Conditioning Research, 11(4), 211–213.',
     'Zourdos MC, Klemp A, Dolan C, et al. (2016). Novel resistance training-specific rating of perceived exertion scale measuring repetitions in reserve. Journal of Strength and Conditioning Research, 30(1), 267–275.',
     'Helms ER, Cronin J, Storey A, Zourdos MC (2016). Application of the repetitions in reserve-based rating of perceived exertion scale for resistance training. Strength and Conditioning Journal, 38(4), 42–49.']],
+  ['Test directo de 1RM', 'Protocolo de la NSCA: calentamiento general, series al 50, 70, 80 y 90 % del 1RM aproximado con cada vez menos repeticiones y 3 a 5 intentos de 1 repetición con 4 min de descanso. Tras un intento válido se sube un 7,5 % (piernas) o un 5 % (brazos) si fue fácil, o un 2,5 % si fue duro; tras un fallo, el punto medio con el último válido. Para con 5 intentos o 2 fallos seguidos. Menores de 18 años: test de 6 a 12 repeticiones y 1RM estimado con Epley y Brzycki, sin intentos máximos (criterio de Ímpetu); menores de 12: sin test con carga.', [
+    'Haff GG, Triplett NT (eds.) (2016). Essentials of Strength Training and Conditioning (4.ª ed.). National Strength and Conditioning Association. Champaign, IL: Human Kinetics.',
+    'Grgic J, Lazinica B, Schoenfeld BJ, Pedisic Z (2020). Test–retest reliability of the one-repetition maximum (1RM) strength assessment: a systematic review. Sports Medicine - Open, 6(1), 31.',
+    'Ritti-Dias RM, Avelar A, Salvador EP, Cyrino ES (2011). Influence of previous experience on resistance training on reliability of one-repetition maximum test. Journal of Strength and Conditioning Research, 25(5), 1418–1422.',
+    'de Salles BF, Simão R, Miranda F, Novaes JS, Lemos A, Willardson JM (2009). Rest interval between sets in strength training. Sports Medicine, 39(9), 765–777.',
+    'Faigenbaum AD, Kraemer WJ, Blimkie CJ, et al. (2009). Youth resistance training: updated position statement paper from the National Strength and Conditioning Association. Journal of Strength and Conditioning Research, 23(5 Suppl), S60–S79.',
+    'Faigenbaum AD, Milliken LA, Westcott WL (2003). Maximal strength testing in healthy children. Journal of Strength and Conditioning Research, 17(1), 162–166.']],
   ['Plantillas de rutinas (% del 1RM)', 'Series, repeticiones e intensidad según el objetivo.', [
     'American College of Sports Medicine (2009). Progression models in resistance training for healthy adults. Medicine & Science in Sports & Exercise, 41(3), 687–708.']],
   ['Fuerza relativa (DOTS)', 'Fórmula creada en la comunidad de powerlifting (Konertz, 2019) y adoptada por varias federaciones. No está publicada en una revista científica.', []],
@@ -8000,7 +8009,7 @@ $$('nav button').forEach(b => b.addEventListener('click', showGuideV));
 // ---------- índice de herramientas: una a la vez, por categorías y con buscador ----------
 const TOOL_CATS = [
   ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Molestias semanales', 'Ciclo menstrual', 'Energía y nutrición diaria', 'Energía disponible', 'Maduración', 'Carga sana en jóvenes', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Sueño, pulso y VFC del reloj', 'Enfermedades', 'Registro de lesiones', 'Salud antes de entrenar']],
-  ['Fuerza y potencia', ['Fuerza máxima', 'Fuerza relativa', 'Índices de salto', 'Saltos en un video de partido', 'Salto horizontal', 'Lanzamiento de disco', 'Prensión manual', 'Calculadora de discos']],
+  ['Fuerza y potencia', ['Fuerza máxima', 'Test directo de 1RM', 'Fuerza relativa', 'Índices de salto', 'Saltos en un video de partido', 'Salto horizontal', 'Lanzamiento de disco', 'Prensión manual', 'Calculadora de discos']],
   ['Velocidad y resistencia', ['Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Test Bronco', 'Tiempo de reacción']],
   ['Movimiento y vuelta al deporte', ['Vídeos para el entrenador', 'Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad', 'Copenhagen y puente', 'Calentamiento preventivo']],
   ['Planificación y carga', ['Carga de entrenamiento', 'Carga por RPE', 'Planificador semanal', 'Calendario de temporada', 'Plantillas de rutinas', 'Recordatorios', 'Día de competición', 'Recuperación con evidencia', 'Calor y altitud', 'Importar actividades del reloj']],
@@ -8017,7 +8026,12 @@ function toolView() {
   $('#toolHub').classList.toggle('hide', !!toolSel); $('#toolBack').classList.toggle('hide', !toolSel);
   $('#toolAth').classList.toggle('hide', !toolSel || NO_ATH.includes(toolSel.cat));
   TOOLS.forEach(x => x.c.classList.toggle('hide', x !== toolSel));
+  if (toolSel?.t.startsWith('Test directo de 1RM') && typeof r1Dibuja === 'function') r1Dibuja();
 }
+// botones «Test directo de 1RM» de Fuerza máxima y Plantillas de rutinas (rm1.js llega después de abrir Hoy)
+document.addEventListener('click', e => { if (!e.target.closest?.('[data-r1ir]')) return; e.preventDefault();
+  setMode('tools'); const t = TOOLS.find(x => x.t.startsWith('Test directo de 1RM')); if (t) { toolUsada(t.t); toolOpen(t); }
+  modsCarga().then(() => typeof r1Dibuja === 'function' && r1Dibuja()); });
 function toolOpen(x, push = true) {
   toolSel = x; if (x && push) history.pushState({ tool: 1 }, '');
   toolView(); scrollTo({ top: 0 });
@@ -8038,6 +8052,7 @@ const TOOL_D = {   // ícono y para qué sirve cada herramienta (por el comienzo
   'Enfermedades': ['corazon', 'Resfriados, fiebre o estómago: cuándo descansar y cómo volver.'],
   'Registro de lesiones': ['curita', 'Lesiones, días de baja y vuelta al entrenamiento.'],
   'Fuerza máxima': ['pesa', '1RM estimado a partir de repeticiones.'],
+  'Test directo de 1RM': ['pesa', 'Guía paso a paso: calentamiento, intentos y descansos; guarda el 1RM para las rutinas.'],
   'Fuerza relativa': ['pesa', 'Puntaje DOTS para comparar atletas de distinto peso.'],
   'Índices de salto': ['rayo', 'Índice de elasticidad: el CMJ frente al SJ.'],
   'Saltos en un video de partido': ['camara', 'Cuenta y mide los saltos de un partido grabado.'],
