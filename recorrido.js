@@ -142,12 +142,13 @@ function rcColoca() {
   const el = RCX.pasos[RCX.i]?.[0], h = d.querySelector('#rcHueco'), b = d.querySelector('.rcBur'); if (!el || !h || !b) return;
   const W = innerWidth, H = innerHeight, r = el.getBoundingClientRect(), pad = 6;
   const top = Math.max(4, r.top - pad), bot = Math.min(H - 4, r.bottom + pad), left = Math.max(4, r.left - pad), right = Math.min(W - 4, r.right + pad);
-  Object.assign(h.style, { left: left + 'px', top: top + 'px', width: Math.max(0, right - left) + 'px', height: Math.max(0, bot - top) + 'px' });
+  const D = d.getBoundingClientRect(), ox = D.left, oy = D.top;   // la ventana puede no empezar justo en 0,0: todo se coloca relativo a ella
+  Object.assign(h.style, { left: left - ox + 'px', top: top - oy + 'px', width: Math.max(0, right - left) + 'px', height: Math.max(0, bot - top) + 'px' });
   const bw = b.offsetWidth, bh = b.offsetHeight, gap = 14;
   let y = bot + gap;
   if (y + bh > H - 8) y = top - gap - bh >= 8 ? top - gap - bh : Math.max(8, H - bh - 8);   // sin sitio debajo: encima; si tampoco, abajo del todo
   const x = Math.min(Math.max(8, (left + right) / 2 - bw / 2), W - bw - 8);
-  b.style.left = x + 'px'; b.style.top = y + 'px';
+  b.style.left = x - ox + 'px'; b.style.top = y - oy + 'px';
 }
 addEventListener('resize', () => rcColoca());
 addEventListener('scroll', () => { clearTimeout(RCX.t); RCX.t = setTimeout(rcColoca, 60); }, true);
