@@ -181,7 +181,7 @@ function pnRender() {
     </div>
     <p class="pnNota">${E.length ? `<span>El índice y el perfil son orientativos.</span> ${nEq.length ? `<span>Frente a su equipo:</span> ${nEq.map(n => `<span>${esc(n)}</span>`).join(', ')}. ` : ''}${nRef.length ? `<span>Frente a valores de referencia de adultos:</span> ${nRef.map(n => `<span>${esc(n)}</span>`).join(', ')}. ` : ''}${pnMenor(a) && nRef.length ? '<span>En menores de 18 años esas referencias dan cifras más bajas: lo importante es su progreso.</span>' : ''}` : ''}</p>
   </main>
-  ${C.length > 1 && i >= 0 ? `<nav class="pnNav"><button class="pnI" data-pn="ant" aria-label="Atleta anterior"><svg class="ic" style="rotate:180deg" aria-hidden="true"><use href="#i-chev"/></svg></button><span><b>${i + 1}</b>/${C.length}</span><button class="pnI" data-pn="sig" aria-label="Atleta siguiente"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button></nav>` : ''}`;
+  ${C.length > 1 && i >= 0 ? `<nav class="pnNav"><button class="pnI" data-pn="ant" aria-label="Atleta anterior"><svg class="ic" style="rotate:90deg" aria-hidden="true"><use href="#i-chev"/></svg></button><span><b>${i + 1}</b>/${C.length}</span><button class="pnI" data-pn="sig" aria-label="Atleta siguiente"><svg class="ic" style="rotate:-90deg" aria-hidden="true"><use href="#i-chev"/></svg></button></nav>` : ''}`;
   d.scrollTop = 0; pnAnima(d);
 }
 function pnAnima(d) {   // cifras que suben y barras que se llenan; sin animación si el teléfono la pide quieta
