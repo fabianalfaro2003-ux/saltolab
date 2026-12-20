@@ -43,7 +43,7 @@
   #grpBox .row button { padding:8px 12px; flex:none; } #grpBox #grpNew { flex:1; } #grpBox .row button.av { padding:0; }
   #obDlg .perf { display:flex; flex-direction:column; width:100%; text-align:left; padding:12px; margin-top:8px; border-radius:12px; }
   #obDlg .perf b { display:block; font-size:16px; } #obDlg .perf span { color:var(--mut); font-size:13px; line-height:1.35; } #obDlg .perf.on { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 14%, var(--card)); } #obDlg .perf.on b::after { content:" ✓"; color:var(--acc); }
-  dialog:not(#mapDlg) { padding:20px; border-radius:16px !important; } dialog::backdrop { background:rgba(0,0,0,.7); }
+  dialog:not(#mapDlg):not(#pnDlg) { padding:20px; border-radius:16px !important; } dialog::backdrop { background:rgba(0,0,0,.7); }
   #obDlg::backdrop { background:rgba(0,0,0,.75); }
   #perfDlg .perf { display:flex; gap:12px; align-items:flex-start; width:100%; text-align:left; padding:12px; margin-top:8px; border-radius:12px; }
   #perfDlg .perf .ic { width:26px; height:26px; color:var(--acc); margin-top:2px; } #perfDlg .perf b { display:block; font-size:16px; } #perfDlg .perf span { color:var(--mut); font-size:13px; line-height:1.35; }
@@ -293,6 +293,11 @@
   #hEquipo ul { list-style:none; margin:0; padding:0; } #hEquipo li { display:flex; gap:8px; align-items:flex-start; padding:7px 0; border-top:1px solid var(--line); font-size:14px; line-height:1.4; }
   #hEquipo li > .ic { margin-top:2px; } #hEquipo li b { color:var(--acc); } #hEquipo li.al b { color:var(--warn); } #hEquipo li .mut { display:block; }
   #hEquipo .row { margin-top:8px; } #hEquipo .row button { flex:1; }
+  #eqRows .eqRw { display:flex; align-items:center; gap:6px; border-top:1px solid var(--line); } #eqRows .eqRw button.eqR { flex:1; min-width:0; border-top:0 !important; }
+  #eqRows .eqPn { display:flex; align-items:center; gap:5px; flex:none; padding:7px 10px; border-radius:12px; font-size:12px; font-weight:600; color:#3ef0ff; border:1px solid color-mix(in srgb, #3ef0ff 40%, transparent); background:linear-gradient(135deg, color-mix(in srgb, #3ef0ff 14%, transparent), color-mix(in srgb, #a07bff 14%, transparent)); }
+  #eqRows .eqPn .ic { width:15px; height:15px; } html[data-tema="claro"] #eqRows .eqPn { color:#0a6f86; }
+  #hSub .pnChip { display:inline-flex; align-items:center; gap:5px; color:#3ef0ff; border-color:color-mix(in srgb, #3ef0ff 45%, transparent); background:linear-gradient(135deg, color-mix(in srgb, #3ef0ff 14%, transparent), color-mix(in srgb, #a07bff 14%, transparent)); }
+  #hSub .pnChip .ic { width:14px; height:14px; } html[data-tema="claro"] #hSub .pnChip { color:#0a6f86; }
   #eqRows { margin-top:8px; } #eqRows button.eqR { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:none; border:0; border-top:1px solid var(--line); border-radius:0; padding:9px 2px; }
   #eqRows .eqR > span:nth-child(2) { flex:1; min-width:0; } #eqRows .eqR b { display:block; font-size:15px; } #eqRows .eqR small { display:block; color:var(--mut); font-size:12px; }
   #eqRows .eqR em { font-style:normal; font-size:12px; padding:2px 8px; border-radius:10px; background:color-mix(in srgb, var(--warn) 18%, transparent); color:var(--warn); white-space:nowrap; }
@@ -779,13 +784,13 @@
 
   /* en el teléfono, las ventanas son hojas que suben desde abajo */
   @media (max-width:640px) {
-    dialog:not(#mapDlg):not(#loginDlg)[open] { margin:auto 0 0 !important; width:100% !important; max-width:none !important; max-height:90dvh;
+    dialog:not(#mapDlg):not(#loginDlg):not(#pnDlg)[open] { margin:auto 0 0 !important; width:100% !important; max-width:none !important; max-height:90dvh;
       border-radius:24px 24px 0 0 !important; border-width:1px 0 0 !important; padding-bottom:calc(20px + env(safe-area-inset-bottom)) !important; }
-    dialog:not(#mapDlg):not(#loginDlg)[open]::before { content:''; display:block; width:40px; height:4px; border-radius:2px; background:var(--line2); margin:-6px auto 14px; }
+    dialog:not(#mapDlg):not(#loginDlg):not(#pnDlg)[open]::before { content:''; display:block; width:40px; height:4px; border-radius:2px; background:var(--line2); margin:-6px auto 14px; }
     #mapDlg { border-radius:24px 24px 0 0; }
   }
   @media (max-width:640px) and (prefers-reduced-motion:no-preference) {
-    dialog:not(#loginDlg)[open] { animation:hoja .28s var(--ease) backwards; }
+    dialog:not(#loginDlg):not(#pnDlg)[open] { animation:hoja .28s var(--ease) backwards; }
   }
   @keyframes hoja { from { translate:0 100%; } }
 

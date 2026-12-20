@@ -414,7 +414,7 @@ $('#athPic').onclick = async () => {
 let mode = 'jump', subSel = null;   // subSel: pantalla abierta de Progreso, Todo el equipo o Nutrición (null = menú)
 // ---------- rapidez: Entrenador (clases, técnica, gimnasio, guías), asistente, psicología y suplementos se cargan después de mostrar Hoy ----------
 // Así la app abre sin leer unos 570 KB de código que la primera pantalla no usa. Si se toca una de esas pantallas antes, se espera a que lleguen.
-const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri']), L: ['tecnica', 'guia', 'clase', 'asistente', 'psico', 'gym', 'supl'] };
+const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri']), L: ['tecnica', 'guia', 'clase', 'asistente', 'psico', 'gym', 'supl', 'panel'] };
 MODS.p = new Promise(ok => MODS.ok = ok);
 function modsCarga() {
   if (MODS.ini) return MODS.p; MODS.ini = 1; let n = MODS.L.length;
@@ -424,7 +424,7 @@ function modsCarga() {
 }
 document.addEventListener('DOMContentLoaded', () => requestAnimationFrame(() => setTimeout(modsCarga, 30)));
 addEventListener('click', e => {   // botones de esos archivos tocados antes de que lleguen: se repite el toque al llegar
-  if (MODS.listo) return; const b = e.target.closest?.('#asisFab, #nSupBtn, [data-supgo]'); if (!b) return;
+  if (MODS.listo) return; const b = e.target.closest?.('#asisFab, #nSupBtn, [data-supgo], [data-panel]'); if (!b) return;
   e.preventDefault(); e.stopImmediatePropagation(); modsCarga().then(() => b.click());
 }, true);
 const MEASURE = ['jump', 'sprint', 'fv', 'gps'];
@@ -2617,7 +2617,7 @@ $('#gDel').onclick = () => {
 };
 
 function renderWho() {
-  { const a = athlete(); $('#hSub').innerHTML = a ? `<div class="chips"><button id="whoSp">${sportOf(a) ? esc(SPORTS[sportOf(a)].n) : '+ Deporte'}</button><button id="whoPos">${a.pos ? esc(a.pos) : '+ Posición'}</button><button id="whoBirth">${a.birth ? (a.age ? a.age + ' años' : new Date(a.birth + 'T12:00').toLocaleDateString()) : '+ Fecha de nacimiento'}</button>${$('.athrow').classList.contains('hide') ? '<button id="whoEd">Peso y estatura</button><button id="whoPic">Foto</button>' : ''}</div>` : '';
+  { const a = athlete(); $('#hSub').innerHTML = a ? `<div class="chips">${esCoach() && !$('.athrow').classList.contains('hide') ? `<button id="whoPanel" class="pnChip" data-panel="${esc(a.id)}"><svg class="ic" aria-hidden="true"><use href="#i-prog"/></svg>Panel</button>` : ''}<button id="whoSp">${sportOf(a) ? esc(SPORTS[sportOf(a)].n) : '+ Deporte'}</button><button id="whoPos">${a.pos ? esc(a.pos) : '+ Posición'}</button><button id="whoBirth">${a.birth ? (a.age ? a.age + ' años' : new Date(a.birth + 'T12:00').toLocaleDateString()) : '+ Fecha de nacimiento'}</button>${$('.athrow').classList.contains('hide') ? '<button id="whoEd">Peso y estatura</button><button id="whoPic">Foto</button>' : ''}</div>` : '';
     if (a) { $('#whoSp').onclick = () => editSport(a); if ($('#whoEd')) { $('#whoEd').onclick = () => $('#editAthlete').click(); $('#whoPic').onclick = () => $('#athPic').click(); }   // el atleta no tiene la fila del selector
       $('#whoPos').onclick = async () => { const v = await pedir('Posición o categoría (ej.: central, opuesto, punta, armador, líbero; delantero; sub-17)', a.pos ?? ''); if (v == null) return;
         if (v.trim()) a.pos = v.trim().slice(0, 30); else delete a.pos; a.u = Date.now(); persist(); refresh(); };
@@ -4424,7 +4424,7 @@ function renderEqLista() {
   const box = $('#eqRows'); if (!box) return; const td = dayKey(Date.now()), C = crew().sort((x, y) => x.name.localeCompare(y.name));
   const ult = a => Math.max(0, ...[db.jumps, db.sprints, db.tests, db.sessions, db.wellness].flatMap(L => L.filter(r => r.athlete === a.id).map(r => Date.parse(r.date))));
   const fila = a => { const t = ult(a), d = t ? Math.floor((Date.now() - t) / 864e5) : null, al = athAlerts(a).filter(([c]) => c === 'lv0'), bi = db.wellness.some(w => w.athlete === a.id && dayKey(w.date) === td);
-    return `<button class="eqR" data-eqid="${esc(a.id)}"><span class="av sm">${avHtml(a.foto, a.name)}</span><span><b translate="no">${esc(a.name)}</b><small><span>${d == null ? 'Sin datos todavía' : d === 0 ? 'Último registro: hoy' : d === 1 ? 'Último registro: ayer' : `Último registro: hace ${d} días`}</span>${bi ? ' · <span>bienestar de hoy ✓</span>' : ''}</small></span>${al.length ? `<em>${esc(al[0][1])}</em>` : ''}<svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>`; };
+    return `<div class="eqRw"><button class="eqR" data-eqid="${esc(a.id)}"><span class="av sm">${avHtml(a.foto, a.name)}</span><span><b translate="no">${esc(a.name)}</b><small><span>${d == null ? 'Sin datos todavía' : d === 0 ? 'Último registro: hoy' : d === 1 ? 'Último registro: ayer' : `Último registro: hace ${d} días`}</span>${bi ? ' · <span>bienestar de hoy ✓</span>' : ''}</small></span>${al.length ? `<em>${esc(al[0][1])}</em>` : ''}<svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button><button class="eqPn" data-panel="${esc(a.id)}" aria-label="Panel del atleta" title="Panel del atleta"><svg class="ic" aria-hidden="true"><use href="#i-prog"/></svg><span>Panel</span></button></div>`; };
   box.innerHTML = !C.length ? '<p class="mut">Todavía no hay atletas. Añádelos o invítalos para empezar.</p>'
     : C.slice(0, 8).map(fila).join('') + (C.length > 8 ? `<details><summary>Ver los ${C.length}</summary>${C.slice(8).map(fila).join('')}</details>` : '');
   box.querySelectorAll('[data-eqid]').forEach(b => b.onclick = () => { $('#athlete').value = b.dataset.eqid; refresh(); setMode('home'); scrollTo({ top: 0 }); });
