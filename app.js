@@ -49,17 +49,26 @@ function pickSport(title, cur, inh) {
   $('#sportSel').innerHTML = `<option value="">${inh ? `El de su equipo: ${esc(SPORTS[inh].n)}` : 'Sin deporte'}</option>`
     + Object.entries(SPORTS).map(([k, x]) => `<option value="${k}">${esc(x.n)}</option>`).join('');
   $('#sportSel').value = cur || '';
+  const prev = () => { const p = $('#sportPrev'), h = typeof depPrevia === 'function' ? depPrevia($('#sportSel').value || inh || '') : ''; p.innerHTML = h; p.classList.toggle('hide', !h); };
+  $('#sportSel').onchange = prev; prev();
   return new Promise(ok => {
     $('#sportOk').onclick = () => { ok($('#sportSel').value); d.close(); };
     $('#sportNo').onclick = () => d.close(); d.onclose = () => ok(null);
     d.showModal();
   });
 }
-async function editSport(a) {
-  if (!a) return; const mine = perf === 'atleta';
+async function editSport(a, guia = true) {
+  if (!a) return; const mine = perf === 'atleta', antes = sportOf(a);
   const v = await pickSport(mine ? '¿Qué deporte practicas?' : `¿Qué deporte practica ${a.name}?`, okSport(a.sport) || '', okSport(grpSport(a))); if (v === null) return;
   if (v) a.sport = v; else delete a.sport; a.u = Date.now(); persist(); renderAthletes(); refresh();
   const c = mine && coach(); if (c && a.id === c.aid) try { await rpc('sl_athlete_sport', { token: c.tok, sport: v || null }); } catch {}   // le llega a su entrenador
+  if (guia && v && v !== antes) depAbre('p');   // al elegir deporte: qué pruebas, herramientas y técnica le sirven
+}
+// abre Más › Tu deporte (deporte.js llega después de abrir Hoy)
+function depAbre(tab) {
+  const was = mode; setMode('tools'); if (mode !== was) tabHist.push(was);
+  const t = TOOLS.find(x => x.t === 'Tu deporte'); if (t) toolOpen(t);
+  modsCarga().then(() => { if (typeof DEPV === 'object') { DEPV.sp = null; if (tab) DEPV.tab = tab; } if (typeof depDibuja === 'function') depDibuja(); });
 }
 function T(s) {
   if (!I18N || s == null) return s;
@@ -414,7 +423,7 @@ $('#athPic').onclick = async () => {
 let mode = 'jump', subSel = null;   // subSel: pantalla abierta de Progreso, Todo el equipo o Nutrición (null = menú)
 // ---------- rapidez: Entrenador (clases, técnica, gimnasio, guías), asistente, psicología y suplementos se cargan después de mostrar Hoy ----------
 // Así la app abre sin leer unos 570 KB de código que la primera pantalla no usa. Si se toca una de esas pantallas antes, se espera a que lleguen.
-const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri']), L: ['tecnica', 'guia', 'clase', 'asistente', 'psico', 'gym', 'supl', 'panel', 'rm1', 'recorrido'] };
+const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri']), L: ['tecnica', 'guia', 'clase', 'deporte', 'asistente', 'psico', 'gym', 'supl', 'panel', 'rm1', 'recorrido'] };
 MODS.p = new Promise(ok => MODS.ok = ok);
 function modsCarga() {
   if (MODS.ini) return MODS.p; MODS.ini = 1; let n = MODS.L.length;
@@ -6798,6 +6807,17 @@ const SCI = [
   ['Carbohidratos según el deporte', 'Guía diaria según la carga de entrenamiento: ligera o de técnica 3–5 g/kg; moderada (≈1 h al día) 5–7 g/kg; alta (1–3 h al día de intensidad moderada a alta) 6–10 g/kg; muy alta (más de 4–5 h al día) 8–12 g/kg. Ímpetu asocia cada deporte con su carga típica; ajústalo a la carga real de cada día. Las pruebas y herramientas sugeridas por deporte son una selección de Ímpetu entre las que ya tiene la app.', [
     'Burke LM, Hawley JA, Wong SHS, Jeukendrup AE (2011). Carbohydrates for training and competition. Journal of Sports Sciences, 29(sup1), S17–S27.',
     'Thomas DT, Erdman KA, Burke LM (2016). American College of Sports Medicine joint position statement. Nutrition and athletic performance. Medicine & Science in Sports & Exercise, 48(3), 543–568.']],
+  ['Tu deporte: pruebas, herramientas y técnica', 'Las pruebas y herramientas recomendadas para cada deporte son una selección de Ímpetu entre las que ya tiene la app, según las capacidades que más pesan en ese deporte. Las lecciones de técnica resumen los puntos de enseñanza de los manuales de las federaciones (gesto paso a paso, puntos clave y errores comunes) y se practican con los ejercicios de cada aspecto técnico de las clases. Se aprende mejor con pocos puntos clave a la vez, centrados en el efecto del gesto, y practicando primero sin oposición y después dentro del juego. En menores: sin cabeceo antes de los 11 años y poco hasta los 13; el placaje se enseña por pasos; las pesas olímpicas, con una pica o una barra técnica.', [
+    'Magill RA, Anderson DI (2017). Motor learning and control: concepts and applications, 11.ª ed. Nueva York: McGraw-Hill.',
+    'Wulf G (2013). Attentional focus and motor learning: a review of 15 years. International Review of Sport and Exercise Psychology, 6(1), 77–104.',
+    'Haff GG, Triplett NT (2016). Essentials of strength training and conditioning, 4.ª ed. Champaign: Human Kinetics.',
+    'Lloyd RS, Oliver JL (2012). The youth physical development model: a new approach to long-term athletic development. Strength and Conditioning Journal, 34(3), 61–72.',
+    'Thorborg K, Krommes KK, Esteve E, Clausen MB, Bartels EM, Rathleff MS (2017). Effect of specific exercise-based football injury prevention programmes on the overall injury rate in football: a systematic review and meta-analysis of the FIFA 11 and 11+ programmes. British Journal of Sports Medicine, 51(7), 562–571.',
+    'Heiderscheit BC, Chumanov ES, Michalski MP, Wille CM, Ryan MB (2011). Effects of step rate manipulation on joint mechanics during running. Medicine & Science in Sports & Exercise, 43(2), 296–302.',
+    'Fleisig GS, Andrews JR (2012). Prevention of elbow injuries in youth baseball pitchers. Sports Health, 4(5), 419–424.',
+    'U.S. Soccer (2016). Concussion initiative: heading guidelines for youth players. Chicago: United States Soccer Federation.',
+    'FIVB. Coaches manual, level I. Lausana: Fédération Internationale de Volleyball.',
+    'World Rugby. Tackle Ready: coaching the tackle safely. Dublín: World Rugby.']],
   ['Valores de referencia por deporte', 'Sprint: tiempos a 10, 20, 30 y 40 m (media ± DE) de 666 atletas de las selecciones nacionales de Noruega, medidos en el Centro Olímpico de Oslo entre 1995 y 2018 (tabla 1). % de grasa: percentiles por DXA de deportistas portugueses en temporada (anexo S2, tabla 5; solo deportes con 8 o más personas). Se copian tal cual de los artículos.', [
     'Haugen TA, Breitschädel F, Seiler S (2019). Sprint mechanical variables in elite athletes: Are force-velocity profiles sport specific or individual? PLoS One, 14(7), e0215551. doi:10.1371/journal.pone.0215551',
     'Santos DA, Dawson JA, Matias CN, Rocha PM, Minderico CS, Allison DB, Sardinha LB, Silva AM (2014). Reference values for body composition and anthropometric measurements in athletes. PLoS One, 9(5), e97846. doi:10.1371/journal.pone.0097846',
@@ -8013,7 +8033,7 @@ const TOOL_CATS = [
   ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Molestias semanales', 'Ciclo menstrual', 'Energía y nutrición diaria', 'Energía disponible', 'Maduración', 'Carga sana en jóvenes', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Sueño, pulso y VFC del reloj', 'Enfermedades', 'Registro de lesiones', 'Salud antes de entrenar']],
   ['Fuerza y potencia', ['Fuerza máxima', 'Test directo de 1RM', 'Fuerza relativa', 'Índices de salto', 'Saltos en un video de partido', 'Salto horizontal', 'Lanzamiento de disco', 'Prensión manual', 'Calculadora de discos']],
   ['Velocidad y resistencia', ['Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Test Bronco', 'Tiempo de reacción']],
-  ['Movimiento y vuelta al deporte', ['Vídeos para el entrenador', 'Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad', 'Copenhagen y puente', 'Calentamiento preventivo']],
+  ['Movimiento y vuelta al deporte', ['Tu deporte', 'Vídeos para el entrenador', 'Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad', 'Copenhagen y puente', 'Calentamiento preventivo']],
   ['Planificación y carga', ['Carga de entrenamiento', 'Carga por RPE', 'Planificador semanal', 'Calendario de temporada', 'Plantillas de rutinas', 'Recordatorios', 'Día de competición', 'Recuperación con evidencia', 'Calor y altitud', 'Importar actividades del reloj']],
   ['Durante la sesión', ['Temporizador de intervalos', 'Pitidos para tests', 'Metrónomo', 'Estadísticas de partido']],
   ['Datos y referencias', ['Valores de referencia', 'Validación de la cámara', 'Copia de seguridad', 'Importar desde planilla']]];
@@ -8026,9 +8046,10 @@ let toolSel = null;
 function toolView() {
   if (mode !== 'tools') return;
   $('#toolHub').classList.toggle('hide', !!toolSel); $('#toolBack').classList.toggle('hide', !toolSel);
-  $('#toolAth').classList.toggle('hide', !toolSel || NO_ATH.includes(toolSel.cat));
+  $('#toolAth').classList.toggle('hide', !toolSel || NO_ATH.includes(toolSel.cat) || toolSel.t === 'Tu deporte');
   TOOLS.forEach(x => x.c.classList.toggle('hide', x !== toolSel));
   if (toolSel?.t.startsWith('Test directo de 1RM') && typeof r1Dibuja === 'function') r1Dibuja();
+  if (toolSel?.t === 'Tu deporte') { if (typeof depDibuja === 'function') depDibuja(); else modsCarga().then(() => typeof depDibuja === 'function' && depDibuja()); }
   rcMira();
 }
 // botones «Test directo de 1RM» de Fuerza máxima y Plantillas de rutinas (rm1.js llega después de abrir Hoy)
@@ -8077,6 +8098,7 @@ const TOOL_D = {   // ícono y para qué sirve cada herramienta (por el comienzo
   'Y-Balance': ['brujula', 'Equilibrio y alcance en tres direcciones.'],
   'Movilidad': ['expandir', 'Tobillo y elevación de pierna recta, a cada lado.'],
   'Copenhagen y puente': ['curita', 'Aductores e isquios de cada lado, para prevenir lesiones.'],
+  'Tu deporte': ['trofeo', 'Las pruebas y herramientas que te sirven y la técnica de tu deporte, paso a paso.'],
   'Calentamiento preventivo': ['fuego', 'Programa basado en el FIFA 11+ para prevenir lesiones.'],
   'Carga de entrenamiento': ['prog', 'Registra cada sesión con su duración y esfuerzo (RPE).'],
   'Carga por RPE': ['pesa', 'Peso de cada serie según el RPE y las repeticiones.'],
@@ -8117,7 +8139,8 @@ function renderToolHub() {
   const tile = (i, t) => { const [ic, d] = i === 'sci' ? ['matraz', 'Los estudios en los que se basa cada cálculo.'] : toolD(t); return `<button data-tool="${i}"><span class="ico"><svg class="ic"><use href="#i-${ic}"/></svg></span><b>${esc(t)}</b>${d ? `<small>${d}</small>` : ''}</button>`; };
   const usadas = q ? [] : toolUsadas().map(n => TOOLS.findIndex(x => x.t === n)).filter(i => i >= 0);
   const pt = [...new Set([...usadas, ...rec])].slice(0, 6), enPt = new Set(pt);
-  $('#toolCats').innerHTML = (secs.length ? `<div class="tGrid secs" id="toolSecs">${secs.map(([m, ic, n, d]) => `<button data-go="${m}"><span class="ico"><svg class="ic"><use href="#i-${ic}"/></svg></span><b>${n}</b><small>${d}</small></button>`).join('')}</div>` : '')
+  const depH = !q || hit('tu deporte tecnica gesto gestos pruebas tests recomendadas aprender voleibol futbol baloncesto saque remate bloqueo recepcion pase tiro') ? `<button id="depTile" class="depTile"><span class="ico"><svg class="ic"><use href="#i-trofeo"/></svg></span><span><b>${sp ? `Tu deporte: ${esc(sp.n)}` : 'Tu deporte'}</b><small>${sp ? 'Qué pruebas y herramientas te sirven y la técnica de cada gesto.' : 'Elige tu deporte y te digo qué te sirve y cómo se hace cada gesto.'}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>` : '';
+  $('#toolCats').innerHTML = depH + (secs.length ? `<div class="tGrid secs" id="toolSecs">${secs.map(([m, ic, n, d]) => `<button data-go="${m}"><span class="ico"><svg class="ic"><use href="#i-${ic}"/></svg></span><b>${n}</b><small>${d}</small></button>`).join('')}</div>` : '')
     + (pt.length ? `<h3>${usadas.length ? 'Para ti' : fo.length ? 'Recomendado para ti' : `Recomendado para ${esc(sp.n)}`}${usadas.length ? '<small>Usadas hace poco y recomendadas</small>' : ''}</h3>${sp && rec.length ? `<p class="mut" style="margin:0 0 8px">Pruebas sugeridas: ${esc(sp.tests)}.</p>` : ''}<div class="tGrid paraTi">${pt.map(i => tile(i, TOOLS[i].t)).join('')}</div>` : '') + ([...catOrder(), 'Otras'].map(cat => {
     const xs = TOOLS.map((x, i) => [x, i]).filter(([x, i]) => x.cat === cat && !enPt.has(i) && (!q || x.q.includes(q)));
     const sci = cat === 'Datos y referencias' && (!q || nrm('ciencia estudios referencias').includes(q));
@@ -8125,6 +8148,7 @@ function renderToolHub() {
     return n ? `<h3>${cat}<small>${n}</small></h3><div class="tGrid">${xs.map(([x, i]) => tile(i, x.t)).join('')}${sci ? tile('sci', 'Ciencia: estudios y referencias') : ''}</div>` : '';
   }).join('') || '<p class="mut">No hay herramientas con ese nombre.</p>');
   $$('[data-go]').forEach(b => b.onclick = () => { const was = mode; setMode(b.dataset.go); tabHist.push(was); scrollTo({ top: 0 }); });
+  if ($('#depTile')) $('#depTile').onclick = () => depAbre();
   $$('[data-tool]').forEach(b => b.onclick = () => b.dataset.tool === 'sci' ? (setMode('sci'), scrollTo({ top: 0 })) : (toolUsada(TOOLS[+b.dataset.tool].t), toolOpen(TOOLS[+b.dataset.tool])));
   if (!q) cascada($('#toolCats'));
   if (typeof asisHub === 'function') asisHub($('#toolQ').value.trim());   // asistente: acceso arriba o, con búsqueda, se le pasa la pregunta

@@ -746,7 +746,7 @@ function entEnlaza(c) {
   const on = (s, f) => c.querySelectorAll(s).forEach(b => b.onclick = f);
   on('[data-ev]', e => { ENT.v = e.currentTarget.dataset.ev; ENT.msg = ''; entDibuja(); scrollTo({ top: 0 }); });
   $('#entNivel')?.addEventListener('change', e => { const s = entSt(); s.nivel = e.target.value; entGuarda(s); entDibuja(); });
-  on('[data-edep]', () => typeof editSport === 'function' && editSport(athlete()).then(() => entDibuja()));
+  on('[data-edep]', () => typeof editSport === 'function' && editSport(athlete(), false).then(() => entDibuja()));
   on('[data-eir]', e => { const k = e.currentTarget.dataset.eir;
     if (k === 'cmj') return VACIO_ACC.cmj();
     const t = TOOLS.find(x => x.t.startsWith(k === 'calent' ? 'Calentamiento preventivo' : 'Bienestar diario')); vIr('tools'); if (t) toolOpen(t); });

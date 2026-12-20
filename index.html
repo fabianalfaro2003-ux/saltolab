@@ -889,6 +889,34 @@
   .eaL { stroke:var(--mut); stroke-width:2.4; fill:none; stroke-linecap:round; } .eaC { fill:#ffb020; } .eaCu { fill:none; stroke:var(--vc, var(--acc)); stroke-width:1.6; }
   .eaN { font-size:15px; font-weight:700; fill:var(--vc, var(--acc)); }
   .ejPasos { display:grid; grid-template-columns:repeat(auto-fit, minmax(70px, 1fr)); gap:4px; margin:6px 0; color:var(--tx); } .ejPasos svg { width:100%; height:auto; border:1px solid var(--line); border-radius:8px; }
+  /* Tu deporte: pruebas, herramientas y técnica */
+  .depTop { display:flex; flex-wrap:wrap; gap:8px; align-items:end; margin-bottom:10px; } .depTop label { flex:1; min-width:180px; } .depTop select { width:100%; }
+  .depTabs { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; padding:4px; border-radius:14px; background:var(--raise); border:1px solid var(--line); margin-bottom:10px; }
+  .depTabs button { border:0; background:transparent; border-radius:10px; padding:8px 4px; font-weight:600; display:flex; gap:6px; justify-content:center; align-items:center; }
+  .depTabs button small { font-weight:500; color:var(--mut); font-size:11.5px; }
+  .depTabs button[aria-selected="true"] { background:color-mix(in srgb, var(--acc) 18%, var(--card)); color:var(--tx); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--acc) 45%, transparent); }
+  .depIntro { margin:0 0 10px; font-size:13.5px; }
+  .depLista { display:grid; gap:8px; }
+  .depFila { display:grid; grid-template-columns:1fr auto auto; gap:10px; align-items:center; text-align:left; padding:12px; border-radius:14px; background:var(--card); border:1px solid var(--line); width:100%; }
+  .depFila b { display:block; } .depFila small { display:block; color:var(--mut); font-size:12.5px; margin-top:2px; line-height:1.35; }
+  .depFila em { font-style:normal; font-size:12.5px; font-weight:600; color:var(--acc); } .depFila .chev { opacity:.6; }
+  .depLecs { display:grid; gap:8px; }
+  .depLec { border:1px solid var(--line); border-radius:14px; background:var(--card); overflow:hidden; }
+  .depLec > summary { list-style:none; display:grid; grid-template-columns:auto 1fr; gap:10px; align-items:center; padding:12px; cursor:pointer; }
+  .depLec > summary::-webkit-details-marker { display:none; }
+  .depLec > summary b { display:block; } .depLec > summary small { display:block; color:var(--mut); font-size:12.5px; margin-top:2px; line-height:1.35; }
+  .depN { width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font-weight:700; font-size:13px; background:color-mix(in srgb, var(--acc) 20%, var(--raise)); color:var(--tx); }
+  .depLec[open] > summary { border-bottom:1px solid var(--line); }
+  .depLecC { padding:10px 12px 12px; display:grid; gap:4px; }
+  .depFig { max-width:320px; justify-self:center; width:100%; margin-bottom:4px; }
+  .depOjo { margin:4px 0; padding:8px 10px; border-radius:10px; font-size:13px; background:color-mix(in srgb, #f5b041 14%, var(--raise)); border:1px solid color-mix(in srgb, #f5b041 40%, transparent); }
+  .depEj { list-style:none; margin:0; padding:0; display:grid; gap:6px; font-size:13px; } .depEj li { padding:8px 10px; border-radius:10px; background:var(--raise); }
+  .depEj b { display:block; margin-bottom:2px; } .depEj span { color:var(--mut); }
+  .depVacio { text-align:center; padding:12px 4px; }
+  .depTile { display:grid; grid-template-columns:auto 1fr auto; gap:12px; align-items:center; width:100%; text-align:left; padding:14px; margin:0 0 12px; border-radius:18px;
+    background:linear-gradient(135deg, color-mix(in srgb, var(--acc) 26%, var(--card)), var(--card)); border:1px solid color-mix(in srgb, var(--acc) 40%, var(--line)); }
+  .depTile .ico { width:42px; height:42px; border-radius:12px; display:grid; place-items:center; background:color-mix(in srgb, var(--acc) 30%, var(--raise)); }
+  .depTile b { display:block; font-size:15.5px; } .depTile small { display:block; color:var(--mut); font-size:12.5px; margin-top:2px; }
   .ejGuia { display:grid; gap:2px; margin:4px 0 8px; font-size:13.5px; } .ejG { margin:2px 0; } .ejG b { margin-right:4px; }
   .ejGt { margin:8px 0 2px; font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--vc, var(--acc)); }
   .ejGuia ol, .ejGuia ul { margin:0; padding-left:20px; display:grid; gap:2px; } .ejPasosL li::marker { font-weight:700; color:var(--vc, var(--acc)); }
@@ -1707,6 +1735,7 @@
   <h2 id="sportTtl" style="margin-top:4px">Deporte</h2>
   <p class="mut" style="margin:0">La app se adapta al deporte: pruebas y distancias por defecto, herramientas recomendadas y carbohidratos del día. Puedes cambiarlo cuando quieras.</p>
   <div class="row"><select id="sportSel" style="flex:1" aria-label="Deporte"></select></div>
+  <p id="sportPrev" class="mut hide" style="margin:8px 0 0;font-size:13px"></p>
   <div class="row"><button id="sportNo" style="flex:1">Cancelar</button><button id="sportOk" class="mark set" style="flex:1">Guardar</button></div>
 </dialog>
 <dialog id="obDlg" style="background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;max-width:460px;width:calc(100% - 32px)">
@@ -2919,6 +2948,10 @@
       </div>
       <div class="row"><button class="mark" id="iSave">Guardar lesión</button><span class="mut" id="iMsg"></span></div>
       <div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Lesión</th><th>Baja</th><th>Estado</th><th>A:C ese día</th><th></th></tr></thead><tbody id="iHist"></tbody></table></div>
+    </section>
+    <section class="card">
+      <h2>Tu deporte</h2>
+      <div id="depBox"><p class="mut">Cargando…</p></div>
     </section>
     <section class="card">
       <h2>Valoración del aterrizaje (LESS y Tuck Jump)</h2>
