@@ -673,7 +673,8 @@ function depAnimIni() {
 
 // ---------- pantalla «Tu deporte» (Más › Tu deporte) ----------
 const DEPV = { sp: null, tab: 'p', abierta: null };   // deporte que se está mirando (si no, el del atleta), pestaña y lección abierta
-const depT = s => s;   // el texto se escribe en español y el diccionario de la página lo traduce al mostrarlo (i18n/en.json, pt.json)
+const depT = s => s;
+const depMin = n => /^[A-Z]{2}/.test(n) ? n : n[0].toLowerCase() + n.slice(1);   // «de voleibol», pero «de BMX»   // el texto se escribe en español y el diccionario de la página lo traduce al mostrarlo (i18n/en.json, pt.json)
 function depIr(act) {
   const [k, v] = [act.slice(0, 1), act.slice(2)];
   if (k === 'j' || k === 's') { vIr(k === 'j' ? 'jump' : 'sprint'); const e = $(k === 'j' ? '#type' : '#sTest');
@@ -688,7 +689,7 @@ function depEjHtml(E, sp, cat) {   // «{n}» jugadores por equipo y «{c}» tam
 }
 function depLecHtml(sp, l, i, a) {
   const cat = a?.age ? clCatDeEdad(a.age) : 'adu', li = A => A.map(s => `<li>${esc(s)}</li>`).join('');
-  const solo = l.a && typeof clSoloPara === 'function' ? clSoloPara(sp, l.a, cat) : [], eq = l.a && typeof clAspEj === 'function' ? clAspEj(sp, l.a, cat) : [];
+  const solo = l.a && typeof clSoloPara === 'function' ? clSoloPara(sp, l.a, cat).slice(0, 2) : [], eq = l.a && typeof clAspEj === 'function' ? clAspEj(sp, l.a, cat).filter(x => !solo.some(y => y[0] === x[0])) : [];
   const joven = l.min && a?.age && a.age < l.min;
   const fig = l.fig && EJ_ANIM_DE['dep:' + l.fig] ? ejAnim('dep:' + l.fig, 'depFig') : '';
   return `<details class="depLec" data-dl="${i}"${DEPV.abierta === sp + i ? ' open' : ''}><summary><span class="depN">${i + 1}</span><span><b>${esc(l.n)}</b><small>${esc(l.para)}</small></span></summary><div class="depLecC">`
@@ -720,10 +721,10 @@ function depDibuja() {
   const tabs = [['p', 'Pruebas', D.p.length], ['h', 'Herramientas', D.h.length + DEP_SIEMPRE.length], ['t', 'Técnica', L.length]];
   h += `<div class="depTabs" role="tablist">${tabs.map(([k, n, c]) => `<button role="tab" data-dtab="${k}" aria-selected="${DEPV.tab === k}">${esc(depT(n))}<small>${c}</small></button>`).join('')}</div>`;
   if (DEPV.tab === 'p') {
-    h += `<p class="mut depIntro">${esc(depT('Las pruebas que más dicen de un deportista de {}. Repítelas cada 6 a 8 semanas, en las mismas condiciones, para ver si mejoras.').replace('{}', S.n))}</p>`
+    h += `<p class="mut depIntro">${esc(depT('Las pruebas que más dicen de un deportista de {}. Repítelas cada 6 a 8 semanas, en las mismas condiciones, para ver si mejoras.').replace('{}', depMin(S.n)))}</p>`
       + `<div class="depLista">${D.p.map(([k, d]) => DEP_T[k] ? depFila(DEP_T[k][1], DEP_T[k][0], d, depT('Medir')) : '').join('')}</div>`;
   } else if (DEPV.tab === 'h') {
-    h += `<p class="mut depIntro">${esc(depT('Herramientas de Ímpetu que te ayudan a entrenar mejor en {}.').replace('{}', S.n))}</p>`
+    h += `<p class="mut depIntro">${esc(depT('Herramientas de Ímpetu que te ayudan a entrenar mejor en {}.').replace('{}', depMin(S.n)))}</p>`
       + `<div class="depLista">${D.h.map(([n, d]) => depFila('t:' + n, n, d, depT('Abrir'))).join('')}${DEP_SIEMPRE.map(([k, n, d]) => depFila(k, n, d, depT('Abrir'))).join('')}</div>`;
   } else {
     h += `<p class="mut depIntro">${esc(depT('Aprende cada gesto así: primero despacio y bien, después rápido y, al final, con un rival o dentro del juego. Corrige un solo detalle cada vez.'))}</p>`
