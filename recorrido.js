@@ -64,7 +64,7 @@ function rcCss() {
 .rcBtns .rcSi { background:var(--acc); color:#0c1010; border-color:var(--acc); font-weight:700; flex:1.6; }
 .rcNo { display:block; margin:10px auto 0; background:none !important; border:0 !important; color:var(--mut); font-size:13px; text-decoration:underline; min-height:32px; }
 .rcBur { position:absolute; width:min(360px, calc(100vw - 20px)); background:var(--card); border:1px solid var(--acc); border-radius:16px; padding:14px 14px 12px; box-shadow:0 14px 40px rgba(0,0,0,.5); transition:left .28s ease, top .28s ease; }
-.rcBur .rcNum { display:flex; align-items:center; justify-content:space-between; color:var(--mut); font-size:12px; margin-bottom:6px; }
+.rcBur .rcNum { display:flex; align-items:center; justify-content:space-between; color:var(--mut); font-size:12px; margin-bottom:6px; padding-right:34px; }
 .rcPts { display:flex; gap:5px; } .rcPts i { width:7px; height:7px; border-radius:50%; background:var(--line); } .rcPts i.on { background:var(--acc); width:18px; border-radius:4px; }
 .rcBur p { margin:0; font-size:15px; line-height:1.45; }
 .rcBur .rcFin { margin-top:8px; color:var(--mut); font-size:13px; }
