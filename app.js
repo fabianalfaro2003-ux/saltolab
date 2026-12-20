@@ -414,7 +414,7 @@ $('#athPic').onclick = async () => {
 let mode = 'jump', subSel = null;   // subSel: pantalla abierta de Progreso, Todo el equipo o Nutrición (null = menú)
 // ---------- rapidez: Entrenador (clases, técnica, gimnasio, guías), asistente, psicología y suplementos se cargan después de mostrar Hoy ----------
 // Así la app abre sin leer unos 570 KB de código que la primera pantalla no usa. Si se toca una de esas pantallas antes, se espera a que lleguen.
-const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri']), L: ['tecnica', 'guia', 'clase', 'asistente', 'psico', 'gym', 'supl', 'panel', 'rm1'] };
+const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri']), L: ['tecnica', 'guia', 'clase', 'asistente', 'psico', 'gym', 'supl', 'panel', 'rm1', 'recorrido'] };
 MODS.p = new Promise(ok => MODS.ok = ok);
 function modsCarga() {
   if (MODS.ini) return MODS.p; MODS.ini = 1; let n = MODS.L.length;
@@ -427,6 +427,8 @@ addEventListener('click', e => {   // botones de esos archivos tocados antes de 
   if (MODS.listo) return; const b = e.target.closest?.('#asisFab, #nSupBtn, [data-supgo], [data-panel]'); if (!b) return;
   e.preventDefault(); e.stopImmediatePropagation(); modsCarga().then(() => b.click());
 }, true);
+// recorrido de primera vez (recorrido.js, llega con los demás): se mira al cambiar de pantalla, de herramienta o de sección
+function rcMira() { clearTimeout(rcMira.t); rcMira.t = setTimeout(() => { if (typeof rcVer === 'function') rcVer(); }, 450); }
 const MEASURE = ['jump', 'sprint', 'fv', 'gps'];
 let lastMeasure = 'jump';
 function setMode(m) {
@@ -451,7 +453,7 @@ function setMode(m) {
   if (m === 'psico' && typeof psiShow === 'function') psiShow();
   if (m === 'cuerpo' && typeof cuShow === 'function') cuShow();
   if (prev === 'cuerpo' && m !== 'cuerpo' && typeof cuParar === 'function') cuParar();
-  particulas();
+  particulas(); rcMira();
 }
 const tabHist = [];   // pestañas visitadas, para que el botón «atrás» del teléfono vuelva a la anterior
 $$('nav button').forEach(b => b.onclick = () => {
@@ -8027,6 +8029,7 @@ function toolView() {
   $('#toolAth').classList.toggle('hide', !toolSel || NO_ATH.includes(toolSel.cat));
   TOOLS.forEach(x => x.c.classList.toggle('hide', x !== toolSel));
   if (toolSel?.t.startsWith('Test directo de 1RM') && typeof r1Dibuja === 'function') r1Dibuja();
+  rcMira();
 }
 // botones «Test directo de 1RM» de Fuerza máxima y Plantillas de rutinas (rm1.js llega después de abrir Hoy)
 document.addEventListener('click', e => { if (!e.target.closest?.('[data-r1ir]')) return; e.preventDefault();
@@ -8214,6 +8217,7 @@ function subDato() {   // [texto, ¿alerta?] por ficha; si algo falla, la ficha 
 }
 function subView() {
   if (!['prog', 'cmp', 'nutri', 'lesion'].includes(mode)) return;
+  rcMira();
   const S = SUB[mode];
   const cs = subCards(mode), open = subSel != null;
   $('#subHub').classList.toggle('hide', open); $('#subBack').classList.toggle('hide', !open);
@@ -8900,6 +8904,8 @@ $('#meMenu').addEventListener('beforetoggle', e => {
   const o = perf === 'coach' ? 'atleta' : 'coach'; $('#meMRole').textContent = `Usar como ${PERF[o].n.toLowerCase()}`; $('#meMRole').dataset.to = o;
 });
 const meClose = () => $('#meMenu').hidePopover();
+$('#meMExp')?.addEventListener('click', () => { meClose(); modsCarga().then(() => setTimeout(() => typeof rcManual === 'function' && rcManual(), 80)); });   // recorrido de la pantalla que se ve
+$('#meMRc')?.addEventListener('click', () => modsCarga().then(() => typeof rcAlterna === 'function' && rcAlterna()));
 function sportTarget() { const c = perf === 'atleta' && coach(); return (c && db.athletes.find(x => x.id === c.aid)) || athlete(); }
 $('#meMSport').onclick = () => { meClose(); editSport(sportTarget()); };
 $('#meMEdit').onclick = () => { meClose(); $('#perfBtn').click(); };
