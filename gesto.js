@@ -4,18 +4,18 @@
 // en orden, los fotogramas que más se parecen a cada postura clave de la figura.
 // Depende de app.js (POSE_V, esc, $, sonido, athlete), guia.js (EJ_ANIM, EJ_ANIM_DE, ejFrames, ejPiezas, ejCaja, ejAnim, EJ_SUELO, EJ_ESC)
 // y deporte.js (depLecDe, depT, depCamGuarda, depCamMejor, depInsignias).
-const GS = { lm: null, carga: null, ts: 0, dlg: null, sp: '', id: '' };
+const GESTO = { lm: null, carga: null, ts: 0, dlg: null, sp: '', id: '' };
 const GC_PESO = { tr: 1.5, t: 1, k: 1, u: 1, e: .5 };
-const gsT = s => typeof T === 'function' ? T(s) : s;
+const gestoT = s => typeof T === 'function' ? T(s) : s;
 function gcModelo() {
-  if (GS.lm) return Promise.resolve(GS.lm);
-  return GS.carga ??= (async () => {
+  if (GESTO.lm) return Promise.resolve(GESTO.lm);
+  return GESTO.carga ??= (async () => {
     const { FilesetResolver, PoseLandmarker } = await import(POSE_V + '/vision_bundle.mjs'), files = await FilesetResolver.forVisionTasks(POSE_V + '/wasm');
     const mk = delegate => PoseLandmarker.createFromOptions(files, { runningMode: 'VIDEO', numPoses: 1,
       minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5,
       baseOptions: { delegate, modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task' } });
-    return GS.lm = await mk('GPU').catch(() => mk('CPU'));
-  })().finally(() => { GS.carga = null; });
+    return GESTO.lm = await mk('GPU').catch(() => mk('CPU'));
+  })().finally(() => { GESTO.carga = null; });
 }
 // ---------- ángulos (mismas convenciones que guia.js; x hacia delante, y hacia abajo) ----------
 const gcG = r => r * 180 / Math.PI;
@@ -94,21 +94,21 @@ function gcConsejos(E) {
 // ---------- ventana ----------
 function gcAbre(sp, id) {
   const l = depLecDe(sp, id), A = l?.fig && EJ_ANIM[l.fig]; if (!A) return;
-  Object.assign(GS, { sp, id });
-  if (!GS.dlg) {
-    GS.dlg = document.createElement('dialog'); GS.dlg.id = 'gcDlg'; GS.dlg.className = 'gcDlg'; GS.dlg.setAttribute('aria-labelledby', 'gcTit');
-    document.body.append(GS.dlg);
-    GS.dlg.addEventListener('close', () => { GS.parar = true; });
+  Object.assign(GESTO, { sp, id });
+  if (!GESTO.dlg) {
+    GESTO.dlg = document.createElement('dialog'); GESTO.dlg.id = 'gcDlg'; GESTO.dlg.className = 'gcDlg'; GESTO.dlg.setAttribute('aria-labelledby', 'gcTit');
+    document.body.append(GESTO.dlg);
+    GESTO.dlg.addEventListener('close', () => { GESTO.parar = true; });
   }
-  gcInicio(); if (!GS.dlg.open) GS.dlg.showModal(); if (typeof rcMira === 'function') rcMira();
+  gcInicio(); if (!GESTO.dlg.open) GESTO.dlg.showModal(); if (typeof rcMira === 'function') rcMira();
 }
 function gcCab(l) {
   return `<div class="gcCab"><h3 id="gcTit"><svg class="ic" aria-hidden="true"><use href="#i-camara"/></svg><span>${esc(depT('Compárate con la figura'))}</span></h3>`
-    + `<button class="gcX" id="gcCerrar" aria-label="${esc(gsT('Cerrar'))}"><svg class="ic" aria-hidden="true"><use href="#i-no"/></svg></button></div><p class="gcLec">${esc(l.n)}</p>`;
+    + `<button class="gcX" id="gcCerrar" aria-label="${esc(gestoT('Cerrar'))}"><svg class="ic" aria-hidden="true"><use href="#i-no"/></svg></button></div><p class="gcLec">${esc(l.n)}</p>`;
 }
 function gcInicio() {
-  const l = depLecDe(GS.sp, GS.id), a = athlete(), mej = a ? depCamMejor(a.id, GS.sp, GS.id) : 0;
-  GS.dlg.innerHTML = gcCab(l) + ejAnim('dep:' + l.fig, 'gcFig')
+  const l = depLecDe(GESTO.sp, GESTO.id), a = athlete(), mej = a ? depCamMejor(a.id, GESTO.sp, GESTO.id) : 0;
+  GESTO.dlg.innerHTML = gcCab(l) + ejAnim('dep:' + l.fig, 'gcFig')
     + `<ol class="gcTips"><li>${esc(depT('Graba de lado, con todo el cuerpo dentro de la imagen y buena luz.'))}</li>`
     + `<li>${esc(depT('Haz el gesto una vez, completo, en 3 a 10 segundos de vídeo.'))}</li>`
     + `<li>${esc(depT('Deja el teléfono quieto, apoyado a la altura de tu cadera, a unos 3 o 4 metros.'))}</li></ol>`
@@ -119,12 +119,12 @@ function gcInicio() {
   gcEnlaza();
   ['#gcGrab', '#gcElige'].forEach(s => { $(s).onchange = e => { const f = e.target.files?.[0]; if (f) gcAnaliza(f); }; });
 }
-function gcEnlaza() { $('#gcCerrar').onclick = () => GS.dlg.close(); }
+function gcEnlaza() { $('#gcCerrar').onclick = () => GESTO.dlg.close(); }
 const gcEspera = (v, ev) => new Promise((ok, mal) => { const f = () => { v.removeEventListener(ev, f); v.removeEventListener('error', e); ok(); }, e = () => { v.removeEventListener(ev, f); mal(new Error('video')); }; v.addEventListener(ev, f); v.addEventListener('error', e); });
 async function gcAnaliza(file) {
-  const l = depLecDe(GS.sp, GS.id), A = EJ_ANIM[l.fig];
-  GS.parar = false;
-  GS.dlg.innerHTML = gcCab(l) + `<div class="gcProg"><p id="gcEst">${esc(depT('Preparando el detector…'))}</p><div class="depBarra"><i id="gcBar" style="width:0%"></i></div></div>`;
+  const l = depLecDe(GESTO.sp, GESTO.id), A = EJ_ANIM[l.fig];
+  GESTO.parar = false;
+  GESTO.dlg.innerHTML = gcCab(l) + `<div class="gcProg"><p id="gcEst">${esc(depT('Preparando el detector…'))}</p><div class="depBarra"><i id="gcBar" style="width:0%"></i></div></div>`;
   gcEnlaza();
   const url = URL.createObjectURL(file), v = document.createElement('video');
   v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
@@ -135,10 +135,10 @@ async function gcAnaliza(file) {
     const Ls = [], T0 = [];
     $('#gcEst').textContent = depT('Buscando tus articulaciones…');
     for (let t = 0; t <= dur; t += paso) {
-      if (GS.parar) return URL.revokeObjectURL(url);
+      if (GESTO.parar) return URL.revokeObjectURL(url);
       v.currentTime = t; await gcEspera(v, 'seeked');
-      GS.ts = Math.max(GS.ts + 1, performance.now());
-      const r = lm.detectForVideo(v, GS.ts), L = r?.landmarks?.[0];
+      GESTO.ts = Math.max(GESTO.ts + 1, performance.now());
+      const r = lm.detectForVideo(v, GESTO.ts), L = r?.landmarks?.[0];
       Ls.push(L || null); T0.push(t);
       const b = $('#gcBar'); if (b) b.style.width = Math.round(t / dur * 100) + '%';
     }
@@ -152,11 +152,11 @@ async function gcAnaliza(file) {
     v.currentTime = T0[E[peor].j]; await gcEspera(v, 'seeked');
     const cv = document.createElement('canvas'), es = Math.min(1, 480 / Math.max(w, h)); cv.width = Math.round(w * es); cv.height = Math.round(h * es);
     const cx = cv.getContext('2d'); cx.drawImage(v, 0, 0, cv.width, cv.height);
-    GS.ts = Math.max(GS.ts + 1, performance.now());
-    const L = lm.detectForVideo(v, GS.ts)?.landmarks?.[0]; if (L) gcEsqueleto(cx, L, cv.width, cv.height);
+    GESTO.ts = Math.max(GESTO.ts + 1, performance.now());
+    const L = lm.detectForVideo(v, GESTO.ts)?.landmarks?.[0]; if (L) gcEsqueleto(cx, L, cv.width, cv.height);
     URL.revokeObjectURL(url);
-    const a = athlete(), antes = a ? depCamMejor(a.id, GS.sp, GS.id) || null : null;
-    if (a) depCamGuarda(a.id, GS.sp + ':' + GS.id, pct);
+    const a = athlete(), antes = a ? depCamMejor(a.id, GESTO.sp, GESTO.id) || null : null;
+    if (a) depCamGuarda(a.id, GESTO.sp + ':' + GESTO.id, pct);
     gcResultado(l, A, F, pct, tips, peor, cv, antes);
   } catch (e) {
     console.warn('gesto', e);
@@ -165,8 +165,8 @@ async function gcAnaliza(file) {
 }
 function gcFallo(txt, url) {
   if (url) URL.revokeObjectURL(url);
-  const l = depLecDe(GS.sp, GS.id);
-  GS.dlg.innerHTML = gcCab(l) + `<p class="depOjo">${esc(txt)}</p><div class="vBtns"><button class="mark set" id="gcOtra">${esc(depT('Probar otra vez'))}</button></div>`;
+  const l = depLecDe(GESTO.sp, GESTO.id);
+  GESTO.dlg.innerHTML = gcCab(l) + `<p class="depOjo">${esc(txt)}</p><div class="vBtns"><button class="mark set" id="gcOtra">${esc(depT('Probar otra vez'))}</button></div>`;
   gcEnlaza(); $('#gcOtra').onclick = gcInicio;
 }
 function gcEsqueleto(cx, L, w, h) {
@@ -183,16 +183,16 @@ function gcFigPaso(A, F, i) {
 function gcResultado(l, A, F, pct, tips, peor, cv, antes) {
   const fr = pct >= 80 ? 'Muy parecido a la figura.' : pct >= 60 ? 'Bastante parecido a la figura.' : pct >= 40 ? 'Hay diferencias claras con la figura.' : 'Muy distinto a la figura: repasa los pasos de la lección.';
   const nuevo = antes == null || pct > antes;
-  GS.dlg.innerHTML = gcCab(l)
+  GESTO.dlg.innerHTML = gcCab(l)
     + `<div class="gcRes"><b class="gcPct"><span>${pct}</span><small>%</small></b><p>${esc(depT(fr))}</p></div>`
     + (tips.length ? `<p class="ejGt">${esc(depT('Para parecerte más'))}</p><ul class="ejOk gcCons">${tips.map(t => `<li>${esc(depT(t))}</li>`).join('')}</ul>` : `<p class="mut">${esc(depT('Tus ángulos se parecen a los de la figura en todos los pasos.'))}</p>`)
     + `<p class="ejGt">${esc(depT('Donde más te alejas: paso {}').replace('{}', peor + 1))}</p><div class="gcComp"><figure><div class="gcCv"></div><figcaption>${esc(depT('Tú'))}</figcaption></figure>`
     + `<figure>${gcFigPaso(A, F, peor)}<figcaption>${esc(depT('La figura'))}</figcaption></figure></div>`
     + (athlete() ? `<p class="mut">${esc(nuevo ? depT('Guardado. Es tu mejor resultado en este gesto.') : depT('Guardado. Tu mejor resultado en este gesto:'))}${nuevo ? '' : ` <b>${antes}</b><b>%</b>`}</p>` : '')
     + `<p class="mut gcNota">${esc(depT('Es una guía orientativa: compara ángulos de tu cuerpo con los de la figura. Para la nota de 1 a 5, piensa también en si te sale en partido o en competición.'))}</p>`
-    + `<div class="vBtns"><button class="mark set" id="gcOtra">${esc(depT('Probar otra vez'))}</button><button id="gcFin">${esc(gsT('Cerrar'))}</button></div>`;
-  GS.dlg.querySelector('.gcCv').append(cv);
-  gcEnlaza(); $('#gcOtra').onclick = gcInicio; $('#gcFin').onclick = () => GS.dlg.close();
+    + `<div class="vBtns"><button class="mark set" id="gcOtra">${esc(depT('Probar otra vez'))}</button><button id="gcFin">${esc(gestoT('Cerrar'))}</button></div>`;
+  GESTO.dlg.querySelector('.gcCv').append(cv);
+  gcEnlaza(); $('#gcOtra').onclick = gcInicio; $('#gcFin').onclick = () => GESTO.dlg.close();
   if (typeof sonido === 'function') sonido(pct >= 80 ? 'logro' : 'listo');
   if (typeof depDibuja === 'function') depDibuja();
 }
