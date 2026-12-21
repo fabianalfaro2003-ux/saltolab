@@ -706,7 +706,7 @@ Object.assign(RCT, {
     s: 'Explicar una jugada o una formación sin papel ni tablero.',
     u: 'Elige una formación, mueve las fichas y dibuja carreras y pases. Con «+ Paso» cada ficha va al final de su flecha; luego toca «Ver jugada».',
     m: 'La comprensión táctica del equipo.',
-    p: [['#pzForm', 'Formaciones de partida de tu deporte.'], ['.pzModos', 'Qué hace tu dedo: mover fichas, dibujar una carrera, un pase o borrar.'], ['.pzCampo', 'El campo: arrastra las fichas azules, las rojas y el balón.'],
+    p: [['#pzForm', 'Formaciones, estructuras y jugadas ya hechas de tu deporte. Elige una jugada y pulsa «Ver jugada» para verla paso a paso.'], ['.pzModos', 'Qué hace tu dedo: mover fichas, dibujar una carrera, un pase o borrar.'], ['.pzCampo', 'El campo: arrastra las fichas azules, las rojas y el balón.'],
       ['.pzPasos', 'Los pasos de la jugada y el botón para verla animada.'], ['#pzGuarda', 'Guárdala con un nombre para volver a ella. También puedes descargarla como imagen.']] },
   depEquipo: { t: 'Técnica del equipo', ic: 'equipo',
     q: 'Asigna lecciones de técnica a tus atletas y mira las notas de 1 a 5 que se ponen en cada gesto.',
