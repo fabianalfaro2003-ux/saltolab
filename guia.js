@@ -36,9 +36,11 @@ function ejPose(p) {
 // el pie de referencia se ancla en el primer fotograma para que los pies no resbalen
 function ejFrames(A) {
   const P0 = ejPose(A.k[0]), base = P0[A.ref || 'A1'];
-  return A.k.map((p, i) => { if (i === 0 || p.an || p.libre) return i ? ejPose(p) : P0;
-    const J = ejPose({ ref: A.ref, ...p }), r = J[A.ref || 'A1'], dx = p.dx != null ? 0 : base[0] - r[0];
-    return Object.fromEntries(Object.entries(J).map(([k, [x, y]]) => [k, [Math.round((x + dx) * 10) / 10, y]])); });
+  return A.k.map((p, i) => { let F;
+    if (i === 0 || p.an || p.libre) F = i ? ejPose(p) : { ...P0 };
+    else { const J = ejPose({ ref: A.ref, ...p }), r = J[A.ref || 'A1'], dx = p.dx != null ? 0 : base[0] - r[0];
+      F = Object.fromEntries(Object.entries(J).map(([k, [x, y]]) => [k, [Math.round((x + dx) * 10) / 10, y]])); }
+    if (p.ra != null) F.ra = p.ra; return F; });
 }
 const ejD = (...p) => 'M' + p.map(([x, y]) => `${x} ${y}`).join('L');
 // elementos de la figura en un fotograma: [atributo, valor] por pieza
@@ -54,6 +56,10 @@ function ejPiezas(J, pr) {
   else if (pr === 'barP') { o.px = J.P[0] + 1; o.py = J.P[1] - 6; }
   else if (pr === 'pl') { const [ax, ay] = J.A1, [tx, ty] = J.T1, l = Math.hypot(tx - ax, ty - ay) || 1, ux = (tx - ax) / l, uy = (ty - ay) / l;
     o.d1 = ejD([Math.round((ax - ux * 6) * 10) / 10, Math.round((ay - uy * 6) * 10) / 10], [Math.round((tx + ux * 8) * 10) / 10, Math.round((ty + uy * 8) * 10) / 10]); }
+  // raqueta o bate en la mano 1, en la línea del antebrazo girada «ra» grados (+ = hacia delante)
+  else if (pr === 'raq' || pr === 'bate') { const [ex, ey] = J.E1, l = Math.hypot(w[0] - ex, w[1] - ey) || 1, g = ejRad(J.ra || 0), ux0 = (w[0] - ex) / l, uy0 = (w[1] - ey) / l;
+    const ux = ux0 * Math.cos(g) + uy0 * Math.sin(g), uy = -ux0 * Math.sin(g) + uy0 * Math.cos(g), r = n => Math.round(n * 10) / 10, at = (d, s = 0) => [r(w[0] + ux * d - uy * s), r(w[1] + uy * d + ux * s)];
+    o.d1 = pr === 'bate' ? ejD(w, at(24)) : ejD(w, at(7), ...[...Array(11).keys()].map(i => { const t = i / 10 * 2 * Math.PI; return at(13 - 6 * Math.cos(t), 4.5 * Math.sin(t)); })); }
   return o;
 }
 // escenario fijo: cajón, banco, barra, escalón, pared, valla, cuesta, conos, escalera, rodillo
@@ -264,6 +270,7 @@ function ejAnim(ex, cl = '') {
   else if (A.pr === 'mb' || A.pr === 'kb') prop = `<circle class="eaB" r="${A.pr === 'mb' ? 6.5 : 5}" cx="${V[0].px}" cy="${V[0].py}">${an('cx', 'px')}${an('cy', 'py')}</circle>`;
   else if (A.pr === 'db') prop = path('d2', 'eaDb f') + path('d1', 'eaDb');
   else if (A.pr === 'pl') prop = path('d1', 'eaDb');
+  else if (A.pr === 'raq' || A.pr === 'bate') prop = path('d1', 'eaDb') + (A.bola ? `<circle class="eaB" r="3.5" cx="${V[0].px}" cy="${V[0].py}">${an('cx', 'px')}${an('cy', 'py')}</circle>` : '');
   const cuerda = A.cuerda ? `<path class="eaCu" d="M${V[0].b1.split('L').pop()}Q60 ${EJ_SUELO + 4} 66 ${V[0].hy}">${quieto ? '' : `<animate attributeName="d" dur="${A.d}s" repeatCount="indefinite" values="M50 70Q60 ${EJ_SUELO + 6} 70 70;M50 70Q60 -10 70 70;M50 70Q60 ${EJ_SUELO + 6} 70 70"/>`}</path>` : '';
   const B = ejCaja(V, A), vb = `${B.x} ${B.y} ${B.w} ${B.h}`;
   const suelo = A.cuesta ? `<path d="M${B.x} ${EJ_SUELO + 6}L${B.x + B.w} ${EJ_SUELO - 24}" class="eaS"/>` : `<path d="M${B.x + 4} ${EJ_SUELO}H${B.x + B.w - 4}" class="eaS"/>`;
@@ -280,7 +287,7 @@ function ejPasosFig(ex) {
   if (A.bola) A.bola.forEach((b, i) => { if (b && V[i]) { V[i].px = b[0]; V[i].py = b[1]; } });
   const B = ejCaja(V, A);
   return `<div class="ejPasos">${V.map((v, i) => `<svg viewBox="${B.x} ${B.y} ${B.w} ${B.h}" aria-hidden="true">${EJ_ESC[A.esc] || ''}<path d="M${B.x + 4} ${EJ_SUELO}H${B.x + B.w - 4}" class="eaS"/><g class="eaF"><path class="eaM f" d="${v.p2}"/><path class="eaM f" d="${v.b2}"/><path class="eaM" d="${v.tr}"/><path class="eaM" d="${v.p1}"/><path class="eaM" d="${v.b1}"/><circle class="eaH" r="7" cx="${v.hx}" cy="${v.hy}"/>`
-    + `${v.px != null ? `<circle class="eaB" r="7" cx="${v.px}" cy="${v.py}"/>` : ''}${v.d1 ? `<path class="eaDb" d="${v.d1}"/>` : ''}</g><text x="${B.x + 8}" y="${B.y + 20}" class="eaN">${i + 1}</text></svg>`).join('')}</div>`;
+    + `${v.px != null ? `<circle class="eaB" r="${A.pr === 'raq' || A.pr === 'bate' ? 3.5 : 7}" cx="${v.px}" cy="${v.py}"/>` : ''}${v.d1 ? `<path class="eaDb" d="${v.d1}"/>` : ''}</g><text x="${B.x + 8}" y="${B.y + 20}" class="eaN">${i + 1}</text></svg>`).join('')}</div>`;
 }
 
 // ---------- guía de cada ejercicio: pasos, puntos clave, errores comunes, más fácil y más difícil ----------

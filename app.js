@@ -937,7 +937,7 @@ const EXTRA_TESTS = { tec: 'Nota técnica', broad: 'Salto horizontal', triple: '
 const HOPS = { single: { name: 'Salto simple a una pierna', unit: 'cm' }, cmj1: { name: 'CMJ a una pierna', unit: 'cm' }, cross: { name: 'Triple salto cruzado', unit: 'cm' }, timed: { name: 'Salto 6 m cronometrado', unit: 's', time: true } };
 const MOB = { lunge: { name: 'Rodilla a la pared', unit: 'cm' }, lungeA: { name: 'Inclinación de la tibia', unit: '°' }, slr: { name: 'Elevación de pierna recta', unit: '°' } };
 // nota técnica (1–5) de un aspecto del deporte, guardada como «deporte:aspecto»
-const tecNom = ex => { const [sp, k] = String(ex ?? '').split(':'); return ((typeof clAspDe === 'function' && clAspDe(sp, k)?.n) || k || 'técnica').toLowerCase(); };
+const tecNom = ex => { const [sp, k] = String(ex ?? '').split(':'); return ((typeof depLecDe === 'function' && depLecDe(sp, k)?.n) || (typeof clAspDe === 'function' && clAspDe(sp, k)?.n) || k || 'técnica').toLowerCase(); };
 const testName = x => x.test === 'rm1' ? `1RM ${esc(x.ex ?? '')}` : x.test === 'tec' ? `Técnica: ${esc(tecNom(x.ex))}` : x.test === 'vbt' ? `VBT ${esc(x.ex ?? '')}` : x.test === 'vbtset' ? `Serie ${esc(x.ex ?? '')}` : x.test === 'mob' ? MOB[x.ex]?.name ?? 'Movilidad' : x.test === 'hop' ? HOPS[x.ex]?.name ?? 'Salto a una pierna' : TESTS[x.test]?.name ?? EXTRA_TESTS[x.test] ?? x.test;
 function testCells(x) {
   if (x.test === 'tec') return `<td><b>${x.v} de 5</b></td><td></td>`;
@@ -4379,8 +4379,10 @@ let GS = null;
 const mmss = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
 function gsOpen(a) {
   const p = db.plans.find(x => x.id === planId(dayKey(Date.now()), a.id)); if (!p) return;
+  if (p.dl && typeof depSesPasos !== 'function') { modsCarga().then(() => { if (typeof depSesPasos === 'function') gsOpen(a); }); return; }   // lección de «Tu deporte» (deporte.js llega después de Hoy)
+  const dS = p.dl && GS?.aid !== a.id ? depSesPasos(p.dl, a) : null;
   if (GS?.aid !== a.id) { const rt = p.rt && db.routines.find(r => r.id === p.rt);
-    GS = { aid: a.id, type: p.type, t0: Date.now(), i: 0, end: 0, S: [
+    GS = { aid: a.id, type: p.type, t0: Date.now(), i: 0, end: 0, S: dS || [
       ['Calentamiento', '10 min: trote suave, movilidad y 3–4 aceleraciones progresivas.', 600],
       ['CMJ de control', '3 saltos con la cámara. Si bajan más de lo normal, la app te avisa y conviene bajar la carga.', 0, 1],
       [`Parte principal: ${p.type}`, rt ? rt.rows.map(([ex, n, r, pc]) => `${esc(ex)}: ${n} × ${esc(r)}${pc ? ` al ${pc} %` : ''}`).join('<br>') : `${p.min ? `${p.min} min en total` : 'Lo planificado'}${p.rpe ? `, a RPE ${p.rpe}` : ''}.`, 0],
@@ -4390,16 +4392,18 @@ function gsOpen(a) {
     if (cd && GS.end) { const left = (GS.end - Date.now()) / 1000; cd.textContent = mmss(Math.max(0, left)); if (left <= 0) { GS.end = 0; navigator.vibrate?.([300, 100, 300]); say('Tiempo', true); } } }, 500);
 }
 function gsDraw() {
-  const G = GS, [t, d, sec, cmj] = G.S[G.i] ?? [];
+  const G = GS, [t, d, sec, cmj, nota] = G.S[G.i] ?? [];
   $('#lvBody').innerHTML = `<p class="mut" style="margin:0">Sesión guiada · ${esc(G.type)} · <b id="gsClk">${mmss((Date.now() - G.t0) / 1000)}</b></p>` + (G.i >= G.S.length
     ? `<h2 style="margin:8px 0">¿Qué tan dura fue la sesión?</h2><label>RPE (0 = reposo, 10 = máximo) <select id="gsRpe">${[...Array(11).keys()].map(i => `<option${i === 6 ? ' selected' : ''}>${i}</option>`).join('')}</select></label>
        <div class="row"><button id="gsSave" class="mark set" style="flex:1">Guardar la sesión</button></div>`
     : `<p class="mut" style="margin:8px 0 0">Paso ${G.i + 1} de ${G.S.length}</p><h2 style="margin:2px 0 6px">${esc(t)}</h2><p>${d}</p>`
       + (sec ? `<div class="row"><button id="gsTm" style="flex:1">${G.end ? 'Quedan <b id="gsCd"></b>' : `Iniciar temporizador de ${sec / 60} min`}</button></div>` : '')
       + (cmj ? '<div class="row"><button id="gsCmj" class="mark set" style="flex:1">Medir el CMJ con la cámara</button></div>' : '')
+      + (nota && typeof depNotaHtml === 'function' ? (([sp, id]) => { const l = depLecDe(sp, id), at = db.athletes.find(x => x.id === G.aid); return l && at ? depNotaHtml(sp, l, at, 'depNotaR gsNota') : ''; })(nota.split(':')) : '')
       + `<div class="row"><button id="gsNext" style="flex:1">${G.i + 1 < G.S.length ? 'Siguiente paso' : 'Terminar'}</button></div>`);
   $('#gsTm')?.addEventListener('click', () => { GS.end = Date.now() + sec * 1000; gsDraw(); });
   $('#gsNext')?.addEventListener('click', () => { GS.i++; GS.end = 0; gsDraw(); });
+  if (nota && typeof depNotaEnlaza === 'function') depNotaEnlaza($('#lvBody'), db.athletes.find(x => x.id === G.aid), gsDraw);
   $('#gsCmj')?.addEventListener('click', () => { GS.live = true; $('#lvDlg').close(); firstCmj(); });
   $('#gsSave')?.addEventListener('click', () => {
     const min = Math.max(1, Math.round((Date.now() - GS.t0) / 6e4)), rpe = +$('#gsRpe').value;
@@ -4417,7 +4421,11 @@ function todaySug(a) {
     const td = dayKey(Date.now()), cp = db.events.filter(x => x.type === 'Competición' && dayKey(x.date) > td).sort((x, y) => x.date < y.date ? -1 : 1)[0];
     const dd = cp ? Math.round((Date.parse(dayKey(cp.date)) - Date.parse(td)) / 864e5) : 99, tap = localStorage.getItem('saltolab_tap') === p.id;
     const tapH = dd <= 14 ? `<br><svg class="ic t" aria-hidden="true"><use href="#i-bandera"/></svg>Faltan ${dd} ${dd === 1 ? 'día' : 'días'} para ${esc(cp.name || 'la competición')}: toca puesta a punto, menos volumen y la misma intensidad.` + (tap ? ' <svg class="ic t ag" aria-hidden="true"><use href="#i-ok"/></svg>Aplicada hoy.' : adj ? '' : `<br><button data-tap style="margin-top:6px;padding:4px 10px">Aplicar: −50 % de tiempo, mismo RPE</button>`) : '';
+    // lección de «Tu deporte» como sesión: su nombre (deporte.js llega después de Hoy; al llegar se vuelve a pintar)
+    const dlN = p.dl && typeof depLecDe === 'function' ? depLecDe(...p.dl.split(':'))?.n : null;
+    if (p.dl && typeof depLecDe !== 'function' && !todaySug.esp) { todaySug.esp = 1; modsCarga().then(() => { if (mode === 'home') refresh(); }); }
     return `<svg class="ic t" aria-hidden="true"><use href="#i-pesa"/></svg><b>Hoy toca: ${esc(p.type)}</b>${p.min ? ` · ${p.min} min` : ''}${p.rpe ? ` · RPE ${p.rpe}` : ''}, según el plan.`
+      + (dlN ? `<br><span>Gesto de hoy:</span> <b>${esc(dlN)}</b>` : '')
       + tapH + (adj ? '<br><svg class="ic t ag" aria-hidden="true"><use href="#i-ok"/></svg>Plan de hoy ajustado a tu estado.' : low ? '<br><svg class="ic t aw" aria-hidden="true"><use href="#i-alerta"/></svg>Tu CMJ de hoy bajó más de lo normal: conviene bajar la carga.<br><button data-adj style="margin-top:6px;padding:4px 10px">Ajustar: −25 % de tiempo y RPE −2</button>' : '')
       + `<br><button data-gs style="margin-top:6px;padding:4px 10px">${GS?.aid === a.id ? '▶ Seguir la sesión guiada' : '▶ Empezar la sesión guiada'}</button>`;
   }
@@ -4727,6 +4735,7 @@ function clean(kind, d, id, u) {
         : Array.isArray(x) ? x.slice(0, 200).map(y => lim(y, n + 1)) : typeof x === 'object' ? Object.fromEntries(Object.entries(x).slice(0, 80).map(([k, v]) => [String(k).replace(/[^\w-]/g, '').slice(0, 30), lim(v, n + 1)])) : null;
       o.cr = lim(d.cr); }
     if (typeof d.cn === 'string') o.cn = d.cn.slice(0, 60);
+    if (typeof d.dl === 'string' && /^[a-z]{2,15}:[a-z]{2,15}$/.test(d.dl)) o.dl = d.dl;   // lección de «Tu deporte» como sesión
     return o.type && o.min >= 0 && o.rpe >= 0 ? o : null; }
   if (kind === 'rm') { o.ex = String(d.ex ?? '').slice(0, 30); if (d.m === 'd' || d.m === 'e') o.m = d.m; return o.ex && o.kg > 0 ? o : null; }   // m: medido con el test directo o estimado
   if (kind === 'routine') {
@@ -6493,6 +6502,7 @@ function savePlan(day) {
   else {
     const p = { id, u, athlete: a.id, date: new Date(day + 'T12:00').toISOString(), type, min: rest ? 0 : Math.max(0, +get('min') || 0), rpe: rest ? 0 : Math.min(10, Math.max(0, +get('rpe') || 0)) };
     if (!rest && get('rt')) p.rt = get('rt');
+    if (type === 'Técnica' && db.plans[i]?.dl) p.dl = db.plans[i].dl;   // la lección de «Tu deporte» sigue si solo cambian minutos o RPE
     if (i >= 0) db.plans[i] = p; else db.plans.push(p);
     if (tomb >= 0) db.deleted.splice(tomb, 1);
   }
@@ -6807,7 +6817,7 @@ const SCI = [
   ['Carbohidratos según el deporte', 'Guía diaria según la carga de entrenamiento: ligera o de técnica 3–5 g/kg; moderada (≈1 h al día) 5–7 g/kg; alta (1–3 h al día de intensidad moderada a alta) 6–10 g/kg; muy alta (más de 4–5 h al día) 8–12 g/kg. Ímpetu asocia cada deporte con su carga típica; ajústalo a la carga real de cada día. Las pruebas y herramientas sugeridas por deporte son una selección de Ímpetu entre las que ya tiene la app.', [
     'Burke LM, Hawley JA, Wong SHS, Jeukendrup AE (2011). Carbohydrates for training and competition. Journal of Sports Sciences, 29(sup1), S17–S27.',
     'Thomas DT, Erdman KA, Burke LM (2016). American College of Sports Medicine joint position statement. Nutrition and athletic performance. Medicine & Science in Sports & Exercise, 48(3), 543–568.']],
-  ['Tu deporte: pruebas, herramientas y técnica', 'Las pruebas y herramientas recomendadas para cada deporte son una selección de Ímpetu entre las que ya tiene la app, según las capacidades que más pesan en ese deporte. Las lecciones de técnica resumen los puntos de enseñanza de los manuales de las federaciones (gesto paso a paso, puntos clave y errores comunes) y se practican con los ejercicios de cada aspecto técnico de las clases. Se aprende mejor con pocos puntos clave a la vez, centrados en el efecto del gesto, y practicando primero sin oposición y después dentro del juego. En menores: sin cabeceo antes de los 11 años y poco hasta los 13; el placaje se enseña por pasos; las pesas olímpicas, con una pica o una barra técnica.', [
+  ['Tu deporte: pruebas, herramientas y técnica', 'Las pruebas y herramientas recomendadas para cada deporte son una selección de Ímpetu entre las que ya tiene la app, según las capacidades que más pesan en ese deporte. Las lecciones de técnica resumen los puntos de enseñanza de los manuales de las federaciones (gesto paso a paso, puntos clave y errores comunes) y se practican con los ejercicios de cada aspecto técnico de las clases. Se aprende mejor con pocos puntos clave a la vez, centrados en el efecto del gesto, y practicando primero sin oposición y después dentro del juego. En menores: sin cabeceo antes de los 11 años y poco hasta los 13; el placaje se enseña por pasos; las pesas olímpicas, con una pica o una barra técnica. Las lecciones avanzadas y las de cada posición siguen los mismos manuales; las edades mínimas que se indican son prudentes y conviene confirmarlas con la federación de cada deporte. La nota de 1 a 5 de cada gesto es una autoevaluación (o la del entrenador) para seguir el aprendizaje, no una medida objetiva.', [
     'Magill RA, Anderson DI (2017). Motor learning and control: concepts and applications, 11.ª ed. Nueva York: McGraw-Hill.',
     'Wulf G (2013). Attentional focus and motor learning: a review of 15 years. International Review of Sport and Exercise Psychology, 6(1), 77–104.',
     'Haff GG, Triplett NT (2016). Essentials of strength training and conditioning, 4.ª ed. Champaign: Human Kinetics.',
@@ -6817,7 +6827,71 @@ const SCI = [
     'Fleisig GS, Andrews JR (2012). Prevention of elbow injuries in youth baseball pitchers. Sports Health, 4(5), 419–424.',
     'U.S. Soccer (2016). Concussion initiative: heading guidelines for youth players. Chicago: United States Soccer Federation.',
     'FIVB. Coaches manual, level I. Lausana: Fédération Internationale de Volleyball.',
-    'World Rugby. Tackle Ready: coaching the tackle safely. Dublín: World Rugby.']],
+    'World Rugby. Tackle Ready: coaching the tackle safely. Dublín: World Rugby.',
+    'FIVB. Official Volleyball Rules 2021-2024. 2020.',
+    'Kenny B, Gregory C. Volleyball: Steps to Success. Human Kinetics, 2006.',
+    'IFAB. Reglas de Juego 2024/25. 2024.',
+    'FIFA. Reglas de Juego de Futsal 2023/24. 2023.',
+    'Luxbacher JA. Soccer: Steps to Success, 4.ª ed. Human Kinetics, 2013.',
+    'FIFA. FIFA 11+: a complete warm-up programme to prevent injuries. 2011.',
+    'FIBA. Official Basketball Rules 2024.',
+    'Mondoni, M. Basketball for Young Players: Guidelines for Coaches. FIBA, 2011.',
+    'Wissel, H. Basketball: Steps to Success, 3.ª ed. Human Kinetics, 2012.',
+    'IHF. Rules of the Game: Indoor Handball, 2022.',
+    'Antón García, J. L. Balonmano: fundamentos y etapas de aprendizaje. Gymnos, 1990.',
+    'Myklebust, G. y cols. Prevention of anterior cruciate ligament injuries in female team handball players. Clinical Journal of Sport Medicine, 2003.',
+    'World Rugby. Rugby Ready (World Rugby Passport), 2023.',
+    'World Rugby. Tackle Ready: programa de placaje seguro, 2023.',
+    'World Rugby. Leyes del Juego (scrum, ruck, line-out y juego peligroso) y variaciones para menores de 19 años, 2024.',
+    'WFDF (World Flying Disc Federation). Rules of Ultimate, 2021–2024.',
+    'Parinella J, Zaslow E. Ultimate: Techniques & Tactics. Human Kinetics, 2004.',
+    'MLB y USA Baseball. Pitch Smart: pautas de lanzamientos y descanso para jóvenes, 2014 (actualizadas).',
+    'Little League Baseball. Official Regulations, Playing Rules and Policies, 2024 (deslizamiento de cabeza).',
+    'Kindall J, Winkin J (eds.), American Baseball Coaches Association. The Baseball Coaching Bible. Human Kinetics, 2000.',
+    'ITF. Elliott B, Reid M, Crespo M. Technique Development in Tennis Stroke Production, 2009.',
+    'Kovacs M, Ellenbecker T. An 8-stage model for evaluating the tennis serve. Sports Health, 2011.',
+    'Kovacs MS. Applied physiology of tennis performance. British Journal of Sports Medicine, 2006.',
+    'Badminton World Federation (BWF). Coach Education, Level 1 Coaches Manual.',
+    'Phomsoupha M, Laffaye G. The science of badminton. Sports Medicine, 2015.',
+    'Federación Internacional de Pádel (FIP). Reglamento de juego del pádel.',
+    'Courel-Ibáñez J, Sánchez-Alcaraz BJ, Cañas J. Game performance and length of rally in professional padel players. Journal of Human Kinetics, 2017.',
+    'Kano J. Kodokan Judo. Kodansha, 1986.',
+    'Franchini E y cols. Physiological profiles of elite judo athletes. Sports Medicine, 2011.',
+    'Chaabène H y cols. Amateur boxing: physical and physiological attributes, match demands and performance. Sports Medicine, 2015.',
+    'World Taekwondo. Competition Rules and Interpretation (reglas por categorías de edad).',
+    'Patricios JS y cols. Consensus statement on concussion in sport (Amsterdam 2022). British Journal of Sports Medicine, 2023.',
+    'FIG. Age Group Development and Competition Programme (gimnasia artística).',
+    'Bergeron MF y cols. International Olympic Committee consensus statement on youth athletic development. British Journal of Sports Medicine, 2015.',
+    'World Athletics (IAAF). Run! Jump! Throw! The Official IAAF Guide to Teaching Athletics. 2009.',
+    'IAAF. Introduction to Coaching Theory (CECS nivel I). 2009.',
+    'World Athletics. Reglas de competición y reglas técnicas (zona de relevos de 30 m, línea interior de la calle, jaula de disco y martillo, obstáculos). 2024.',
+    'Mann R., Murphy A. The Mechanics of Sprinting and Hurdling. 2018.',
+    'Hanon C., Gajer B. Velocity and stride parameters of world-class 400-meter athletes compared with less experienced runners. J Strength Cond Res. 2009.',
+    'Jacoby E., Fraley B. Complete Book of Jumps. Human Kinetics. 1995.',
+    'Dapena J. Mechanics of rotation in the Fosbury-flop. Med Sci Sports Exerc. 1980.',
+    'Hay J.G. The Biomechanics of Sports Techniques, 4.ª ed. 1993.',
+    'Silvester J. Complete Book of Throws. Human Kinetics. 2003.',
+    'Bartonietz K. Hammer throwing: problems and prospects. En Zatsiorsky V. (ed.), Biomechanics in Sport. 2000.',
+    'Moore I.S. Is there an economical running technique? A review of modifiable biomechanical factors affecting running economy. Sports Med. 2016.',
+    'World Aquatics (FINA). Competition Regulations, Swimming Rules SW 4–10: salidas, estilos y virajes, 2023.',
+    'World Aquatics (FINA). Facilities Rules FR 2: profundidad mínima de 1,35 m en la zona de los poyetes, 2017.',
+    'Maglischo, E. W. Swimming Fastest. Human Kinetics, 2003.',
+    'Riewald, S. y Rodeo, S. (eds.). Science of Swimming Faster. Human Kinetics, 2015.',
+    'Counsilman, J. E. y Counsilman, B. E. The New Science of Swimming. Prentice Hall, 1994.',
+    'American Red Cross. Swimming and Water Safety (apneas, hiperventilación y profundidad para entrar de cabeza), 2014.',
+    'World Triathlon. Competition Rules: transiciones, líneas de montaje y desmontaje, 2024.',
+    'Friel, J. The Triathlete’s Training Bible, 4.ª ed. VeloPress, 2016.',
+    'Union Cycliste Internationale (UCI). Reglamento del deporte ciclista: Parte 1 (equipamiento y posición), Parte 3 (pista), Parte 4 (montaña) y Parte 6 (BMX), 2024.',
+    'Burke E. R. (ed.). High-Tech Cycling, 2.ª ed. Human Kinetics, 2003.',
+    'Allen H., Coggan A. Training and Racing with a Power Meter, 3.ª ed. VeloPress, 2019.',
+    'International Weightlifting Federation (IWF). Technical and Competition Rules & Regulations, 2024.',
+    'USA Weightlifting. Sports Performance Coach Course Manual (progresión de enseñanza de arriba abajo).',
+    'Everett G. Olympic Weightlifting: A Complete Guide for Athletes & Coaches, 3.ª ed. Catalyst Athletics, 2016.',
+    'International Powerlifting Federation (IPF). Technical Rules Book, 2024.',
+    'Faigenbaum A. D. et al. Youth resistance training: updated position statement paper from the National Strength and Conditioning Association. J Strength Cond Res, 2009.',
+    'World Skate. Speed Skating Technical Rules, 2023.',
+    'de Boer R. W., Nilsen K. L. The gliding and push-off technique of male and female Olympic speed skaters. Int J Sport Biomech, 1989.',
+    'Konings M. J. et al. Performance characteristics of long-track speed skaters: a literature review. Sports Med, 2015.']],
   ['Valores de referencia por deporte', 'Sprint: tiempos a 10, 20, 30 y 40 m (media ± DE) de 666 atletas de las selecciones nacionales de Noruega, medidos en el Centro Olímpico de Oslo entre 1995 y 2018 (tabla 1). % de grasa: percentiles por DXA de deportistas portugueses en temporada (anexo S2, tabla 5; solo deportes con 8 o más personas). Se copian tal cual de los artículos.', [
     'Haugen TA, Breitschädel F, Seiler S (2019). Sprint mechanical variables in elite athletes: Are force-velocity profiles sport specific or individual? PLoS One, 14(7), e0215551. doi:10.1371/journal.pone.0215551',
     'Santos DA, Dawson JA, Matias CN, Rocha PM, Minderico CS, Allison DB, Sardinha LB, Silva AM (2014). Reference values for body composition and anthropometric measurements in athletes. PLoS One, 9(5), e97846. doi:10.1371/journal.pone.0097846',

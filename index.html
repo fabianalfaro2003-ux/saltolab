@@ -913,6 +913,17 @@
   .depEj { list-style:none; margin:0; padding:0; display:grid; gap:6px; font-size:13px; } .depEj li { padding:8px 10px; border-radius:10px; background:var(--raise); }
   .depEj b { display:block; margin-bottom:2px; } .depEj span { color:var(--mut); }
   .depVacio { text-align:center; padding:12px 4px; }
+  .depFila .depM, .depFila .depRep { display:inline-flex; flex-wrap:wrap; gap:0 4px; font-size:12px; margin:4px 8px 0 0; color:var(--mut); } .depFila .depM b { color:var(--tx); }
+  .depRep { color:var(--mut); } .depRep.toca { color:#e08a00; font-weight:600; } [data-tema="claro"] .depRep.toca { color:#9a5b00; } .depMf { color:var(--mut); }
+  .depChips { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; } .depChips em { font-style:normal; font-size:12px; font-weight:600; padding:2px 8px; border-radius:999px; }
+  .depClave { background:color-mix(in srgb, var(--acc) 22%, var(--raise)); color:var(--tx); } .depNotaC { background:var(--raise); color:var(--tx); border:1px solid var(--line); }
+  .depPos { display:flex; flex-wrap:wrap; gap:8px; align-items:end; margin:2px 0 4px; } .depPos label { flex:1; min-width:180px; } .depPos select { width:100%; }
+  .depPosD { margin:2px 0 8px; font-size:13px; } .depGrp { margin:14px 0 6px; font-size:14px; display:flex; flex-wrap:wrap; gap:4px; } .depGrpD { margin:-2px 0 8px; font-size:12.5px; }
+  .depLec > summary small.depPosN { color:var(--acc); font-weight:600; font-size:12px; }
+  .depNotaR { margin:8px 0 4px; padding:10px; border-radius:12px; background:var(--raise); } .depNotaR .ejGt { margin-top:0; }
+  .depNotaB { display:flex; gap:6px; margin:6px 0; } .depNotaB button { flex:1; min-width:0; padding:8px 0; font-weight:700; font-size:15px; border-radius:10px; }
+  .depNotaB button[aria-pressed="true"] { background:var(--acc); color:#fff; border-color:var(--acc); } .depNotaT { margin:4px 0 0; font-size:12.5px; color:var(--mut); display:flex; flex-wrap:wrap; gap:0 4px; } .depNotaT b { color:var(--tx); }
+  .gsNota { margin-top:8px; }
   .depTile { display:grid; grid-template-columns:auto 1fr auto; gap:12px; align-items:center; width:100%; text-align:left; padding:14px; margin:0 0 12px; border-radius:18px;
     background:linear-gradient(135deg, color-mix(in srgb, var(--acc) 26%, var(--card)), var(--card)); border:1px solid color-mix(in srgb, var(--acc) 40%, var(--line)); }
   .depTile .ico { width:42px; height:42px; border-radius:12px; display:grid; place-items:center; background:color-mix(in srgb, var(--acc) 30%, var(--raise)); }
