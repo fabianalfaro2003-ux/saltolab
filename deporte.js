@@ -1158,9 +1158,63 @@ function depNotaHtml(sp, l, a, cl = 'depNotaR') {
   return `<div class="${cl}" data-dn="${esc(sp + ':' + l.id)}"><p class="ejGt">${esc(perf === 'atleta' ? depT('Tu nota en este gesto') : depT('Su nota en este gesto'))}</p>`
     + `<div class="depNotaB" role="group">${[1, 2, 3, 4, 5].map(v => `<button type="button" data-dnv="${v}" aria-pressed="${hoy === v}">${v}</button>`).join('')}</div>`
     + `<p class="depNotaT"><span>${esc(depT('1: todavía no sale. 5: sale bien, rápido y también en partido o en competición.'))}</span></p>`
+    + (u ? `<p class="depNotaT depNotaN">${depNivHtml(depNivel(a.id, sp, l.id))}</p>` + (depNivel(a.id, sp, l.id) === 3 ? `<p class="depNotaT"><span>${esc(depT('Para «Dominado», vuelve a sacar 4 o más con una semana o más de diferencia.'))}</span></p>` : '') : '')
     + (u ? `<p class="depNotaT"><span>${esc(depT('Última nota'))}</span> <b translate="no">${u.v}</b> <span>${esc(depT('de 5'))}</span> <span class="depMf">· ${esc(depFecha(dayKey(u.date)))}</span>`
       + (ant ? ` <span class="depMf">·</span> <span>${esc(depT('Antes'))}</span> <b translate="no">${ant.v}</b> <span class="depMf">${esc(depFecha(dayKey(ant.date)))}</span>` : '') + `</p>` : '')
     + `</div>`;
+}
+
+// ---------- niveles por gesto e insignias ----------
+// Aprender un gesto es poder repetirlo bien otro día, no solo una vez: por eso «Dominado» pide dos notas de 4 o más separadas
+// por una semana o más (prueba de retención; Schmidt y Lee 2019; Kantak y Winstein 2012). Las notas son la autoevaluación
+// del atleta o la del entrenador; las insignias premian la práctica constante, no la comparación con otros.
+const DEP_NIV = ['Sin empezar', 'Aprendiendo', 'En progreso', 'Lo haces bien', 'Dominado'], DEP_NIVD = ['Principiante', 'Intermedio', 'Avanzado'];
+function depNivel(aid, sp, id) {
+  const N = depNotas(aid, sp, id); if (!N.length) return 0;
+  const u = N.at(-1).v; if (u <= 2) return 1; if (u === 3) return 2;
+  const T = N.filter(x => x.v >= 4).map(x => Date.parse(x.date));
+  return Math.max(...T) - Math.min(...T) >= 7 * 864e5 ? 4 : 3;
+}
+const depNivHtml = n => `<span class="depNiv n${n}"><span class="depPts" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i${i <= n ? ' class="si"' : ''}></i>`).join('')}</span><span>${esc(depT(DEP_NIV[n]))}</span></span>`;
+function depNivelDep(aid, sp) {
+  const L = DEP_L[sp] || [], B = L.filter(l => !l.av && !l.pos), nb = B.map(l => depNivel(aid, sp, l.id)), bien = nb.filter(x => x >= 3).length;
+  const av = L.some(l => l.av && depNivel(aid, sp, l.id) >= 3);
+  const k = B.length && bien === B.length && av ? 2 : B.length && bien * 2 >= B.length ? 1 : 0;
+  return { k, pct: B.length ? nb.reduce((t, x) => t + x, 0) / (4 * B.length) : 0, bien, nB: B.length, dom: nb.filter(x => x === 4).length };
+}
+// el mejor parecido con la cámara de cada gesto (gesto.js lo guarda; solo en este teléfono)
+const DEP_CAM = 'saltolab_gestocam';
+const depCam = () => { try { return JSON.parse(localStorage.getItem(DEP_CAM) || '{}') || {}; } catch { return {}; } };
+function depCamGuarda(aid, ex, v) { const o = depCam(), L = ((o[aid] ??= {})[ex] ??= []); L.push({ d: new Date().toISOString(), v: Math.round(v) }); o[aid][ex] = L.slice(-10); localStorage.setItem(DEP_CAM, JSON.stringify(o)); }
+const depCamMejor = (aid, sp, id) => Math.max(0, ...Object.entries(depCam()[aid] || {}).filter(([k]) => id ? k === sp + ':' + id : k.startsWith(sp + ':')).flatMap(([, L]) => L.map(x => x.v)));
+const DEP_INS = [['primera', 'nota', 'Primera nota', 'Ponte una nota en cualquier gesto.'],
+  ['dominio', 'ok', 'Primer gesto dominado', 'Saca 4 o más en un gesto dos veces, con una semana o más entre las dos.'],
+  ['constancia', 'fuego', 'Constancia', 'Ponte notas en 4 semanas distintas.'],
+  ['camara', 'camara', 'Con la cámara', 'Compara un gesto con la cámara y llega al 70 % de parecido.'],
+  ['basicos', 'medalla', 'Básicos al día', 'Llega a «Lo haces bien» en todos los gestos básicos.'],
+  ['puesto', 'diana', 'Lo de tu puesto', 'Llega a «Lo haces bien» en los gestos clave de tu posición o especialidad.'],
+  ['avanzado', 'rayo', 'Primer gesto avanzado', 'Saca 4 o más en un gesto avanzado.'],
+  ['maestro', 'trofeo', 'Maestro de los básicos', 'Domina todos los gestos básicos.']];
+function depInsignias(a, sp) {
+  const L = DEP_L[sp] || [], N = db.tests.filter(x => x.test === 'tec' && x.athlete === a.id && String(x.ex).startsWith(sp + ':')), nv = l => depNivel(a.id, sp, l.id);
+  const B = L.filter(l => !l.av && !l.pos), P = depPosDe(sp, a), sem = new Set(N.map(x => Math.floor(Date.parse(x.date) / (7 * 864e5))));
+  const r = { primera: N.length > 0, dominio: L.some(l => nv(l) === 4), constancia: sem.size >= 4, camara: depCamMejor(a.id, sp) >= 70,
+    basicos: B.length > 0 && B.every(l => nv(l) >= 3), avanzado: L.some(l => l.av && nv(l) >= 3), maestro: B.length > 0 && B.every(l => nv(l) === 4) };
+  if (DEP_POS[sp]) r.puesto = !!P && !!P.l?.length && P.l.every(id => depNivel(a.id, sp, id) >= 3);
+  return r;
+}
+function depNivelHtml(a, sp) {
+  if (!a) return '';
+  const S = SPORTS[sp], N = depNivelDep(a.id, sp), I = depInsignias(a, sp), K = DEP_INS.filter(([k]) => k in I), si = K.filter(([k]) => I[k]);
+  // insignias nuevas desde la última vez: se marcan una vez y suenan
+  const vk = 'saltolab_depins', V = (() => { try { return JSON.parse(localStorage.getItem(vk) || '{}'); } catch { return {}; } })(), vistas = new Set(V[a.id + ':' + sp] || []);
+  const nuevas = si.filter(([k]) => !vistas.has(k)).map(([k]) => k);
+  if (nuevas.length) { V[a.id + ':' + sp] = si.map(([k]) => k); localStorage.setItem(vk, JSON.stringify(V)); setTimeout(() => typeof sonido === 'function' && sonido('logro'), 300); }
+  const ins = ([k, ic, n, d]) => `<li class="depIn${I[k] ? ' si' : ''}${nuevas.includes(k) ? ' nueva' : ''}"><span class="depInI"><svg class="ic" aria-hidden="true"><use href="#i-${ic}"/></svg></span><span><b>${esc(depT(n))}</b><small>${esc(I[k] ? depT('Conseguida') : depT(d))}</small></span></li>`;
+  return `<div class="depNivelC"><div class="depNivelT"><span>${esc(perf === 'atleta' ? depT('Tu nivel en {}').replace('{}', depMin(S.n)) : depT('Su nivel en {}').replace('{}', depMin(S.n)))}</span> <b>${esc(depT(DEP_NIVD[N.k]))}</b></div>`
+    + `<div class="depBarra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(N.pct * 100)}"><i style="width:${Math.round(N.pct * 100)}%"></i></div>`
+    + `<p class="depNivelD"><span>${esc(depT('{} de {} gestos básicos bien').replace('{}', N.bien).replace('{}', N.nB))}</span>${N.dom ? ` · <span>${esc(depT('{} dominados').replace('{}', N.dom))}</span>` : ''}</p>`
+    + `<details class="depInsD"${nuevas.length ? ' open' : ''}><summary><span>${esc(depT('Insignias'))}</span> <b>${si.length}/${K.length}</b><span class="depInsMini" aria-hidden="true">${si.map(([, ic]) => `<svg class="ic"><use href="#i-${ic}"/></svg>`).join('')}</span></summary><ul class="depInsL">${K.map(ins).join('')}</ul></details></div>`;
 }
 
 // ---------- posición o especialidad ----------
@@ -1207,9 +1261,9 @@ function depLecHtml(sp, l, n, a, clave) {
   const cat = a?.age ? clCatDeEdad(a.age) : 'adu', li = A => A.map(s => `<li>${esc(s)}</li>`).join('');
   const { solo, eq } = depEjDe(sp, l, cat), joven = l.min && a?.age && a.age < l.min;
   const fig = l.fig && EJ_ANIM_DE['dep:' + l.fig] ? ejAnim('dep:' + l.fig, 'depFig') : '';
-  const nota = a ? depNotas(a.id, sp, l.id).at(-1) : null;
+  const nota = a ? depNotas(a.id, sp, l.id).at(-1) : null, niv = a ? depNivel(a.id, sp, l.id) : 0;
   return `<details class="depLec" data-dl="${esc(l.id)}"${DEPV.abierta === sp + ':' + l.id ? ' open' : ''}><summary><span class="depN">${n}</span><span><b>${esc(l.n)}</b><small>${esc(l.para)}</small>`
-    + (clave || nota ? `<span class="depChips">${clave ? `<em class="depClave">${esc(depT('Clave para ti'))}</em>` : ''}${nota ? `<em class="depNotaC"><b translate="no">${nota.v}</b>/5</em>` : ''}</span>` : '')
+    + (clave || nota ? `<span class="depChips">${clave ? `<em class="depClave">${esc(depT('Clave para ti'))}</em>` : ''}${nota ? `<em class="depNotaC">${depNivHtml(niv)}</em>` : ''}</span>` : '')
     + `</span></summary><div class="depLecC">`
     + (joven ? `<p class="depOjo">${esc(depT('Recomendado desde los {} años.').replace('{}', l.min))} ${esc(depT('Antes, practica los gestos más sencillos de esta lista.'))}</p>` : '')
     + fig
@@ -1220,6 +1274,8 @@ function depLecHtml(sp, l, n, a, clave) {
     + (eq.length ? `<p class="ejGt">${esc(depT('Para practicarlo con el equipo'))}</p>${depEjHtml(eq, sp, cat)}` : '')
     + depNotaHtml(sp, l, a)
     + `<div class="vBtns izq">${a ? `<button class="mark set" data-dses="${esc(sp + ':' + l.id)}"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>${esc(depT('Hacer una sesión de esto hoy'))}</button>` : ''}`
+    + (a && fig ? `<button data-dcam="${esc(sp + ':' + l.id)}"><svg class="ic" aria-hidden="true"><use href="#i-camara"/></svg>${esc(depT('Compárate con la figura'))}</button>` : '')
+    + (a && depEsCoach() && depEq().length ? `<button data-dasig="${esc(sp + ':' + l.id)}"><svg class="ic" aria-hidden="true"><use href="#i-equipo"/></svg>${esc(depT('Asignar al equipo'))}</button>` : '')
     + `<button data-dgo="t:Vídeos para el entrenador"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>${esc(depT('Grábate y envíalo a tu entrenador'))}</button></div>`
     + `</div></details>`;
 }
@@ -1249,8 +1305,10 @@ function depDibuja() {
       + (a ? `<div class="vBtns"><button id="depElegir" class="mark set">${esc(depT('Elegir deporte'))}</button></div>` : '') + `</div>`;
     box.innerHTML = h; depEnlaza(a); return;
   }
-  const P = depPosElegida(sp, a);
-  const tabs = [['p', 'Pruebas', new Set([...(P?.p || []).map(x => x[0]), ...D.p.map(x => x[0])].filter(k => DEP_T[k])).size], ['h', 'Herramientas', D.h.length + DEP_SIEMPRE.length], ['t', 'Técnica', L.filter(l => !l.pos || !P || l.pos.includes(P.k)).length]];
+  const P = depPosElegida(sp, a), pz = typeof pzHay === 'function' && pzHay(sp), eq = depEsCoach() && depEq().length > 0;
+  const tabs = [['p', 'Pruebas', new Set([...(P?.p || []).map(x => x[0]), ...D.p.map(x => x[0])].filter(k => DEP_T[k])).size], ['h', 'Herramientas', D.h.length + DEP_SIEMPRE.length], ['t', 'Técnica', L.filter(l => !l.pos || !P || l.pos.includes(P.k)).length],
+    ...(pz ? [['z', 'Pizarra', '']] : []), ...(eq ? [['e', 'Equipo', depEq().length]] : [])];
+  if (!tabs.some(([k]) => k === DEPV.tab)) DEPV.tab = 'p';
   h += `<div class="depTabs" role="tablist">${tabs.map(([k, n, c]) => `<button role="tab" data-dtab="${k}" aria-selected="${DEPV.tab === k}">${esc(depT(n))}<small>${c}</small></button>`).join('')}</div>`;
   if (DEPV.tab === 'p') {
     const M = a && typeof metrics === 'function' ? metrics(a.id) : [], ya = new Set();
@@ -1262,8 +1320,12 @@ function depDibuja() {
   } else if (DEPV.tab === 'h') {
     h += `<p class="mut depIntro">${esc(depT('Herramientas de Ímpetu que te ayudan a entrenar mejor en {}.').replace('{}', depMin(S.n)))}</p>`
       + `<div class="depLista">${D.h.map(([n, d]) => depFila('t:' + n, n, d, depT('Abrir'))).join('')}${DEP_SIEMPRE.map(([k, n, d]) => depFila(k, n, d, depT('Abrir'))).join('')}</div>`;
+  } else if (DEPV.tab === 'z') {
+    h += `<div id="pzBox"></div>`;
+  } else if (DEPV.tab === 'e') {
+    h += depEquipoHtml(sp);
   } else {
-    h += depPosSel(sp, a, P)
+    h += depPosSel(sp, a, P) + depNivelHtml(a, sp)
       + `<p class="mut depIntro">${esc(depT('Aprende cada gesto así: primero despacio y bien, después rápido y, al final, con un rival o dentro del juego. Corrige un solo detalle cada vez.'))}</p>`;
     let n = 0;
     for (const g of depGrupos(sp, P)) {
@@ -1273,6 +1335,7 @@ function depDibuja() {
     }
   }
   box.innerHTML = h; depEnlaza(a);
+  if (DEPV.tab === 'z' && typeof pzDibuja === 'function') pzDibuja(sp);
 }
 function depEnlaza(a) {
   const box = document.getElementById('depBox');
@@ -1285,9 +1348,13 @@ function depEnlaza(a) {
   if ($('#depPosSel')) $('#depPosSel').onchange = e => { DEPV.pos = e.target.value; DEPV.posA = a?.id ?? null; depDibuja(); };
   if ($('#depPosMio')) $('#depPosMio').onclick = () => { const sp = okSport(DEPV.sp) || sportOf(a), P = depPosElegida(sp, a); if (!a || !P) return;
     a.pos = P.n.slice(0, 30); a.u = Date.now(); persist(); refresh(); DEPV.pos = null; depDibuja(); };
-  box.querySelectorAll('[data-dtab]').forEach(b => b.onclick = () => { DEPV.tab = b.dataset.dtab; depDibuja(); });
+  box.querySelectorAll('[data-dtab]').forEach(b => b.onclick = () => { DEPV.tab = b.dataset.dtab; depDibuja(); if (typeof rcMira === 'function') rcMira(); });
   box.querySelectorAll('[data-dgo]').forEach(b => b.onclick = () => depIr(b.dataset.dgo));
   box.querySelectorAll('[data-dses]').forEach(b => b.onclick = () => { const [sp, id] = b.dataset.dses.split(':'); depSesion(sp, id); });
+  box.querySelectorAll('[data-dcam]').forEach(b => b.onclick = () => { const [sp, id] = b.dataset.dcam.split(':'); if (typeof gcAbre === 'function') gcAbre(sp, id); });
+  box.querySelectorAll('[data-dasig]').forEach(b => b.onclick = () => { DEPV.asig = b.dataset.dasig.split(':')[1]; DEPV.tab = 'e'; depDibuja(); document.getElementById('depAsig')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+  if ($('#depAsigB')) $('#depAsigB').onclick = () => depAsigna(okSport(DEPV.sp) || sportOf(a), $('#depAsigL').value, $('#depAsigP').value, $('#depAsigD').value);
+  if ($('#depAsigL')) $('#depAsigL').onchange = e => { DEPV.asig = e.target.value; };
   depNotaEnlaza(box, a, () => depDibuja());
   box.querySelectorAll('details.depLec').forEach(d => d.ontoggle = () => { if (d.open) { const sp = okSport(DEPV.sp) || sportOf(athlete()); DEPV.abierta = sp + ':' + d.dataset.dl;
     box.querySelectorAll('details.depLec[open]').forEach(o => { if (o !== d) o.open = false; }); } });
@@ -1295,6 +1362,61 @@ function depEnlaza(a) {
 function depNotaEnlaza(box, a, luego) {
   box.querySelectorAll('[data-dn] [data-dnv]').forEach(b => b.onclick = () => { if (!a) return; const [sp, id] = b.closest('[data-dn]').dataset.dn.split(':');
     depNota(a.id, sp, id, +b.dataset.dnv); luego(); });
+}
+
+// ---------- el entrenador asigna lecciones al equipo y ve sus notas ----------
+// Asignar = poner la lección como sesión de Técnica en el plan de ese día de cada atleta (el mismo plan que llega a su teléfono).
+function depEsCoach() { return perf === 'coach' || (typeof esCoach === 'function' && esCoach()); }
+function depEq() { const s = selfId(); return db.athletes.filter(a => a.id !== s); }
+function depEquipoHtml(sp) {
+  const L = DEP_L[sp] || [], C = depEq(), sel = DEPV.asig && depLecDe(sp, DEPV.asig) ? DEPV.asig : L[0]?.id, PL = DEP_POS[sp] || [];
+  const opt = l => `<option value="${esc(l.id)}"${l.id === sel ? ' selected' : ''}>${esc(l.n)}${l.pos ? ' · ' + esc(l.pos.map(k => PL.find(p => p.k === k)?.n).filter(Boolean).join(', ')) : ''}</option>`;
+  const grp = (t, F) => F.length ? `<optgroup label="${esc(depT(t))}">${F.map(opt).join('')}</optgroup>` : '';
+  const para = [...(typeof entParaOps === 'function' ? entParaOps().filter(([v]) => !v.startsWith('a:')) : []), ...C.map(a => ['a:' + a.id, a.name])];
+  let h = `<section class="depAsig" id="depAsig"><h3 class="depGrp"><span>${esc(depT('Asignar una lección'))}</span></h3>`
+    + `<p class="mut depGrpD">${esc(depT('La lección llega a Hoy de cada atleta como sesión de técnica, con sus ejercicios y su nota de 1 a 5 al final.'))}</p>`
+    + `<label>${esc(depT('Lección'))}<select id="depAsigL">${grp('Básicos', L.filter(l => !l.av && !l.pos))}${grp('Avanzados', L.filter(l => l.av && !l.pos))}${grp('Por posición o especialidad', L.filter(l => l.pos))}</select></label>`
+    + `<div class="depAsigF"><label>${esc(depT('A quién'))}<select id="depAsigP">${para.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('')}</select></label>`
+    + `<label>${esc(depT('Día'))}<input id="depAsigD" type="date" value="${dayKey(Date.now())}"></label></div>`
+    + `<div class="vBtns izq"><button id="depAsigB" class="mark set"><svg class="ic" aria-hidden="true"><use href="#i-equipo"/></svg>${esc(depT('Asignar'))}</button></div></section>`;
+  // lecciones asignadas en las últimas 3 semanas y las que vienen
+  const desde = dayKey(Date.now() - 21 * 864e5), G = {};
+  db.plans.filter(p => p.dl?.startsWith(sp + ':') && C.some(a => a.id === p.athlete) && dayKey(p.date) >= desde)
+    .forEach(p => (G[dayKey(p.date) + '|' + p.dl] ??= { d: dayKey(p.date), dl: p.dl, A: [] }).A.push(p.athlete));
+  const AS = Object.values(G).sort((x, y) => x.d < y.d ? 1 : -1).slice(0, 8);
+  if (AS.length) h += `<h3 class="depGrp"><span>${esc(depT('Lecciones asignadas'))}</span></h3><ul class="depAsL">${AS.map(g => {
+    const l = depLecDe(...g.dl.split(':')), con = g.A.filter(aid => db.tests.some(t => t.test === 'tec' && t.athlete === aid && t.ex === g.dl && dayKey(t.date) >= g.d)).length;
+    return `<li><b>${esc(l?.n || '')}</b><small><span class="depMf">${esc(depFecha(g.d))}</span> · <span>${esc(depT('{} atletas').replace('{}', g.A.length))}</span> · <span>${esc(depT('{} con nota').replace('{}', con))}</span></small></li>`; }).join('')}</ul>`;
+  // notas: las lecciones con más movimiento en el equipo (asignadas o con nota), por atleta
+  const act = {}, mira = (id, t) => { if (!act[id] || act[id] < t) act[id] = t; };
+  Object.values(G).forEach(g => mira(g.dl.split(':')[1], g.d));
+  db.tests.filter(t => t.test === 'tec' && String(t.ex).startsWith(sp + ':') && C.some(a => a.id === t.athlete)).forEach(t => mira(String(t.ex).split(':')[1], dayKey(t.date)));
+  const cols = Object.entries(act).sort((x, y) => x[1] < y[1] ? 1 : -1).map(([id]) => depLecDe(sp, id)).filter(Boolean).slice(0, 5);
+  h += `<h3 class="depGrp"><span>${esc(depT('Notas del equipo'))}</span></h3>`;
+  if (!cols.length) return h + `<p class="mut">${esc(depT('Todavía no hay notas de técnica en el equipo. Asigna una lección o ponles nota en cada gesto.'))}</p>`;
+  h += `<div class="depTablaW"><table class="depTabla"><thead><tr><th>${esc(depT('Atleta'))}</th><th>${esc(depT('Nivel'))}</th>${cols.map(l => `<th>${esc(l.n)}</th>`).join('')}</tr></thead><tbody>`
+    + C.slice(0, 40).map(a => `<tr><td translate="no">${esc(a.name)}</td><td>${esc(depT(DEP_NIVD[depNivelDep(a.id, sp).k]))}</td>${cols.map(l => { const n = depNotas(a.id, sp, l.id).at(-1);
+      return n ? `<td class="n${depNivel(a.id, sp, l.id)}"><b>${n.v}</b></td>` : '<td class="mut">—</td>'; }).join('')}</tr>`).join('')
+    + `</tbody></table></div><p class="mut depGrpD">${esc(depT('Cada casilla es la última nota de 1 a 5; el color es su nivel en ese gesto.'))}</p>`;
+  return h;
+}
+async function depAsigna(sp, id, para, day) {
+  const l = depLecDe(sp, id); if (!l || !para || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+  const A = (para.startsWith('a:') ? db.athletes.filter(x => x.id === para.slice(2)) : typeof entObjetivo === 'function' ? entObjetivo(para) : depEq()).filter(x => x.id !== selfId());
+  if (!A.length) return aviso(depT('No hay atletas en ese grupo.'));
+  const dl = sp + ':' + id, otra = A.filter(a => { const p = db.plans.find(x => x.id === planId(day, a.id)); return p && p.dl !== dl; });
+  let cambia = false;
+  if (otra.length) cambia = await pregunta(depT('{} ya tienen otra sesión ese día ({}). ¿La cambias por esta lección?').replace('{}', otra.length).replace('{}', otra.slice(0, 6).map(a => a.name).join(', ') + (otra.length > 6 ? '…' : '')), { si: depT('Cambiarla'), no: depT('Dejar la suya') });
+  const u = Date.now(); let n = 0;
+  for (const a of A) {
+    if (otra.includes(a) && !cambia) continue;
+    const pid = planId(day, a.id), i = db.plans.findIndex(x => x.id === pid), p = { id: pid, u, athlete: a.id, date: new Date(day + 'T12:00').toISOString(), type: 'Técnica', min: 30, rpe: 4, dl };
+    if (i >= 0) db.plans[i] = p; else db.plans.push(p);
+    const t = db.deleted.findIndex(d => d.id === pid); if (t >= 0) db.deleted.splice(t, 1); n++;
+  }
+  persist(); if (typeof scheduleSync === 'function') scheduleSync();
+  depDibuja();
+  aviso(depT('Listo: «{}» asignada a {} atletas para el {}.').replace('{}', l.n).replace('{}', n).replace('{}', depFecha(day)));
 }
 
 // ---------- una lección como sesión de hoy: plan de tipo Técnica con la lección (dl); la sesión guiada de Hoy la arma con depSesPasos ----------

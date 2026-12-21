@@ -9,7 +9,7 @@ function rcVistos() { try { const v = JSON.parse(localStorage.getItem('saltolab_
 function rcVisto(k) { const s = rcVistos(); s.add(k); localStorage.setItem('saltolab_rcVisto', JSON.stringify([...s].slice(-400))); }
 const rcApagado = () => localStorage.getItem('saltolab_rcOff') === '1';
 const rcVisible = el => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false; const s = getComputedStyle(el); return s.visibility !== 'hidden' && s.display !== 'none' && !el.closest('.hide, [hidden]'); };
-const RC_DLG = { pnDlg: 'panel', asisDlg: 'asistente', teamDlg: 'equipos' };   // ventanas con recorrido propio
+const RC_DLG = { pnDlg: 'panel', asisDlg: 'asistente', teamDlg: 'equipos', gcDlg: 'gesto' };   // ventanas con recorrido propio
 
 // qué pantalla se ve ahora (null = ninguna con recorrido, o hay algo encima que no se debe tapar)
 function rcClave(manual) {
@@ -18,6 +18,7 @@ function rcClave(manual) {
   if (!manual && (document.querySelector('#intro') || document.body.classList.contains('vFull') || document.querySelector(':popover-open'))) return null;
   if (typeof mode === 'undefined') return null;
   const m = mode;
+  if (m === 'tools' && toolSel?.t === 'Tu deporte' && typeof DEPV !== 'undefined' && ['z', 'e'].includes(DEPV.tab)) return DEPV.tab === 'z' ? 'pizarra' : 'depEquipo';
   if (m === 'tools') { if (!toolSel) return 'tools'; const p = Object.keys(RCT).find(k => k.startsWith('h:') && toolSel.t.startsWith(k.slice(2))); return p ?? 'h:?' + toolSel.t; }
   if (['prog', 'cmp', 'nutri', 'lesion'].includes(m)) return subSel == null ? m : m + ':' + subSel;
   if (m === 'entreno') return 'entreno:' + (typeof ENT !== 'undefined' && ENT.v || 'hoy');
@@ -694,12 +695,32 @@ Object.assign(RCT, {
     m: 'La rapidez de reacción en salidas, porteros y deportes de raqueta y combate.',
     p: [['#rtPad', 'Toca aquí cuando cambie de color.']] },
   'h:Tu deporte': { t: 'Tu deporte', ic: 'trofeo',
-    q: 'Lo que Ímpetu tiene para tu deporte: las pruebas que conviene medir, las herramientas que te ayudan y la técnica de cada gesto.',
+    q: 'Lo que Ímpetu tiene para tu deporte: las pruebas que conviene medir, las herramientas que te ayudan, la técnica de cada gesto y, en deportes de equipo, una pizarra táctica.',
     s: 'Saber qué medir y aprender a hacer bien los gestos básicos de tu deporte.',
     u: 'Mide las pruebas cada 6 a 8 semanas y repasa una lección de técnica antes de practicar ese gesto. Ponte nota en cada gesto para ver si mejoras.',
     m: 'Tu técnica y el control de lo que de verdad importa en tu deporte.',
-    p: [['#depSel', 'Tu deporte. Puedes mirar otro sin cambiar el tuyo.'], ['#depPosSel', 'Tu posición o especialidad: primero verás lo que más le sirve a tu puesto.'], ['.depTabs', 'Pruebas, herramientas y técnica.'],
+    p: [['#depSel', 'Tu deporte. Puedes mirar otro sin cambiar el tuyo.'], ['#depPosSel', 'Tu posición o especialidad: primero verás lo que más le sirve a tu puesto.'], ['.depTabs', 'Pruebas, herramientas, técnica y, en deportes de equipo, la pizarra. El entrenador tiene además la pestaña Equipo.'], ['.depNivelC', 'Tu nivel en tu deporte y tus insignias. Suben con las notas que te pones en cada gesto.'],
       ['#depBox .depLista, #depBox .depLecs', 'Toca una para medirla, abrirla o aprender el gesto. Cada prueba te dice tu última marca y cuándo repetirla.']] },
+  pizarra: { t: 'Pizarra táctica', ic: 'diana',
+    q: 'Un campo a escala de tu deporte para dibujar posiciones y jugadas, paso a paso.',
+    s: 'Explicar una jugada o una formación sin papel ni tablero.',
+    u: 'Elige una formación, mueve las fichas y dibuja carreras y pases. Con «+ Paso» cada ficha va al final de su flecha; luego toca «Ver jugada».',
+    m: 'La comprensión táctica del equipo.',
+    p: [['#pzForm', 'Formaciones de partida de tu deporte.'], ['.pzModos', 'Qué hace tu dedo: mover fichas, dibujar una carrera, un pase o borrar.'], ['.pzCampo', 'El campo: arrastra las fichas azules, las rojas y el balón.'],
+      ['.pzPasos', 'Los pasos de la jugada y el botón para verla animada.'], ['#pzGuarda', 'Guárdala con un nombre para volver a ella. También puedes descargarla como imagen.']] },
+  depEquipo: { t: 'Técnica del equipo', ic: 'equipo',
+    q: 'Asigna lecciones de técnica a tus atletas y mira las notas de 1 a 5 que se ponen en cada gesto.',
+    s: 'Saber qué gestos domina cada atleta y cuáles hay que trabajar.',
+    u: 'Asigna una lección para el día de la práctica. Llega a su Hoy como sesión de técnica guiada y, al final, se ponen nota.',
+    m: 'La técnica de todo el equipo, con seguimiento.',
+    p: [['#depAsigL', 'La lección que quieres asignar.'], ['#depAsigP', 'A quién: un atleta, un equipo o todos.'], ['#depAsigB', 'Al tocar aquí, la lección queda en el plan de ese día de cada uno.'],
+      ['.depAsL', 'Las lecciones que asignaste y cuántos ya se pusieron nota.'], ['.depTablaW', 'La última nota de cada atleta en cada gesto, con el color de su nivel.']] },
+  gesto: { t: 'Compárate con la figura', ic: 'camara',
+    q: 'Grabas el gesto y la app compara los ángulos de tu cuerpo con los de la figura de la lección.',
+    s: 'Ver si tu gesto se parece al modelo y qué cambiar primero.',
+    u: 'Graba de lado, con todo el cuerpo a la vista. Repite cada semana y mira si sube tu resultado.',
+    m: 'Tu técnica, con una referencia objetiva.',
+    p: [['#gcDlg .ejAnim', 'La figura con la que te vas a comparar.'], ['#gcDlg .gcTips', 'Cómo grabar para que salga bien.'], ['#gcDlg .vBtns', 'Graba ahora o elige un vídeo que ya tengas. No sale del teléfono.']] },
   'h:Vídeos para el entrenador': { t: 'Vídeos para el entrenador', ic: 'video',
     q: 'El atleta envía un vídeo corto y el entrenador lo comenta en el segundo exacto.',
     s: 'Corregir la técnica aunque no estén juntos.',
