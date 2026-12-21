@@ -1335,6 +1335,7 @@ function depDibuja() {
     }
   }
   box.innerHTML = h; depEnlaza(a);
+  { const t = box.querySelector('.depTabs'), b = t?.querySelector('[aria-selected="true"]'); if (b) t.scrollLeft += b.getBoundingClientRect().left - t.getBoundingClientRect().left - (t.clientWidth - b.offsetWidth) / 2; }
   if (DEPV.tab === 'z' && typeof pzDibuja === 'function') pzDibuja(sp);
 }
 function depEnlaza(a) {
@@ -1386,7 +1387,7 @@ function depEquipoHtml(sp) {
   const AS = Object.values(G).sort((x, y) => x.d < y.d ? 1 : -1).slice(0, 8);
   if (AS.length) h += `<h3 class="depGrp"><span>${esc(depT('Lecciones asignadas'))}</span></h3><ul class="depAsL">${AS.map(g => {
     const l = depLecDe(...g.dl.split(':')), con = g.A.filter(aid => db.tests.some(t => t.test === 'tec' && t.athlete === aid && t.ex === g.dl && dayKey(t.date) >= g.d)).length;
-    return `<li><b>${esc(l?.n || '')}</b><small><span class="depMf">${esc(depFecha(g.d))}</span> · <span>${esc(depT('{} atletas').replace('{}', g.A.length))}</span> · <span>${esc(depT('{} con nota').replace('{}', con))}</span></small></li>`; }).join('')}</ul>`;
+    return `<li><b>${esc(l?.n || '')}</b><small><span class="depMf">${esc(depFecha(g.d))}</span> · <span>${esc(g.A.length === 1 ? depT('1 atleta') : depT('{} atletas').replace('{}', g.A.length))}</span> · <span>${esc(depT('{} con nota').replace('{}', con))}</span></small></li>`; }).join('')}</ul>`;
   // notas: las lecciones con más movimiento en el equipo (asignadas o con nota), por atleta
   const act = {}, mira = (id, t) => { if (!act[id] || act[id] < t) act[id] = t; };
   Object.values(G).forEach(g => mira(g.dl.split(':')[1], g.d));

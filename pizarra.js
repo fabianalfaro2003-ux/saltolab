@@ -151,14 +151,15 @@ function pzSiguiente(P) {
 function pzVer() {
   const j = PZ.j, n = j.pasos.length; if (n < 2 || PZ.anim) return;
   PZ.anim = 1; $('#pzVer').disabled = true;
-  const fin = () => { PZ.anim = 0; PZ.i = n - 1; if (document.getElementById('pzBox')) pzDibuja(PZ.sp); };
+  let hecho = 0; const fin = () => { if (hecho++) return; clearTimeout(PZ.guarda); PZ.anim = 0; PZ.i = n - 1; if (document.getElementById('pzBox')) pzDibuja(PZ.sp); };
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {   // sin movimiento: un paso cada segundo
     let i = 0; const sig = () => { if (!document.getElementById('pzSvg')) return PZ.anim = 0; PZ.i = i; pzRedibuja(); if (++i < n) setTimeout(sig, 1000); else setTimeout(fin, 600); };
     return sig();
   }
   const dur = 1100, ini = performance.now();
+  PZ.guarda = setTimeout(fin, dur * (n - 1) + 2000);   // por si el navegador pausa la animación
   const paso = t => {
-    if (!document.getElementById('pzSvg')) return PZ.anim = 0;
+    if (!document.getElementById('pzSvg') || hecho) return;
     const el = t - ini; if (el >= dur * (n - 1)) return setTimeout(fin, 400);
     const i = Math.floor(el / dur), f = (el - i * dur) / dur, e = f < .5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2, A = j.pasos[i].pos, B = j.pasos[i + 1].pos, pos = {};
     Object.keys(B).forEach(id => { const a = A[id] || B[id], b = B[id]; pos[id] = [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e]; });
