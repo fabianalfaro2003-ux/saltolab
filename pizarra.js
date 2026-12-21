@@ -94,7 +94,7 @@ function pzSvg(pos) {
   const fl = (pos === P.pos ? P.fl : []).map((f, k) => pzFlecha(f, k, r)).join('');
   const tk = j.tok.filter(t => pos[t.id]).map(t => { const [x, y] = pos[t.id];
     return t.e === 'o' ? `<g class="pzTok" data-t="o" transform="translate(${x} ${y})"><circle r="${r * .55}" fill="#fff" stroke="#222" stroke-width="${r * .12}"/></g>`
-      : `<g class="pzTok" data-t="${t.id}" transform="translate(${x} ${y})"><circle r="${r}" fill="${PZ_COL[t.e]}" stroke="#fff" stroke-width="${r * .14}"/><text text-anchor="middle" dy="${r * .38}" font-size="${r * 1.05}" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">${esc(t.n)}</text></g>`; }).join('');
+      : `<g class="pzTok" data-t="${t.id}" transform="translate(${x} ${y})"><circle r="${r}" fill="${PZ_COL[t.e]}" stroke="#fff" stroke-width="${r * .14}"/><text text-anchor="middle" dy="${r * .38}" font-size="${r * 1.05}" font-weight="700" fill="#fff" font-family="system-ui,sans-serif" style="font:700 ${r * 1.05}px system-ui,sans-serif;fill:#fff;stroke:none">${esc(t.n)}</text></g>`; }).join('');
   return `<svg id="pzSvg" viewBox="${-m} ${-m} ${C.w + 2 * m} ${C.h + 2 * m}" role="img" aria-label="${esc(pzT('Pizarra táctica'))}" xmlns="http://www.w3.org/2000/svg">`
     + `<defs><marker id="pzFc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="${PZ_COL.carrera}"/></marker>`
     + `<marker id="pzFp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="${PZ_COL.pase}"/></marker></defs>`

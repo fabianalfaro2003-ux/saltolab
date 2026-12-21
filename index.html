@@ -924,7 +924,7 @@
   .depNotaB { display:flex; gap:6px; margin:6px 0; } .depNotaB button { flex:1; min-width:0; padding:8px 0; font-weight:700; font-size:15px; border-radius:10px; }
   .depNotaB button[aria-pressed="true"] { background:var(--acc); color:#fff; border-color:var(--acc); } .depNotaT { margin:4px 0 0; font-size:12.5px; color:var(--mut); display:flex; flex-wrap:wrap; gap:0 4px; } .depNotaT b { color:var(--tx); }
   .gsNota { margin-top:8px; }
-  .depTabs { grid-template-columns:repeat(auto-fit, minmax(84px, 1fr)); }
+  .depTabs { display:flex; overflow-x:auto; scrollbar-width:none; } .depTabs::-webkit-scrollbar { display:none; } .depTabs button { flex:1 0 auto; padding:8px 10px; }
   .depNiv { display:inline-flex; align-items:center; gap:6px; } .depPts { display:inline-flex; gap:3px; } .depPts i { width:7px; height:7px; border-radius:50%; background:var(--line); }
   .depNiv.n1 .depPts i.si { background:#e8a33d; } .depNiv.n2 .depPts i.si { background:#d6c443; } .depNiv.n3 .depPts i.si { background:#5cc26b; } .depNiv.n4 .depPts i.si { background:var(--acc); }
   .depNivelC { border:1px solid var(--line); background:var(--raise); border-radius:14px; padding:10px 12px; margin:4px 0 10px; }
