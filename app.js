@@ -4396,7 +4396,7 @@ function gsDraw() {
   $('#lvBody').innerHTML = `<p class="mut" style="margin:0">Sesión guiada · ${esc(G.type)} · <b id="gsClk">${mmss((Date.now() - G.t0) / 1000)}</b></p>` + (G.i >= G.S.length
     ? `<h2 style="margin:8px 0">¿Qué tan dura fue la sesión?</h2><label>RPE (0 = reposo, 10 = máximo) <select id="gsRpe">${[...Array(11).keys()].map(i => `<option${i === 6 ? ' selected' : ''}>${i}</option>`).join('')}</select></label>
        <div class="row"><button id="gsSave" class="mark set" style="flex:1">Guardar la sesión</button></div>`
-    : `<p class="mut" style="margin:8px 0 0">Paso ${G.i + 1} de ${G.S.length}</p><h2 style="margin:2px 0 6px">${esc(t)}</h2><p>${d}</p>`
+    : `<p class="mut" style="margin:8px 0 0">Paso ${G.i + 1} de ${G.S.length}</p><h2 style="margin:2px 0 6px">${esc(t)}</h2>${/<(figure|ol|ul)\b/.test(d) ? `<div>${d}</div>` : `<p>${d}</p>`}`
       + (sec ? `<div class="row"><button id="gsTm" style="flex:1">${G.end ? 'Quedan <b id="gsCd"></b>' : `Iniciar temporizador de ${sec / 60} min`}</button></div>` : '')
       + (cmj ? '<div class="row"><button id="gsCmj" class="mark set" style="flex:1">Medir el CMJ con la cámara</button></div>' : '')
       + (nota && typeof depNotaHtml === 'function' ? (([sp, id]) => { const l = depLecDe(sp, id), at = db.athletes.find(x => x.id === G.aid); return l && at ? depNotaHtml(sp, l, at, 'depNotaR gsNota') : ''; })(nota.split(':')) : '')

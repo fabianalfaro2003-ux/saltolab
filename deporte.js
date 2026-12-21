@@ -1158,7 +1158,7 @@ function depNotaHtml(sp, l, a, cl = 'depNotaR') {
   return `<div class="${cl}" data-dn="${esc(sp + ':' + l.id)}"><p class="ejGt">${esc(perf === 'atleta' ? depT('Tu nota en este gesto') : depT('Su nota en este gesto'))}</p>`
     + `<div class="depNotaB" role="group">${[1, 2, 3, 4, 5].map(v => `<button type="button" data-dnv="${v}" aria-pressed="${hoy === v}">${v}</button>`).join('')}</div>`
     + `<p class="depNotaT"><span>${esc(depT('1: todavía no sale. 5: sale bien, rápido y dentro del juego.'))}</span></p>`
-    + (u ? `<p class="depNotaT"><span>${esc(depT('Última nota'))}</span> <b translate="no">${u.v}</b> <span>${esc(depT('de 5'))}</span> <span class="depMf">${esc(depFecha(dayKey(u.date)))}</span>`
+    + (u ? `<p class="depNotaT"><span>${esc(depT('Última nota'))}</span> <b translate="no">${u.v}</b> <span>${esc(depT('de 5'))}</span> <span class="depMf">· ${esc(depFecha(dayKey(u.date)))}</span>`
       + (ant ? ` <span class="depMf">·</span> <span>${esc(depT('Antes'))}</span> <b translate="no">${ant.v}</b> <span class="depMf">${esc(depFecha(dayKey(ant.date)))}</span>` : '') + `</p>` : '')
     + `</div>`;
 }
@@ -1176,9 +1176,9 @@ function depPosElegida(sp, a) {   // null = todas
 function depPosSel(sp, a, P) {
   const L = DEP_POS[sp]; if (!L) return '';
   const guardar = a && P && depPosDe(sp, a) !== P;
-  return `<div class="depPos"><label>${esc(depT('Posición'))}<select id="depPosSel"><option value="">${esc(depT('Todas'))}</option>${L.map(p => `<option value="${esc(p.k)}"${P === p ? ' selected' : ''}>${esc(p.n)}</option>`).join('')}</select></label>`
+  return `<div class="depPos"><label>${esc(depT('Posición o especialidad'))}<select id="depPosSel"><option value="">${esc(depT('Todas'))}</option>${L.map(p => `<option value="${esc(p.k)}"${P === p ? ' selected' : ''}>${esc(p.n)}</option>`).join('')}</select></label>`
     + (guardar ? `<button id="depPosMio">${esc(perf === 'atleta' ? depT('Guardar como mi posición') : depT('Guardar como su posición'))}</button>` : '')
-    + `</div>` + (P ? `<p class="mut depPosD">${esc(P.d)}</p>` : `<p class="mut depPosD">${esc(depT('Elige tu posición para ver primero lo que más le sirve a tu puesto.'))}</p>`);
+    + `</div>` + (P ? `<p class="mut depPosD">${esc(P.d)}</p>` : `<p class="mut depPosD">${esc(depT('Elige tu posición o especialidad para ver primero lo que más te sirve.'))}</p>`);
 }
 
 function depIr(act) {
@@ -1209,7 +1209,7 @@ function depLecHtml(sp, l, n, a, clave) {
   const fig = l.fig && EJ_ANIM_DE['dep:' + l.fig] ? ejAnim('dep:' + l.fig, 'depFig') : '';
   const nota = a ? depNotas(a.id, sp, l.id).at(-1) : null;
   return `<details class="depLec" data-dl="${esc(l.id)}"${DEPV.abierta === sp + ':' + l.id ? ' open' : ''}><summary><span class="depN">${n}</span><span><b>${esc(l.n)}</b><small>${esc(l.para)}</small>`
-    + (clave || nota ? `<span class="depChips">${clave ? `<em class="depClave">${esc(depT('Clave para tu posición'))}</em>` : ''}${nota ? `<em class="depNotaC"><b translate="no">${nota.v}</b>/5</em>` : ''}</span>` : '')
+    + (clave || nota ? `<span class="depChips">${clave ? `<em class="depClave">${esc(depT('Clave para ti'))}</em>` : ''}${nota ? `<em class="depNotaC"><b translate="no">${nota.v}</b>/5</em>` : ''}</span>` : '')
     + `</span></summary><div class="depLecC">`
     + (joven ? `<p class="depOjo">${esc(depT('Recomendado desde los {} años.').replace('{}', l.min))} ${esc(depT('Antes, practica los gestos más sencillos de esta lista.'))}</p>` : '')
     + fig
@@ -1230,11 +1230,11 @@ function depFila(act, n, d, btn, extra = '') {
 function depGrupos(sp, P) {
   const L = DEP_L[sp] || [], PL = DEP_POS[sp] || [], G = [], usadas = new Set();
   if (P) { const cl = new Set(P.l || []), top = [...L.filter(l => l.pos?.includes(P.k)), ...(P.l || []).map(id => L.find(l => l.id === id)).filter(l => l && !l.pos)];
-    const U = [...new Set(top)]; U.forEach(l => usadas.add(l)); if (U.length) G.push({ t: 'Para tu posición:', tn: P.n, L: U, clave: cl }); }
+    const U = [...new Set(top)]; U.forEach(l => usadas.add(l)); if (U.length) G.push({ t: 'Lo más útil para', tn: P.n, L: U, clave: cl }); }
   const bas = L.filter(l => !l.av && !l.pos && !usadas.has(l)), av = L.filter(l => l.av && !l.pos && !usadas.has(l));
   if (bas.length) G.push({ t: 'Básicos', L: bas });
   if (av.length) G.push({ t: 'Avanzados', d: 'Cuando domines los básicos.', L: av });
-  if (!P) { const pp = L.filter(l => l.pos?.length); if (pp.length) G.push({ t: 'Por posición', L: pp, posN: l => l.pos.map(k => PL.find(p => p.k === k)?.n).filter(Boolean).join(', ') }); }
+  if (!P) { const pp = L.filter(l => l.pos?.length); if (pp.length) G.push({ t: 'Por posición o especialidad', L: pp, posN: l => l.pos.map(k => PL.find(p => p.k === k)?.n).filter(Boolean).join(', ') }); }
   return G;
 }
 function depDibuja() {
@@ -1255,7 +1255,7 @@ function depDibuja() {
   if (DEPV.tab === 'p') {
     const M = a && typeof metrics === 'function' ? metrics(a.id) : [], ya = new Set();
     const fila = (k, d, para) => { if (!DEP_T[k] || ya.has(k)) return ''; ya.add(k);
-      return depFila(DEP_T[k][1], DEP_T[k][0], d, depT('Medir'), (para ? `<span class="depChips"><em class="depClave">${esc(depT('Para tu posición'))}</em></span>` : '') + depMarcaHtml(k, a, M)); };
+      return depFila(DEP_T[k][1], DEP_T[k][0], d, depT('Medir'), (para ? `<span class="depChips"><em class="depClave">${esc(depT('Clave para ti'))}</em></span>` : '') + depMarcaHtml(k, a, M)); };
     h += depPosSel(sp, a, P)
       + `<p class="mut depIntro">${esc(depT('Las pruebas que más dicen de un deportista de {}. Repítelas cada 6 a 8 semanas, en las mismas condiciones, para ver si mejoras.').replace('{}', depMin(S.n)))}</p>`
       + `<div class="depLista">${(P?.p || []).map(([k, d]) => fila(k, d, 1)).join('')}${D.p.map(([k, d]) => fila(k, d)).join('')}</div>`;
@@ -1269,7 +1269,7 @@ function depDibuja() {
     for (const g of depGrupos(sp, P)) {
       h += `<h3 class="depGrp"><span>${esc(depT(g.t))}</span>${g.tn ? ` <span>${esc(g.tn)}</span>` : ''}</h3>` + (g.d ? `<p class="mut depGrpD">${esc(depT(g.d))}</p>` : '')
         + `<div class="depLecs">${g.L.map(l => { const x = depLecHtml(sp, l, ++n, a, g.clave?.has(l.id));
-          return g.posN ? x.replace('<small>', `<small class="depPosN">${esc(g.posN(l))}</small><small>`) : x; }).join('')}</div>`;
+          const pn = g.posN && g.posN(l); return pn && pn !== l.n ? x.replace('<small>', `<small class="depPosN">${esc(pn)}</small><small>`) : x; }).join('')}</div>`;
     }
   }
   box.innerHTML = h; depEnlaza(a);
