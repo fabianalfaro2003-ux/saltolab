@@ -1157,7 +1157,7 @@ function depNotaHtml(sp, l, a, cl = 'depNotaR') {
   const N = depNotas(a.id, sp, l.id), u = N.at(-1), ant = N.length > 1 ? N.at(-2) : null, hoy = u && dayKey(u.date) === dayKey(Date.now()) ? u.v : 0;
   return `<div class="${cl}" data-dn="${esc(sp + ':' + l.id)}"><p class="ejGt">${esc(perf === 'atleta' ? depT('Tu nota en este gesto') : depT('Su nota en este gesto'))}</p>`
     + `<div class="depNotaB" role="group">${[1, 2, 3, 4, 5].map(v => `<button type="button" data-dnv="${v}" aria-pressed="${hoy === v}">${v}</button>`).join('')}</div>`
-    + `<p class="depNotaT"><span>${esc(depT('1: todavía no sale. 5: sale bien, rápido y dentro del juego.'))}</span></p>`
+    + `<p class="depNotaT"><span>${esc(depT('1: todavía no sale. 5: sale bien, rápido y también en partido o en competición.'))}</span></p>`
     + (u ? `<p class="depNotaT"><span>${esc(depT('Última nota'))}</span> <b translate="no">${u.v}</b> <span>${esc(depT('de 5'))}</span> <span class="depMf">· ${esc(depFecha(dayKey(u.date)))}</span>`
       + (ant ? ` <span class="depMf">·</span> <span>${esc(depT('Antes'))}</span> <b translate="no">${ant.v}</b> <span class="depMf">${esc(depFecha(dayKey(ant.date)))}</span>` : '') + `</p>` : '')
     + `</div>`;
@@ -1175,7 +1175,7 @@ function depPosElegida(sp, a) {   // null = todas
 }
 function depPosSel(sp, a, P) {
   const L = DEP_POS[sp]; if (!L) return '';
-  const guardar = a && P && depPosDe(sp, a) !== P;
+  const guardar = a && P && sp === sportOf(a) && depPosDe(sp, a) !== P;   // solo en su propio deporte
   return `<div class="depPos"><label>${esc(depT('Posición o especialidad'))}<select id="depPosSel"><option value="">${esc(depT('Todas'))}</option>${L.map(p => `<option value="${esc(p.k)}"${P === p ? ' selected' : ''}>${esc(p.n)}</option>`).join('')}</select></label>`
     + (guardar ? `<button id="depPosMio">${esc(perf === 'atleta' ? depT('Guardar como mi posición') : depT('Guardar como su posición'))}</button>` : '')
     + `</div>` + (P ? `<p class="mut depPosD">${esc(P.d)}</p>` : `<p class="mut depPosD">${esc(depT('Elige tu posición o especialidad para ver primero lo que más te sirve.'))}</p>`);
@@ -1322,7 +1322,7 @@ function depSesPasos(dl, a) {
     [depT('Repasa el gesto') + ': ' + l.n, fig + `<ol class="ejPasosL">${li(l.p)}</ol><p class="ejGt">${esc(depT('Puntos clave'))}</p><ul class="ejOk">${li(l.k)}</ul>`, 0]];
   if (E.length) E.forEach(x => S.push([pon(x[0]), esc(pon(x[1])), 480]));
   else S.push([depT('Practica el gesto'), esc(depT('4 series de 6 a 8 repeticiones: despacio y bien, después más rápido. 1 min de descanso entre series.')), 480]);
-  S.push([depT('Ponle nota al gesto'), esc(depT('¿Cómo te salió hoy? 1: todavía no sale. 5: sale bien, rápido y dentro del juego.')), 0, 0, dl],
+  S.push([depT('Ponle nota al gesto'), esc(depT('¿Cómo te salió hoy? 1: todavía no sale. 5: sale bien, rápido y también en partido o en competición.')), 0, 0, dl],
     [depT('Vuelta a la calma'), esc(depT('5 min de trote muy suave y estiramientos.')), 300]);
   return S;
 }
