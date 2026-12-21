@@ -113,10 +113,12 @@ function gcInicio() {
     + `<li>${esc(depT('Haz el gesto una vez, completo, en 3 a 10 segundos de vídeo.'))}</li>`
     + `<li>${esc(depT('Deja el teléfono quieto, apoyado a la altura de tu cadera, a unos 3 o 4 metros.'))}</li></ol>`
     + (mej > 0 ? `<p class="mut">${esc(depT('Tu mejor resultado en este gesto:'))} <b>${mej}</b><b>%</b></p>` : '')
-    + `<div class="vBtns"><label class="mark set gcBtn"><svg class="ic" aria-hidden="true"><use href="#i-grabar"/></svg><span>${esc(depT('Grabar vídeo'))}</span><input type="file" accept="video/*" capture="environment" id="gcGrab" hidden></label>`
-    + `<label class="mark gcBtn"><svg class="ic" aria-hidden="true"><use href="#i-subir"/></svg><span>${esc(depT('Elegir un vídeo'))}</span><input type="file" accept="video/*" id="gcElige" hidden></label></div>`
+    + `<div class="vBtns"><button class="mark set" id="gcGrabB"><svg class="ic" aria-hidden="true"><use href="#i-grabar"/></svg><span>${esc(depT('Grabar vídeo'))}</span></button>`
+    + `<button class="mark" id="gcEligeB"><svg class="ic" aria-hidden="true"><use href="#i-subir"/></svg><span>${esc(depT('Elegir un vídeo'))}</span></button>`
+    + `<input type="file" accept="video/*" capture="environment" id="gcGrab" style="display:none"><input type="file" accept="video/*" id="gcElige" style="display:none"></div>`
     + `<p class="mut gcNota">${esc(depT('Tu vídeo no sale del teléfono: se analiza aquí y no se guarda. Es una guía orientativa: la cámara ve en 2D, así que los giros y los gestos de frente se miden peor.'))}</p>`;
   gcEnlaza();
+  $('#gcGrabB').onclick = () => $('#gcGrab').click(); $('#gcEligeB').onclick = () => $('#gcElige').click();
   ['#gcGrab', '#gcElige'].forEach(s => { $(s).onchange = e => { const f = e.target.files?.[0]; if (f) gcAnaliza(f); }; });
 }
 function gcEnlaza() { $('#gcCerrar').onclick = () => GESTO.dlg.close(); }
