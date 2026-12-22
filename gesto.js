@@ -366,3 +366,19 @@ function gcSrcGym(ex) {
     mejor: aid => gcGymMejor(aid, ex), guarda: (aid, pct, R) => gcGymGuarda(aid, ex, pct, R?.n), tras: () => typeof entDibuja === 'function' && document.querySelector('.gymForm') && entDibuja() };
 }
 function gcAbreGym(ex) { const s = gcSrcGym(ex); if (s) gcVentana(s); }
+// ---------- SOLO VISTA PREVIA (rama tecnica-gimnasio-demo, no publicar): #gcgdemo enseña un resultado con posturas simuladas ----------
+if (location.hash === '#gcgdemo') addEventListener('load', () => setTimeout(() => (typeof modsCarga === 'function' ? modsCarga() : Promise.resolve()).then(gcDemo), 2500));
+function gcDemo() {
+  const ex = 'Sentadilla trasera', S = gcSrcGym(ex); gcVentana(S);
+  const F = ejFrames(S.A), W = 360, H = 480, lerp = (A, B, t) => Object.fromEntries(Object.keys(A).filter(k => Array.isArray(A[k])).map(k => [k, [A[k][0] + (B[k][0] - A[k][0]) * t, A[k][1] + (B[k][1] - A[k][1]) * t]]));
+  const m = { 11: 'S', 12: 'S', 23: 'P', 24: 'P', 25: 'K1', 26: 'K2', 27: 'A1', 28: 'A2', 13: 'E1', 14: 'E2', 15: 'W1', 16: 'W2', 31: 'T1', 32: 'T2', 0: 'H' };
+  const lm = J => [...Array(33)].map((_, i) => m[i] ? { x: (J[m[i]][0] * 2.6 + 30) / W, y: (J[m[i]][1] * 2.6 + 110) / H, visibility: .9 } : { x: .5, y: .5, visibility: 0 });
+  const Ls = [], T0 = []; let t = 0; const push = J => { Ls.push(lm(J)); T0.push(+t.toFixed(1)); t += .1; };
+  const prof = [1, 1, .95, .8, .7, .65];
+  prof.forEach((d, r) => { for (let x = 0; x < .6; x += .1) push(F[0]); const dn = r < 3 ? 1.5 : .6; for (let x = 0; x < dn; x += .1) push(lerp(F[0], F[1], d * x / dn)); for (let x = 0; x < 1; x += .1) push(lerp(F[0], F[1], d * (1 - x))); });
+  for (let x = 0; x < .6; x += .1) push(F[0]);
+  const R = gcSerie(S.k, F, Ls, T0, W, H), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const cx = cv.getContext('2d'); cx.fillStyle = '#1b2422'; cx.fillRect(0, 0, W, H); cx.fillStyle = '#3a4744'; cx.fillRect(0, (EJ_SUELO * 2.6 + 110), W, H);
+  gcEsqueleto(cx, Ls[R.ver.j], W, H);
+  gcResultado(S.A, F, R, R.ver.k, cv, null);
+}
