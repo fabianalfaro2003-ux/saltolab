@@ -163,7 +163,7 @@ async function icaPregunta(q) {
     if (!j.res?.respuesta) throw new Error(T('La IA no pudo terminar la respuesta. Inténtalo de nuevo.'));
     icaGuarda(a.id, { q, h, r: j.res });
     if (athlete().id !== a.id) return;
-    c.innerHTML = icaRes(j.res, a); pie(j.left != null ? T('Te quedan {} usos este mes.').replace('{}', j.left) : '');
+    c.innerHTML = icaRes(j.res, a); pie(j.left != null ? T('Te quedan {} usos este mes.').replace('{}', j.left) : ''); icaBaja(b);   // la respuesta, desde la pregunta
   } catch (e) { c.innerHTML = `<p translate="no">${esc(e.message === 'Failed to fetch' ? T('Sin conexión.') : e.message)}</p>`; pie(); $('#icaQ').value = q; }
   finally { ICA.busy = false; $('#icaEnv').disabled = false; }
 }
