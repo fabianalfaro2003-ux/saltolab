@@ -1307,7 +1307,7 @@ function depDibuja() {
   }
   const P = depPosElegida(sp, a), pz = typeof pzHay === 'function' && pzHay(sp), eq = depEsCoach() && depEq().length > 0;
   const tabs = [['p', 'Pruebas', new Set([...(P?.p || []).map(x => x[0]), ...D.p.map(x => x[0])].filter(k => DEP_T[k])).size], ['h', 'Herramientas', D.h.length + DEP_SIEMPRE.length], ['t', 'Técnica', L.filter(l => !l.pos || !P || l.pos.includes(P.k)).length],
-    ...(pz ? [['z', 'Pizarra', '']] : []), ...(eq ? [['e', 'Equipo', depEq().length]] : [])];
+    ...(typeof regHay === 'function' && regHay(sp) ? [['r', 'Reglas', '']] : []), ...(pz ? [['z', 'Pizarra', '']] : []), ...(eq ? [['e', 'Equipo', depEq().length]] : [])];
   if (!tabs.some(([k]) => k === DEPV.tab)) DEPV.tab = 'p';
   h += `<div class="depTabs" role="tablist">${tabs.map(([k, n, c]) => `<button role="tab" data-dtab="${k}" aria-selected="${DEPV.tab === k}">${esc(depT(n))}<small>${c}</small></button>`).join('')}</div>`;
   if (DEPV.tab === 'p') {
@@ -1320,7 +1320,9 @@ function depDibuja() {
   } else if (DEPV.tab === 'h') {
     h += `<p class="mut depIntro">${esc(depT('Herramientas de Ímpetu que te ayudan a entrenar mejor en {}.').replace('{}', depMin(S.n)))}</p>`
       + `<div class="depLista">${D.h.map(([n, d]) => depFila('t:' + n, n, d, depT('Abrir'))).join('')}${DEP_SIEMPRE.map(([k, n, d]) => depFila(k, n, d, depT('Abrir'))).join('')}</div>`;
-  } else if (DEPV.tab === 'z') {
+  } else if (DEPV.tab === 'r') {
+    h += `<div id="rgBox">${regHtml(sp)}</div>`;
+} else if (DEPV.tab === 'z') {
     h += `<div id="pzBox"></div>`;
   } else if (DEPV.tab === 'e') {
     h += depEquipoHtml(sp);

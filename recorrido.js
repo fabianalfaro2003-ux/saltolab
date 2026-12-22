@@ -18,7 +18,7 @@ function rcClave(manual) {
   if (!manual && (document.querySelector('#intro') || document.body.classList.contains('vFull') || document.querySelector(':popover-open'))) return null;
   if (typeof mode === 'undefined') return null;
   const m = mode;
-  if (m === 'tools' && toolSel?.t === 'Tu deporte' && typeof DEPV !== 'undefined' && ['z', 'e'].includes(DEPV.tab)) return DEPV.tab === 'z' ? 'pizarra' : 'depEquipo';
+  if (m === 'tools' && toolSel?.t === 'Tu deporte' && typeof DEPV !== 'undefined' && ['z', 'e', 'r'].includes(DEPV.tab)) return DEPV.tab === 'z' ? 'pizarra' : DEPV.tab === 'r' ? 'reglas' : 'depEquipo';
   if (m === 'tools') { if (!toolSel) return 'tools'; const p = Object.keys(RCT).find(k => k.startsWith('h:') && toolSel.t.startsWith(k.slice(2))); return p ?? 'h:?' + toolSel.t; }
   if (['prog', 'cmp', 'nutri', 'lesion'].includes(m)) return subSel == null ? m : m + ':' + subSel;
   if (m === 'entreno') return 'entreno:' + (typeof ENT !== 'undefined' && ENT.v || 'hoy');
@@ -699,7 +699,7 @@ Object.assign(RCT, {
     s: 'Saber qué medir y aprender a hacer bien los gestos básicos de tu deporte.',
     u: 'Mide las pruebas cada 6 a 8 semanas y repasa una lección de técnica antes de practicar ese gesto. Ponte nota en cada gesto para ver si mejoras.',
     m: 'Tu técnica y el control de lo que de verdad importa en tu deporte.',
-    p: [['#depSel', 'Tu deporte. Puedes mirar otro sin cambiar el tuyo.'], ['#depPosSel', 'Tu posición o especialidad: primero verás lo que más le sirve a tu puesto.'], ['.depTabs', 'Pruebas, herramientas, técnica y, en deportes de equipo, la pizarra. El entrenador tiene además la pestaña Equipo.'], ['.depNivelC', 'Tu nivel en tu deporte y tus insignias. Suben con las notas que te pones en cada gesto.'],
+    p: [['#depSel', 'Tu deporte. Puedes mirar otro sin cambiar el tuyo.'], ['#depPosSel', 'Tu posición o especialidad: primero verás lo que más le sirve a tu puesto.'], ['.depTabs', 'Pruebas, herramientas, técnica, reglas y, en deportes de equipo, la pizarra. El entrenador tiene además la pestaña Equipo.'], ['.depNivelC', 'Tu nivel en tu deporte y tus insignias. Suben con las notas que te pones en cada gesto.'],
       ['#depBox .depLista, #depBox .depLecs', 'Toca una para medirla, abrirla o aprender el gesto. Cada prueba te dice tu última marca y cuándo repetirla.']] },
   pizarra: { t: 'Pizarra táctica', ic: 'diana',
     q: 'Un campo a escala de tu deporte para dibujar posiciones y jugadas, paso a paso.',
@@ -708,6 +708,12 @@ Object.assign(RCT, {
     m: 'La comprensión táctica del equipo.',
     p: [['#pzForm', 'Formaciones, estructuras y jugadas ya hechas de tu deporte. Elige una jugada y pulsa «Ver jugada» para verla paso a paso.'], ['.pzModos', 'Qué hace tu dedo: mover fichas, dibujar una carrera, un pase o borrar.'], ['.pzCampo', 'El campo: arrastra las fichas azules, las rojas y el balón.'],
       ['.pzPasos', 'Los pasos de la jugada y el botón para verla animada.'], ['#pzGuarda', 'Guárdala con un nombre para volver a ella. También puedes descargarla como imagen.']] },
+  reglas: { t: 'Reglas y señales', ic: 'trofeo',
+    q: 'Lo esencial del reglamento oficial de tu deporte y las señales del árbitro o de los jueces, con una figura que hace cada gesto.',
+    s: 'Jugar sin dudas sobre las reglas y entender qué pita el árbitro.',
+    u: 'Lee lo básico, abre la regla que te interese y mira las figuras para reconocer cada señal en el partido.',
+    m: 'Saber qué se puede hacer y qué no en tu deporte.',
+    p: [['.rgBas', 'Lo básico: objetivo, jugadores, duración y campo.'], ['.rgReglas', 'Las reglas clave. Toca una para leerla.'], ['.rgSen', 'Las señales: cada figura repite el gesto.']] },
   depEquipo: { t: 'Técnica del equipo', ic: 'equipo',
     q: 'Asigna lecciones de técnica a tus atletas y mira las notas de 1 a 5 que se ponen en cada gesto.',
     s: 'Saber qué gestos domina cada atleta y cuáles hay que trabajar.',
