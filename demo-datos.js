@@ -7,7 +7,7 @@
   let n = 0; const id = () => 'demo' + (++n);
   const A = { 1: { name: 'Atleta A', sex: 'F', age: 22, kg: 61, cm: 168, sport: 'voleibol', pos: 'Opuesto' }, 2: { name: 'Atleta B', sex: 'M', age: 24, kg: 74, cm: 179, sport: 'futbol', pos: 'Lateral' }, 3: { name: 'Atleta C', sex: 'F', age: 16, kg: 57, cm: 166, sport: 'baloncesto', pos: 'Base' } }[caso];
   const a = { id: 'demoA', ...A, u: now }, db = { athletes: [a], jumps: [], sessions: [], wellness: [], tests: [], injuries: [], plans: [], events: [] };
-  const base = { 1: 41, 2: 44, 3: 33 }[caso], hoy = { 1: 41.6, 2: 41.9, 3: 32.8 }[caso], ruido = [.4, -.3, .2, -.5, .6, -.2, .3];
+  const base = { 1: 41, 2: 44, 3: 33 }[caso], hoy = { 1: 41.6, 2: 43.1, 3: 32.8 }[caso], ruido = [.4, -.3, .2, -.5, .6, -.2, .3];
   [27, 23, 19, 15, 11, 7, 4].forEach((d, i) => db.jumps.push({ id: id(), u: now, athlete: a.id, date: iso(d), type: 'CMJ', h: base + ruido[i], fps: 240 }));
   db.jumps.push({ id: id(), u: now, athlete: a.id, date: iso(0, 7), type: 'CMJ', h: hoy, fps: 240 });
   const S = { 1: [[1, 45, 5], [3, 60, 6], [5, 60, 6], [8, 60, 6], [10, 60, 6], [12, 60, 6], [15, 60, 6], [17, 60, 6], [19, 60, 6], [22, 60, 6], [24, 60, 6], [26, 60, 6]],
