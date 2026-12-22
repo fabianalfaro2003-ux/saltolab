@@ -423,7 +423,7 @@ $('#athPic').onclick = async () => {
 let mode = 'jump', subSel = null;   // subSel: pantalla abierta de Progreso, Todo el equipo o Nutrición (null = menú)
 // ---------- rapidez: Entrenador (clases, técnica, gimnasio, guías), asistente, psicología y suplementos se cargan después de mostrar Hoy ----------
 // Así la app abre sin leer unos 570 KB de código que la primera pantalla no usa. Si se toca una de esas pantallas antes, se espera a que lleguen.
-const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'asistente', 'psico', 'gym', 'supl', 'panel', 'rm1', 'recorrido'] };
+const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'asistente', 'psico', 'gym', 'supl', 'panel', 'rm1', 'velo', 'recorrido'] };
 MODS.p = new Promise(ok => MODS.ok = ok);
 function modsCarga() {
   if (MODS.ini) return MODS.p; MODS.ini = 1; let n = MODS.L.length;
@@ -938,11 +938,12 @@ const HOPS = { single: { name: 'Salto simple a una pierna', unit: 'cm' }, cmj1: 
 const MOB = { lunge: { name: 'Rodilla a la pared', unit: 'cm' }, lungeA: { name: 'Inclinación de la tibia', unit: '°' }, slr: { name: 'Elevación de pierna recta', unit: '°' } };
 // nota técnica (1–5) de un aspecto del deporte, guardada como «deporte:aspecto»
 const tecNom = ex => { const [sp, k] = String(ex ?? '').split(':'); return ((typeof depLecDe === 'function' && depLecDe(sp, k)?.n) || (typeof clAspDe === 'function' && clAspDe(sp, k)?.n) || k || 'técnica').toLowerCase(); };
-const testName = x => x.test === 'rm1' ? `1RM ${esc(x.ex ?? '')}` : x.test === 'tec' ? `Técnica: ${esc(tecNom(x.ex))}` : x.test === 'vbt' ? `VBT ${esc(x.ex ?? '')}` : x.test === 'vbtset' ? `Serie ${esc(x.ex ?? '')}` : x.test === 'mob' ? MOB[x.ex]?.name ?? 'Movilidad' : x.test === 'hop' ? HOPS[x.ex]?.name ?? 'Salto a una pierna' : TESTS[x.test]?.name ?? EXTRA_TESTS[x.test] ?? x.test;
+const testName = x => x.test === 'rm1' ? `1RM ${esc(x.ex ?? '')}` : x.test === 'tec' ? `Técnica: ${esc(tecNom(x.ex))}` : x.test === 'vbt' ? `VBT ${esc(x.ex ?? '')}` : x.test === 'vbtset' ? `Serie ${esc(x.ex ?? '')}` : x.test === 'vbw' ? `Sin peso: ${esc(x.ex ?? '')}` : x.test === 'mob' ? MOB[x.ex]?.name ?? 'Movilidad' : x.test === 'hop' ? HOPS[x.ex]?.name ?? 'Salto a una pierna' : TESTS[x.test]?.name ?? EXTRA_TESTS[x.test] ?? x.test;
 function testCells(x) {
   if (x.test === 'tec') return `<td><b>${x.v} de 5</b></td><td></td>`;
   if (x.test === 'vbt') return `<td><b>${fx(x.v, 2, 'm/s')}</b></td><td>${fx(x.kg, 1, 'kg')}</td>`;
   if (x.test === 'vbtset') return `<td><b>−${fx(x.loss, 1, '%')}</b></td><td>${fx(x.kg, 1, 'kg')} · ${x.n} reps</td>`;
+  if (x.test === 'vbw') return `<td><b>${fx(x.v, 2, 'm/s')}</b></td><td>${x.n} reps · −${fx(x.loss, 0, '%')}</td>`;
   if (x.test === 'stride') return `<td><b>${fx(x.freq, 2, 'p/s')}</b></td><td>${fx(x.len, 2, 'm')}</td>`;
   if (x.test === 'broad') return `<td><b>${fx(x.dist, 0, 'cm')}</b></td><td></td>`;
   if (x.test === 'grip') return `<td><b>I ${fx(x.left, 1)} · D ${fx(x.right, 1)} kg</b></td><td>media ${fx((x.left + x.right) / 2, 1, 'kg')}</td>`;
@@ -1417,7 +1418,7 @@ $('#liveBtn').onclick = async () => {
   if (!(Hcm > 100)) return alert('Falta la estatura del atleta: la app la usa para pasar de píxeles a centímetros. Escríbela en su perfil.');
   if (!navigator.mediaDevices?.getUserMedia) return alert('Este navegador no deja usar la cámara.');
   const jt = $('#type').value, st = sTest();
-  $('#liveType').value = mode === 'sprint' ? (st === 'vbt' || st === 'vbtset' ? 'SQ' : st === '505' ? 'A505' : 'SPR') : jt === 'BOSCO' ? 'RJ' : ['ATQ', 'BLQ', 'CMJ', 'DJ'].includes(jt) ? jt : 'CMJ';
+  $('#liveType').value = LIVE.want ?? (mode === 'sprint' ? (st === 'vbt' || st === 'vbtset' ? 'SQ' : st === '505' ? 'A505' : 'SPR') : jt === 'BOSCO' ? 'RJ' : ['ATQ', 'BLQ', 'CMJ', 'DJ'].includes(jt) ? jt : 'CMJ'); LIVE.want = null;   // want: una herramienta pide su prueba (Velocidad sin peso)
   Object.assign(LIVE, { on: true, B: [], ph: 'reach', air: null, pend: null, Scal: null, spCal: null, Hcm, floor: null, reach: null, reachY: null, lt: 0, msg: '', saved: [], cones: null, ldWait: 0, t0: null, swap: false, dt: null, F: [] });
   Object.values(LIVE.clips ?? {}).forEach(u => URL.revokeObjectURL(u)); LIVE.clips = {};
   LIVE.mot = null; window.DeviceMotionEvent?.requestPermission?.().catch(() => {}); addEventListener('devicemotion', liveMot);
@@ -1431,6 +1432,7 @@ $('#liveBtn').onclick = async () => {
 // movimiento del teléfono (sin gravedad), suavizado: si pasa de ~0,8 m/s² el suelo y la escala no valen
 const liveMot = e => { const a = e.acceleration; if (a?.x != null) LIVE.mot = (LIVE.mot ?? 0) * 0.9 + Math.hypot(a.x, a.y, a.z) * 0.1; };
 function liveClose() {
+  if (LIVE.bw?.reps.length >= 2 && typeof liveBwSave === 'function') liveBwSave();   // cerrar justo tras la serie no la pierde
   removeEventListener('devicemotion', liveMot);
   LIVE.on = false; LIVE.s?.getTracks().forEach(t => t.stop()); LIVE.s = null; LIVE.wake?.release?.(); LIVE.wake = null;
   $('#liveV').srcObject = null; $('#live').classList.add('hide'); refresh();
@@ -1454,7 +1456,8 @@ function liveSync() {   // al cambiar de prueba: sus campos y su estado desde ce
   $('#liveTapeL').classList.toggle('hide', !vb); $('#liveReach').classList.toggle('hide', !vb); $('#liveObj').classList.toggle('hide', vb || ['SPR', 'A505', 'LAND'].includes(ty));
   $('#liveKgL').classList.toggle('hide', ty !== 'SQ' && ty !== 'MB'); $('#liveDistL').classList.toggle('hide', ty !== 'SPR');
   $('#liveKgB').classList.toggle('hide', ty === 'MB'); $('#liveKgM').classList.toggle('hide', ty !== 'MB');
-  Object.assign(LIVE, { rj: null, bal: null, mb: null, air: null, pend: null, ld: null, sq: null, spr: null, dj: null, uni: {}, leg: 'L', floor: null, reachY: null, msg: '' }); $('#liveRes').classList.add('hide');
+  $('#liveBwL').classList.toggle('hide', ty !== 'BW'); $('#liveBwStopL').classList.toggle('hide', ty !== 'BW');
+  Object.assign(LIVE, { bw: null, rj: null, bal: null, mb: null, air: null, pend: null, ld: null, sq: null, spr: null, dj: null, uni: {}, leg: 'L', floor: null, reachY: null, msg: '' }); $('#liveRes').classList.add('hide');
 }
 // sesión de equipo: los atletas pasan uno tras otro; cada medida se guarda a nombre del elegido
 function liveWho() {
@@ -1485,7 +1488,7 @@ async function shareMark({ t, v, s: sub }) {
   try { if (navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], title: 'Ímpetu', text: `${a.name}: ${t} ${v}` }); } catch (e) { if (e.name === 'AbortError') return; }
   const url = URL.createObjectURL(blob); Object.assign(document.createElement('a'), { href: url, download: 'impetu-marca.png' }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
-$('#liveType').onchange = liveSync;
+$('#liveType').onchange = liveSync; $('#liveBwEx').onchange = liveSync;
 // sprint: toca la imagen sobre cada cono (la imagen puede estar en espejo y con bandas negras)
 $('#liveC').onclick = ev => {
   const ty = $('#liveType').value; if (ty !== 'SPR' && ty !== 'A505' && !LIVE.obj) return;
@@ -1552,6 +1555,7 @@ function liveStep(t, P, vis, vh) {
   const seen = [0, 15, 16, 27, 28].every(i => vis[i] > 0.5 && P[i][1] > 0 && P[i][1] < vh);
   if (ty === 'LAND') return liveLand(t, P, Spx);
   if (ty === 'SQ') return liveSq(t, Spx);
+  if (ty === 'BW') return typeof liveBw === 'function' ? liveBw(t, Spx) : liveMsg('Cargando…');   // velo.js llega después de abrir Hoy
   if (ty === 'SPR') return liveSpr(t, P);
   if (ty === 'DJ') return liveDJ(t, Spx);
   if (ty === 'RJ') return liveRJ(t, Spx);
@@ -1592,7 +1596,8 @@ const liveTip = () => ({ LAND: 'Pon el teléfono fijo, <b>de frente</b>, a 3–4
   RJ: 'Pon el teléfono fijo, <b>de lado</b>, a la altura de la cadera y a 3–4 m. Que se vea todo el cuerpo.',
   A505: 'Pon el teléfono fijo, <b>de lado</b>, a 6–8 m frente a la línea de cronometraje (a 5 m de la de giro). Luego <b>toca la imagen sobre esa línea</b>.',
   BAL: 'Pon el teléfono fijo, <b>de frente</b>, a 3 m y a la altura de la cadera. Que se vea todo el cuerpo.',
-  MB: 'Pon el teléfono fijo, <b>de lado</b>, a 3–4 m y a la altura del pecho. Que se vean los brazos enteros.' })[$('#liveType').value] ?? LIVE_CAM;
+  MB: 'Pon el teléfono fijo, <b>de lado</b>, a 3–4 m y a la altura del pecho. Que se vean los brazos enteros.',
+  BW: typeof BWX === 'object' ? BWX[$('#liveBwEx').value]?.tip : null })[$('#liveType').value] ?? LIVE_CAM;
 // ¿es marca personal? (antes de guardar el registro nuevo)
 const isPR = (L, v, up) => { const xs = L.map(Number).filter(isFinite); return xs.length > 0 && (up ? v > Math.max(...xs) : v < Math.min(...xs)); };
 // Vuelo: primero un corte aproximado con un umbral; después, para que un frame tembloroso no mueva el despegue, se ajusta
@@ -1951,7 +1956,7 @@ function relTxt(aid) {
 // modo competencia: con 2 o más atletas en la sesión, ranking en directo de la prueba elegida (se puede proyectar la pantalla)
 function liveRank(R, nm) {
   const ty = $('#liveType').value, [ok, val, dec, u, up] = { DJ: [x => x.type === 'DJ', x => x.rsi, 2, '', true], RJ: [x => x.type === 'BOSCO', x => x.pwkg, 1, 'W/kg', true],
-    SPR: [x => x.test === 'chrono', x => x.t, 2, 's', false], A505: [x => x.test === '505', x => x.t, 2, 's', false], SQ: [x => x.test === 'vbtset', x => x.v, 2, 'm/s', true],
+    SPR: [x => x.test === 'chrono', x => x.t, 2, 's', false], A505: [x => x.test === '505', x => x.t, 2, 's', false], SQ: [x => x.test === 'vbtset', x => x.v, 2, 'm/s', true], BW: [x => x.test === 'vbw' && x.ex === $('#liveBwEx').value, x => x.v, 2, 'm/s', true],
     MB: [x => x.test === 'mbt', x => x.v, 1, 'm/s', true], LAND: [x => x.test === 'kasr', x => x.v, 2, '', true] }[ty] ?? [x => x.type === ty, x => x.h, 1, 'cm', true];
   const best = {}; R.forEach(({ x }) => { if (!ok(x)) return; const v = val(x); if (isFinite(v) && (best[x.athlete] == null || (up ? v > best[x.athlete] : v < best[x.athlete]))) best[x.athlete] = v; });
   const L = Object.entries(best).sort((a, b) => up ? b[1] - a[1] : a[1] - b[1]); if (L.length < 2) return '';
@@ -1986,6 +1991,7 @@ function liveList() {
     : x.test === 'hop' ? ['CMJ a una pierna', `${fx(x.left, 1)} / ${fx(x.right, 1)} cm`, `izq. / der. · diferencia ${fx(Math.abs(x.left - x.right) / Math.max(x.left, x.right) * 100, 0, '%')}`]
     : x.test === 'kasr' ? ['Aterrizaje', `KASR ${fx(x.v, 2)}`, `ángulo izq. ${fx(x.left, 0, '°')} · der. ${fx(x.right, 0, '°')}`]
     : x.test === 'vbtset' ? ['Sentadillas', fx(x.v, 2, 'm/s'), `${x.n} rep. · pérdida ${fx(x.loss, 0, '%')} · ${fx(x.kg, 1, 'kg')}`]
+    : x.test === 'vbw' ? [`${x.ex} sin peso`, fx(x.v, 2, 'm/s'), `${x.n} rep. · media ${fx(x.vm, 2, 'm/s')} · pérdida ${fx(x.loss, 0, '%')}`]
     : x.test === '505' ? ['5-0-5', fx(x.t, 2, 's'), 'ida y vuelta de 5 m']
     : x.test === 'sway' ? ['Equilibrio', `${fx(x.left, 1)} / ${fx(x.right, 1)} cm`, `balanceo izq. / der. · ${x.n} apoyos`]
     : x.test === 'mbt' ? ['Balón medicinal', fx(x.v, 1, 'm/s'), `balón de ${fx(x.kg, 1, 'kg')}`]
@@ -2318,9 +2324,9 @@ $$('.csv').forEach(b => b.onclick = () => {
       f(b.cm, 1), f(b.bmi, 1), f(b.waist, 1), f(b.neck, 1), f(b.hip, 1), f(b.fat, 1), f(b.ffm, 1), ...none(3), ...none(6)].join(',')),
     ...db.sessions.map(x => ['sesion', name(x.athlete), who(x.athlete).kg, x.date, x.type, ...none(19), x.min, x.rpe, Math.round(x.load), ...none(6)].join(',')),
     ...db.wellness.map(x => ['bienestar', name(x.athlete), who(x.athlete).kg, x.date, 'bienestar', ...none(22), x.sleep, x.fatigue, x.soreness, x.stress, x.mood, x.score].join(',')),
-    ...db.tests.map(x => ['test', name(x.athlete), who(x.athlete).kg, x.date, `"${x.test === 'vbt' ? 'VBT ' + (x.ex ?? '') : TESTS[x.test]?.name ?? EXTRA_TESTS[x.test] ?? x.test}"`,
+    ...db.tests.map(x => ['test', name(x.athlete), who(x.athlete).kg, x.date, `"${x.test === 'vbt' ? 'VBT ' + (x.ex ?? '') : x.test === 'vbw' ? 'Sin peso ' + (x.ex ?? '') : TESTS[x.test]?.name ?? EXTRA_TESTS[x.test] ?? x.test}"`,
       x.kg ?? '', ...none(5), x.test === 'broad' ? f(x.dist / 100, 2) : x.d ?? TESTS[x.test]?.d ?? '', f(x.t, 2),
-      x.test === 'vbt' ? `v=${f(x.v, 2)}m/s rom=${x.rom}cm` : x.test === 'stride' ? `frecuencia=${f(x.freq, 2)} amplitud=${f(x.len, 2)}` : x.test === 'vbtset' ? `pérdida=${f(x.loss, 1)}% reps=${x.n}` : x.test === 'gct' ? `contacto=${f(x.ct * 1000, 0)}ms vuelo=${f((x.ft ?? 0) * 1000, 0)}ms` : x.test === 'hrv' || x.test === 'ift' ? `v=${f(x.v, 1)}` : x.test === 'nav' ? `etapa=${x.n}` : x.test === 'disc' ? `reves=${f(x.left, 1)} derecho=${f(x.right, 1)}${x.pb != null ? ' precision_reves=' + x.pb : ''}${x.pf != null ? ' precision_derecho=' + x.pf : ''}` : x.test === 'triple' || x.test === 'ybal' || x.test === 'mob' || x.test === 'grip' || x.test === 'cop' || x.test === 'slb' ? `${x.test === 'mob' ? MOB[x.ex]?.name + ' ' : ''}izq=${f(x.left, 1)} der=${f(x.right, 1)}` : x.test === 'hop' ? `${HOPS[x.ex]?.name} izq=${f(x.left, 2)} der=${f(x.right, 2)}` : x.n != null ? `n=${x.n}` : '',
+      x.test === 'vbt' ? `v=${f(x.v, 2)}m/s rom=${x.rom}cm` : x.test === 'stride' ? `frecuencia=${f(x.freq, 2)} amplitud=${f(x.len, 2)}` : x.test === 'vbtset' ? `pérdida=${f(x.loss, 1)}% reps=${x.n}` : x.test === 'vbw' ? `v=${f(x.v, 2)}m/s media=${f(x.vm, 2)}m/s pérdida=${f(x.loss, 1)}% reps=${x.n}` : x.test === 'gct' ? `contacto=${f(x.ct * 1000, 0)}ms vuelo=${f((x.ft ?? 0) * 1000, 0)}ms` : x.test === 'hrv' || x.test === 'ift' ? `v=${f(x.v, 1)}` : x.test === 'nav' ? `etapa=${x.n}` : x.test === 'disc' ? `reves=${f(x.left, 1)} derecho=${f(x.right, 1)}${x.pb != null ? ' precision_reves=' + x.pb : ''}${x.pf != null ? ' precision_derecho=' + x.pf : ''}` : x.test === 'triple' || x.test === 'ybal' || x.test === 'mob' || x.test === 'grip' || x.test === 'cop' || x.test === 'slb' ? `${x.test === 'mob' ? MOB[x.ex]?.name + ' ' : ''}izq=${f(x.left, 1)} der=${f(x.right, 1)}` : x.test === 'hop' ? `${HOPS[x.ex]?.name} izq=${f(x.left, 2)} der=${f(x.right, 2)}` : x.n != null ? `n=${x.n}` : '',
       ...none(3), ...none(7), ...none(3), ...none(6)].join(','))];
   const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
   Object.assign(document.createElement('a'), { href: url, download: 'saltolab.csv' }).click();
@@ -2385,7 +2391,8 @@ function metrics(id = athlete().id, D = db) {
     { label: 'VFC (ln rMSSD)', items: T.filter(x => x.test === 'hrv'), get: x => Math.log(x.v), up: true, unit: '', dec: 2, last: true },
     ...Object.keys(MOB).flatMap(k => [['left', 'izq.'], ['right', 'der.']].map(([s, n]) => ({ label: `${MOB[k].name} ${n}`, items: T.filter(x => x.test === 'mob' && x.ex === k), get: x => x[s], up: true, unit: MOB[k].unit, dec: 1 }))),
     ...[...new Set(T.filter(x => x.test === 'vbt').map(x => x.ex))].map(ex => ({ label: `VBT ${ex} (velocidad)`, items: T.filter(x => x.test === 'vbt' && x.ex === ex), get: x => x.v, up: true, unit: 'm/s', dec: 2 })),
-    ...[...new Set(T.filter(x => x.test === 'vbtset').map(x => x.ex))].map(ex => ({ label: `Pérdida de velocidad ${ex}`, items: T.filter(x => x.test === 'vbtset' && x.ex === ex), get: x => x.loss, up: null, unit: '%', dec: 1, last: true })));
+    ...[...new Set(T.filter(x => x.test === 'vbtset').map(x => x.ex))].map(ex => ({ label: `Pérdida de velocidad ${ex}`, items: T.filter(x => x.test === 'vbtset' && x.ex === ex), get: x => x.loss, up: null, unit: '%', dec: 1, last: true })),
+    ...[...new Set(T.filter(x => x.test === 'vbw').map(x => x.ex))].map(ex => ({ label: `${ex} sin peso (velocidad)`, items: T.filter(x => x.test === 'vbw' && x.ex === ex), get: x => x.v, up: true, unit: 'm/s', dec: 2 })));
   return list.filter(m => m.items.length);
 }
 // cambio de la mejor marca de las últimas 4 semanas frente a la de las 4 anteriores (null si falta alguna)
@@ -4594,7 +4601,7 @@ function renderHome() {
     so ? so.soma[1] : H3REF[1],
     isFinite(kgN / cmN) && kgN > 0 ? ectoHC(kgN, cmN) : so ? so.soma[2] : H3REF[2]] : null, cmN);
 }
-function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); renderEA(); renderCalor(); renderJov(); renderRecu(); renderVid(); renderHcd(); renderEnf(); if (typeof r1Dibuja === 'function') r1Dibuja(); } renderRemind(); renderWall(); }
+function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); renderEA(); renderCalor(); renderJov(); renderRecu(); renderVid(); renderHcd(); renderEnf(); if (typeof r1Dibuja === 'function') r1Dibuja(); if (typeof vwDibuja === 'function') vwDibuja(); } renderRemind(); renderWall(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -4641,7 +4648,8 @@ const NUMS = { cfg: [], test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', '
   athlete: ['kg', 'cm', 'hpo', 'age', 'act', 'obj', 'goalKg', 'reach', 'reachT', 'wkm', 'mkm'], seg: ['len'], kudo: [], cmt: [], post: [], chal: ['goal'], body: ['kg', 'cm', 'bmi', 'waist', 'neck', 'hip', 'fat', 'ffm'], session: ['min', 'rpe', 'load', 'km', 'up', 'hr', 'hrMax', 'trimp', 'pw'], wellness: ['sleep', 'fatigue', 'soreness', 'stress', 'mood', 'score'], jump: ['load', 'fps', 'h', 'ft', 'pw', 'ct', 'rsi', 'n', 'dur', 'fatigue', 'pwkg', 'stiff', 'reach', 'reachJ', 'hipRise', 'vapp', 'knee', 'ref', 'refR'], goal: ['target', 'start'],
   sprint: ['fps', 'vmax', 'tau', 'err', 'F0', 'V0', 'Pmax', 'km', 'Sfv', 'd', 'tModel', 'ratio', 'FVimb'] };
 // campos propios de algunas mediciones (molestias, salud, psicología, postura, enfermedad): solo números, sí/no y textos cortos
-const T_LIBRE = { ostrc: ['q', 'sub', 'tp'], parq: ['ok', 'med'], psico: ['s', 'r'], postura: ['m', 'b', 'd'], enf: ['ex', 'fb'], rm1: ['ex', 'tipo', 'a'] };
+const BW_EJ = ['Sentadilla', 'Zancadas', 'Flexiones', 'Fondos', 'Dominadas'];   // ejercicios de Velocidad sin peso (velo.js)
+const T_LIBRE = { ostrc: ['q', 'sub', 'tp'], parq: ['ok', 'med'], psico: ['s', 'r'], postura: ['m', 'b', 'd'], enf: ['ex', 'fb'], rm1: ['ex', 'tipo', 'a'], vbw: ['ex', 'r', 'vm'] };
 const tPlano = (x, n = 0) => n > 6 ? undefined : typeof x === 'number' ? (isFinite(x) ? x : undefined) : typeof x === 'boolean' ? x
   : typeof x === 'string' ? x.replace(/[<>"'`]/g, '').slice(0, 80) : Array.isArray(x) ? x.slice(0, 80).map(y => tPlano(y, n + 1) ?? null)
   : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).slice(0, 80).filter(([k]) => /^[\w-]{1,30}$/.test(k)).map(([k, v]) => [k, tPlano(v, n + 1)]).filter(([, v]) => v !== undefined)) : undefined;
@@ -4679,7 +4687,8 @@ function clean(kind, d, id, u) {
     if (k === 'enf') { o.fin = okDate(d.fin) ?? undefined; if (!o.fin) delete o.fin; }
     const ok = k === 'ostrc' ? o.v >= 0 && o.v <= 100 : k === 'parq' ? typeof o.ok === 'boolean' : k === 'psico' ? !!o.s && typeof o.s === 'object'
       : k === 'postura' ? !!o.m && typeof o.m === 'object' : k === 'enf' ? ['cab', 'pec', 'gen', 'gi', 'otra'].includes(o.ex) && (o.fb === undefined || typeof o.fb === 'boolean')
-      : k === 'rm1' ? o.kg > 0 && typeof o.ex === 'string' && !!o.ex && (o.tipo === 'd' || o.tipo === 'r') && (o.a === undefined || Array.isArray(o.a)) : false;
+      : k === 'rm1' ? o.kg > 0 && typeof o.ex === 'string' && !!o.ex && (o.tipo === 'd' || o.tipo === 'r') && (o.a === undefined || Array.isArray(o.a))
+      : k === 'vbw' ? o.v > 0 && o.v < 4 && o.n >= 1 && o.loss >= 0 && o.loss < 100 && BW_EJ.includes(o.ex) && (o.r === undefined || Array.isArray(o.r)) : false;
     return ok ? (o.test = k, o) : null;
   }
   if (kind === 'test') {
@@ -6641,6 +6650,9 @@ const SCI = [
   ['Pérdida de velocidad en la serie', 'Pérdida = (repetición más rápida − última) ÷ más rápida. Perder ~20 % mejoró la fuerza igual que ~40 %, con menos fatiga y más mejora del salto; ~40 % dio más hipertrofia.', [
     'Sánchez-Medina L, González-Badillo JJ (2011). Velocity loss as an indicator of neuromuscular fatigue during resistance training. Medicine & Science in Sports & Exercise, 43(9), 1725–1734.',
     'Pareja-Blanco F, Rodríguez-Rosell D, Sánchez-Medina L, et al. (2017). Effects of velocity loss during resistance training on athletic performance, strength gains and muscle adaptations. Scandinavian Journal of Medicine & Science in Sports, 27(7), 724–735.']],
+  ['Velocidad sin peso (con el propio cuerpo)', 'La cámara sigue los hombros de lado y mide la velocidad media de cada subida y la pérdida en la serie, igual que con barra. En dominadas, la velocidad de la primera repetición y la pérdida de velocidad indicaron la intensidad y lo cerca del fallo. Las franjas de pérdida (menos de 20 %, 20–40 %, más de 40 %) vienen de estudios con barra: úsalas como guía. Es una estimación por esqueleto, menos precisa que un encoder.', [
+    'Sánchez-Moreno M, Rodríguez-Rosell D, Pareja-Blanco F, Mora-Custodio R, González-Badillo JJ (2017). Movement velocity as indicator of relative intensity and level of effort attained during the set in pull-up exercise. International Journal of Sports Physiology and Performance, 12(10), 1378–1384.',
+    'Sánchez-Medina L, González-Badillo JJ (2011). Velocity loss as an indicator of neuromuscular fatigue during resistance training. Medicine & Science in Sports & Exercise, 43(9), 1725–1734.']],
   ['Detección automática de repeticiones', 'Sigue el disco frame a frame y separa cada subida por sus puntos de giro. Es una ayuda de Ímpetu, no un método validado: revisa las marcas.', []],
   ['Fuerza máxima (1RM) y carga por RPE / RIR', 'Promedio de Epley y Brzycki; repeticiones en reserva.', [
     'Epley B (1985). Poundage chart. Boyd Epley Workout (p. 86). Lincoln, NE: Body Enterprises.',
@@ -8114,7 +8126,7 @@ $$('nav button').forEach(b => b.addEventListener('click', showGuideV));
 // ---------- índice de herramientas: una a la vez, por categorías y con buscador ----------
 const TOOL_CATS = [
   ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Molestias semanales', 'Ciclo menstrual', 'Energía y nutrición diaria', 'Energía disponible', 'Maduración', 'Carga sana en jóvenes', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Sueño, pulso y VFC del reloj', 'Enfermedades', 'Registro de lesiones', 'Salud antes de entrenar']],
-  ['Fuerza y potencia', ['Fuerza máxima', 'Test directo de 1RM', 'Fuerza relativa', 'Índices de salto', 'Saltos en un video de partido', 'Salto horizontal', 'Lanzamiento de disco', 'Prensión manual', 'Calculadora de discos']],
+  ['Fuerza y potencia', ['Fuerza máxima', 'Test directo de 1RM', 'Velocidad sin peso', 'Fuerza relativa', 'Índices de salto', 'Saltos en un video de partido', 'Salto horizontal', 'Lanzamiento de disco', 'Prensión manual', 'Calculadora de discos']],
   ['Velocidad y resistencia', ['Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Test Bronco', 'Tiempo de reacción']],
   ['Movimiento y vuelta al deporte', ['Tu deporte', 'Vídeos para el entrenador', 'Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad', 'Copenhagen y puente', 'Calentamiento preventivo']],
   ['Planificación y carga', ['Carga de entrenamiento', 'Carga por RPE', 'Planificador semanal', 'Calendario de temporada', 'Plantillas de rutinas', 'Recordatorios', 'Día de competición', 'Recuperación con evidencia', 'Calor y altitud', 'Importar actividades del reloj']],
@@ -8132,6 +8144,7 @@ function toolView() {
   $('#toolAth').classList.toggle('hide', !toolSel || NO_ATH.includes(toolSel.cat) || toolSel.t === 'Tu deporte');
   TOOLS.forEach(x => x.c.classList.toggle('hide', x !== toolSel));
   if (toolSel?.t.startsWith('Test directo de 1RM') && typeof r1Dibuja === 'function') r1Dibuja();
+  if (toolSel?.t.startsWith('Velocidad sin peso')) { if (typeof vwDibuja === 'function') vwDibuja(); else modsCarga().then(() => typeof vwDibuja === 'function' && vwDibuja()); }
   if (toolSel?.t === 'Tu deporte') { if (typeof depDibuja === 'function') depDibuja(); else modsCarga().then(() => typeof depDibuja === 'function' && depDibuja()); }
   rcMira();
 }
@@ -8160,6 +8173,7 @@ const TOOL_D = {   // ícono y para qué sirve cada herramienta (por el comienzo
   'Registro de lesiones': ['curita', 'Lesiones, días de baja y vuelta al entrenamiento.'],
   'Fuerza máxima': ['pesa', '1RM estimado a partir de repeticiones.'],
   'Test directo de 1RM': ['pesa', 'Guía paso a paso: calentamiento, intentos y descansos; guarda el 1RM para las rutinas.'],
+  'Velocidad sin peso': ['rayo', 'Velocidad de cada repetición y pérdida en la serie, con el propio cuerpo y la cámara.'],
   'Fuerza relativa': ['pesa', 'Puntaje DOTS para comparar atletas de distinto peso.'],
   'Índices de salto': ['rayo', 'Índice de elasticidad: el CMJ frente al SJ.'],
   'Saltos en un video de partido': ['camara', 'Cuenta y mide los saltos de un partido grabado.'],

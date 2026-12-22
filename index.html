@@ -63,6 +63,7 @@
   .cmpList .chev { flex:none; margin-left:auto; color:var(--mut); transform:rotate(-90deg); }
   .chips { display:flex; gap:6px; margin-top:6px; overflow-x:auto; scrollbar-width:none; }
   .chips button { flex:none; min-height:32px !important; padding:4px 12px; font-size:13px !important; border-radius:999px; color:var(--mut); }
+  .chips button.on { color:var(--acc); border-color:var(--acc); }
   .av { flex:0 0 auto; width:44px; height:44px; padding:0; border-radius:50%; overflow:hidden; display:grid; place-items:center; background:var(--raise); border:1px solid var(--line);
     color:var(--acc); font-weight:700; font-size:15px; } .av img { width:100%; height:100%; object-fit:cover; display:block; }
   .who { display:inline-flex; align-items:center; gap:8px; } .av.sm { width:28px; height:28px; font-size:11px; } .gcb .av.sm, .chk .av.sm { vertical-align:middle; }
@@ -1909,9 +1910,11 @@
 <div id="live" class="hide">
   <div class="stage"><video id="liveV" playsinline muted autoplay></video><canvas id="liveC"></canvas><div id="liveMsg"></div><div id="liveRes" class="hide"></div></div>
   <div class="lpanel">
-    <div class="row"><label>Prueba<select id="liveType"><option value="ATQ">Voleibol: remate</option><option value="BLQ">Voleibol: bloqueo</option><option value="CMJ">CMJ (salto vertical)</option><option value="CMJ1">CMJ a una pierna (izq. y der.)</option><option value="ABK">Abalakov (CMJ con brazos)</option><option value="DJ">Drop Jump (RSI)</option><option value="LAND">Aterrizaje (rodillas)</option><option value="SQ">Sentadillas (velocidad)</option><option value="SPR">Sprint entre dos conos</option><option value="RJ">Saltos repetidos 15 s (Bosco)</option><option value="A505">Agilidad 5-0-5</option><option value="BAL">Equilibrio a una pierna (20 s)</option><option value="MB">Lanzamiento de balón medicinal</option></select></label>
+    <div class="row"><label>Prueba<select id="liveType"><option value="ATQ">Voleibol: remate</option><option value="BLQ">Voleibol: bloqueo</option><option value="CMJ">CMJ (salto vertical)</option><option value="CMJ1">CMJ a una pierna (izq. y der.)</option><option value="ABK">Abalakov (CMJ con brazos)</option><option value="DJ">Drop Jump (RSI)</option><option value="LAND">Aterrizaje (rodillas)</option><option value="SQ">Sentadillas (velocidad)</option><option value="BW">Sin peso: velocidad de cada repetición</option><option value="SPR">Sprint entre dos conos</option><option value="RJ">Saltos repetidos 15 s (Bosco)</option><option value="A505">Agilidad 5-0-5</option><option value="BAL">Equilibrio a una pierna (20 s)</option><option value="MB">Lanzamiento de balón medicinal</option></select></label>
       <label id="liveWhoL">Atleta<select id="liveWho"></select></label>
       <label id="liveKgL" class="hide"><span id="liveKgB">Peso de la barra (kg)</span><span id="liveKgM" class="hide">Peso del balón (kg)</span><input type="number" id="liveKg" step="0.5" min="0" inputmode="decimal" style="width:90px"></label>
+      <label id="liveBwL" class="hide">Ejercicio<select id="liveBwEx"><option value="Sentadilla">Sentadilla</option><option value="Zancadas">Zancadas</option><option value="Flexiones">Flexiones</option><option value="Fondos">Fondos</option><option value="Dominadas">Dominadas</option></select></label>
+      <label id="liveBwStopL" class="hide">Parar al perder<select id="liveBwStop"><option value="0">Sin límite</option><option value="10">10 %</option><option value="20">20 %</option><option value="30">30 %</option><option value="40">40 %</option></select></label>
       <label id="liveDistL" class="hide">Distancia entre conos (m)<input type="number" id="liveDist" step="0.5" min="1" value="10" inputmode="decimal" style="width:90px"></label>
       <label id="liveTapeL">Alcance de pie con cinta (cm)<input type="number" id="liveTape" step="1" inputmode="numeric" placeholder="opcional" style="width:90px"></label>
       <label><input type="checkbox" id="liveVoice"> Voz</label>
@@ -2770,6 +2773,10 @@
     <section class="card">
       <h2>Test directo de 1RM</h2>
       <div id="r1Box"><p class="mut">Cargando…</p></div>
+    </section>
+    <section class="card">
+      <h2>Velocidad sin peso</h2>
+      <div id="vwBox"><p class="mut">Cargando…</p></div>
     </section>
     <section class="card">
       <h2>Zonas de frecuencia cardíaca</h2>
