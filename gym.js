@@ -1,7 +1,7 @@
 // ---------- Gimnasio: rutina semanal de fuerza por días, para un atleta o para un equipo ----------
 // Usa utilidades de app.js ($, esc, db, athlete, selfId, perf, esCoach, uid, persist, refresh, dayKey, planId, rmOf, sportOf, GS, gsDraw, mmss, say),
 // de entreno.js (entParaOps, entObjetivo, entParaNom, entIco, ENT_EXTRA, ejFoto, eLunes, eMas), de clase.js (clMedia, clDesc, CL_RMK, clT, clKgTxt, clEsC),
-// de tecnica.js (clCatDeEdad, clNino), de guia.js (ejGuiaHtml) y de salud.js (salUlt, salEstado, salAbre).
+// de tecnica.js (clCatDeEdad, clNino), de guia.js (ejGuiaHtml), de salud.js (salUlt, salEstado, salAbre) y de gesto.js (gcGymFig, gcGymUlt, gcAbreGym).
 // Solo usa ejercicios con animación y guía paso a paso (y foto cuando ya la hay).
 // Dosis: ACSM (2009) para la progresión de fuerza e hipertrofia; Schoenfeld (2016, 2017) para volumen y descansos;
 // Lloyd y cols. (2014) para niños y jóvenes; van Dyk (2019) para el nórdico; Harøy (2019) para el Copenhagen.
@@ -364,7 +364,29 @@ function gymHtml() {
   if (salud.bloquea) return h + `<div class="vBtns izq"><button class="mark set" data-gsal>${entIco('corazon')}Responder el cuestionario de salud</button></div>`;
   h += `<div class="vBtns izq"><button id="gyVer" class="mark set">${entIco('play')}${GYM.r ? 'Rehacer la rutina' : esC ? 'Armar la rutina' : 'Armar mi rutina'}</button>${GYM.r ? `<button id="gyOtra">${entIco('rayo')}Cambiar ejercicios</button>` : ''}</div>`;
   if (GYM.r) h += gymVista(GYM.r, esC);
-  return h;
+  return h + gymCamHtml(esC);
+}
+// ---------- revisar la técnica con la cámara (gesto.js): una serie grabada de lado, repetición a repetición ----------
+const gymCamOk = ex => typeof gcGymFig === 'function' && !!gcGymFig(ex);
+function gymCamUlt(ex, a) {
+  const u = a && gymCamOk(ex) && typeof gcGymUlt === 'function' ? gcGymUlt(a.id, ex) : null; if (!u) return '';
+  return `<p class="mut gymCamU">${entIco('camara')}<span>Última revisión con la cámara: <b>${u.v} %</b>${u.n ? ` · <span>${u.n} repeticiones</span>` : ''} · <span>${esc(new Date(u.d).toLocaleDateString(LANG === 'en' ? 'en' : LANG === 'pt' ? 'pt' : 'es', { day: 'numeric', month: 'short' }))}</span></span></p>`;
+}
+const GYM_CAM_G = { rodilla: 'Piernas', cadera: 'Cadera y parte de atrás del muslo', empuje: 'Empuje', tiron: 'Tirón', pot: 'Potencia', tronco: 'Tronco', brazo: 'Brazos' };
+function gymCamLista() {
+  const visto = new Set();
+  return Object.entries(GYM_CAM_G).map(([p, n]) => {
+    const L = [...Object.values(GYM_EJ[p] || {}).flat(), ...(p === 'cadera' ? ['Nórdico'] : [])].filter(e => gymCamOk(e) && !visto.has(e) && visto.add(e));
+    return [n, L]; }).filter(([, L]) => L.length);
+}
+function gymCamHtml(esC) {
+  if (typeof gcAbreGym !== 'function') return '';
+  const G = gymCamLista(), tt = x => typeof T === 'function' ? T(x) : x; if (!G.length) return '';
+  const sel = GYM.camEj && G.some(([, L]) => L.includes(GYM.camEj)) ? GYM.camEj : 'Sentadilla trasera';
+  return `<div class="gymCam"><h3 class="entH3">${entIco('camara')}Revisa la técnica con la cámara</h3>`
+    + `<p class="mut">${esC ? 'Graba de lado una serie de tu deportista' : 'Graba de lado una serie'}: Ímpetu cuenta las repeticiones, compara cada una con la figura del ejercicio y dice qué corregir. El vídeo no sale del teléfono.</p>`
+    + `<div class="entForm gymForm gymCamF"><label>Ejercicio<select id="gyCamEj">${G.map(([n, L]) => `<optgroup label="${esc(tt(n))}">${L.map(e => `<option${e === sel ? ' selected' : ''}>${esc(e)}</option>`).join('')}</optgroup>`).join('')}</select></label></div>`
+    + `<div class="vBtns izq"><button id="gyCam" class="mark set">${entIco('camara')}Revisar la técnica</button></div></div>`;
 }
 // cuestionario de salud: el atleta lo responde antes de su rutina; el entrenador ve quién falta o debe ir al médico
 function gymSalud(o, esC) {
@@ -405,7 +427,7 @@ function gymVista(R, esC) {
         + gymSerHtml(e, R.A.length === 1 ? R.A[0] : null)
         + `<dt>${e.sup || e.cir ? 'Descanso' : 'Descanso entre series'}</dt><dd>${clT(gymDes(e))}</dd><dt>Por qué ese descanso</dt><dd>${esc(e.cir ? 'En circuito descansas poco entre ejercicios: el objetivo es aguantar el esfuerzo con poca recuperación.' : e.sup?.endsWith('1') ? 'Mientras trabajas el músculo contrario, este descansa: así ahorras tiempo sin perder rendimiento (Robbins 2010).' : e.dw)}</dd>`
         + (R.A.length > 1 && (e.k || GYM_RMX[e.ex]) ? `<dt>Para cada deportista</dt><dd><table class="clEqT"><tbody>${R.A.map(a => `<tr><td translate="no">${esc(a.name)}</td><td>${esc(gymKg(a, e) || 'Sin 1RM medido')}</td></tr>`).join('')}</tbody></table></dd>` : '')
-        + `</dl>${e.alt ? `<div class="vBtns izq"><button data-gcam="${e.sk}">${entIco('rayo')}Cambiar este ejercicio</button></div>` : ''}</details>`;
+        + `</dl>${gymCamUlt(e.ex, R.A.length === 1 ? R.A[0] : null)}${e.alt || gymCamOk(e.ex) ? `<div class="vBtns izq">${gymCamOk(e.ex) ? `<button data-gtec="${esc(e.ex)}">${entIco('camara')}Revisar la técnica con la cámara</button>` : ''}${e.alt ? `<button data-gcam="${e.sk}">${entIco('rayo')}Cambiar este ejercicio</button>` : ''}</div>` : ''}</details>`;
     });
     h += `<p class="entNota">${entIco('corazon')}<span><b>Vuelta a la calma, 5 min:</b> caminar, respirar despacio y estirar suave lo que más trabajaste.</span></p>`
       + (R.A.length === 1 ? `<div class="vBtns izq"><button data-gdia="${k}">${entIco('play')}Empezar este día con guía</button></div>` : '')
@@ -429,7 +451,7 @@ function gymVista(R, esC) {
 function gymEnlaza(c) {
   const on = (s, f) => c.querySelectorAll(s).forEach(b => b.onclick = f);
   const guarda = o => { const st = gymSt(); st.o = o; gymGuarda(st); };
-  c.querySelectorAll('.gymForm select').forEach(x => x.onchange = () => {
+  c.querySelectorAll('.gymForm select:not(#gyCamEj)').forEach(x => x.onchange = () => {
     const o = gymLee(); if (x.id !== 'gySem' && x.id !== 'gyMet') { o.var = 0; o.cam = {}; } guarda(o); GYM.msg = '';
     if (GYM.r && x.id !== 'gyPara') GYM.r = gymGenera(o); else if (x.id === 'gyPara') GYM.r = null;
     entDibuja(); });
@@ -437,6 +459,9 @@ function gymEnlaza(c) {
   on('#gyOtra', () => { const o = gymLee(); o.var = (o.var || 0) + 1; o.cam = {}; o.listo = 1; guarda(o); GYM.msg = ''; GYM.r = gymGenera(o); entDibuja(); });
   on('[data-gcam]', e => { const sk = e.currentTarget.dataset.gcam, o = gymLee(); o.cam = { ...(o.cam || {}), [sk]: (o.cam?.[sk] || 0) + 1 }; o.listo = 1; guarda(o); GYM.msg = '';
     GYM.r = gymGenera(o); entDibuja(); const b = document.querySelector(`[data-gcam="${sk}"]`)?.closest('details.clEj'); if (b) { b.open = true; b.closest('details.gymDia')?.setAttribute('open', ''); b.scrollIntoView({ block: 'center' }); } });
+  on('[data-gtec]', e => typeof gcAbreGym === 'function' && gcAbreGym(e.currentTarget.dataset.gtec));
+  const ce = c.querySelector('#gyCamEj'); if (ce) ce.onchange = () => { GYM.camEj = ce.value; };
+  on('#gyCam', () => { const v = $('#gyCamEj')?.value; if (v && typeof gcAbreGym === 'function') { GYM.camEj = v; gcAbreGym(v); } });
   on('[data-gsal]', () => { const a = athlete(); if (a && typeof salAbre === 'function') { salAbre(a, false); $('#salDlg')?.addEventListener('close', () => entDibuja(), { once: true }); } });
   on('[data-gdia]', e => gymGuiada(GYM.r, +e.currentTarget.dataset.gdia));
   on('#gyImp', () => gymImprime(GYM.r));

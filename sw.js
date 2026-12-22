@@ -1,5 +1,5 @@
 // ponytail: caché primero, todo offline. Al cambiar index.html o app.js, sube la versión para que los teléfonos la actualicen.
-const CACHE = 'saltolab-v232', MODELS = 'saltolab-modelos';   // el detector de postura (~20 MB) no se borra al actualizar
+const CACHE = 'saltolab-v233', MODELS = 'saltolab-modelos';   // el detector de postura (~20 MB) no se borra al actualizar
 // Al instalar solo se baja lo necesario para abrir (código, iconos y la figura de Hoy). Las fotos se guardan al verlas y,
 // con el teléfono quieto unos segundos después de abrir, el resto se baja de a poco (rellena). Otros idiomas y el mapa, al usarlos.
 const FILES = ['./', './index.html', './lang.js', './app.js', './lesiones.js', './red.js', './entreno.js', './tecnica.js', './guia.js', './clase.js', './pizarra.js', './gesto.js', './deporte.js', './reglas.js', './asistente.js', './psico.js', './cuerpo.js', './salud.js', './gym.js', './supl.js', './rm1.js', './panel.js', './recorrido.js', './guia-salto.webp', './manifest.json', './icon-192.png', './icon-512.png', './maskable-512.png', './monochrome-512.png', './apple-touch-icon.png', './favicon.ico', './favicon.svg', './cuerpo.webp', './cuerpo-m.webp', './cuerpo-f.webp', './cuerpo-m.bin', './cuerpo-f.bin', './fuentes/inter.woff2', './fuentes/space-grotesk.woff2'];

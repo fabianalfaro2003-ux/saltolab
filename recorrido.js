@@ -9,7 +9,7 @@ function rcVistos() { try { const v = JSON.parse(localStorage.getItem('saltolab_
 function rcVisto(k) { const s = rcVistos(); s.add(k); localStorage.setItem('saltolab_rcVisto', JSON.stringify([...s].slice(-400))); }
 const rcApagado = () => localStorage.getItem('saltolab_rcOff') === '1';
 const rcVisible = el => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false; const s = getComputedStyle(el); return s.visibility !== 'hidden' && s.display !== 'none' && !el.closest('.hide, [hidden]'); };
-const RC_DLG = { pnDlg: 'panel', asisDlg: 'asistente', teamDlg: 'equipos', gcDlg: 'gesto' };   // ventanas con recorrido propio
+const RC_DLG = { pnDlg: 'panel', asisDlg: 'asistente', teamDlg: 'equipos', gcDlg: 'gesto', gcgDlg: 'gestoGym' };   // ventanas con recorrido propio
 
 // qué pantalla se ve ahora (null = ninguna con recorrido, o hay algo encima que no se debe tapar)
 function rcClave(manual) {
@@ -445,7 +445,7 @@ Object.assign(RCT, {
     s: 'Entrenar fuerza con un plan pensado para tu deporte.',
     u: 'Elige días, objetivo y material. Haz la sesión guiada y anota las cargas.',
     m: 'La fuerza, la potencia y la prevención de lesiones.',
-    p: [['#gySem', 'Los días de la semana.'], ['#gyVer', 'La rutina de cada día.'], ['#gyPlan', 'Pásala al planificador del equipo.']] },
+    p: [['#gySem', 'Los días de la semana.'], ['#gyVer', 'La rutina de cada día.'], ['#gyPlan', 'Pásala al planificador del equipo.'], ['#gyCam', 'Graba una serie de lado y la app te dice qué corregir en cada repetición.']] },
   'entreno:plan': { t: 'Plan de temporada', ic: 'cal',
     q: 'El macrociclo: la temporada planificada por fases hasta tus competencias.',
     s: 'Llegar en tu mejor forma al día que importa.',
@@ -727,6 +727,12 @@ Object.assign(RCT, {
     u: 'Graba de lado, con todo el cuerpo a la vista. Repite cada semana y mira si sube tu resultado.',
     m: 'Tu técnica, con una referencia objetiva.',
     p: [['#gcDlg .ejAnim', 'La figura con la que te vas a comparar.'], ['#gcDlg .gcTips', 'Cómo grabar para que salga bien.'], ['#gcDlg .vBtns', 'Graba ahora o elige un vídeo que ya tengas. No sale del teléfono.']] },
+  gestoGym: { t: 'Revisa la técnica con la cámara', ic: 'camara',
+    q: 'Grabas una serie de lado y la app cuenta las repeticiones, compara cada una con la figura del ejercicio y te dice qué corregir.',
+    s: 'Saber si la técnica aguanta toda la serie y qué cambiar primero.',
+    u: 'Graba la primera serie con un peso cómodo. Repite cada pocas semanas o al subir de peso y mira si tu resultado se mantiene.',
+    m: 'Tu técnica en los ejercicios de fuerza, la profundidad y el control de la bajada.',
+    p: [['#gcgDlg .ejAnim', 'La figura del ejercicio con la que se compara cada repetición.'], ['#gcgDlg .gcTips', 'Cómo grabar para que salga bien.'], ['#gcgDlg .vBtns', 'Graba ahora o elige un vídeo que ya tengas. No sale del teléfono.']] },
   'h:Vídeos para el entrenador': { t: 'Vídeos para el entrenador', ic: 'video',
     q: 'El atleta envía un vídeo corto y el entrenador lo comenta en el segundo exacto.',
     s: 'Corregir la técnica aunque no estén juntos.',

@@ -4,7 +4,9 @@
 // en orden, los fotogramas que más se parecen a cada postura clave de la figura.
 // Depende de app.js (POSE_V, esc, $, sonido, athlete), guia.js (EJ_ANIM, EJ_ANIM_DE, ejFrames, ejPiezas, ejCaja, ejAnim, EJ_SUELO, EJ_ESC)
 // y deporte.js (depLecDe, depT, depCamGuarda, depCamMejor, depInsignias).
-const GESTO = { lm: null, carga: null, ts: 0, dlg: null, sp: '', id: '' };
+// En Gimnasio (gcAbreGym) se graba una serie entera: se cuentan las repeticiones, cada una se compara con la figura del ejercicio
+// y se miden la bajada, la profundidad de la sentadilla, la barra pegada a las piernas y la línea del cuerpo cuando el ejercicio lo pide.
+const GESTO = { lm: null, carga: null, ts: 0, dlg: null, sp: '', id: '', src: null };
 const GC_PESO = { tr: 1.5, t: 1, k: 1, u: 1, e: .5 };
 const gestoT = s => typeof T === 'function' ? T(s) : s;
 function gcModelo() {
@@ -91,28 +93,35 @@ function gcConsejos(E) {
   return Object.entries(S).map(([k, L]) => { const md = L.reduce((a, b) => a + b, 0) / L.length; return { k, md, w: Math.abs(md) * GC_PESO[k] }; })
     .filter(x => Math.abs(x.md) >= 12).sort((a, b) => b.w - a.w).slice(0, 2).map(x => tx[x.k][x.md < 0 ? 0 : 1]);
 }
-// ---------- ventana ----------
-function gcAbre(sp, id) {
-  const l = depLecDe(sp, id), A = l?.fig && EJ_ANIM[l.fig]; if (!A) return;
-  Object.assign(GESTO, { sp, id });
+// ---------- de dónde sale la figura: una lección de «Tu deporte» o un ejercicio de Gimnasio ----------
+function gcSrcDep(sp, id) {
+  const l = depLecDe(sp, id), A = l?.fig && EJ_ANIM[l.fig]; if (!A) return null;
+  return { modo: 'gesto', dlg: 'gcDlg', n: l.n, A, fig: 'dep:' + l.fig, max: 15,
+    tips: ['Graba de lado, con todo el cuerpo dentro de la imagen y buena luz.', 'Haz el gesto una vez, completo, en 3 a 10 segundos de vídeo.', 'Deja el teléfono quieto, apoyado a la altura de tu cadera, a unos 3 o 4 metros.'],
+    mejor: aid => depCamMejor(aid, sp, id), guarda: (aid, pct) => depCamGuarda(aid, sp + ':' + id, pct), tras: () => typeof depDibuja === 'function' && depDibuja() };
+}
+function gcAbre(sp, id) { const s = gcSrcDep(sp, id); if (!s) return; Object.assign(GESTO, { sp, id }); gcVentana(s); }
+function gcVentana(src) {
+  GESTO.src = src;
   if (!GESTO.dlg) {
-    GESTO.dlg = document.createElement('dialog'); GESTO.dlg.id = 'gcDlg'; GESTO.dlg.className = 'gcDlg'; GESTO.dlg.setAttribute('aria-labelledby', 'gcTit');
+    GESTO.dlg = document.createElement('dialog'); GESTO.dlg.className = 'gcDlg'; GESTO.dlg.setAttribute('aria-labelledby', 'gcTit');
     document.body.append(GESTO.dlg);
     GESTO.dlg.addEventListener('close', () => { GESTO.parar = true; });
   }
+  GESTO.dlg.id = src.dlg;   // cada ventana tiene su recorrido (recorrido.js, RC_DLG)
   gcInicio(); if (!GESTO.dlg.open) GESTO.dlg.showModal(); if (typeof rcMira === 'function') rcMira();
 }
-function gcCab(l) {
-  return `<div class="gcCab"><h3 id="gcTit"><svg class="ic" aria-hidden="true"><use href="#i-camara"/></svg><span>${esc(depT('Compárate con la figura'))}</span></h3>`
-    + `<button class="gcX" id="gcCerrar" aria-label="${esc(gestoT('Cerrar'))}"><svg class="ic" aria-hidden="true"><use href="#i-no"/></svg></button></div><p class="gcLec">${esc(l.n)}</p>`;
+function gcCab() {
+  const g = GESTO.src.modo === 'serie';
+  return `<div class="gcCab"><h3 id="gcTit"><svg class="ic" aria-hidden="true"><use href="#i-camara"/></svg><span>${esc(depT(g ? 'Revisa tu técnica' : 'Compárate con la figura'))}</span></h3>`
+    + `<button class="gcX" id="gcCerrar" aria-label="${esc(gestoT('Cerrar'))}"><svg class="ic" aria-hidden="true"><use href="#i-no"/></svg></button></div><p class="gcLec">${esc(GESTO.src.n)}</p>`;
 }
 function gcInicio() {
-  const l = depLecDe(GESTO.sp, GESTO.id), a = athlete(), mej = a ? depCamMejor(a.id, GESTO.sp, GESTO.id) : 0;
-  GESTO.dlg.innerHTML = gcCab(l) + ejAnim('dep:' + l.fig, 'gcFig')
-    + `<ol class="gcTips"><li>${esc(depT('Graba de lado, con todo el cuerpo dentro de la imagen y buena luz.'))}</li>`
-    + `<li>${esc(depT('Haz el gesto una vez, completo, en 3 a 10 segundos de vídeo.'))}</li>`
-    + `<li>${esc(depT('Deja el teléfono quieto, apoyado a la altura de tu cadera, a unos 3 o 4 metros.'))}</li></ol>`
-    + (mej > 0 ? `<p class="mut">${esc(depT('Tu mejor resultado en este gesto:'))} <b>${mej}</b><b>%</b></p>` : '')
+  const S = GESTO.src, a = athlete(), mej = a ? S.mejor(a.id) : 0, g = S.modo === 'serie';
+  GESTO.dlg.innerHTML = gcCab() + ejAnim(S.fig, 'gcFig')
+    + `<ol class="gcTips">${S.tips.map(t => `<li>${esc(depT(t))}</li>`).join('')}</ol>`
+    + (S.aviso ? `<p class="depOjo">${esc(depT(S.aviso))}</p>` : '')
+    + (mej > 0 ? `<p class="mut">${esc(depT(g ? 'Tu mejor resultado en este ejercicio:' : 'Tu mejor resultado en este gesto:'))} <b>${mej}</b><b>%</b></p>` : '')
     + `<div class="vBtns"><button class="mark set" id="gcGrabB"><svg class="ic" aria-hidden="true"><use href="#i-grabar"/></svg><span>${esc(depT('Grabar vídeo'))}</span></button>`
     + `<button class="mark" id="gcEligeB"><svg class="ic" aria-hidden="true"><use href="#i-subir"/></svg><span>${esc(depT('Elegir un vídeo'))}</span></button>`
     + `<input type="file" accept="video/*" capture="environment" id="gcGrab" style="display:none"><input type="file" accept="video/*" id="gcElige" style="display:none"></div>`
@@ -124,15 +133,15 @@ function gcInicio() {
 function gcEnlaza() { $('#gcCerrar').onclick = () => GESTO.dlg.close(); }
 const gcEspera = (v, ev) => new Promise((ok, mal) => { const f = () => { v.removeEventListener(ev, f); v.removeEventListener('error', e); ok(); }, e = () => { v.removeEventListener(ev, f); mal(new Error('video')); }; v.addEventListener(ev, f); v.addEventListener('error', e); });
 async function gcAnaliza(file) {
-  const l = depLecDe(GESTO.sp, GESTO.id), A = EJ_ANIM[l.fig];
+  const S = GESTO.src, A = S.A, serie = S.modo === 'serie';
   GESTO.parar = false;
-  GESTO.dlg.innerHTML = gcCab(l) + `<div class="gcProg"><p id="gcEst">${esc(depT('Preparando el detector…'))}</p><div class="depBarra"><i id="gcBar" style="width:0%"></i></div></div>`;
+  GESTO.dlg.innerHTML = gcCab() + `<div class="gcProg"><p id="gcEst">${esc(depT('Preparando el detector…'))}</p><div class="depBarra"><i id="gcBar" style="width:0%"></i></div></div>`;
   gcEnlaza();
   const url = URL.createObjectURL(file), v = document.createElement('video');
   v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
   try {
     const [lm] = await Promise.all([gcModelo(), gcEspera(v, 'loadedmetadata')]);
-    const dur = Math.min(v.duration || 0, 15), paso = .1, w = v.videoWidth, h = v.videoHeight;
+    const dur = Math.min(v.duration || 0, S.max), paso = .1, w = v.videoWidth, h = v.videoHeight;
     if (!dur || !w) throw new Error('video');
     const Ls = [], T0 = [];
     $('#gcEst').textContent = depT('Buscando tus articulaciones…');
@@ -146,20 +155,27 @@ async function gcAnaliza(file) {
     }
     const vistos = Ls.filter(L => L && gcVid(L, w, h)).length;
     if (vistos < Math.max(4, Ls.length * .3)) return gcFallo(depT('No te encontré bien en el vídeo. Graba de lado, con todo el cuerpo dentro de la imagen y buena luz.'), url);
-    const F = ejFrames(A), Fk = F.map(gcFig), E = gcMejor(Fk, Ls, w, h);
-    if (!E || E.some(x => !x.r)) return gcFallo(depT('No pude comparar tu gesto con la figura. Prueba con otro vídeo, grabado de lado.'), url);
-    const d = E.reduce((s, x) => s + x.r.d, 0) / E.length, pct = gcPct(d), tips = gcConsejos(E);
-    // el paso con más diferencia: se enseña tu fotograma junto a la figura
-    const peor = E.reduce((b, x, i) => x.r.d > E[b].r.d ? i : b, 0);
-    v.currentTime = T0[E[peor].j]; await gcEspera(v, 'seeked');
+    const F = ejFrames(A), Fk = F.map(gcFig);
+    let R, tFrame, peorK;
+    if (serie) {
+      R = gcSerie(S.k, F, Ls, T0, w, h); if (!R) return gcFallo(depT('No pude comparar tu movimiento con la figura. Prueba con otro vídeo, grabado de lado y con todo el cuerpo a la vista.'), url);
+      tFrame = T0[R.ver.j]; peorK = R.ver.k;
+    } else {
+      const E = gcMejor(Fk, Ls, w, h);
+      if (!E || E.some(x => !x.r)) return gcFallo(depT('No pude comparar tu gesto con la figura. Prueba con otro vídeo, grabado de lado.'), url);
+      const d = E.reduce((s, x) => s + x.r.d, 0) / E.length;
+      peorK = E.reduce((b, x, i) => x.r.d > E[b].r.d ? i : b, 0);   // el paso con más diferencia: se enseña tu fotograma junto a la figura
+      R = { pct: gcPct(d), tips: gcConsejos(E) }; tFrame = T0[E[peorK].j];
+    }
+    v.currentTime = tFrame; await gcEspera(v, 'seeked');
     const cv = document.createElement('canvas'), es = Math.min(1, 480 / Math.max(w, h)); cv.width = Math.round(w * es); cv.height = Math.round(h * es);
     const cx = cv.getContext('2d'); cx.drawImage(v, 0, 0, cv.width, cv.height);
     GESTO.ts = Math.max(GESTO.ts + 1, performance.now());
     const L = lm.detectForVideo(v, GESTO.ts)?.landmarks?.[0]; if (L) gcEsqueleto(cx, L, cv.width, cv.height);
     URL.revokeObjectURL(url);
-    const a = athlete(), antes = a ? depCamMejor(a.id, GESTO.sp, GESTO.id) || null : null;
-    if (a) depCamGuarda(a.id, GESTO.sp + ':' + GESTO.id, pct);
-    gcResultado(l, A, F, pct, tips, peor, cv, antes);
+    const a = athlete(), antes = a ? S.mejor(a.id) || null : null;
+    if (a) S.guarda(a.id, R.pct, R);
+    gcResultado(A, F, R, peorK, cv, antes);
   } catch (e) {
     console.warn('gesto', e);
     gcFallo(depT('No pude abrir el vídeo o cargar el detector. Revisa tu conexión la primera vez y prueba con un vídeo más corto.'), url);
@@ -167,8 +183,7 @@ async function gcAnaliza(file) {
 }
 function gcFallo(txt, url) {
   if (url) URL.revokeObjectURL(url);
-  const l = depLecDe(GESTO.sp, GESTO.id);
-  GESTO.dlg.innerHTML = gcCab(l) + `<p class="depOjo">${esc(txt)}</p><div class="vBtns"><button class="mark set" id="gcOtra">${esc(depT('Probar otra vez'))}</button></div>`;
+  GESTO.dlg.innerHTML = gcCab() + `<p class="depOjo">${esc(txt)}</p><div class="vBtns"><button class="mark set" id="gcOtra">${esc(depT('Probar otra vez'))}</button></div>`;
   gcEnlaza(); $('#gcOtra').onclick = gcInicio;
 }
 function gcEsqueleto(cx, L, w, h) {
@@ -182,19 +197,168 @@ function gcFigPaso(A, F, i) {
   return `<svg viewBox="${B.x} ${B.y} ${B.w} ${B.h}" aria-hidden="true">${EJ_ESC[A.esc] || ''}<path d="M${B.x + 4} ${EJ_SUELO}H${B.x + B.w - 4}" class="eaS"/>`
     + `<g class="eaF"><path class="eaM f" d="${v.p2}"/><path class="eaM f" d="${v.b2}"/><path class="eaM" d="${v.tr}"/><path class="eaM" d="${v.p1}"/><path class="eaM" d="${v.b1}"/><circle class="eaH" r="7" cx="${v.hx}" cy="${v.hy}"/></g></svg>`;
 }
-function gcResultado(l, A, F, pct, tips, peor, cv, antes) {
-  const fr = pct >= 80 ? 'Muy parecido a la figura.' : pct >= 60 ? 'Bastante parecido a la figura.' : pct >= 40 ? 'Hay diferencias claras con la figura.' : 'Muy distinto a la figura: repasa los pasos de la lección.';
-  const nuevo = antes == null || pct > antes;
-  GESTO.dlg.innerHTML = gcCab(l)
+function gcResultado(A, F, R, peor, cv, antes) {
+  const S = GESTO.src, g = S.modo === 'serie', pct = R.pct, tips = R.tips;
+  const fr = pct >= 80 ? 'Muy parecido a la figura.' : pct >= 60 ? 'Bastante parecido a la figura.' : pct >= 40 ? 'Hay diferencias claras con la figura.' : g ? 'Muy distinto a la figura: repasa cómo se hace el ejercicio.' : 'Muy distinto a la figura: repasa los pasos de la lección.';
+  const nuevo = antes == null || pct > antes, un = g ? 'ejercicio' : 'gesto';
+  const dec = x => typeof fx === 'function' ? fx(x, 1) : x.toFixed(1);
+  GESTO.dlg.innerHTML = gcCab()
     + `<div class="gcRes"><b class="gcPct"><span>${pct}</span><small>%</small></b><p>${esc(depT(fr))}</p></div>`
-    + (tips.length ? `<p class="ejGt">${esc(depT('Para parecerte más'))}</p><ul class="ejOk gcCons">${tips.map(t => `<li>${esc(depT(t))}</li>`).join('')}</ul>` : `<p class="mut">${esc(depT('Tus ángulos se parecen a los de la figura en todos los pasos.'))}</p>`)
-    + `<p class="ejGt">${esc(depT('Donde más te alejas: paso {}').replace('{}', peor + 1))}</p><div class="gcComp"><figure><div class="gcCv"></div><figcaption>${esc(depT('Tú'))}</figcaption></figure>`
+    + (g ? (R.n ? `<div class="entDatos gcDatos"><span><small>${esc(depT('Repeticiones que vi'))}</small><b>${R.n}</b></span><span><small>${esc(depT('Cada repetición'))}</small><b>${dec(R.dur)} s</b></span>`
+        + (R.baj != null ? `<span><small>${esc(depT('Bajada'))}</small><b>${dec(R.baj)} s</b></span>` : '') + `</div>`
+        + `<p class="ejGt">${esc(depT('Repetición a repetición'))}</p><div class="gcReps" role="list">${R.reps.map((x, i) => `<span role="listitem" class="${i === R.peor ? 'peor' : ''}" style="--v:${x.pct}"><b>${x.pct}</b><i></i><small>${i + 1}</small></span>`).join('')}</div>`
+      : `<p class="mut">${esc(depT('No vi repeticiones completas, así que comparé todo tu movimiento con la figura. Para contar repeticiones, graba la serie entera y vuelve a la posición de partida al terminar cada una.'))}</p>`) : '')
+    + (tips.length ? `<p class="ejGt">${esc(depT(g ? 'Qué corregir' : 'Para parecerte más'))}</p><ul class="ejOk gcCons">${tips.map(t => `<li>${esc(depT(t))}</li>`).join('')}</ul>` : `<p class="mut">${esc(depT(g ? 'Tus ángulos se parecen a los de la figura en todas las repeticiones.' : 'Tus ángulos se parecen a los de la figura en todos los pasos.'))}</p>`)
+    + `<p class="ejGt">${esc(g && R.n ? depT('Donde más te alejas: repetición {}').replace('{}', R.peor + 1) : depT('Donde más te alejas: paso {}').replace('{}', peor + 1))}</p><div class="gcComp"><figure><div class="gcCv"></div><figcaption>${esc(depT('Tú'))}</figcaption></figure>`
     + `<figure>${gcFigPaso(A, F, peor)}<figcaption>${esc(depT('La figura'))}</figcaption></figure></div>`
-    + (athlete() ? `<p class="mut">${esc(nuevo ? depT('Guardado. Es tu mejor resultado en este gesto.') : depT('Guardado. Tu mejor resultado en este gesto:'))}${nuevo ? '' : ` <b>${antes}</b><b>%</b>`}</p>` : '')
-    + `<p class="mut gcNota">${esc(depT('Es una guía orientativa: compara ángulos de tu cuerpo con los de la figura. Para la nota de 1 a 5, piensa también en si te sale en partido o en competición.'))}</p>`
+    + (athlete() ? `<p class="mut">${esc(nuevo ? depT(`Guardado. Es tu mejor resultado en este ${un}.`) : depT(`Guardado. Tu mejor resultado en este ${un}:`))}${nuevo ? '' : ` <b>${antes}</b><b>%</b>`}</p>` : '')
+    + `<p class="mut gcNota">${esc(depT(g ? 'Es una guía orientativa: compara los ángulos de tu cuerpo, vistos de lado, con los de la figura. No ve si la espalda se redondea ni si las rodillas se van hacia dentro: para eso, que te mire un entrenador.' : 'Es una guía orientativa: compara ángulos de tu cuerpo con los de la figura. Para la nota de 1 a 5, piensa también en si te sale en partido o en competición.'))}</p>`
     + `<div class="vBtns"><button class="mark set" id="gcOtra">${esc(depT('Probar otra vez'))}</button><button id="gcFin">${esc(gestoT('Cerrar'))}</button></div>`;
   GESTO.dlg.querySelector('.gcCv').append(cv);
   gcEnlaza(); $('#gcOtra').onclick = gcInicio; $('#gcFin').onclick = () => GESTO.dlg.close();
   if (typeof sonido === 'function') sonido(pct >= 80 ? 'logro' : 'listo');
-  if (typeof depDibuja === 'function') depDibuja();
+  S.tras?.();
 }
+
+// ---------- Gimnasio: una serie entera, repetición a repetición ----------
+// Por figura: sq sentadillas (profundidad), bis bisagras (rodillas), barra (pesas pegadas a las piernas),
+// linea (cuerpo recto de hombros a tobillos), bajo: índice de la postura de abajo, para medir cuánto dura la bajada.
+const GC_GYM = {
+  sq: ['sentadilla', 'goblet', 'trasera', 'frontal'], bis: ['bisagra', 'bisagraB', 'pmUna'], barra: ['bisagra', 'bisagraB', 'pesoMuerto', 'remoB', 'pmUna'],
+  linea: ['flexion', 'flexionPies', 'remoI'],
+  bajo: { sentadilla: 1, goblet: 1, trasera: 1, frontal: 1, bulgara: 1, zancada: 1, bisagra: 1, bisagraB: 1, pmUna: 1, flexion: 1, flexionPies: 1, banca: 0, bancaDb: 0, inclinado: 0, fondos: 1, fondosB: 1, nordico: 1 },
+  // quietos, de frente o con giros: la vista de lado no sirve para compararlos
+  no: ['plancha', 'planchaL', 'granjero', 'pallof', 'deadbug', 'birddog', 'copenhagen', 'talones'] };
+const gcGymFig = ex => { const k = typeof EJ_ANIM_DE === 'object' && EJ_ANIM_DE[ex], A = k && EJ_ANIM[k]; return A && A.k.length >= 2 && !GC_GYM.no.includes(k) ? k : null; };
+// puntos de la figura y del vídeo con los mismos nombres (media de los dos lados cuando se ven)
+const gcMed = (...P) => { const Q = P.filter(Boolean); return Q.length ? [Q.reduce((s, p) => s + p[0], 0) / Q.length, Q.reduce((s, p) => s + p[1], 0) / Q.length] : null; };
+const gcPtsFig = J => ({ S: J.S, P: J.P, K: gcMed(J.K1, J.K2), A: gcMed(J.A1, J.A2), W: gcMed(J.W1, J.W2) });
+function gcPtsVid(L, w, h, sg) {
+  const p = i => L[i] && (L[i].visibility ?? 1) >= .5 ? [L[i].x * w * sg, L[i].y * h] : null;
+  return { S: gcMed(p(11), p(12)), P: gcMed(p(23), p(24)), K: gcMed(p(25), p(26)), A: gcMed(p(27), p(28)), W: gcMed(p(15), p(16)) };
+}
+const gcDist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+// pesas por delante de los tobillos, en largos de pierna (cadera–tobillo)
+const gcBarra = Q => Q.W && Q.A && Q.P ? (Q.W[0] - Q.A[0]) / (gcDist(Q.P, Q.A) || 1) : null;
+// cadera por debajo (+) o por encima (−) de la recta hombro–tobillo, en largos de cuerpo
+const gcLinea = Q => { if (!Q.S || !Q.A || !Q.P) return null; const dx = Q.A[0] - Q.S[0]; if (Math.abs(dx) < 1e-6) return null;
+  return (Q.P[1] - (Q.S[1] + (Q.P[0] - Q.S[0]) / dx * (Q.A[1] - Q.S[1]))) / (gcDist(Q.S, Q.A) || 1); };
+const gcPromLados = (V, k) => { const L = [V?.a?.[k], V?.b?.[k]].filter(x => x != null); return L.length ? L.reduce((s, x) => s + x, 0) / L.length : null; };
+const gcMedia = L => { const Q = L.filter(x => x != null && isFinite(x)); return Q.length ? Q.reduce((s, x) => s + x, 0) / Q.length : null; };
+// separa las repeticiones: s = 0 en la postura de descanso, 1 en la del otro extremo; una repetición sale del descanso, llega al otro extremo y vuelve
+function gcCortaReps(Fk, Vs) {
+  let g = 1, dm = -1;
+  for (let i = 1; i < Fk.length; i++) { const d = gcDif(Fk[0], Fk[i])?.d ?? 0; if (d > dm) { dm = d; g = i; } }
+  let s = Vs.map(V => { const a = V && gcDif(Fk[0], V), b = V && gcDif(Fk[g], V); return a && b ? a.d / (a.d + b.d + 1e-6) : null; });
+  // huecos: el valor más cercano; luego media de 3
+  const idx = s.map((x, i) => x == null ? -1 : i).filter(i => i >= 0); if (idx.length < 4) return null;
+  s = s.map((x, i) => x != null ? x : s[idx.reduce((b, j) => Math.abs(j - i) < Math.abs(b - i) ? j : b, idx[0])]);
+  s = s.map((x, i) => (s[Math.max(0, i - 1)] + x + s[Math.min(s.length - 1, i + 1)]) / 3);
+  // descanso: la postura en la que empieza el vídeo
+  const ini = s.slice(0, Math.max(3, Math.round(s.length * .1))).sort((a, b) => a - b), med = ini[ini.length >> 1], rest = med > .5 ? g : 0;
+  if (rest) s = s.map(x => 1 - x);
+  // umbrales según el recorrido que se ve (una sentadilla corta también cuenta como repetición)
+  const ord = [...s].sort((a, b) => a - b), p5 = ord[Math.floor(ord.length * .05)], p95 = ord[Math.floor(ord.length * .95)], amp = p95 - p5;
+  if (amp < .2) return { reps: [], rest, g, s };
+  const lo = p5 + amp * .35, hi = p5 + amp * .65, reps = []; let enRep = false, i0 = null, ip = 0;
+  s.forEach((x, i) => {
+    if (!enRep) { if (x < lo) i0 = i; else if (x > hi && i0 != null) { enRep = true; ip = i; } }
+    else { if (x > s[ip]) ip = i; if (x < lo) { reps.push({ i0, ip, i1: i }); enRep = false; i0 = i; } }
+  });
+  // figuras de varias posturas (saltos): si el gesto pasa dos veces cerca del otro extremo (agacharse y caer), se juntan esas puntas en una repetición
+  if (!rest && Fk.length > 2) {
+    const sf = [...Fk, Fk[0]].map(F => { const a = gcDif(Fk[0], F)?.d ?? 0, b = gcDif(Fk[g], F)?.d ?? 0; return a / (a + b + 1e-6); });
+    let pp = 0, ar = false; sf.forEach(x => { if (!ar && x > .65) { ar = true; pp++; } else if (ar && x < .25) ar = false; });
+    if (pp > 1) { const J = []; for (let i = 0; i + pp <= reps.length; i += pp) { const G = reps.slice(i, i + pp); J.push({ i0: G[0].i0, ip: G.reduce((b, r) => s[r.ip] > s[b] ? r.ip : b, G[0].ip), i1: G[pp - 1].i1 }); } reps.splice(0, reps.length, ...J); }
+  }
+  // cada repetición empieza y acaba en el punto más cercano al descanso entre su punta y la de al lado
+  const minEn = (a, b) => { let m = a; for (let i = a; i <= b; i++) if (s[i] < s[m]) m = i; return m; };
+  reps.forEach((r, n) => { r.i0 = minEn(n ? reps[n - 1].ip : 0, r.ip); r.i1 = minEn(r.ip, n < reps.length - 1 ? reps[n + 1].ip : s.length - 1); });
+  // el movimiento empieza al dejar el descanso y acaba al volver (para medir tiempos sin contar la pausa)
+  const tol = amp * .08;
+  reps.forEach(r => { let a = r.ip; while (a > r.i0 && s[a - 1] > s[r.i0] + tol) a--; r.m0 = Math.max(r.i0, a - 1);
+    let b = r.ip; while (b < r.i1 && s[b + 1] > s[r.i1] + tol) b++; r.m1 = Math.min(r.i1, b + 1); });
+  return { reps, rest, g, s };
+}
+// análisis de la serie: devuelve % global, % por repetición, tiempos, consejos y el fotograma que se enseña
+function gcSerie(k, F, Ls, T0, w, h) {
+  const Fk = F.map(gcFig), P0 = F.map(gcPtsFig);
+  const coste = E => E ? E.reduce((s, x) => s + (x.r ? x.r.d : 90), 0) : Infinity;
+  const op = [1, -1].map(sg => { const Vs = Ls.map(L => L ? gcVid(L, w, h, sg) : null); return { sg, Vs, E: gcEmpareja(Fk, Vs) }; });
+  const { sg, Vs } = coste(op[0].E) <= coste(op[1].E) ? op[0] : op[1];
+  const Q = Ls.map(L => L ? gcPtsVid(L, w, h, sg) : null);
+  const corte = gcCortaReps(Fk, Vs), R = [];
+  (corte?.reps || []).slice(0, 30).forEach(({ i0, ip, i1, m0, m1 }) => {
+    const E = gcEmpareja(Fk, Vs.slice(i0, i1 + 1)); if (!E || E.some(x => !x.r)) return;
+    E.forEach(x => { x.j += i0; });
+    R.push({ i0, ip, i1, m0, m1, E, pct: gcPct(E.reduce((s, x) => s + x.r.d, 0) / E.length) });
+  });
+  let todo = !R.length;
+  if (todo) {   // sin repeticiones completas: todo el vídeo como un solo gesto
+    const E = gcEmpareja(Fk, Vs); if (!E || E.some(x => !x.r)) return null;
+    R.push({ i0: 0, ip: E[E.length - 1].j, i1: Vs.length - 1, m0: 0, m1: Vs.length - 1, E, pct: gcPct(E.reduce((s, x) => s + x.r.d, 0) / E.length) });
+  }
+  const pct = Math.round(R.reduce((s, r) => s + r.pct, 0) / R.length), peor = R.reduce((b, r, i) => r.pct < R[b].pct ? i : b, 0);
+  const Ep = R[peor].E, kp = Ep.reduce((b, x, i) => x.r.d > Ep[b].r.d ? i : b, 0);
+  // medidas propias del ejercicio, en la postura de abajo (o la más lejana del descanso)
+  const b = GC_GYM.bajo[k] ?? corte?.g ?? F.length - 1, en = r => todo ? r.E[Math.min(b, r.E.length - 1)].j : r.ip;   // el punto de giro de cada repetición
+  const esp = [], fuera = new Set();
+  if (GC_GYM.sq.includes(k)) {   // profundidad: el muslo de la figura queda paralelo al suelo o un poco más abajo
+    const f = gcPromLados(Fk[b], 't'), v = gcMedia(R.map(r => gcPromLados(Vs[en(r)], 't')));
+    if (f != null && v != null && f - v > 18) { esp.push('Baja más: busca los muslos paralelos al suelo, sin perder la espalda recta.'); fuera.add('t').add('k'); }
+  }
+  if (GC_GYM.bis.includes(k)) {
+    const f = gcPromLados(Fk[b], 'k'), v = gcMedia(R.map(r => gcPromLados(Vs[en(r)], 'k')));
+    if (f != null && v != null && v - f > 25) { esp.push('Dobla menos las rodillas: lleva la cadera hacia atrás, no hacia abajo.'); fuera.add('k'); }
+  }
+  if (GC_GYM.barra.includes(k)) {
+    const f = gcBarra(P0[b]), v = gcMedia(R.map(r => Q[en(r)] && gcBarra(Q[en(r)])));
+    if (f != null && v != null && v - f > .2) esp.push(/remo/i.test(k) ? 'Tira de la barra hacia el ombligo, cerca del cuerpo.' : 'Lleva el peso pegado a las piernas durante toda la bajada y la subida.');
+  }
+  if (GC_GYM.linea.includes(k)) {
+    const d = gcMedia(R.flatMap(r => r.E.map((x, i) => { const q = Q[x.j] && gcLinea(Q[x.j]), f = gcLinea(P0[i]); return q != null && f != null ? q - f : null; })));
+    if (d != null && d > .05) { esp.push('La cadera se te cae: aprieta glúteos y abdomen para ir recto de hombros a tobillos.'); fuera.add('tr'); }
+    else if (d != null && d < -.05) { esp.push('Llevas la cadera alta: bájala hasta formar una línea recta de hombros a tobillos.'); fuera.add('tr'); }
+  }
+  // tiempos: duración de cada repetición y de la bajada
+  const dur = todo ? null : gcMedia(R.map(r => T0[r.m1] - T0[r.m0]));
+  let baj = null;
+  if (!todo && GC_GYM.bajo[k] != null && F.length === 2) {
+    const rest = corte.rest;
+    baj = gcMedia(R.map(r => rest !== b ? T0[r.ip] - T0[r.m0] : T0[r.m1] - T0[r.ip]));
+    if (baj != null && k === 'nordico' && baj < 1.5) esp.push('Baja más despacio: frena la caída todo lo que puedas, unos 3 segundos o más.');
+    else if (baj != null && k !== 'nordico' && baj < .8) esp.push('Controla la bajada: de 1 a 2 segundos, sin dejarte caer.');
+  }
+  if (R.length >= 4) {
+    const pri = (R[0].pct + R[1].pct) / 2, ult = (R[R.length - 1].pct + R[R.length - 2].pct) / 2;
+    if (pri - ult >= 12) esp.push('Tu técnica empeora en las últimas repeticiones: baja un poco el peso o haz menos repeticiones por serie.');
+  }
+  const gen = gcConsejosK(R.flatMap(r => r.E)).filter(x => !fuera.has(x.k)).map(x => x.t);
+  return { pct, n: todo ? 0 : R.length, reps: todo ? [] : R.map(r => ({ pct: r.pct })), peor, dur, baj,
+    tips: [...esp, ...gen].slice(0, 3), ver: { j: Ep[kp].j, k: kp } };
+}
+// los consejos de siempre, con su ángulo (para no repetir lo que ya dice un consejo propio del ejercicio)
+function gcConsejosK(E) {
+  const t = gcConsejos(E), S = {};
+  E.forEach(({ r }) => r && Object.entries(r.D).forEach(([k, L]) => L.forEach(d => (S[k] ??= []).push(d))));
+  const tx = { k: ['Dobla más las rodillas.', 'Dobla un poco menos las rodillas.'], tr: ['Inclina más el tronco hacia delante.', 'Endereza un poco el tronco.'],
+    t: ['Lleva más la pierna hacia delante.', 'Lleva más la pierna hacia atrás.'], u: ['Sube más los brazos.', 'Baja un poco los brazos.'], e: ['Dobla más los codos.', 'Estira más los codos.'] };
+  return t.map(s => ({ t: s, k: Object.keys(tx).find(k => tx[k].includes(s)) }));
+}
+// lo guardado: por atleta y ejercicio, los 10 últimos {d, v, n}
+const GC_GYM_KEY = 'saltolab_gymcam';
+const gcGymCam = () => { try { return JSON.parse(localStorage.getItem(GC_GYM_KEY) || '{}'); } catch { return {}; } };
+function gcGymGuarda(aid, ex, v, n) { const o = gcGymCam(), L = ((o[aid] ??= {})[ex] ??= []); L.push({ d: new Date().toISOString(), v: Math.round(v), n: n || 0 }); o[aid][ex] = L.slice(-10); try { localStorage.setItem(GC_GYM_KEY, JSON.stringify(o)); } catch {} }
+const gcGymMejor = (aid, ex) => Math.max(0, ...(gcGymCam()[aid]?.[ex] || []).map(x => x.v));
+const gcGymUlt = (aid, ex) => (gcGymCam()[aid]?.[ex] || []).at(-1) || null;
+function gcSrcGym(ex) {
+  const k = gcGymFig(ex); if (!k) return null;
+  const a = athlete(), menor = a?.age && +a.age < 18;
+  return { modo: 'serie', dlg: 'gcgDlg', n: ex, k, A: EJ_ANIM[k], fig: ex, max: 30,
+    tips: ['Pon el teléfono de lado, quieto, a la altura de la cadera y a 3 o 4 metros, con todo el cuerpo y el peso dentro de la imagen.',
+      'Graba una serie entera, de 3 a 10 repeticiones (hasta 30 segundos). Empieza y termina cada repetición en la posición de partida.',
+      'Usa un peso con el que hagas bien todas las repeticiones. Si algo duele, para.'],
+    aviso: menor ? 'Si tienes menos de 18 años, graba con poco peso o solo con la barra, y con un adulto que sepa de técnica cerca.' : '',
+    mejor: aid => gcGymMejor(aid, ex), guarda: (aid, pct, R) => gcGymGuarda(aid, ex, pct, R?.n), tras: () => typeof entDibuja === 'function' && document.querySelector('.gymForm') && entDibuja() };
+}
+function gcAbreGym(ex) { const s = gcSrcGym(ex); if (s) gcVentana(s); }
