@@ -303,40 +303,44 @@ function gcSerie(k, F, Ls, T0, w, h) {
   // medidas propias del ejercicio, en la postura de abajo (o la más lejana del descanso)
   const b = GC_GYM.bajo[k] ?? corte?.g ?? F.length - 1, en = r => todo ? r.E[Math.min(b, r.E.length - 1)].j : r.ip;   // el punto de giro de cada repetición
   const esp = [], fuera = new Set();
+  // un consejo propio cuenta si falla en al menos un tercio de las repeticiones; si no son todas, se dice en cuáles
+  const cuales = L => { const n = L.filter(Boolean).length; return n && n >= Math.max(1, Math.ceil(L.length / 3)) ? (n === L.length || todo ? '' : ` (${n === 1 ? 'repetición' : 'repeticiones'} ${gcLista(L.map((x, i) => x ? i + 1 : 0).filter(Boolean))})`) : null; };
+  const pon = (L, t, ...k) => { const c = cuales(L); if (c == null) return; esp.push({ t, c }); k.forEach(x => fuera.add(x)); };
   if (GC_GYM.sq.includes(k)) {   // profundidad: el muslo de la figura queda paralelo al suelo o un poco más abajo
-    const f = gcPromLados(Fk[b], 't'), v = gcMedia(R.map(r => gcPromLados(Vs[en(r)], 't')));
-    if (f != null && v != null && f - v > 18) { esp.push('Baja más: busca los muslos paralelos al suelo, sin perder la espalda recta.'); fuera.add('t').add('k'); }
+    const f = gcPromLados(Fk[b], 't');
+    if (f != null) pon(R.map(r => { const v = gcPromLados(Vs[en(r)], 't'); return v != null && f - v > 18; }), 'Baja más: busca los muslos paralelos al suelo, sin perder la espalda recta.', 't', 'k');
   }
   if (GC_GYM.bis.includes(k)) {
-    const f = gcPromLados(Fk[b], 'k'), v = gcMedia(R.map(r => gcPromLados(Vs[en(r)], 'k')));
-    if (f != null && v != null && v - f > 25) { esp.push('Dobla menos las rodillas: lleva la cadera hacia atrás, no hacia abajo.'); fuera.add('k'); }
+    const f = gcPromLados(Fk[b], 'k');
+    if (f != null) pon(R.map(r => { const v = gcPromLados(Vs[en(r)], 'k'); return v != null && v - f > 25; }), 'Dobla menos las rodillas: lleva la cadera hacia atrás, no hacia abajo.', 'k');
   }
   if (GC_GYM.barra.includes(k)) {
-    const f = gcBarra(P0[b]), v = gcMedia(R.map(r => Q[en(r)] && gcBarra(Q[en(r)])));
-    if (f != null && v != null && v - f > .2) esp.push(/remo/i.test(k) ? 'Tira de la barra hacia el ombligo, cerca del cuerpo.' : 'Lleva el peso pegado a las piernas durante toda la bajada y la subida.');
+    const f = gcBarra(P0[b]);
+    if (f != null) pon(R.map(r => { const v = Q[en(r)] && gcBarra(Q[en(r)]); return v != null && v - f > .2; }), /remo/i.test(k) ? 'Tira de la barra hacia el ombligo, cerca del cuerpo.' : 'Lleva el peso pegado a las piernas durante toda la bajada y la subida.');
   }
   if (GC_GYM.linea.includes(k)) {
-    const d = gcMedia(R.flatMap(r => r.E.map((x, i) => { const q = Q[x.j] && gcLinea(Q[x.j]), f = gcLinea(P0[i]); return q != null && f != null ? q - f : null; })));
-    if (d != null && d > .05) { esp.push('La cadera se te cae: aprieta glúteos y abdomen para ir recto de hombros a tobillos.'); fuera.add('tr'); }
-    else if (d != null && d < -.05) { esp.push('Llevas la cadera alta: bájala hasta formar una línea recta de hombros a tobillos.'); fuera.add('tr'); }
+    const dr = R.map(r => gcMedia(r.E.map((x, i) => { const q = Q[x.j] && gcLinea(Q[x.j]), f = gcLinea(P0[i]); return q != null && f != null ? q - f : null; })));
+    pon(dr.map(d => d != null && d > .05), 'La cadera se te cae: aprieta glúteos y abdomen para ir recto de hombros a tobillos.', 'tr');
+    if (!fuera.has('tr')) pon(dr.map(d => d != null && d < -.05), 'Llevas la cadera alta: bájala hasta formar una línea recta de hombros a tobillos.', 'tr');
   }
   // tiempos: duración de cada repetición y de la bajada
   const dur = todo ? null : gcMedia(R.map(r => T0[r.m1] - T0[r.m0]));
   let baj = null;
   if (!todo && GC_GYM.bajo[k] != null && F.length === 2) {
-    const rest = corte.rest;
-    baj = gcMedia(R.map(r => rest !== b ? T0[r.ip] - T0[r.m0] : T0[r.m1] - T0[r.ip]));
-    if (baj != null && k === 'nordico' && baj < 1.5) esp.push('Baja más despacio: frena la caída todo lo que puedas, unos 3 segundos o más.');
-    else if (baj != null && k !== 'nordico' && baj < .8) esp.push('Controla la bajada: de 1 a 2 segundos, sin dejarte caer.');
+    const rest = corte.rest, B = R.map(r => rest !== b ? T0[r.ip] - T0[r.m0] : T0[r.m1] - T0[r.ip]);
+    baj = gcMedia(B);
+    if (k === 'nordico') pon(B.map(x => x < 1.5), 'Baja más despacio: frena la caída todo lo que puedas, unos 3 segundos o más.');
+    else pon(B.map(x => x < .8), 'Controla la bajada: de 1 a 2 segundos, sin dejarte caer.');
   }
   if (R.length >= 4) {
     const pri = (R[0].pct + R[1].pct) / 2, ult = (R[R.length - 1].pct + R[R.length - 2].pct) / 2;
-    if (pri - ult >= 12) esp.push('Tu técnica empeora en las últimas repeticiones: baja un poco el peso o haz menos repeticiones por serie.');
+    if (pri - ult >= 12) esp.push({ t: 'Tu técnica empeora en las últimas repeticiones: baja un poco el peso o haz menos repeticiones por serie.', c: '' });
   }
   const gen = gcConsejosK(R.flatMap(r => r.E)).filter(x => !fuera.has(x.k)).map(x => x.t);
   return { pct, n: todo ? 0 : R.length, reps: todo ? [] : R.map(r => ({ pct: r.pct })), peor, dur, baj,
-    tips: [...esp, ...gen].slice(0, 3), ver: { j: Ep[kp].j, k: kp } };
+    tips: [...esp.map(x => depT(x.t) + x.c), ...gen].slice(0, 3), ver: { j: Ep[kp].j, k: kp } };
 }
+const gcLista = L => L.join(', ');
 // los consejos de siempre, con su ángulo (para no repetir lo que ya dice un consejo propio del ejercicio)
 function gcConsejosK(E) {
   const t = gcConsejos(E), S = {};
