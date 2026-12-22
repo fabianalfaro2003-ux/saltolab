@@ -20,7 +20,7 @@
   if (caso === '3') db.injuries.push({ id: id(), u: now, athlete: a.id, date: iso(3, 12), zone: 'Tobillo', side: 'Derecha', sev: 1, days: 10, note: '' });
   [[0, 'Fuerza', 60, 7], [1, 'Técnica', 60, 5], [3, 'Velocidad', 50, 8]].forEach(([d, type, min, rpe]) => db.plans.push({ id: 'p' + key(d) + a.id, u: now, athlete: a.id, date: new Date(key(d) + 'T12:00').toISOString(), type, min, rpe }));
   if (caso !== '3') db.events.push({ id: id(), u: now, athlete: 'equipo', date: new Date(key(caso === '1' ? 18 : 5) + 'T12:00').toISOString(), end: new Date(key(caso === '1' ? 18 : 5) + 'T12:00').toISOString(), type: 'Competición', name: 'Partido' });
-  const M = new Map(Object.entries({ saltolab: JSON.stringify(db), saltolab_lang: lang, saltolab_perfil: caso === '3' ? 'coach' : 'atleta', saltolab_self: caso === '3' ? 'otro' : a.id, saltolab_rcOff: '1', saltolab_tourI: 'done', saltolab_ctaNo: String(now), saltolab_snd: '0',
+  const M = new Map(Object.entries({ saltolab: JSON.stringify(db), saltolab_lang: lang, saltolab_perfil: caso === '3' ? 'coach' : 'atleta', saltolab_self: caso === '3' ? 'otro' : a.id, saltolab_rcOff: '1', saltolab_noacc: '1', saltolab_tourI: 'done', saltolab_ctaNo: String(now), saltolab_snd: '0',
     saltolab_obj: JSON.stringify({ role: caso === '3' ? 'coach' : 'atleta', goals: ['sport'], sport: a.sport, focus: {}, done: 1 }) }));
   const mem = { getItem: k => M.has(String(k)) ? M.get(String(k)) : null, setItem: (k, v) => void M.set(String(k), String(v)), removeItem: k => void M.delete(String(k)), clear: () => M.clear(), key: i => [...M.keys()][i] ?? null, get length() { return M.size; } };
   Object.defineProperty(window, 'localStorage', { value: mem, configurable: true });
