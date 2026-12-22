@@ -160,6 +160,12 @@ const ASIS_GUIA = [
       ['Open Coach (+ button or More). It has four parts: Today (the day’s session step by step, adjusted to how you feel), Class, Plan (the macrocycle for your sport) and Learn.', 'The plan is saved on that phone.'],
       ['Abra Treinador (botão + ou Mais). Tem quatro partes: Hoje (a sessão do dia passo a passo, ajustada a como você chega), Aula, Plano (o macrociclo do seu esporte) e Aprenda.', 'O plano fica salvo nesse celular.']],
     go: [['e:hoy', ['Abrir Entrenador', 'Open Coach', 'Abrir Treinador']], ['e:plan', ['Ver el plan', 'See the plan', 'Ver o plano']]], rel: ['clase', 'calentamiento'] },
+  { id: 'entrenadoria', ic: 'rayo', t: ['¿Entreno fuerte hoy? Preguntar al entrenador con IA', 'Should I train hard today? Ask the AI coach', 'Treino forte hoje? Perguntar ao treinador com IA'],
+    k: 'entreno fuerte hoy puedo entrenar duro cansado descanso inteligencia artificial entrenador ia consejo salto bajo carga sueno molestias train hard today tired rest ai coach advice treinar forte hoje cansado treinador ia conselho',
+    a: [['Abre «Pregunta al entrenador (IA)» en Hoy o en Entrenador. Responde con tus saltos, tu carga, tu sueño, tus molestias y tu plan, y te dice por qué.', 'Nunca te manda más fuerte de lo que marca tu semáforo. Necesita cuenta e internet, y gasta 1 de tus 20 usos de IA del mes.'],
+      ['Open “Ask the coach (AI)” in Today or in Coach. It answers with your jumps, load, sleep, aches and plan, and tells you why.', 'It never pushes you harder than your traffic light allows. It needs an account and internet, and uses 1 of your 20 AI uses a month.'],
+      ['Abra «Pergunte ao treinador (IA)» em Hoje ou em Treinador. Ele responde com seus saltos, sua carga, seu sono, suas dores e seu plano, e diz por quê.', 'Nunca manda você treinar mais forte do que o seu semáforo permite. Precisa de conta e internet, e gasta 1 dos seus 20 usos de IA do mês.']],
+    go: [['ica', ['Abrir el entrenador con IA', 'Open the AI coach', 'Abrir o treinador com IA']]], rel: ['entrenador', 'disponibilidad', 'ia'] },
   { id: 'clase', ic: 'nota', t: ['Armar una clase o sesión completa', 'Build a full class or session', 'Montar uma aula ou sessão completa'],
     k: 'clase sesion completa armar crear rutina ejercicios series repeticiones descanso descansar pausa calentamiento vuelta calma grupo equipo voz guardar mis clases class session workout routine exercises aula treino rotina exercicios',
     a: [['En Entrenador › Clase eliges deporte, nivel, edad, objetivo, material, duración y jugadores, y sale una sesión completa: calentamiento, parte principal, técnica y vuelta a la calma.', 'Arriba está la clase de hoy, elegida según el plan y cómo llega el atleta.', 'Puedes editarla y guardarla en «Mis clases», hacerla para un grupo con los kilos de cada atleta y seguirla con voz.'],
@@ -204,10 +210,10 @@ const ASIS_GUIA = [
     go: [['s:nutri:4', ['Abrir Ayuno', 'Open Fasting', 'Abrir Jejum']]], rel: ['nutricion'] },
   { id: 'ia', ic: 'rayo', t: ['Cuántos usos de IA tengo', 'How many AI uses I have', 'Quantos usos de IA eu tenho'],
     k: 'ia inteligencia artificial usos limite cuantos quedan mes 20 gratis costo foto plato coach asistente ai uses limit month left ia usos limite',
-    a: [['Cada cuenta tiene 20 usos de IA al mes. Los gastan la foto del plato, la pregunta al coach de nutrición, la orientación de lesiones con foto y este asistente cuando no encuentra la respuesta en la guía.', 'Para usar la IA hace falta entrar con tu cuenta y tener internet. Después de cada uso la app te dice cuántos te quedan.'],
-      ['Each account has 20 AI uses a month. They’re used by the plate photo, the nutrition coach question, injury guidance with a photo and this assistant when it can’t find the answer in the guide.', 'To use the AI you need to be signed in and online. After each use the app tells you how many you have left.'],
-      ['Cada conta tem 20 usos de IA por mês. Eles são gastos pela foto do prato, pela pergunta ao coach de nutrição, pela orientação de lesões com foto e por este assistente quando não acha a resposta no guia.', 'Para usar a IA é preciso entrar com sua conta e ter internet. Depois de cada uso o app diz quantos restam.']],
-    go: [], rel: ['nutricion', 'cuenta'] },
+    a: [['Cada cuenta tiene 20 usos de IA al mes. Los gastan la foto del plato, la pregunta al coach de nutrición, la orientación de lesiones con foto, el entrenador con IA y este asistente cuando no encuentra la respuesta en la guía.', 'Para usar la IA hace falta entrar con tu cuenta y tener internet. Después de cada uso la app te dice cuántos te quedan.'],
+      ['Each account has 20 AI uses a month. They’re used by the plate photo, the nutrition coach question, injury guidance with a photo, the AI coach and this assistant when it can’t find the answer in the guide.', 'To use the AI you need to be signed in and online. After each use the app tells you how many you have left.'],
+      ['Cada conta tem 20 usos de IA por mês. Eles são gastos pela foto do prato, pela pergunta ao coach de nutrição, pela orientação de lesões com foto, pelo treinador com IA e por este assistente quando não acha a resposta no guia.', 'Para usar a IA é preciso entrar com sua conta e ter internet. Depois de cada uso o app diz quantos restam.']],
+    go: [], rel: ['entrenadoria', 'nutricion', 'cuenta'] },
   { id: 'comunidad', ic: 'coment', t: ['Cómo funciona la Comunidad', 'How the Community works', 'Como funciona a Comunidade'],
     k: 'comunidad red social seguir seguidores amigos fotos publicar me gusta comentarios retos ranking avisos perfil publico privado community social follow friends post like comments challenges comunidade seguir amigos',
     a: [['En Comunidad ves las fotos de quien sigues (Inicio), buscas deportistas, entras a retos, miras tus avisos y editas tu perfil.', 'Tu perfil puede ser público o privado (solo quien tú aceptes). Si tienes menos de 18 años empieza siendo privado.', 'Necesita una cuenta e internet.'],
@@ -290,7 +296,7 @@ const ASIS_GUIA = [
 // sugerencias según la pantalla donde se abre el asistente
 const ASIS_SUG = { home: ['hoy', 'disponibilidad', 'salto'], jump: ['grabar', 'marcar', 'lenta'], sprint: ['sprint', 'vbt', 'grabar'], fv: ['fv', 'salto'], gps: ['gps', 'offline'],
   prog: ['progreso', 'disponibilidad', 'carga'], cmp: ['tests', 'invitar', 'equipo'], nutri: ['nutricion', 'suplementos', 'ayuno'], lesion: ['lesion', 'vendajes', 'calentamiento'],
-  red: ['comunidad', 'compartir', 'bloquear'], entreno: ['entrenador', 'clase', 'calentamiento'], tools: ['herramientas', 'copia', 'carga'], sci: ['ciencia'] };
+  red: ['comunidad', 'compartir', 'bloquear'], entreno: ['entrenador', 'entrenadoria', 'clase'], tools: ['herramientas', 'copia', 'carga'], sci: ['ciencia'] };
 const ASIS_STOP = new Set(('a al como con cual cuales cuando de del donde el en es esta este esto hay hacer hace la las le lo los me mi mis mucho muy no o para pero por puedo puede que se si sin sobre su sus te tengo tu un una y ya necesito ayuda ayudame favor algo usar uso app aplicacion yo quiero saber como se hace funciona sirve ' +
   'the a an and are can do does how i in is it my of on or the to what where which with why you your me want know ' +
   'o os as um uma de do da dos das no na em e eu meu minha para por que como onde qual quero posso fazer faz se').split(' '));
@@ -332,6 +338,7 @@ function asisIr(a) {
   asisCierra();
   const [k, x, y] = a.split(':'), was = mode;
   if (k === 'm') return vIr(x);
+  if (k === 'ica') return typeof icaAbre === 'function' && icaAbre();
   if (k === 'cmj') return VACIO_ACC.cmj();
   if (k === 'gpsRec') return VACIO_ACC.gps();
   if (k === 'add') return VACIO_ACC.atleta();

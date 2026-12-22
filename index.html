@@ -3273,7 +3273,7 @@
     <div class="row"><button id="nTxtGo" class="mark set" style="flex:1">Reconocer alimentos</button><button id="nMic" class="hide" aria-label="Dictar"><svg class="ic t" aria-hidden="true"><use href="#i-mic"/></svg></button></div>
     <div class="row"><button id="iaPh" style="flex:1"><svg class="ic t" aria-hidden="true"><use href="#i-camara"/></svg>Foto del plato (IA)</button></div>
     <input type="file" id="iaPhFile" accept="image/*" capture="environment" class="hide">
-    <p id="iaPhMsg" class="mut" style="margin:4px 0 0"></p>
+    <p id="iaPhMsg" class="mut" style="margin:4px 0 0">La foto se envía a Anthropic (Claude), que la guarda 30 días.</p>
     <div id="nTxtOut" class="nres" style="max-height:none"></div><div id="nTxtAdd" class="row"></div>
     <div class="row"><label class="wide" style="flex:1">Buscar alimento<input type="search" id="nQ" placeholder="arroz, huevo, pollo…" autocomplete="off"></label></div>
     <div class="row"><button id="scanBtn" class="mark set" style="flex:1">Escanear código de barras</button></div>
@@ -3318,7 +3318,7 @@
     <textarea id="iaQ" rows="2" maxlength="500" placeholder="¿Qué como antes del partido de mañana?" style="width:100%"></textarea>
     <div class="row" style="margin-top:6px"><button id="iaQGo" class="mark set" style="flex:1">Preguntar</button></div>
     <p id="iaA" style="white-space:pre-wrap"></p>
-    <p class="mut" style="margin:4px 0 0">Respuestas generadas por IA (Claude): orientativas, no sustituyen a un nutricionista. Necesita cuenta; 20 usos al mes entre fotos y preguntas.</p>
+    <p class="mut" style="margin:4px 0 0">Respuestas generadas por IA (Claude): orientativas, no sustituyen a un nutricionista. Necesita cuenta; 20 usos al mes entre fotos y preguntas. Lo que envías va a Anthropic, que lo guarda 30 días.</p>
     <h2 style="margin-top:18px">Últimos 7 días</h2>
     <div id="nWeek" class="nweek"></div>
     <p class="mut" style="margin:8px 0 0">Barra naranja: más del 110 % de las calorías objetivo. Los valores de la lista son aproximados (tablas de composición de alimentos); para productos envasados, la búsqueda en línea usa Open Food Facts.</p>
@@ -3351,7 +3351,7 @@
     <h3>Dolor ahora: <b id="lesPainV">3</b> de 10</h3><input type="range" id="lesPain" min="0" max="10" step="1" value="3" aria-label="Dolor de 0 a 10" style="width:100%">
     <div id="lesChkBox" class="hide"><h3>Marca lo que pasa</h3><div class="lesChips lesChk" id="lesChk"></div></div>
     <h3>Foto (opcional)</h3>
-    <p class="mut" style="margin-top:0">Solo de la zona lesionada, con buena luz. Nunca de zonas íntimas. La analiza una IA y gasta 1 de tus usos de IA del mes.</p>
+    <p class="mut" style="margin-top:0">Solo de la zona lesionada, con buena luz. Nunca de zonas íntimas. La analiza una IA y gasta 1 de tus usos de IA del mes. La foto y tus respuestas se envían a Anthropic (Claude), que las guarda 30 días.</p>
     <div class="row"><button id="lesPhB"><svg class="ic"><use href="#i-camara"/></svg>Hacer o elegir foto</button><button id="lesPhDel" class="hide">Quitar la foto</button></div>
     <input type="file" id="lesPhFile" accept="image/*" capture="environment" class="hide">
     <div id="lesPh" class="lesPh"></div>

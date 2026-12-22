@@ -9,7 +9,7 @@ function rcVistos() { try { const v = JSON.parse(localStorage.getItem('saltolab_
 function rcVisto(k) { const s = rcVistos(); s.add(k); localStorage.setItem('saltolab_rcVisto', JSON.stringify([...s].slice(-400))); }
 const rcApagado = () => localStorage.getItem('saltolab_rcOff') === '1';
 const rcVisible = el => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false; const s = getComputedStyle(el); return s.visibility !== 'hidden' && s.display !== 'none' && !el.closest('.hide, [hidden]'); };
-const RC_DLG = { pnDlg: 'panel', asisDlg: 'asistente', teamDlg: 'equipos', gcDlg: 'gesto', gcgDlg: 'gestoGym' };   // ventanas con recorrido propio
+const RC_DLG = { pnDlg: 'panel', asisDlg: 'asistente', teamDlg: 'equipos', gcDlg: 'gesto', gcgDlg: 'gestoGym', icaDlg: 'entrenadorIA' };   // ventanas con recorrido propio
 
 // qué pantalla se ve ahora (null = ninguna con recorrido, o hay algo encima que no se debe tapar)
 function rcClave(manual) {
@@ -482,6 +482,12 @@ Object.assign(RCT, {
     u: 'Pregúntale cuando no sepas qué herramienta usar.',
     m: 'Tu manejo de la app.',
     p: [['#asisQ', 'Escribe tu pregunta.'], ['#asisLog', 'Aquí aparecen las respuestas y botones para ir directo.']] },
+  entrenadorIA: { t: 'Entrenador con IA', ic: 'rayo',
+    q: 'Responde preguntas como «¿entreno fuerte hoy?» con los saltos, la carga, el sueño y las molestias que registras.',
+    s: 'Entender tus datos y decidir cómo entrenar hoy, con el motivo de cada consejo.',
+    u: 'Registra el bienestar o mide un CMJ y pregúntale antes de la sesión. Gasta 1 de tus 20 usos de IA del mes.',
+    m: 'La dosis de entrenamiento: apretar los días buenos y aflojar a tiempo.',
+    p: [['#icaLog .icaCard', 'Tu semáforo de hoy y los datos que se envían a la IA.'], ['.icaPie', 'Preguntas listas para tocar.'], ['#icaQ', 'O escribe la tuya.']] },
   equipos: { t: 'Mis atletas y equipos', ic: 'equipo',
     q: 'Donde creas equipos, invitas atletas y conectas tus teléfonos.',
     s: 'Que cada atleta vea su plan y sus datos en su propio teléfono.',

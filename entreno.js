@@ -574,7 +574,7 @@ function entHoyHtml() {
     : ['g', 'Hoy llegas bien.', 'Entrena como está planificado.'];
   h += `<div class="entEst">${est ? `<p><i class="dot ${est[0]}" aria-hidden="true"></i><b>${est[1]}</b> ${est[2]}</p><p class="mut">${rd.why.map(([, t]) => esc(t)).join(' · ')}</p>`
     : `<p>${entIco('corazon')}<b>¿Cómo ${yo ? 'llegas' : 'llega'} hoy?</b> Con el bienestar de 1 minuto o un CMJ, la sesión se ajusta a ${yo ? 'tu' : 'su'} estado.</p>`}
-    <div class="vBtns izq"><button data-eir="bienestar">Registrar el bienestar</button><button data-eir="cmj">Medir un CMJ</button></div></div>`;
+    <div class="vBtns izq"><button data-eir="bienestar">Registrar el bienestar</button><button data-eir="cmj">Medir un CMJ</button><button data-ica>${entIco('rayo')}Pregunta al entrenador (IA)</button></div></div>`;
   if (!p) {
     const enMacro = ctx?.G || Object.keys(st.macros).length;
     h += `<div class="entSes"><h3>${entIco('luna')}${enMacro ? 'Hoy no hay sesión: descanso' : 'Hoy no hay nada planificado'}</h3>`
@@ -799,7 +799,7 @@ function entGuiada(a) {
     if (cd && GS.end) { const left = (GS.end - Date.now()) / 1000; cd.textContent = mmss(Math.max(0, left)); if (left <= 0) { GS.end = 0; navigator.vibrate?.([300, 100, 300]); say('Tiempo', true); } } }, 500);
 }
 // botón en la pantalla Hoy y en la tarjeta del entrenador
-function entBoton() { return `<div style="margin-top:6px"><button data-ent style="padding:4px 10px">${entIco('brujula')}${perf === 'coach' || esCoach() ? 'Entrenador: qué toca hoy y cómo darlo' : 'Tu entrenador: qué toca y cómo hacerlo'}</button></div>`; }
+function entBoton() { return `<div style="margin-top:6px"><button data-ent style="padding:4px 10px">${entIco('brujula')}${perf === 'coach' || esCoach() ? 'Entrenador: qué toca hoy y cómo darlo' : 'Tu entrenador: qué toca y cómo hacerlo'}</button> <button data-ica style="margin-top:6px;padding:4px 10px">${entIco('rayo')}Pregunta al entrenador (IA)</button></div>`; }
 document.addEventListener('click', e => { if (e.target.closest?.('[data-ent]')) { ENT.v = 'hoy'; vIr('entreno'); } });
 if (mode === 'home') renderHome();   // el botón del Entrenador aparece en Hoy (antes refresh() rehacía también Medir y Progreso)
 

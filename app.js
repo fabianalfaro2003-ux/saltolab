@@ -423,7 +423,7 @@ $('#athPic').onclick = async () => {
 let mode = 'jump', subSel = null;   // subSel: pantalla abierta de Progreso, Todo el equipo o Nutrición (null = menú)
 // ---------- rapidez: Entrenador (clases, técnica, gimnasio, guías), asistente, psicología y suplementos se cargan después de mostrar Hoy ----------
 // Así la app abre sin leer unos 570 KB de código que la primera pantalla no usa. Si se toca una de esas pantallas antes, se espera a que lleguen.
-const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'asistente', 'psico', 'gym', 'supl', 'panel', 'rm1', 'velo', 'recorrido'] };
+const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'asistente', 'psico', 'gym', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'recorrido'] };
 MODS.p = new Promise(ok => MODS.ok = ok);
 function modsCarga() {
   if (MODS.ini) return MODS.p; MODS.ini = 1; let n = MODS.L.length;
@@ -433,7 +433,7 @@ function modsCarga() {
 }
 document.addEventListener('DOMContentLoaded', () => requestAnimationFrame(() => setTimeout(modsCarga, 30)));
 addEventListener('click', e => {   // botones de esos archivos tocados antes de que lleguen: se repite el toque al llegar
-  if (MODS.listo) return; const b = e.target.closest?.('#asisFab, #nSupBtn, [data-supgo], [data-panel]'); if (!b) return;
+  if (MODS.listo) return; const b = e.target.closest?.('#asisFab, #nSupBtn, [data-supgo], [data-panel], [data-ica]'); if (!b) return;
   e.preventDefault(); e.stopImmediatePropagation(); modsCarga().then(() => b.click());
 }, true);
 // recorrido de primera vez (recorrido.js, llega con los demás): se mira al cambiar de pantalla, de herramienta o de sección
