@@ -126,8 +126,11 @@ function icaRes(r, a) {
 }
 // los datos, tal como van: en palabras de la app y solo los que hay
 const ICA_D = { atleta: 'Perfil', semaforo: 'Disponibilidad', salto_cmj_cm: 'Saltos CMJ', otras_marcas: 'Otras marcas', sesiones_14_dias: 'Sesiones de 14 días', carga: 'Carga', bienestar: 'Sueño y bienestar', vfc: 'VFC', molestias_semana: 'Molestias de la semana', lesiones: 'Lesiones', enfermedad: 'Enfermedad', salud: 'Cuestionario de salud', plan_7_dias: 'Plan de 7 días', fase: 'Fase', dias_para_competir: 'Días para competir' };
-const icaPlano = v => Array.isArray(v) ? v.map(icaPlano).join(' / ') : v && typeof v === 'object' ? Object.entries(v).filter(([, x]) => x !== undefined && (!Array.isArray(x) || x.length)).map(([k, x]) => `${k.replace(/_/g, ' ')}: ${icaPlano(x)}`).join(', ') : v === true ? 'sí' : v === false ? 'no' : String(v);
-const icaVerHtml = D => `<details><summary>Ver los datos que se envían</summary>${Object.entries(ICA_D).filter(([k]) => D[k] !== undefined).map(([k, t]) => `<p><b>${t}</b><br><span translate="no">${esc(icaPlano(D[k]))}</span></p>`).join('')}</details>`;
+const ICA_K = { sueno: 'sueño', horas_dormidas: 'horas dormidas', energia: 'energía', dolor_muscular: 'dolor muscular', estres: 'estrés', animo: 'ánimo', total_de_25: 'total de 25', posicion: 'posición', aguda_cronica: 'relación aguda:crónica',
+  ultimos_7_dias: 'últimos 7 días', los_7_anteriores: 'los 7 anteriores', puntos_de_100: 'puntos de 100', problema_importante: 'problema importante', que: 'qué', mejor_anterior: 'mejor anterior', mejor_si: 'mejor si' };
+const icaVal = v => v === true ? T('sí') : v === false ? T('no') : typeof v === 'number' ? (LANG === 'en' ? String(v) : String(v).replace('.', ',')) : /^\d{4}-\d\d-\d\d$/.test(v) ? new Date(v + 'T12:00').toLocaleDateString(LOC, { day: 'numeric', month: 'short' }) : T(v);
+const icaPlano = v => Array.isArray(v) ? v.map(x => esc(icaPlano(x))).join('<br>') : v && typeof v === 'object' ? (v.dia ? icaVal(v.dia) + ' · ' : '') + Object.entries(v).filter(([k, x]) => k !== 'dia' && x !== undefined && !Array.isArray(x)).map(([k, x]) => `${T(ICA_K[k] ?? k)}: ${icaVal(x)}`).join(', ') : icaVal(v);
+const icaVerHtml = D => `<details><summary>Ver los datos que se envían</summary>${Object.entries(ICA_D).filter(([k]) => D[k] !== undefined).map(([k, t]) => `<p><b>${t}</b><br><span translate="no">${Array.isArray(D[k]) ? icaPlano(D[k]) : esc(icaPlano(D[k]))}${D[k].motivos?.length ? `<br>${icaPlano(D[k].motivos)}` : ''}</span></p>`).join('')}</details>`;
 function icaPinta() {
   const a = athlete(), log = $('#icaLog'), yo = icaYo(a); log.innerHTML = '';
   $('#icaQuien').innerHTML = `<span translate="no">${esc(a.name)}</span>`; $('#icaForm').classList.add('hide');
