@@ -374,7 +374,7 @@ function gcDemo() {
   const m = { 11: 'S', 12: 'S', 23: 'P', 24: 'P', 25: 'K1', 26: 'K2', 27: 'A1', 28: 'A2', 13: 'E1', 14: 'E2', 15: 'W1', 16: 'W2', 31: 'T1', 32: 'T2', 0: 'H' };
   const lm = J => [...Array(33)].map((_, i) => m[i] ? { x: (J[m[i]][0] * 2.6 + 30) / W, y: (J[m[i]][1] * 2.6 + 110) / H, visibility: .9 } : { x: .5, y: .5, visibility: 0 });
   const Ls = [], T0 = []; let t = 0; const push = J => { Ls.push(lm(J)); T0.push(+t.toFixed(1)); t += .1; };
-  const prof = [1, 1, .95, .8, .7, .65];
+  const prof = [1, 1, .95, .75, .7, .65];
   prof.forEach((d, r) => { for (let x = 0; x < .6; x += .1) push(F[0]); const dn = r < 3 ? 1.5 : .6; for (let x = 0; x < dn; x += .1) push(lerp(F[0], F[1], d * x / dn)); for (let x = 0; x < 1; x += .1) push(lerp(F[0], F[1], d * (1 - x))); });
   for (let x = 0; x < .6; x += .1) push(F[0]);
   const R = gcSerie(S.k, F, Ls, T0, W, H), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
