@@ -82,7 +82,8 @@ function T(s) {
       let m = /^((?:[\d.,]+[.)]?|[^\p{L}\p{N}¿¡«(]+)\s*)(\S.*)$/u.exec(k);
       if (m) { const b = T(m[2]); if (b !== m[2]) r = m[1] + b; }
       else if ((m = /^(.+?)(\s+[\d.,]+)$/.exec(k))) { const a = T(m[1]); if (a !== m[1]) r = a + m[2]; }
-      else if ((m = /^(.+?)\s*(\([^()]*\))$/.exec(k))) { const a = T(m[1]), b = T(m[2]); if (a !== m[1] || b !== m[2]) r = a + ' ' + b; } }
+      else if ((m = /^(.+?)\s*(\([^()]*\))$/.exec(k))) { const a = T(m[1]), b = T(m[2]); if (a !== m[1] || b !== m[2]) r = a + ' ' + b; }
+      if (r == null && k.length < 80 && (m = /^([^:]+): ?(.*)$/.exec(k))) { const a = T(m[1]), b = T(m[2]); if (a !== m[1] || b !== m[2]) r = a + ':' + (m[2] && ' ' + b); } }   // «Peso: 58 kg»
     if (r == null && /^\p{Ll}/u.test(k)) { const up = k[0].toUpperCase() + k.slice(1), t = T(up); if (t !== up) r = t[0].toLowerCase() + t.slice(1); }   // «pase y control» dentro de una frase: se traduce como «Pase y control»
     I18N.cache.set(k, r);
   }
@@ -948,7 +949,7 @@ const TESTS = {
     help: 'Circuito de 10 × 5 m con 4 conos centrales en zigzag; sale tumbado boca abajo. Marca el primer movimiento y cuando cruza la llegada.' },
 };
 const sTest = () => $('#sTest').value;
-const EXTRA_TESTS = { tec: 'Nota técnica', broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance', grip: 'Prensión manual', nav: 'Course Navette', ift: '30-15 IFT', hrv: 'VFC (rMSSD)', less: 'LESS (aterrizaje)', tuck: 'Tuck jump', chrono: 'Cronómetro', ostrc: 'Molestias semanales (OSTRC)', psico: 'Perfil mental', postura: 'Postura con fotos', parq: 'Salud antes de entrenar', warm: 'Calentamiento preventivo', vstat: 'Estadísticas de voleibol', mat: 'Maduración', mjump: 'Saltos en un partido', sway: 'Equilibrio a una pierna', mbt: 'Lanzamiento de balón medicinal', disc: 'Lanzamiento de disco', cop: 'Copenhagen (aductores)', slb: 'Puente a una pierna', bronco: 'Test Bronco' };
+const EXTRA_TESTS = { tec: 'Nota técnica', broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance', grip: 'Prensión manual', nav: 'Course Navette', ift: '30-15 IFT', hrv: 'VFC (rMSSD)', less: 'LESS (aterrizaje)', tuck: 'Tuck jump', chrono: 'Cronómetro', ostrc: 'Molestias semanales (OSTRC)', psico: 'Perfil mental', postura: 'Postura con fotos', parq: 'Salud antes de entrenar', warm: 'Calentamiento preventivo', vstat: 'Estadísticas de voleibol', mat: 'Maduración', mjump: 'Saltos en un partido', enf: 'Enfermedad', sway: 'Equilibrio a una pierna', mbt: 'Lanzamiento de balón medicinal', disc: 'Lanzamiento de disco', cop: 'Copenhagen (aductores)', slb: 'Puente a una pierna', bronco: 'Test Bronco' };
 const HOPS = { single: { name: 'Salto simple a una pierna', unit: 'cm' }, cmj1: { name: 'CMJ a una pierna', unit: 'cm' }, cross: { name: 'Triple salto cruzado', unit: 'cm' }, timed: { name: 'Salto 6 m cronometrado', unit: 's', time: true } };
 const MOB = { lunge: { name: 'Rodilla a la pared', unit: 'cm' }, lungeA: { name: 'Inclinación de la tibia', unit: '°' }, slr: { name: 'Elevación de pierna recta', unit: '°' } };
 // nota técnica (1–5) de un aspecto del deporte, guardada como «deporte:aspecto»
@@ -6561,7 +6562,7 @@ function renderQS() {
   qsKey = key; $('#qsTypeL').classList.toggle('hide', !ses);
   $('#qsHead').innerHTML = `<tr><th>Atleta</th>${ses ? '<th>Minutos</th><th>RPE (1–10)</th>' : `<th>${QS[k][0]} (${QS[k][1]})</th>`}</tr>`;
   $('#qsBody').innerHTML = crew().map(a => `<tr><td>${who(a)}</td>${(ses ? ['min', 'rpe'] : ['v']).map(f =>
-    `<td><input type="number" step="any" min="0" inputmode="decimal" data-qs="${a.id}" data-f="${f}"></td>`).join('')}</tr>`).join('');
+    `<td><input type="number" step="any" min="0" inputmode="decimal" aria-label="${esc(a.name)}: ${f === 'min' ? 'Minutos' : f === 'rpe' ? 'RPE' : QS[k][0]}" data-qs="${a.id}" data-f="${f}"></td>`).join('')}</tr>`).join('');
 }
 $('#qsTest').onchange = () => { $('#qsMsg').textContent = ''; renderQS(); };
 $('#qsSave').onclick = () => {
