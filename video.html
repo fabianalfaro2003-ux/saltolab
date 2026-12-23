@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>v</title>
+<style>body{font:11px sans-serif;margin:4px}h4{margin:6px 0 2px;font-size:13px}.r{display:flex;gap:8px;flex-wrap:wrap}.c{flex:none;position:relative;border:1px solid #ccc;padding:2px}.f{display:flex;gap:2px}.f video{width:140px;height:88px;object-fit:cover;background:#000}.c b{position:absolute;top:2px;left:2px;background:#ff0;padding:1px 4px;font-size:14px;z-index:2}.c i{display:block;width:424px;height:24px;overflow:hidden;font-style:normal;font-size:9px}pre{white-space:pre-wrap;font-size:11px}</style>
+<div id="o"></div><pre id="p"></pre>
+<script>
+const P=new URLSearchParams(location.search);const Q=(P.get('q')||'').split('|').filter(Boolean);const n=+(P.get('n')||8);
+const strip=h=>{const d=document.createElement('div');d.innerHTML=h||'';return d.textContent.trim().replace(/\s+/g,' ')};
+const pick=(P.get('pick')||'').split('|').filter(Boolean);const fr=(P.get('fr')||'.2,.5,.85').split(',').map(Number);
+const api=q=>`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q+' filetype:video')}&gsrnamespace=6&gsrlimit=${n}&prop=imageinfo&iiprop=url|extmetadata|size|mime&iiextmetadatafilter=Artist|LicenseShortName&format=json&origin=*`;
+(async()=>{const o=document.getElementById('o');const out=[];
+for(const [qi,q] of Q.entries()){const r=await (await fetch(api(q))).json();const pg=Object.values(r.query?.pages||{}).sort((a,b)=>a.index-b.index);
+ const h=document.createElement('div');h.innerHTML=`<h4>${qi}: ${q}</h4><div class="r">${pg.map((p,i)=>{const ii=p.imageinfo[0],m=ii.extmetadata||{},d=ii.duration||10;return `<div class="c"><b>${qi}.${i}</b><div class="f">${fr.map(f=>`<video muted preload="auto" src="${ii.url}#t=${(d*f).toFixed(2)}"></video>`).join('')}</div><i>${p.title.slice(5,80)} ${ii.width}x${ii.height} ${d.toFixed?d.toFixed(1):d}s ${Math.round(ii.size/1024)}KB ${strip(m.LicenseShortName?.value)}</i></div>`}).join('')}</div>`;o.append(h);
+ pg.forEach((p,i)=>{if(pick.includes(qi+'.'+i)){const ii=p.imageinfo[0],m=ii.extmetadata||{};out.push([qi+'.'+i,p.title.slice(5),ii.url,ii.width+'x'+ii.height,(ii.duration||0).toFixed(1)+'s',Math.round(ii.size/1024)+'KB',strip(m.Artist?.value),strip(m.LicenseShortName?.value)].join(' ## '))}});}
+document.getElementById('p').textContent=out.join('\n');document.title='done';})();
+</script>
