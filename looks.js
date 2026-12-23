@@ -138,9 +138,9 @@ LOOKS.robot = { n: 'Robot resorte',
       + `<g ${a('cara')}>${ojo('I')}${ojo('D')}<path ${a('cejI')} d="M-7 1Q0 -3 7 0" fill="none" stroke="#7dffc8" stroke-width="3.600" stroke-linecap="round"/><path ${a('cejD')} d="M-7 0Q0 -3 7 1" fill="none" stroke="#7dffc8" stroke-width="3.600" stroke-linecap="round"/><g transform="translate(0 -24)"><path ${a('boL')} fill="none" stroke="#7dffc8" stroke-width="4" stroke-linecap="round"/><path ${a('boca')} fill="#7dffc8"/></g></g></g><g ${a('camp')}><g transform="translate(0 16)"><circle ${a('bad')} cy="24" r="5" fill="#b87a10"/>${campana(id)}</g></g>${man('maI')}${man('maD')}${efDelante(a)}</g>`;
   } };
 let NID = 0;
-const pinta = (k, S, vb = '-22 -52 244 268', at = '') => { const A = LOOKS[k].A(S), id = 'b' + ++NID; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" ${at}>${LOOKS[k].M(q => `data-k="${q}" ` + Object.entries(A[q]).map(([p, v]) => `${p}="${v}"`).join(' '), id)}</svg>`; };
+const pinta = (k, S, vb = '-26 -74 252 290', at = '') => { const A = LOOKS[k].A(S), id = 'b' + ++NID; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" ${at}>${LOOKS[k].M(q => `data-k="${q}" ` + Object.entries(A[q]).map(([p, v]) => `${p}="${v}"`).join(' '), id)}</svg>`; };
 // en el navegador: solo se tocan los atributos que cambiaron
-class Vivo { constructor(el, k, i = 0) { this.k = k; this.m = new Mueve(i); el.innerHTML = pinta(k, this.m.S, '-22 -52 244 268', 'aria-hidden="true"'); this.N = {}; el.querySelectorAll('[data-k]').forEach(n => (this.N[n.dataset.k] ??= []).push([n, {}])); }
+class Vivo { constructor(el, k, i = 0) { this.k = k; this.m = new Mueve(i); el.innerHTML = pinta(k, this.m.S, '-26 -74 252 290', 'aria-hidden="true"'); this.N = {}; el.querySelectorAll('[data-k]').forEach(n => (this.N[n.dataset.k] ??= []).push([n, {}])); }
   pon(S) { const A = LOOKS[this.k].A(S); for (const q in A) for (const [n, c] of this.N[q] ?? []) for (const p in A[q]) { const v = A[q][p]; if (c[p] !== v) { c[p] = v; n.setAttribute(p, v); } } }
   paso(dt) { this.pon(this.m.paso(dt)); } }
 if (typeof module !== 'undefined') module.exports = { LOOKS, Mueve, ACC, BASE, pinta };
