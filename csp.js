@@ -1,0 +1,1 @@
+setTimeout(()=>{const v=document.getElementById('v');document.getElementById('o').textContent='imgs '+[...document.images].map(i=>i.naturalWidth).join(',')+' video ready='+v.readyState+' w='+v.videoWidth+' err='+(v.error&&v.error.code);document.title='done'},7000);
