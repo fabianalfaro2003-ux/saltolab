@@ -109,7 +109,7 @@ if (LANG !== 'es') {
   fetch(`i18n/${LANG}.json`).then(r => r.json()).then(d => {
     const esc = x => x.replace(/[.*+?^$()|[\]\\]/g, '\\$&'), exact = {}, pats = [];
     for (const [k, v] of Object.entries(d)) {
-      if (!k.includes('{}')) exact[k] = v;
+      if (!k.includes('{}')) exact[k.trim()] = v.trim();   // T() busca sin los espacios de los bordes
       else pats.push([new RegExp('^' + k.split('{}').map(esc).join('(.*?)') + '$'), v, k.replace(/\{\}/g, '').length]);
     }
     pats.sort((a, b) => b[2] - a[2]);   // primero las plantillas más específicas
@@ -347,7 +347,22 @@ function pedirFicha(a = {}) {
 { const map = {}, now = Date.now();
   db.athletes.forEach(a => { if (typeof a.id !== 'string') { map[a.id] = uid(); a.id = map[a.id]; } a.u ??= now; });
   [...db.jumps, ...db.sprints].forEach(r => { r.id ??= uid(); if (r.athlete in map) r.athlete = map[r.athlete]; r.u ??= now; }); }
-const persistLocal = () => localStorage.setItem('saltolab', JSON.stringify(db));
+// edad en años cumplidos según la fecha de nacimiento (null si no hay fecha válida)
+function edadDe(b) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(b ?? ''); if (!m || !isFinite(Date.parse(b))) return null;
+  const h = new Date(), mes = h.getMonth() + 1, n = h.getFullYear() - m[1] - (mes < +m[2] || mes === +m[2] && h.getDate() < +m[3] ? 1 : 0);
+  return n >= 0 && n <= 110 ? Math.max(1, n) : null;
+}
+// con fecha de nacimiento la edad sale de ella y avanza sola: de la edad dependen los cuidados para menores de 18
+const edadPon = () => db.athletes.forEach(a => { const n = edadDe(a.birth); if (n != null) a.age = n; });
+edadPon();
+let llenoAvisado = 0;
+const persistLocal = () => { edadPon();
+  try { localStorage.setItem('saltolab', JSON.stringify(db)); }
+  catch (e) {   // memoria del navegador llena: antes el cambio se perdía al cerrar la app, sin decir nada
+    logErr('sin espacio: ' + e.message);
+    if (Date.now() - llenoAvisado > 6e4) { llenoAvisado = Date.now(); alert('No se pudo guardar en este teléfono: la memoria de la app está llena. Descarga una copia en Más → Copia de seguridad y borra registros viejos.'); }
+  } };
 const persist = () => {   // en modo solo lectura no se guarda nada: se recarga para descartar el cambio
   if (db.ro) { aviso('Modo solo lectura: este cambio no se guarda.').then(() => location.reload()); return; }
   persistLocal(); scheduleSync(); clearTimeout(logros.t); logros.t = setTimeout(logros, 500);
@@ -973,6 +988,8 @@ function testCells(x) {
   if (x.test === 'cop' || x.test === 'slb') { const p = asymPct(x.left, x.right);
     return `<td><b>I ${fx(x.left, 0)} · D ${fx(x.right, 0)} ${x.test === 'cop' ? 's' : 'rep.'}</b></td><td>${x.test === 'cop' ? `palanca ${x.n === 2 ? 'larga' : 'corta'} · ` : ''}asimetría ${fx(p, 0, '%')}${p > 15 ? ' <svg class="ic t aw" aria-hidden="true"><use href="#i-alerta"/></svg>' : ''}</td>`; }
   if (x.test === 'bronco') return `<td><b>${mmss(Math.round(x.t))}</b></td><td>${fx(4320 / x.t, 1, 'km/h')}</td>`;
+  if (x.test === 'kasr') return `<td><b>${fx(x.v, 2)}</b></td><td>izq. ${fx(x.left, 0, '°')} · der. ${fx(x.right, 0, '°')}</td>`;
+  if (!(x.t > 0)) return '<td>—</td><td></td>';   // un registro raro o de una versión más nueva nunca debe impedir que la app abra
   const cd = x.test === '505' ? codDef(x) : NaN;
   return `<td><b>${x.t.toFixed(2)} s</b></td><td>${x.test === 'flying' ? (36 / x.t).toFixed(1) + ' km/h' : ((TESTS[x.test]?.d ?? 0) / x.t).toFixed(2) + ' m/s'}${isFinite(cd) ? ` · déficit ${fx(cd, 2, 's')}` : ''}</td>`;
 }
@@ -3454,7 +3471,7 @@ function renderEnf() {
       + `<p class="mut" style="margin:8px 0 0">Consulta a un médico si tiene fiebre más de 3 días, le cuesta respirar, le duele el pecho o empeora.</p>`
       + `<div class="row"><button class="mark set" id="enfCura">Ya me siento bien</button><button id="enfFiebre">${act.fb ? 'Ya no tiene fiebre' : 'Tiene fiebre'}</button></div></div>`;
   } else if (ult) {
-    const d = enfDias(ult), largo = ult.fb || d > 7, pas = Math.floor((Date.now() - Date.parse(ult.fin)) / 864e5);
+    const d = enfDias(ult), largo = ult.fb || d > 7, pas = Math.round((Date.parse(dayKey(Date.now())) - Date.parse(dayKey(ult.fin))) / 864e5);
     h += `<div class="enfCaja"><p style="margin:0"><b>Vuelta después de estar enfermo</b> · <span>${ENF_T[ult.ex]}</span>, ${d} ${d === 1 ? '<span>día</span>' : '<span>días</span>'}</p>`
       + `<ol style="margin:8px 0 0;padding-left:22px">`
       + `<li${pas >= 1 ? ' class="mut"' : ''}><b>Prueba suave:</b> <span>10–20 minutos al 60–70 % de lo normal. Si a los 10–20 minutos y al día siguiente se siente bien, sigue.</span></li>`
@@ -4495,7 +4512,7 @@ function todaySug(a) {
     if (p.dl && typeof depLecDe !== 'function' && !todaySug.esp) { todaySug.esp = 1; modsCarga().then(() => { if (mode === 'home') refresh(); }); }
     return `<svg class="ic t" aria-hidden="true"><use href="#i-pesa"/></svg><b>Hoy toca: ${esc(p.type)}</b>${p.min ? ` · ${p.min} min` : ''}${p.rpe ? ` · RPE ${p.rpe}` : ''}, según el plan.`
       + (dlN ? `<br><span>Gesto de hoy:</span> <b>${esc(dlN)}</b>` : '')
-      + tapH + (adj ? '<br><svg class="ic t ag" aria-hidden="true"><use href="#i-ok"/></svg>Plan de hoy ajustado a tu estado.' : low ? '<br><svg class="ic t aw" aria-hidden="true"><use href="#i-alerta"/></svg>Tu CMJ de hoy bajó más de lo normal: conviene bajar la carga.<br><button data-adj style="margin-top:6px;padding:4px 10px">Ajustar: −25 % de tiempo y RPE −2</button>' : '')
+      + tapH + (adj ? '<br><svg class="ic t ag" aria-hidden="true"><use href="#i-ok"/></svg>Plan de hoy ajustado a tu estado.' : low ? '<br><svg class="ic t aw" aria-hidden="true"><use href="#i-alerta"/></svg>' + (rd.why.some(([l, t]) => l <= 1 && t.startsWith('CMJ')) ? 'Tu CMJ de hoy bajó más de lo normal: conviene bajar la carga.' : 'Tu estado de hoy está por debajo de lo habitual: conviene bajar la carga.') + '<br><button data-adj style="margin-top:6px;padding:4px 10px">Ajustar: −25 % de tiempo y RPE −2</button>' : '')
       + `<br><button data-gs style="margin-top:6px;padding:4px 10px">${GS?.aid === a.id ? '▶ Seguir la sesión guiada' : '▶ Empezar la sesión guiada'}</button>`;
   }
   const r = readiness(a.id), has = r.why.length > 0;
@@ -4512,7 +4529,7 @@ function todaySug(a) {
 function renderEqLista() {
   const box = $('#eqRows'); if (!box) return; const td = dayKey(Date.now()), C = crew().sort((x, y) => x.name.localeCompare(y.name));
   const ult = a => Math.max(0, ...[db.jumps, db.sprints, db.tests, db.sessions, db.wellness].flatMap(L => L.filter(r => r.athlete === a.id).map(r => Date.parse(r.date))));
-  const fila = a => { const t = ult(a), d = t ? Math.floor((Date.now() - t) / 864e5) : null, al = athAlerts(a).filter(([c]) => c === 'lv0'), bi = db.wellness.some(w => w.athlete === a.id && dayKey(w.date) === td);
+  const fila = a => { const t = ult(a), d = t ? Math.max(0, Math.round((Date.parse(td) - Date.parse(dayKey(t))) / 864e5)) : null, al = athAlerts(a).filter(([c]) => c === 'lv0'), bi = db.wellness.some(w => w.athlete === a.id && dayKey(w.date) === td);
     return `<div class="eqRw"><button class="eqR" data-eqid="${esc(a.id)}"><span class="av sm">${avHtml(a.foto, a.name)}</span><span><b translate="no">${esc(a.name)}</b><small><span>${d == null ? 'Sin datos todavía' : d === 0 ? 'Último registro: hoy' : d === 1 ? 'Último registro: ayer' : `Último registro: hace ${d} días`}</span>${bi ? ' · <span>bienestar de hoy ✓</span>' : ''}</small></span>${al.length ? `<em>${esc(al[0][1])}</em>` : ''}<svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button><button class="eqPn" data-panel="${esc(a.id)}" aria-label="Panel del atleta" title="Panel del atleta"><svg class="ic" aria-hidden="true"><use href="#i-prog"/></svg><span>Panel</span></button></div>`; };
   box.innerHTML = !C.length ? '<p class="mut">Todavía no hay atletas. Añádelos o invítalos para empezar.</p>'
     : C.slice(0, 8).map(fila).join('') + (C.length > 8 ? `<details><summary>Ver los ${C.length}</summary>${C.slice(8).map(fila).join('')}</details>` : '');
@@ -4697,8 +4714,21 @@ async function rpc(fn, args, tok) {
   const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
     method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(args) });
   const body = await r.json().catch(() => null);
-  if (!r.ok) throw new Error(body?.message || `Error ${r.status}`);
+  if (!r.ok) throw Object.assign(new Error(body?.message || `Error ${r.status}`), { status: r.status });
   return body;
+}
+// El servidor entrega como mucho 1000 filas por respuesta: con más datos se pide por partes, en orden, hasta que no quede nada.
+// Cada parte repite unas filas de la anterior por si algo cambió mientras se bajaba.
+async function rpcTodo(fn, args, orden) {
+  const todo = new Map();
+  for (let d = 0, k = 0; k < 200; k++) {
+    const L = await rpc(`${fn}?order=${orden}&limit=1000&offset=${d}`, args);
+    if (!Array.isArray(L)) return L;
+    L.forEach(x => todo.set(x.kind + ' ' + x.id, x));
+    if (L.length < 500) break;
+    d += L.length - 50;
+  }
+  return [...todo.values()];
 }
 
 // Todo lo que llega de otro teléfono se valida: solo campos conocidos y del tipo correcto.
@@ -4707,11 +4737,11 @@ const okId = x => typeof x === 'string' && /^[\w-]{1,64}$/.test(x) ? x : null;
 const okFoto = x => typeof x === 'string' && x.length <= 30000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x);
 const okDate = x => isNaN(Date.parse(x)) ? null : new Date(x).toISOString();
 const NUMS = { cfg: [], test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', 'len', 'dist', 'left', 'right', 'loss', 'ct', 'ft', 'pb', 'pf'], event: [], note: ['s'], video: ['dur', 'mb'], att: [], food: ['g', 'kcal', 'p', 'f', 'c'], group: [], water: ['ml'], mplan: [], injury: ['sev', 'days'], plan: ['min', 'rpe'], routine: [], rm: ['kg'],
-  athlete: ['kg', 'cm', 'hpo', 'age', 'act', 'obj', 'goalKg', 'reach', 'reachT', 'wkm', 'mkm'], seg: ['len'], kudo: [], cmt: [], post: [], chal: ['goal'], body: ['kg', 'cm', 'bmi', 'waist', 'neck', 'hip', 'fat', 'ffm'], session: ['min', 'rpe', 'load', 'km', 'up', 'hr', 'hrMax', 'trimp', 'pw'], wellness: ['sleep', 'fatigue', 'soreness', 'stress', 'mood', 'score'], jump: ['load', 'fps', 'h', 'ft', 'pw', 'ct', 'rsi', 'n', 'dur', 'fatigue', 'pwkg', 'stiff', 'reach', 'reachJ', 'hipRise', 'vapp', 'knee', 'ref', 'refR'], goal: ['target', 'start'],
+  athlete: ['kg', 'cm', 'hpo', 'age', 'act', 'obj', 'goalKg', 'reach', 'reachT', 'wkm', 'mkm', 'hrm', 'hrr'], seg: ['len'], kudo: [], cmt: [], post: [], chal: ['goal'], body: ['kg', 'cm', 'bmi', 'waist', 'neck', 'hip', 'fat', 'ffm'], session: ['min', 'rpe', 'load', 'km', 'up', 'hr', 'hrMax', 'trimp', 'pw'], wellness: ['sleep', 'fatigue', 'soreness', 'stress', 'mood', 'score', 'hrs'], jump: ['load', 'fps', 'h', 'ft', 'pw', 'ct', 'rsi', 'n', 'dur', 'fatigue', 'pwkg', 'stiff', 'reach', 'reachJ', 'hipRise', 'vapp', 'knee', 'ref', 'refR'], goal: ['target', 'start'],
   sprint: ['fps', 'vmax', 'tau', 'err', 'F0', 'V0', 'Pmax', 'km', 'Sfv', 'd', 'tModel', 'ratio', 'FVimb'] };
 // campos propios de algunas mediciones (molestias, salud, psicología, postura, enfermedad): solo números, sí/no y textos cortos
 const BW_EJ = ['Sentadilla', 'Zancadas', 'Flexiones', 'Fondos', 'Dominadas'];   // ejercicios de Velocidad sin peso (velo.js)
-const T_LIBRE = { ostrc: ['q', 'sub', 'tp'], parq: ['ok', 'med'], psico: ['s', 'r'], postura: ['m', 'b', 'd'], enf: ['ex', 'fb'], rm1: ['ex', 'tipo', 'a'], vbw: ['ex', 'r', 'vm'] };
+const T_LIBRE = { ostrc: ['q', 'sub', 'tp'], parq: ['ok', 'med'], psico: ['s', 'r'], postura: ['m', 'b', 'd'], enf: ['ex', 'fb'], rm1: ['ex', 'tipo', 'a'], vbw: ['ex', 'r', 'vm'], warm: [], mat: ['off', 'age'], mjump: ['h', 'max', 'dur'], vstat: ['name'] };
 const tPlano = (x, n = 0) => n > 6 ? undefined : typeof x === 'number' ? (isFinite(x) ? x : undefined) : typeof x === 'boolean' ? x
   : typeof x === 'string' ? x.replace(/[<>"'`]/g, '').slice(0, 80) : Array.isArray(x) ? x.slice(0, 80).map(y => tPlano(y, n + 1) ?? null)
   : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).slice(0, 80).filter(([k]) => /^[\w-]{1,30}$/.test(k)).map(([k, v]) => [k, tPlano(v, n + 1)]).filter(([, v]) => v !== undefined)) : undefined;
@@ -4730,6 +4760,7 @@ function clean(kind, d, id, u) {
     if (okFoto(d.foto)) o.foto = d.foto;
     if (okSport(d.sport)) o.sport = d.sport;
     if (d.pos) o.pos = String(d.pos).slice(0, 30);
+    if (edadDe(d.birth) != null) { o.birth = d.birth; o.age = edadDe(d.birth); }
     return o;
   }
   // segmentos, aplausos, comentarios y retos: sin atleta propio
@@ -4750,7 +4781,9 @@ function clean(kind, d, id, u) {
     const ok = k === 'ostrc' ? o.v >= 0 && o.v <= 100 : k === 'parq' ? typeof o.ok === 'boolean' : k === 'psico' ? !!o.s && typeof o.s === 'object'
       : k === 'postura' ? !!o.m && typeof o.m === 'object' : k === 'enf' ? ['cab', 'pec', 'gen', 'gi', 'otra'].includes(o.ex) && (o.fb === undefined || typeof o.fb === 'boolean')
       : k === 'rm1' ? o.kg > 0 && typeof o.ex === 'string' && !!o.ex && (o.tipo === 'd' || o.tipo === 'r') && (o.a === undefined || Array.isArray(o.a))
-      : k === 'vbw' ? o.v > 0 && o.v < 4 && o.n >= 1 && o.loss >= 0 && o.loss < 100 && BW_EJ.includes(o.ex) && (o.r === undefined || Array.isArray(o.r)) : false;
+      : k === 'vbw' ? o.v > 0 && o.v < 4 && o.n >= 1 && o.loss >= 0 && o.loss < 100 && BW_EJ.includes(o.ex) && (o.r === undefined || Array.isArray(o.r))
+      : k === 'warm' ? true : k === 'mat' ? Math.abs(o.off) < 15 : k === 'mjump' ? o.n > 0 && o.h > 0
+      : k === 'vstat' ? Object.keys(o.c = Object.fromEntries(Object.keys(VS_SK).filter(q => Array.isArray(d.c?.[q]) && d.c[q].length === 5).map(q => [q, d.c[q].map(z => Math.max(0, Math.round(num(z) || 0)))]))).length > 0 : false;
     return ok ? (o.test = k, o) : null;
   }
   if (kind === 'test') {
@@ -4908,8 +4941,8 @@ async function sync() {
     db.pushedAt = t;
     let changed = rej.length ? await cDeshace([...new Set(rej)], rows) : false;
     // 2) bajar lo que cambió en el servidor (el servidor repite los últimos 5 min por seguridad)
-    const since0 = db.pulledAt ?? '1970-01-01T00:00:00Z', got = await (db.rol ? rpc('sl_c_pull', { token: db.team, since: since0 }) : db.ro ? rpc('sl_ro_pull', { token: db.team, since: since0 }) : rpc('sl_pull', { code: db.team, since: since0 }));
-    if (got.length) db.pulledAt = got.at(-1).updated_at;
+    const since0 = db.pulledAt ?? '1970-01-01T00:00:00Z', ORD = 'updated_at.asc,id.asc', got = await (db.rol ? rpcTodo('sl_c_pull', { token: db.team, since: since0 }, ORD) : db.ro ? rpcTodo('sl_ro_pull', { token: db.team, since: since0 }, ORD) : rpcTodo('sl_pull', { code: db.team, since: since0 }, ORD));
+    if (got.length) db.pulledAt = got.reduce((m, x) => x.updated_at > m ? x.updated_at : m, '');
     changed = merge(got) || changed;
     db.syncedAt = Date.now(); persistLocal();
     if (changed) { renderAthletes(); refresh(); }
@@ -5181,10 +5214,10 @@ function renderCd(a) {
     [-45, 'Llega, cámbiate y revisa el material.'], [-30, 'Calentamiento: 15–20 min, los últimos minutos con gestos del deporte a máxima intensidad.'],
     [0, 'Partido. En las pausas, sorbos de agua; si dura más de 1 h, también bebida o gel con carbohidratos (30–60 g por hora).'],
     [60, `Al terminar (en la primera hora): unos ${fx(1 * kg, 0)} g de carbohidratos y ${fx(0.3 * kg, 0)} g de proteína (por ejemplo, leche con cereal o un sándwich), y agua.`]];
-  $('#cdPlan').innerHTML = P.map(([d, t]) => `<li><b>${d === 60 ? 'Después' : at(d)}</b> · ${t}</li>`).join('');
+  $('#cdPlan').innerHTML = P.map(([d, t]) => `<li><b>${d === 60 ? 'Después' : at(d)}</b> · <span>${t}</span></li>`).join('');
   const ck = JSON.parse(localStorage.getItem('saltolab_bag') || '[]');
   $('#cdBag').innerHTML = BAG.map((t, i) => `<label class="chk" style="display:block"><input type="checkbox" data-bag="${i}"${ck.includes(i) ? ' checked' : ''}> ${t}</label>`).join('');
-  $$('[data-bag]').forEach(c => c.onchange = () => localStorage.setItem('saltolab_bag', JSON.stringify($$('[data-bag]').filter(x => x.checked).map(x => +x.dataset.bag))));
+  $$('[data-bag]').forEach(c => c.onchange = () => localStorage.setItem('saltolab_bag', JSON.stringify([...$$('[data-bag]')].filter(x => x.checked).map(x => +x.dataset.bag))));
 }
 $('#cdTime').oninput = $('#cdCaf').onchange = () => renderCd(athlete());
 $('#cdBagReset').onclick = () => { localStorage.removeItem('saltolab_bag'); renderCd(athlete()); };
@@ -6257,6 +6290,7 @@ $('#mSave').onclick = () => {
   const a = athlete(), bd = Date.parse($('#mBirth').value), age = isFinite(bd) ? (Date.now() - bd) / (365.25 * 864e5) : a.age;
   const off = CALC.moore(a.sex ?? 'M', age, nv('#mCm') || a.cm, nv('#mSit'));
   if (!isFinite(off)) return alert(`Escribe la fecha de nacimiento${a.sex === 'F' ? '' : ' y la talla sentado'}.`);
+  if (isFinite(bd) && edadDe($('#mBirth').value) != null) { a.birth = $('#mBirth').value; a.u = Date.now(); }   // la fecha escrita aquí también es la de su ficha
   pushTest({ test: 'mat', off: Math.round(off * 10) / 10, age: Math.round(age * 10) / 10 });
 };
 // --- maduración, 30-15 IFT, Y-Balance, movilidad, intervalos y sudoración ---
@@ -6441,9 +6475,9 @@ function renderRefSport0(a, sex, split, fat, extra = [], extraNote = '') {
   rows.push(...extra);
   if (F) rows.push(`<tr><td>% grasa</td><td>${fx(fat, 1, '%')}</td><td>P25–P75: ${fx(F[1], 2)}–${fx(F[3], 2)} % (P50 ${fx(F[2], 2)} %)</td><td>${isFinite(fat) ? `<b>${pctBand(fat, [5, 25, 50, 75, 95], F)}</b>` : '—'}</td></tr>`);
   $('#refSpTb').innerHTML = rows.join('') || `<tr><td colspan="4" class="mut">Todavía no hay valores publicados de ${SPORTS[k].n} para ${sex === 'F' ? 'mujeres' : 'hombres'} en Ímpetu.</td></tr>`;
-  $('#refSpNote').textContent = extraNote + (S ? `Sprint: media ± DE de la selección nacional de Noruega (${S[0]} atletas; Haugen 2019). Salida de pie y el tiempo empieza al despegar el pie delantero de una plataforma: con otra forma de salida los tiempos cambian. ` : '')
-    + (F ? 'Grasa: percentiles de deportistas portugueses en temporada medidos con DXA (Santos 2014); la fórmula de la Marina de Ímpetu puede dar unos puntos de diferencia. ' : '')
-    + 'Es una referencia de deportistas que ya compiten en ese deporte, no una nota.';
+  $('#refSpNote').innerHTML = [extraNote, S ? `Sprint: media ± DE de la selección nacional de Noruega (${S[0]} atletas; Haugen 2019). Salida de pie y el tiempo empieza al despegar el pie delantero de una plataforma: con otra forma de salida los tiempos cambian. ` : '',
+    F ? 'Grasa: percentiles de deportistas portugueses en temporada medidos con DXA (Santos 2014); la fórmula de la Marina de Ímpetu puede dar unos puntos de diferencia. ' : '',
+    'Es una referencia de deportistas que ya compiten en ese deporte, no una nota.'].filter(Boolean).map(t => `<span>${t}</span>`).join('');   // cada frase aparte, para poder traducirla
 }
 // Tablas publicadas, copiadas de los artículos (edad en años cumplidos): [percentiles, {M: {edad: valores}, F: {...}}]
 const NORM = {
@@ -7142,6 +7176,7 @@ $('#noteSave').onclick = () => {
 };
 const bkInfo = () => { const t = +localStorage.getItem('saltolab_bk'); $('#bkMsg').textContent = t ? 'Última copia descargada: ' + new Date(t).toLocaleDateString() : 'Todavía no has descargado ninguna copia.'; };
 $('#bkSave').onclick = () => {
+  cfgScan();   // el macrociclo, las clases guardadas y la rutina de gimnasio también van en la copia
   const data = Object.fromEntries(Object.entries(LISTS).map(([k, g]) => [k, g()]));
   const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'Ímpetu', v: 1, date: new Date().toISOString(), data, deleted: db.deleted })], { type: 'application/json' }));
   Object.assign(document.createElement('a'), { href: url, download: `saltolab-copia-${dayKey(Date.now())}.json` }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
@@ -8686,11 +8721,11 @@ async function coachJoin(raw) {
   let name; try { name = await rpc('sl_invite_info', { invite: code }); }
   catch (e) { return $('#teamErr').textContent = /no válida/.test(e.message) ? 'Esa invitación no existe o fue desactivada. Pide una nueva a tu entrenador.' : 'No se pudo conectar (¿hay internet?).'; }
   let a = athlete();
-  if (!await pregunta(`¿Unirte al equipo «${name}» como ${a.name}?\n\nTus mediciones de ${a.name} y las lesiones que registres se enviarán a tu entrenador. Lo que comes solo si lo activas en «Mi equipo». Puedes cambiarlo cuando quieras.`)) return;
+  if (!await pregunta(`¿Unirte al equipo «${name}» como ${a.name}?\n\nTus mediciones de ${a.name}, tu ficha (edad, sexo, peso, estatura y deporte) y las lesiones que registres se enviarán a tu entrenador. Lo que comes solo si lo activas en «Mi equipo». Puedes cambiarlo cuando quieras.`)) return;
   if (a.name === 'Atleta 1') { const b = await askAthlete(a); if (!b) return; Object.assign(a, b, { u: Date.now() }); persist(); renderAthletes(); }
   const tok = [...crypto.getRandomValues(new Uint8Array(24))].map(x => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join('');
   const prev = coach()?.tok || localStorage.getItem('saltolab_coach_prev');
-  try { await rpc('sl_join', { invite: code, athlete: a.id, token: tok, prev_token: prev, data: { name: a.name, kg: a.kg, cm: a.cm, ...(a.sex ? { sex: a.sex } : {}) } }); }
+  try { await rpc('sl_join', { invite: code, athlete: a.id, token: tok, prev_token: prev, data: { name: a.name, kg: a.kg, cm: a.cm, ...(a.sex ? { sex: a.sex } : {}), ...(a.age ? { age: a.age } : {}), ...(okSport(a.sport) ? { sport: a.sport } : {}), ...(a.pos ? { pos: a.pos } : {}) } }); }
   catch (e) { return $('#teamErr').textContent = /ya registrado/.test(e.message) ? `${a.name} ya está en ese equipo desde otro teléfono. Pide a tu entrenador que te envíe tu enlace de atleta.` : 'No se pudo unir: ' + e.message; }
   localStorage.removeItem('saltolab_coach_prev');
   setCoach({ tok, name, aid: a.id, pushedAt: 0 }); showCoach(); $('#teamErr').textContent = `¡Listo! Ya estás en «${name}». Enviando tus mediciones…`;
@@ -8706,7 +8741,7 @@ async function coachSync() {
     for (let i = 0; i < rows.length; i += 400) await rpc('sl_athlete_push_rows', { token: c.tok, rows: rows.slice(i, i + 400) });
     setCoach({ ...c, pushedAt: t });
     // lo que el entrenador le midió: entra con el mismo id de atleta (gana la edición más reciente)
-    const got = await rpc('sl_athlete_pull', { token: c.tok }), ids = got.filter(r => C_FROM.includes(r.kind)).map(r => r.id);
+    const got = await rpcTodo('sl_athlete_pull', { token: c.tok }, 'u.asc,id.asc'), ids = got.filter(r => C_FROM.includes(r.kind)).map(r => r.id);
     let ch = merge(got.filter(r => [...C_KINDS, ...C_FROM, ...C_INJ].includes(r.kind)).map(r => ({ ...r, data: r.kind === 'routine' || r.kind === 'event' && r.data?.athlete === 'equipo' ? r.data : { ...r.data, athlete: c.aid } })));
     // lo que el entrenador borró o cambió de atleta desaparece también aquí
     (c.from ?? []).filter(id => !ids.includes(id)).forEach(id => C_FROM.forEach(k => { const L = LISTS[k](), i = L.findIndex(x => x.id === id); if (i >= 0) { L.splice(i, 1); db.deleted.push({ id, kind: k, u: Date.now() }); ch = true; } }));
@@ -8985,7 +9020,7 @@ function auth() { try { return JSON.parse(localStorage.getItem('saltolab_auth'))
 async function authPost(path, body) {
   const r = await fetch(`${SB_URL}/auth/v1/${path}`, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => null);
-  if (!r.ok) throw new Error(j?.msg || j?.error_description || j?.message || `Error ${r.status}`);
+  if (!r.ok) throw Object.assign(new Error(j?.msg || j?.error_description || j?.message || `Error ${r.status}`), { status: r.status });
   return j;
 }
 function setAuth(j) {
@@ -8993,13 +9028,18 @@ function setAuth(j) {
   const md = pl.user_metadata || {};
   localStorage.setItem('saltolab_auth', JSON.stringify({ email: pl.email, name: md.full_name || md.name, pic: md.avatar_url || md.picture, at: j.access_token, rt: j.refresh_token, exp: Date.now() + (+j.expires_in || 3600) * 1000 }));
 }
+// la cuenta solo se cierra si el servidor rechaza la sesión (400, 401 o 403). Un corte de internet o una recarga a medias
+// también dan error, y antes sacaban a la gente de su cuenta.
+const authMal = e => [400, 401, 403].includes(e?.status);
+let authRen = null;   // una sola renovación a la vez: cada una cambia la llave
 async function authTok() {
   const a = auth(); if (!a) return null;
   if (a.exp - Date.now() < 60e3) {
-    try { setAuth(await authPost('token?grant_type=refresh_token', { refresh_token: a.rt })); }
-    catch (e) { if (navigator.onLine) { localStorage.removeItem('saltolab_auth'); showAcc(); } throw e; }   // sesión caducada: hay que volver a entrar
+    authRen ??= authPost('token?grant_type=refresh_token', { refresh_token: a.rt }).then(j => { if (auth()) setAuth(j); }).finally(() => { authRen = null; });
+    try { await authRen; }
+    catch (e) { if (authMal(e) && auth()?.rt === a.rt) { localStorage.removeItem('saltolab_auth'); showAcc(); } throw e; }   // sesión caducada: hay que volver a entrar
   }
-  return auth().at;
+  return auth()?.at ?? null;
 }
 const accKeys = () => { const c = coach();
   return { team: db.team || null, ro: !!db.ro, ...(db.rol ? { rol: db.rol, cid: db.cid, chead: db.chead || '', cgrps: db.cgrps ?? null } : {}), coach: c && { tok: c.tok, name: c.name, aid: c.aid }, perfil: localStorage.getItem('saltolab_perfil'), obj: obGet(), self: selfId(), me: me(), inv: JSON.parse(localStorage.getItem('saltolab_inv') || '{}') }; };
