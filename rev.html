@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><title>revisión</title><style>body{font:12px monospace;margin:8px;display:flex;gap:12px}iframe{width:360px;height:740px;border:1px solid #888;flex:none}pre{white-space:pre-wrap;margin:0}</style>
+<iframe id="f"></iframe><pre id="o">…</pre><script src="rev-semilla.js"></script><script>
+const q=new URLSearchParams(location.search),ROL=q.get('rol')||'coach',LG=q.get('lang')||'es',TM=q.get('tema')||'oscuro',W=+q.get('w')||360,IR=q.get('ir'),f=document.getElementById('f'),o=document.getElementById('o');f.style.width=W+'px';
+const sl=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ localStorage.clear();const b={saltolab_noacc:'1',saltolab_rcOff:'1',saltolab_lang:LG,saltolab_tema:TM,saltolab_snd:'0'};
+ if(ROL==='coach')Object.assign(b,{saltolab_perfil:'coach',saltolab:JSON.stringify(semilla())});
+ else if(ROL==='atleta')Object.assign(b,{saltolab_perfil:'atleta',saltolab_self:'a1',saltolab:JSON.stringify(semilla({coach:false}))});
+ else Object.assign(b,{saltolab_perfil:ROL==='vacioC'?'coach':'atleta'});
+ if(q.get('kasr')){const d=JSON.parse(b.saltolab);d.tests.push({id:'kk1',u:1,athlete:'a1',date:new Date().toISOString(),test:'kasr',v:.82,left:9,right:5,fps:30});b.saltolab=JSON.stringify(d)}
+ for(const k in b)localStorage.setItem(k,b[k]);
+ f.src='index.html';await new Promise(r=>f.onload=r);const w=f.contentWindow,d=w.document;const errs=[];w.addEventListener('error',e=>errs.push(e.message));w.addEventListener('unhandledrejection',e=>errs.push('rej '+(e.reason?.message||e.reason)));
+ const ev=s=>w.eval(s);for(let i=0;i<40;i++){try{if(ev("typeof TOOLS==='object'&&typeof modsCarga==='function'"))break}catch{}await sl(200)}
+ try{await ev('modsCarga()')}catch(e){errs.push('mods '+e)}await sl(1200);d.querySelectorAll('dialog[open]').forEach(x=>x.close());
+ if(IR){ev(IR);await sl(+q.get('ms')||800);o.textContent='LISTO '+errs.join('|');return}
+ const P=[];for(const m of ['home','jump','sprint','fv','gps','sci','red','entreno','psico','cuerpo','tools'])P.push([m,`setMode('${m}')`]);
+ for(const[m,n]of[['prog',3],['cmp',9],['nutri',6],['lesion',6]])for(let i=-1;i<n;i++)P.push([m+':'+i,`setMode('${m}');subOpen(${i},false)`]);
+ const nt=ev('TOOLS.length');for(let i=0;i<nt;i++)P.push(['h:'+ev(`TOOLS[${i}].t`),`setMode('tools');toolOpen(TOOLS[${i}],false)`]);
+ const rep=new Map(),add=(k,p)=>{if(!rep.has(k))rep.set(k,[]);const L=rep.get(k);if(L.length<4&&!L.includes(p))L.push(p)};
+ const lum=c=>{const v=c.map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]},rgb=s=>{const m=s.match(/[\d.]+/g);return m?m.map(Number):null};
+ const nom=e=>e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+(typeof e.className==='string'&&e.className?'.'+e.className.trim().split(/\s+/).slice(0,2).join('.'):'')+' «'+(e.textContent||e.value||'').replace(/\s+/g,' ').trim().slice(0,40)+'»';
+ const fondo=e=>{for(let x=e;x;x=x.parentElement){const s=w.getComputedStyle(x);if(s.backgroundImage!=='none')return null;const c=rgb(s.backgroundColor);if(c&&(c[3]===undefined||c[3]>.95))return c;if(c&&c[3]>0)return null;if(s.position==='absolute'||s.position==='fixed')return null}return null};
+ for(const[p,go]of P){try{ev(go)}catch(e){errs.push(p+' '+e.message)}await sl(90);w.scrollTo(0,0);
+  if(d.documentElement.scrollWidth>W+1)add('ANCHO '+d.documentElement.scrollWidth,p);
+  for(const e of d.querySelectorAll('main *, nav *, header *')){if(!e.checkVisibility?.({opacityProperty:true,visibilityProperty:true}))continue;const r=e.getBoundingClientRect();if(!r.width||!r.height)continue;if(e.closest('svg')&&e.tagName!=='svg')continue;
+   let cl=false;for(let x=e.parentElement;x&&x!==d.body;x=x.parentElement){if(/auto|scroll|hidden|clip/.test(w.getComputedStyle(x).overflowX)){cl=true;break}}
+   if(!cl&&(r.right>W+1||r.left<-1))add('FUERA '+nom(e),p);
+   const s=w.getComputedStyle(e);const hoja=[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim());
+   if(hoja&&/hidden|clip/.test(s.overflowX)&&e.scrollWidth>e.clientWidth+2&&s.textOverflow!=='ellipsis')add('CORTADO '+nom(e),p);
+   if(hoja&&/hidden|clip/.test(s.overflowY)&&e.scrollHeight>e.clientHeight+3&&!s.webkitLineClamp.match(/\d/)&&s.maxHeight==='none')add('CORTADO-V '+nom(e),p);
+   if(hoja&&parseFloat(s.fontSize)<11)add('LETRA '+s.fontSize+' '+nom(e),p);
+   if(/^(BUTTON|SELECT|A)$/.test(e.tagName)&&r.height<28&&s.display!=='inline')add('TOQUE '+Math.round(r.width)+'x'+Math.round(r.height)+' '+nom(e),p);
+   if(e.tagName==='BUTTON'&&!e.textContent.trim()&&!e.getAttribute('aria-label')&&!e.title&&!e.getAttribute('aria-labelledby'))add('SIN-NOMBRE '+(e.id||e.className),p);
+   if(e.tagName==='INPUT'&&!/hidden|file/.test(e.type)&&!e.labels?.length&&!e.getAttribute('aria-label')&&!e.placeholder&&!e.title)add('INPUT-SIN-ETIQUETA '+(e.id||e.className),p);
+   if(e.tagName==='IMG'&&!e.hasAttribute('alt'))add('IMG-SIN-ALT '+e.src.slice(-30),p);
+   if(hoja&&+s.opacity===1&&!e.disabled&&!e.closest('[disabled]')){const c=rgb(s.color),bg=fondo(e);if(c&&bg&&(c[3]===undefined||c[3]>.95)){const a=lum(c.slice(0,3)),z=lum(bg.slice(0,3)),k=(Math.max(a,z)+.05)/(Math.min(a,z)+.05);if(k<3)add('CONTRASTE '+k.toFixed(1)+' '+s.color+' / rgb('+bg.slice(0,3)+') '+nom(e),p)}}
+  }o.textContent=p+' '+rep.size}
+ o.textContent='FIN '+P.length+' pantallas; errores: '+errs.length+' '+[...new Set(errs)].slice(0,12).join(' || ')+'\n'+[...rep].sort().map(([k,v])=>k+'  ['+v.join(', ')+']').join('\n');
+})().catch(e=>o.textContent='ERROR '+e.stack);
+</script>
