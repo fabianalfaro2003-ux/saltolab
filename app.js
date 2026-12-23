@@ -949,7 +949,7 @@ const TESTS = {
     help: 'Circuito de 10 × 5 m con 4 conos centrales en zigzag; sale tumbado boca abajo. Marca el primer movimiento y cuando cruza la llegada.' },
 };
 const sTest = () => $('#sTest').value;
-const EXTRA_TESTS = { tec: 'Nota técnica', broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance', grip: 'Prensión manual', nav: 'Course Navette', ift: '30-15 IFT', hrv: 'VFC (rMSSD)', less: 'LESS (aterrizaje)', tuck: 'Tuck jump', chrono: 'Cronómetro', ostrc: 'Molestias semanales (OSTRC)', psico: 'Perfil mental', postura: 'Postura con fotos', parq: 'Salud antes de entrenar', warm: 'Calentamiento preventivo', vstat: 'Estadísticas de voleibol', mat: 'Maduración', mjump: 'Saltos en un partido', enf: 'Enfermedad', sway: 'Equilibrio a una pierna', mbt: 'Lanzamiento de balón medicinal', disc: 'Lanzamiento de disco', cop: 'Copenhagen (aductores)', slb: 'Puente a una pierna', bronco: 'Test Bronco' };
+const EXTRA_TESTS = { tec: 'Nota técnica', broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance', grip: 'Prensión manual', nav: 'Course Navette', ift: '30-15 IFT', hrv: 'VFC (rMSSD)', less: 'LESS (aterrizaje)', tuck: 'Tuck jump', chrono: 'Cronómetro', ostrc: 'Molestias semanales (OSTRC)', psico: 'Perfil mental', postura: 'Postura con fotos', parq: 'Salud antes de entrenar', warm: 'Calentamiento preventivo', vstat: 'Estadísticas de voleibol', mat: 'Maduración', mjump: 'Saltos en un partido', enf: 'Enfermedad', kasr: 'Aterrizaje (rodillas)', sway: 'Equilibrio a una pierna', mbt: 'Lanzamiento de balón medicinal', disc: 'Lanzamiento de disco', cop: 'Copenhagen (aductores)', slb: 'Puente a una pierna', bronco: 'Test Bronco' };
 const HOPS = { single: { name: 'Salto simple a una pierna', unit: 'cm' }, cmj1: { name: 'CMJ a una pierna', unit: 'cm' }, cross: { name: 'Triple salto cruzado', unit: 'cm' }, timed: { name: 'Salto 6 m cronometrado', unit: 's', time: true } };
 const MOB = { lunge: { name: 'Rodilla a la pared', unit: 'cm' }, lungeA: { name: 'Inclinación de la tibia', unit: '°' }, slr: { name: 'Elevación de pierna recta', unit: '°' } };
 // nota técnica (1–5) de un aspecto del deporte, guardada como «deporte:aspecto»
@@ -2585,7 +2585,7 @@ function barChart(rows, val, fmt) {
     <line x1="${nameW}" x2="${nameW}" y1="0" y2="${H - 4}" stroke="#2b3834"/>
     ${rows.map((r, i) => {
       const y = 4 + i * (bh + gap), w = Math.max(2, val(r) / max * plotW), mine = r.a.id === me;
-      const name = esc(r.a.name.length > 14 ? r.a.name.slice(0, 13) + '…' : r.a.name);
+      const nMax = Math.floor((nameW - 8) / 7.4), name = esc(r.a.name.length > nMax ? r.a.name.slice(0, nMax - 1) + '…' : r.a.name);   // según el ancho: en teléfonos se cortaba el principio
       return `<g data-i="${i}" style="cursor:default">
         <rect x="0" y="${y - gap / 2}" width="${W}" height="${bh + gap}" fill="transparent"/>
         <text x="${nameW - 8}" y="${y + bh / 2 + 4}" text-anchor="end" style="fill:var(--tx);font-size:13px${mine ? ';font-weight:700' : ''}">${name}</text>

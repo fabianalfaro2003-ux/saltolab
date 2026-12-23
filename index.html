@@ -2196,7 +2196,7 @@
     <h2><i class="n">2</i>Resultado del sprint</h2>
     <div class="big hide" id="sBig"></div>
     <div id="sCtx" class="rCtx hide"></div>
-    <table><thead><tr><th>Distancia</th><th>Tiempo</th><th>Parcial</th><th>Vel. media</th></tr></thead><tbody id="splits"></tbody></table>
+    <div style="overflow-x:auto"><table><thead><tr><th>Distancia</th><th>Tiempo</th><th>Parcial</th><th>Vel. media</th></tr></thead><tbody id="splits"></tbody></table></div>
     <div id="sfvBox">
     <div class="stats">
       <div>F0<b id="sF0">—</b></div>
@@ -2214,11 +2214,11 @@
     <div class="row"><button id="saveSprint" class="mark set" style="flex:1">Guardar sprint</button></div>
     <div id="sHistBox">
     <h2 style="margin-top:20px">Historial</h2>
-    <table><thead><tr><th>Fecha</th><th>Dist.</th><th>Tiempo</th><th>F0</th><th>V0</th><th></th></tr></thead><tbody id="sHist"></tbody></table>
+    <div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Dist.</th><th>Tiempo</th><th>F0</th><th>V0</th><th></th></tr></thead><tbody id="sHist"></tbody></table></div>
     </div>
     <div id="tHistBox" class="hide">
     <h2 style="margin-top:20px">Historial de tests</h2>
-    <table><thead><tr><th>Fecha</th><th>Test</th><th>Tiempo</th><th>Velocidad</th><th></th></tr></thead><tbody id="tHist"></tbody></table>
+    <div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Test</th><th>Tiempo</th><th>Velocidad</th><th></th></tr></thead><tbody id="tHist"></tbody></table></div>
     </div>
     <div class="row"><button class="csv">Exportar CSV</button></div>
   </aside>
@@ -2236,7 +2236,7 @@
       </label>
     </div>
     <p class="mut">hpo = largo de pierna extendida (cresta ilíaca → punta del pie) − altura de la cadera en la posición de sentadilla inicial.</p>
-    <table style="margin-top:10px"><thead><tr><th>Carga</th><th>Altura</th><th>Fuerza media</th><th>Velocidad media</th></tr></thead><tbody id="fvRows"></tbody></table>
+    <div style="overflow-x:auto"><table style="margin-top:10px"><thead><tr><th>Carga</th><th>Altura</th><th>Fuerza media</th><th>Velocidad media</th></tr></thead><tbody id="fvRows"></tbody></table></div>
     <div id="fvPlot"></div>
   </section>
   <aside class="card hide" data-show="fv">
@@ -2405,10 +2405,10 @@
     <div id="pChart" style="position:relative"></div>
     <p class="mut" id="pMsg"></p>
     <details style="margin-top:8px"><summary class="mut">Ver tabla</summary>
-      <table><thead><tr><th>Fecha</th><th>Valor</th><th>Intentos</th></tr></thead><tbody id="pTable"></tbody></table>
+      <div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Valor</th><th>Intentos</th></tr></thead><tbody id="pTable"></tbody></table></div>
     </details>
     <h2 style="margin-top:18px">Objetivos del atleta</h2>
-    <table><thead><tr><th>Métrica</th><th>Objetivo</th><th>Actual</th><th>Progreso</th></tr></thead><tbody id="gList"></tbody></table>
+    <div style="overflow-x:auto"><table><thead><tr><th>Métrica</th><th>Objetivo</th><th>Actual</th><th>Progreso</th></tr></thead><tbody id="gList"></tbody></table></div>
     <div class="row"><button id="reportBtn" class="mark set" style="flex:1">Informe PDF del atleta</button><button id="famBtn" style="flex:1">Informe para la familia</button></div>
     <p class="mut" style="margin:6px 0 0">Abre la ventana de imprimir: elige «Guardar como PDF» para guardarlo o compartirlo.</p>
   </section>
@@ -2416,7 +2416,7 @@
     <h2>Notas del entrenador</h2>
     <p class="mut" style="margin-top:0">Si el atleta se unió desde su app, recibe estas notas. Para comentar un salto, sprint o test concreto, toca el botón de comentario en su historial.</p>
     <div class="row" style="margin-top:0"><textarea id="noteTxt" maxlength="300" rows="2" style="flex:1;min-width:0" placeholder="Ej.: molestia leve en el isquio derecho; buena técnica de salida"></textarea><button id="noteMic" class="hide" aria-label="Dictar la nota" title="Dictar la nota"><svg class="ic t" aria-hidden="true"><use href="#i-mic"/></svg></button><button id="noteSave">Guardar nota</button></div>
-    <table style="margin-top:8px"><tbody id="noteList"></tbody></table>
+    <div style="overflow-x:auto"><table style="margin-top:8px"><tbody id="noteList"></tbody></table></div>
   </section>
   <section class="card hide subS" data-show="prog" style="grid-column:1/-1">
     <h2>Carga frente a rendimiento</h2>
@@ -2504,9 +2504,9 @@
       <p id="oSug" style="margin:6px 0 0;font-weight:600"></p>
       <p class="mut" style="margin:4px 0 0">Calculada para que la relación aguda:crónica quede entre 0,8 y 1,3 si la semana empieza hoy. Es una guía: esa relación tiene limitaciones (Impellizzeri 2020); ajústala según el bienestar y la disponibilidad del atleta.</p>
       <h2 style="margin-top:16px">Carga por semana</h2>
-      <table><thead><tr><th>Semana</th><th>Sesiones</th><th>Carga (UA)</th></tr></thead><tbody id="oWeeks"></tbody></table>
+      <div style="overflow-x:auto"><table><thead><tr><th>Semana</th><th>Sesiones</th><th>Carga (UA)</th></tr></thead><tbody id="oWeeks"></tbody></table></div>
       <h2 style="margin-top:16px">Sesiones</h2>
-      <table><thead><tr><th>Fecha</th><th>Tipo</th><th>Min</th><th>RPE</th><th>Carga</th><th></th></tr></thead><tbody id="sHist2"></tbody></table>
+      <div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Min</th><th>RPE</th><th>Carga</th><th></th></tr></thead><tbody id="sHist2"></tbody></table></div>
       <p class="mut" style="margin:8px 0 0">Pregunta el RPE 30 min después de entrenar. Carga = minutos × RPE (unidades arbitrarias, UA). Relación aguda:crónica óptima entre 0,8 y 1,3; por encima de 1,5 sube el riesgo de lesión. Monotonía alta (&gt; 2) = cargas muy parecidas todos los días.</p>
     </section>
     <section class="card">
@@ -2621,7 +2621,7 @@
       <div id="osQ"></div>
       <div class="row"><button id="osSave" class="mark set" style="flex:1">Guardar</button></div>
       <p id="osTxt" style="margin:8px 0 0;font-weight:600"></p>
-      <table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Puntuación</th><th>Estado</th></tr></thead><tbody id="osHist"></tbody></table>
+      <div style="overflow-x:auto"><table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Puntuación</th><th>Estado</th></tr></thead><tbody id="osHist"></tbody></table></div>
     </section>
     <section class="card">
       <h2>Ciclo menstrual (privado)</h2>
@@ -2680,7 +2680,7 @@
       </div>
       <p id="oWTxt" style="margin:8px 0 0;font-weight:600"></p>
       <p id="oWSleep" style="margin:6px 0 0;font-weight:600"></p>
-      <table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Sueño</th><th>Energ.</th><th>Dolor</th><th>Estrés</th><th>Ánimo</th><th>Total</th><th></th></tr></thead><tbody id="wHist"></tbody></table>
+      <div style="overflow-x:auto"><table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Sueño</th><th>Energ.</th><th>Dolor</th><th>Estrés</th><th>Ánimo</th><th>Total</th><th></th></tr></thead><tbody id="wHist"></tbody></table></div>
       <p class="mut" style="margin:8px 0 0">Total sobre 25. Si hoy está claramente por debajo del promedio, conviene bajar la intensidad. La evolución se ve en <b>Progreso → Bienestar</b>.</p>
     </section>
     <section class="card">
@@ -2702,7 +2702,7 @@
       <div class="row"><button id="saveBody" class="mark set" style="flex:1">Guardar medición</button></div>
       <p class="mut" id="bodyMsg" style="margin:6px 0 0"></p>
       <h2 style="margin-top:16px">Historial de mediciones</h2>
-      <table><thead><tr><th>Fecha</th><th>Peso</th><th>IMC</th><th>% grasa</th><th>Cintura</th><th></th></tr></thead><tbody id="bHist"></tbody></table>
+      <div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Peso</th><th>IMC</th><th>% grasa</th><th>Cintura</th><th></th></tr></thead><tbody id="bHist"></tbody></table></div>
       <div class="row"><button class="csv">Exportar CSV</button><span class="mut">La evolución se ve en la pestaña <b>Progreso</b>.</span></div>
     </section>
     <section class="card">
@@ -2771,7 +2771,7 @@
         <div>1RM estimado<b id="o1rm">—</b></div>
         <div>Fuerza relativa<b id="oRel">—</b></div>
       </div>
-      <table style="margin-top:10px"><thead><tr><th>% 1RM</th><th>Carga</th><th>Reps aprox.</th></tr></thead><tbody id="oPct"></tbody></table>
+      <div style="overflow-x:auto"><table style="margin-top:10px"><thead><tr><th>% 1RM</th><th>Carga</th><th>Reps aprox.</th></tr></thead><tbody id="oPct"></tbody></table></div>
       <p class="mut" style="margin:8px 0 0">Promedio de las fórmulas de Epley y Brzycki. Más fiable con series de menos de 10 repeticiones llevadas al fallo.</p>
       <div class="row"><button data-r1ir>Medirlo de verdad: test directo de 1RM</button></div>
     </section>
@@ -2793,7 +2793,7 @@
         <div>FC máxima<b id="oMhr">—</b></div>
         <div>FC de reserva<b id="oHrr">—</b></div>
       </div>
-      <table style="margin-top:10px"><thead><tr><th>Zona</th><th>Intensidad</th><th>Pulsaciones</th></tr></thead><tbody id="oZones"></tbody></table>
+      <div style="overflow-x:auto"><table style="margin-top:10px"><thead><tr><th>Zona</th><th>Intensidad</th><th>Pulsaciones</th></tr></thead><tbody id="oZones"></tbody></table></div>
       <p class="mut" style="margin:8px 0 0">FC máx estimada con Tanaka (208 − 0,7 × edad) si no la mides. Zonas por el método de Karvonen (usa la FC de reposo).</p>
     </section>
     <section class="card">
@@ -2822,7 +2822,7 @@
         <div>Carga a usar<b id="oRpeLoad">—</b></div>
         <div>Reps en reserva (RIR)<b id="oRir">—</b></div>
       </div>
-      <table style="margin-top:10px"><thead><tr><th>RPE</th><th>RIR</th><th>% 1RM</th><th>Carga</th></tr></thead><tbody id="oRpeTab"></tbody></table>
+      <div style="overflow-x:auto"><table style="margin-top:10px"><thead><tr><th>RPE</th><th>RIR</th><th>% 1RM</th><th>Carga</th></tr></thead><tbody id="oRpeTab"></tbody></table></div>
       <p class="mut" style="margin:8px 0 0">RPE 10 = no podrías hacer ni una repetición más; RPE 8 = te quedan 2. Estimación con Epley contando las repeticiones en reserva.</p>
     </section>
     <section class="card">
@@ -2837,7 +2837,7 @@
         <div>Ritmo<b id="oMinKm">—</b></div>
         <div>Ritmo por 400 m<b id="oMin400">—</b></div>
       </div>
-      <table style="margin-top:10px"><thead><tr><th>Distancia</th><th>Tiempo previsto</th><th>Ritmo</th></tr></thead><tbody id="oRiegel"></tbody></table>
+      <div style="overflow-x:auto"><table style="margin-top:10px"><thead><tr><th>Distancia</th><th>Tiempo previsto</th><th>Ritmo</th></tr></thead><tbody id="oRiegel"></tbody></table></div>
       <p class="mut" style="margin:8px 0 0">Predicción con la fórmula de Riegel (T₂ = T₁ × (D₂/D₁)^1,06). Es más fiable entre distancias parecidas.</p>
     </section>
     <section class="card">
@@ -2940,7 +2940,7 @@
       <div class="row" style="margin-top:0"><label>Tiempo total: minutos<input type="number" id="brM" min="0" step="1" inputmode="numeric" style="width:70px"></label><label>Segundos<input type="number" id="brS" min="0" max="59" step="1" inputmode="numeric" style="width:70px"></label><button id="brSave">Guardar</button></div>
       <div class="stats"><div>Último tiempo<b id="oBrT">—</b></div><div>Velocidad media<b id="oBrV">—</b></div><div>Frente al anterior<b id="oBrD">—</b></div></div>
       <p class="mut" id="brTxt"></p>
-      <table><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="brHist"></tbody></table>
+      <div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="brHist"></tbody></table></div>
       <p class="mut" style="margin:8px 0 0">Conos a 0, 20, 40 y 60 m. Cada serie es ir y volver a los 20, 40 y 60 m (240 m); se hacen 5 series seguidas, 1200 m en total. Mide la resistencia intermitente con cambios de dirección. Para cronometrar a varios a la vez usa el Cronómetro de grupo y guárdalo como «Test Bronco».</p>
     </section>
     <section class="card">
@@ -2989,7 +2989,7 @@
         <label>Pierna der. (cm)<input type="number" id="hTriR" step="1" inputmode="numeric" style="width:90px"></label><button id="hTriSave">Guardar</button></div>
       <div class="stats"><div>Horizontal / CMJ<b id="oHRatio">—</b></div><div>Asimetría triple salto<b id="oHAsym">—</b></div></div>
       <p class="mut" id="hTxt"></p>
-      <table><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="hHist"></tbody></table>
+      <div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="hHist"></tbody></table></div>
     </section>
     <section class="card">
       <h2>Lanzamiento de disco (ultimate)</h2>
@@ -2997,7 +2997,7 @@
       <div class="row"><label>Precisión de revés (aciertos de 10)<input type="number" id="dcPB" min="0" max="10" step="1" inputmode="numeric" style="width:70px"></label><label>Precisión de derecho (aciertos de 10)<input type="number" id="dcPF" min="0" max="10" step="1" inputmode="numeric" style="width:70px"></label><label>Distancia de la precisión (m)<input type="number" id="dcPD" step="1" inputmode="numeric" style="width:70px" placeholder="ej. 20"></label><button id="dcSave">Guardar</button></div>
       <div class="stats"><div>Revés<b id="oDcB">—</b></div><div>Derecho<b id="oDcF">—</b></div><div>Distancia del derecho<b id="oDcAs">—</b></div></div>
       <p class="mut" id="dcTxt"></p>
-      <table><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="dcHist"></tbody></table>
+      <div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="dcHist"></tbody></table></div>
       <p class="mut" style="margin:8px 0 0">Disco de 175 g. Distancia: el mejor de 3 lanzamientos de cada tipo, medido hasta donde el disco toca el suelo por primera vez. Precisión: aciertos en 10 lanzamientos de cada tipo, siempre a la misma distancia. Mide en días sin viento fuerte para poder comparar.</p>
     </section>
     <section class="card">
@@ -3006,7 +3006,7 @@
       <div class="row"><label>Puente a una pierna izq. (repeticiones)<input type="number" id="sbL" min="0" step="1" inputmode="numeric" style="width:80px"></label><label>Der. (repeticiones)<input type="number" id="sbR" min="0" step="1" inputmode="numeric" style="width:80px"></label><button id="sbSave">Guardar</button></div>
       <div class="stats"><div>Asimetría Copenhagen<b id="oCpAs">—</b></div><div>Asimetría del puente<b id="oSbAs">—</b></div></div>
       <p class="mut" id="cpTxt"></p>
-      <table><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="cpHist"></tbody></table>
+      <div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="cpHist"></tbody></table></div>
       <p class="mut" style="margin:8px 0 0">Copenhagen: fuerza y resistencia de los aductores, importantes para prevenir molestias de ingle en deportes con cambios de dirección. Puente a una pierna: resistencia de los isquiotibiales; en fútbol australiano, quienes hacían menos repeticiones se lesionaron más de isquios (Freckleton 2014). Compara siempre con el mismo atleta y el mismo protocolo; una asimetría de más del 15 % merece revisarse.</p>
     </section>
     <section class="card">
@@ -3035,7 +3035,7 @@
       <div class="stats"><div>Puntuación<b id="oLs">—</b></div></div>
       <p id="oLsTxt" style="margin:8px 0 0;font-weight:600"></p>
       <div class="row"><button id="lsSave" class="mark">Guardar valoración</button></div>
-      <table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="lsHist"></tbody></table>
+      <div style="overflow-x:auto"><table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="lsHist"></tbody></table></div>
     </section>
     <section class="card">
       <h2>Vuelta al deporte por fases</h2>
@@ -3050,7 +3050,7 @@
       <div id="rtsPhase" style="margin:14px 0 0"></div>
       <h2 style="margin-top:16px">Criterios para el alta</h2>
       <ul id="rtsCrit" style="margin:0;padding-left:18px;list-style:none"></ul>
-      <table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="rtsHist"></tbody></table>
+      <div style="overflow-x:auto"><table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="rtsHist"></tbody></table></div>
       <p class="mut" style="margin:8px 0 0">Mejor de 2–3 intentos por pierna. Simetría = pierna lesionada ÷ sana × 100 (en el de 6 m cronometrado, sana ÷ lesionada, porque menos tiempo es mejor). 90 % o más en los saltos y en la fuerza del cuádriceps es el criterio habitual para volver (Noyes 1991; Grindem 2016). La lista orienta: el alta la decide el equipo médico.</p>
       </div>
       <div id="rtsCk"></div>
@@ -3076,13 +3076,13 @@
         <label>Hasta (opcional)<input type="date" id="evTo"></label>
         <button id="evSave">Guardar</button>
       </div>
-      <table style="margin-top:10px"><thead><tr><th>Fechas</th><th>Tipo</th><th>Nombre</th><th></th></tr></thead><tbody id="evList"></tbody></table>
+      <div style="overflow-x:auto"><table style="margin-top:10px"><thead><tr><th>Fechas</th><th>Tipo</th><th>Nombre</th><th></th></tr></thead><tbody id="evList"></tbody></table></div>
       <p class="mut" style="margin:8px 0 0">Es para todo el equipo y se comparte con el código del equipo. La fase actual y la próxima competición también aparecen en el planificador.</p>
     </section>
     <section class="card">
       <h2>Plantillas de rutinas</h2>
       <div class="row" style="margin-top:0"><label style="flex:1">Rutina<select id="rtSel" style="width:100%"></select></label><button id="rtDel">Borrar</button></div>
-      <table><thead><tr><th>Ejercicio</th><th>Series × reps</th><th>%1RM</th><th>Carga</th></tr></thead><tbody id="rtBody"></tbody></table>
+      <div style="overflow-x:auto"><table><thead><tr><th>Ejercicio</th><th>Series × reps</th><th>%1RM</th><th>Carga</th></tr></thead><tbody id="rtBody"></tbody></table></div>
       <div class="row"><label>Ejercicio<input id="rmEx" list="rmList" maxlength="30" style="width:140px"></label><datalist id="rmList"></datalist>
         <label>1RM (kg)<input type="number" id="rmKg" step="0.5" inputmode="decimal" style="width:90px"></label><button id="rmSave">Guardar 1RM</button><button data-r1ir>Hacer el test directo</button></div>
       <p class="mut" id="rmTxt"></p>
@@ -3124,7 +3124,7 @@
       </div>
       <p id="oYTxt" style="margin:8px 0 0;font-weight:600"></p>
       <div class="row"><button id="ySave" class="mark set" style="flex:1">Guardar Y-Balance</button></div>
-      <table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Test</th><th>Compuesto</th><th></th><th></th></tr></thead><tbody id="yHist"></tbody></table>
+      <div style="overflow-x:auto"><table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Test</th><th>Compuesto</th><th></th><th></th></tr></thead><tbody id="yHist"></tbody></table></div>
       <p class="mut" style="margin:8px 0 0">Apoyado en una pierna, empuja con el otro pie lo más lejos posible en las 3 direcciones; anota el mejor de 3 intentos. La pierna izq./der. es la de apoyo. Largo de pierna: de la espina ilíaca anterosuperior al maléolo interno. Compuesto = (A + PM + PL) ÷ (3 × largo de pierna) × 100. Plisky (2006), en básquet escolar: diferencia anterior &gt; 4 cm = 2,5 veces más riesgo de lesión; en mujeres, compuesto &lt; 94 % = 6,5 veces más.</p>
     </section>
     <section class="card">
@@ -3136,7 +3136,7 @@
         <button id="mobSave">Guardar</button><button id="mobCam"><svg class="ic t" aria-hidden="true"><use href="#i-camara"/></svg>Medir el ángulo con la cámara</button>
       </div>
       <p id="oMobTxt" style="margin:8px 0 0;font-weight:600"></p>
-      <table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="mobHist"></tbody></table>
+      <div style="overflow-x:auto"><table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="mobHist"></tbody></table></div>
       <p class="mut" style="margin:8px 0 0">Rodilla a la pared: descalzo, lleva la rodilla a tocar la pared sin levantar el talón; mide la distancia máxima del dedo gordo a la pared. Inclinación de la tibia: en la misma posición, ángulo de la tibia con la vertical. Elevación de pierna recta: boca arriba, sube la pierna estirada; ángulo con el suelo. Para medir ángulos graba un video y usa «Medir ángulo». Se compara izquierda con derecha (Bennell 1998 comprobó que el test de tobillo es fiable).</p>
     </section>
     <section class="card">
@@ -3174,8 +3174,8 @@
         <div>Asimetría<b id="oGpAs">—</b></div>
       </div>
       <h2 style="margin-top:16px">Batería ALPHA (prioridad alta)</h2>
-      <table><thead><tr><th>Prueba</th><th>Último resultado</th><th>Fecha</th></tr></thead><tbody id="alphaTb"></tbody></table>
-      <table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="gpHist"></tbody></table>
+      <div style="overflow-x:auto"><table><thead><tr><th>Prueba</th><th>Último resultado</th><th>Fecha</th></tr></thead><tbody id="alphaTb"></tbody></table></div>
+      <div style="overflow-x:auto"><table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="gpHist"></tbody></table></div>
       <p class="mut" style="margin:8px 0 0">Dinamómetro con el brazo estirado, sin tocar el cuerpo; 2 intentos por mano y se anota el mejor de cada mano. La batería ALPHA para niños y adolescentes (Ruiz 2011) incluye prensión, salto horizontal, Course Navette, IMC y cintura: guarda cada prueba en su tarjeta. Los percentiles por edad y sexo están en Valores de referencia.</p>
     </section>
     <section class="card">
@@ -3187,7 +3187,7 @@
         <div>CV 7 días<b id="oHrvCv">—</b></div>
       </div>
       <p id="oHrvTxt" style="margin:8px 0 0;font-weight:600"></p>
-      <table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="hrvHist"></tbody></table>
+      <div style="overflow-x:auto"><table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Test</th><th>Resultado</th><th></th><th></th></tr></thead><tbody id="hrvHist"></tbody></table></div>
       <p class="mut" style="margin:8px 0 0">Mide al despertar, siempre en la misma posición, con una app, banda o reloj que dé el rMSSD; al menos 3 días por semana. Se sigue la media de 7 días del logaritmo del rMSSD (Plews 2012, 2013): un descenso sostenido, o un CV que va bajando, puede indicar fatiga acumulada. Rango normal = media de las 4 semanas previas ± 0,5 desviaciones estándar (criterio de Ímpetu). Una medición por día: la nueva reemplaza a la de hoy.</p>
     </section>
     <section class="card">
@@ -3205,7 +3205,7 @@
       <label>Medida<select id="valM"><option value="h">Altura del salto</option><option value="reach">Alcance en el salto</option></select></label>
       <p id="valTxt" style="font-weight:600;margin:10px 0 0"></p>
       <div class="stats" id="valStats" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))"></div>
-      <table style="margin-top:8px"><thead><tr><th>Fecha</th><th>Prueba</th><th>Cámara</th><th>Referencia (cm)</th></tr></thead><tbody id="valTb"></tbody></table>
+      <div style="overflow-x:auto"><table style="margin-top:8px"><thead><tr><th>Fecha</th><th>Prueba</th><th>Cámara</th><th>Referencia (cm)</th></tr></thead><tbody id="valTb"></tbody></table></div>
       <p class="mut" style="margin:8px 0 0">Sesgo: diferencia media (cámara − referencia). Límites de acuerdo del 95 %: sesgo ± 1,96 × DE de las diferencias (Bland y Altman 1986). Error típico: DE de las diferencias / √2 (Hopkins 2000). Hacen falta al menos 5 pares; con 15–20 el resultado es más fiable.</p>
     </section>
     <section class="card">
