@@ -234,7 +234,7 @@ body.fabMini #masFab:not(:has(~ #masGlobo)) { translate:-34px 4px; rotate:12deg;
 #masGlobo p { margin:0; font-size:15px; line-height:1.4; } #masGlobo .masGb { margin-top:8px; min-height:40px; padding:6px 14px; font-size:14px; }
 .masGx { position:absolute; top:4px; right:4px; width:34px; height:34px; min-height:0 !important; padding:0 !important; display:grid; place-items:center; background:none !important; border:0 !important; color:var(--mut); } .masGx .ic { width:16px; height:16px; }
 #masGlobo.fuera { opacity:0; translate:0 8px; }
-@media (max-width:860px) { #masFab { left:calc(8px + env(safe-area-inset-left)); bottom:calc(76px + env(safe-area-inset-bottom)); width:60px; height:65px; } #masGlobo { left:calc(10px + env(safe-area-inset-left)); bottom:calc(150px + env(safe-area-inset-bottom)); } }
+@media (max-width:860px) { #masFab { left:calc(8px + env(safe-area-inset-left)); bottom:calc(76px + env(safe-area-inset-bottom)); width:68px; height:73px; } #masGlobo { left:calc(10px + env(safe-area-inset-left)); bottom:calc(156px + env(safe-area-inset-bottom)); } }
 #masDlg { padding:0 !important; width:min(520px, calc(100vw - 20px)); max-width:none; max-height:calc(100dvh - 28px); border-radius:var(--r-l) !important; overflow:hidden; }
 #masDlg[open] { display:flex; flex-direction:column; }
 .masCab { display:flex; align-items:center; gap:4px; padding:14px 44px 10px 8px; border-bottom:1px solid var(--line); background:radial-gradient(70% 120% at 14% 60%, color-mix(in srgb, var(--acc) 16%, transparent), transparent); flex:none; }
@@ -257,8 +257,8 @@ body.fabMini #masFab:not(:has(~ #masGlobo)) { translate:-34px 4px; rotate:12deg;
 .rcCab .rcMas, .rcBur .rcMas { flex:none; } .rcCab .rcMas .mas { width:58px; height:63px; display:block; } .rcBur .rcMas { float:left; margin:-4px 10px 0 -4px; } .rcBur .rcMas .mas { width:46px; height:50px; display:block; }
 html[data-tema="claro"] #masFab .mas { filter:drop-shadow(0 3px 6px rgba(16,40,32,.25)); } html[data-tema="claro"] #masGlobo { box-shadow:0 12px 32px rgba(16,40,32,.18); }
 @media (prefers-reduced-motion:no-preference) {
-  .mas g { transform-box:fill-box; } .masCuerpo { transform-origin:50% 100%; animation:masResp 3.4s ease-in-out infinite; } .masOjo { transform-origin:50% 50%; animation:masPar 5.2s infinite; }
-  .masCola { transform-origin:0 50%; animation:masCola 2.6s ease-in-out infinite; } .masOla { transform-box:view-box !important; transform-origin:0 0; animation:masOla 1.1s ease-in-out 4; } .masCamp { animation:none; } .masZ { animation:masZ 3s ease-in-out infinite; }
+  .masCuerpo, .masOjo, .masCola, .masTodo, .masZ { transform-box:fill-box; } .masCuerpo { transform-origin:50% 100%; animation:masResp 3.4s ease-in-out infinite; } .masOjo { transform-origin:50% 50%; animation:masPar 5.2s infinite; }
+  .masCola { transform-origin:0 50%; animation:masCola 2.6s ease-in-out infinite; } .masOla { transform-origin:0 0; animation:masOla 1.1s ease-in-out 4; } .masZ { animation:masZ 3s ease-in-out infinite; }
   #masFab { animation:masLlega .7s cubic-bezier(.2,1.6,.4,1) backwards; } #masGlobo { animation:masGlobo .3s cubic-bezier(.2,1.3,.4,1) backwards; transform-origin:20px 100%; }
   .brinca .masTodo { animation:masBrinca .85s cubic-bezier(.3,.7,.3,1); transform-origin:50% 100%; } .brinca .masSombra { animation:masSomb .85s ease; transform-box:fill-box; transform-origin:50% 50%; }
 }
