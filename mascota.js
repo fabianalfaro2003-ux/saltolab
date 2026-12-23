@@ -1,5 +1,5 @@
 // ---------- Brinco, la mascota de Ímpetu: acompaña, guía y recuerda ----------
-// Son las tres barras del logo hechas personaje: la del medio es el cuerpo y las de los lados, los brazos. Cuando salta, forma el logo.
+// Es un robot con un resorte en vez de piernas; las tres barras de su cabeza son el logo. Su dibujo y sus gestos están en brinco.js.
 // Usa utilidades de app.js ($, $$, esc, fx, uid, db, athlete, selfId, crew, perf, esCoach, mode, vIr, VACIO_ACC, TOOLS, TOOL_D, toolOpen, dayKey, planId,
 // readiness, athAlerts, injActive, pushCfg, pushTexts, pushSave, showPush, rpc, REM, WEEK, NATIVE, T, LANG, sonido, avisoIr), de salud.js, de
 // recorrido.js (rcManual) y de asistente.js (asisAbre). Se carga después de Hoy (MODS), así que no frena el arranque.
@@ -15,36 +15,11 @@ const masLee = (k, d) => { try { return { ...d, ...JSON.parse(localStorage.getIt
 // on: se ve · habla: dice cosas por su cuenta · hola: último día que saludó · n: globos de hoy
 const MAS = Object.assign({ v: 'hoy', cola: [], t: null, cnt: null, vistos: new Set(), hechas: 0 }, { cfg: masLee('saltolab_masc', { on: true, habla: true }) });
 const masGuarda = o => { Object.assign(MAS.cfg, o); localStorage.setItem('saltolab_masc', JSON.stringify(MAS.cfg)); };
-const masCalma = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const masCalma = () => BRINCO.calma();
 
-// ---------- el dibujo ----------
-// brazos: giro del izquierdo y del derecho (0 = hacia abajo). ojos: n normal, f feliz, c cerrados, a miran arriba, t tranquilos
-const MAS_P = {
-  normal: { b: [12, -12], o: 'n', m: 's' }, saluda: { b: [12, -148], o: 'n', m: 'a', ola: 1 }, feliz: { b: [150, -150], o: 'f', m: 'a' },
-  salto: { b: [0, 0], o: 'f', m: 'a', y: -24, bajo: 20 }, piensa: { b: [12, -162], o: 'a', m: 'o' }, calma: { b: [20, -20], o: 't', m: 's' },
-  duerme: { b: [6, -6], o: 'c', m: 'o' }, aviso: { b: [12, -140], o: 'n', m: 'a', ola: 1 }, fuerza: { b: [168, -168], o: 'n', m: 'l' } };
-function masSvg(p = 'normal', cls = '') {
-  const P = MAS_P[p] ?? MAS_P.normal, y = P.y || 0, tinta = '#0b2a1f', id = 'mg' + (masSvg.i = (masSvg.i || 0) + 1);
-  const ojo = x => P.o === 'f' ? `<path d="M${x - 6} 62q6 -9 12 0" fill="none" stroke="${tinta}" stroke-width="4" stroke-linecap="round"/>`
-    : P.o === 'c' ? `<path d="M${x - 6} 59q6 6 12 0" fill="none" stroke="${tinta}" stroke-width="3.6" stroke-linecap="round"/>`
-    : `<g class="masOjo"><ellipse cx="${x}" cy="59" rx="5.4" ry="${P.o === 't' ? 6 : 7.6}" fill="${tinta}"/><circle cx="${x + (P.o === 'a' ? 1.6 : 1.8)}" cy="${P.o === 'a' ? 54.6 : 56.4}" r="2" fill="#fff"/></g>`;
-  const boca = { s: `<path d="M53 72q7 6 14 0" fill="none" stroke="${tinta}" stroke-width="3.2" stroke-linecap="round"/>`, a: `<path d="M51.5 70.5h17a8.5 8.5 0 0 1 -17 0z" fill="${tinta}"/><path d="M56 77.5q4 -3 8 0q-4 3 -8 0z" fill="#ff8a7a"/>`,
-    o: `<ellipse cx="60" cy="74" rx="3" ry="3.4" fill="${tinta}"/>`, l: `<path d="M52 73.5q8 3 16 0" fill="none" stroke="${tinta}" stroke-width="3.2" stroke-linecap="round"/>` }[P.m];
-  const brazo = (x, g, c) => `<g transform="translate(${x} ${74 + (P.bajo || 0)}) rotate(${g})"><g class="${c}"><rect x="-9" y="-9" width="18" height="52" rx="9" fill="url(#${id})" stroke="#2f9e6d" stroke-width="1.5"/></g></g>`;
-  return `<svg class="mas mas-${p}${cls ? ' ' + cls : ''}" viewBox="-16 -8 152 164" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9af3c6"/><stop offset="1" stop-color="#5ed39a"/></linearGradient></defs>`
-    + `<ellipse class="masSombra" cx="60" cy="146" rx="${y ? 17 : 25}" ry="4.5" fill="#000" opacity="${y ? .16 : .26}"/><g class="masTodo"><g transform="translate(0 ${y})">`
-    + `<rect x="42" y="122" width="15" height="${y ? 14 : 20}" rx="7" fill="#48bd86"/><rect x="63" y="122" width="15" height="${y ? 14 : 20}" rx="7" fill="#48bd86"/>`
-    + (p === 'fuerza' ? '<g><rect x="-8" y="23" width="136" height="5" rx="2.5" fill="#9fb3ab"/><rect x="-6" y="8" width="11" height="35" rx="4" fill="#67d4f0"/><rect x="115" y="8" width="11" height="35" rx="4" fill="#67d4f0"/></g>' : '')
-    + `<g class="masCuerpo"><rect x="35" y="22" width="50" height="108" rx="25" fill="url(#${id})" stroke="#2f9e6d" stroke-width="1.5"/>`
-    + `<g class="masCola"><path d="M84 40q13 -7 17 1q-6 6 -17 4z" fill="#f26f45"/><path d="M84 43q12 3 13 12q-9 1 -14 -8z" fill="#ff8a5c"/></g><path d="M36.2 40a25 25 0 0 1 2.2 -5h43.2a25 25 0 0 1 2.2 5q1.2 4 1.2 7v1h-50v-1q0 -3 1.2 -7z" fill="#ff8a5c"/>`
-    + `<g class="masCara">${ojo(50)}${ojo(70)}<circle cx="42.5" cy="69" r="3.6" fill="#ff8a7a" opacity=".5"/><circle cx="77.5" cy="69" r="3.6" fill="#ff8a7a" opacity=".5"/>${boca}</g>`
-    + '<g fill="#0b2a1f" opacity=".5"><rect x="50.5" y="103" width="4.6" height="11" rx="2.3"/><rect x="57.7" y="95" width="4.6" height="11" rx="2.3"/><rect x="64.9" y="103" width="4.6" height="11" rx="2.3"/></g></g>'
-    + brazo(21, P.b[0], 'masBrI') + brazo(99, P.b[1], P.ola ? 'masBrD masOla' : 'masBrD')
-    + (p === 'aviso' ? '<g class="masCamp" transform="translate(125 22)"><path d="M0 -12a9 9 0 0 1 9 9c0 8 3 9 4 12h-26c1 -3 4 -4 4 -12a9 9 0 0 1 9 -9z" fill="#ffd166" stroke="#c79a2e" stroke-width="1.2"/><circle cx="0" cy="12.5" r="3.2" fill="#c79a2e"/></g>' : '')
-    + (p === 'piensa' ? '<g fill="#67d4f0"><circle cx="112" cy="22" r="3"/><circle cx="121" cy="10" r="4.5"/></g>' : '')
-    + (p === 'duerme' ? '<g class="masZ" fill="none" stroke="#67d4f0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M96 22h9l-9 11h9"/><path d="M111 2h12l-12 14h12"/></g>' : '')
-    + '</g></g></svg>';
-}
+// ---------- el dibujo está en brinco.js: un robot con cara de luces y un resorte en vez de piernas ----------
+// gestos: normal, saluda, feliz, salto, piensa, calma, duerme, aviso, fuerza; y los sueltos guino, baila, corazon, toque y llega
+const masSvg = (p, cls) => BRINCO.svg(p, cls);
 
 // ---------- lo que hay para hoy, con los datos de la app ----------
 const masEnt = () => localStorage.getItem('saltolab_perfil') === 'coach' || !perf && esCoach();
@@ -185,13 +160,16 @@ function masHabla() {
   g.innerHTML = `<button type="button" class="masGx" aria-label="${mL('Cerrar', 'Close', 'Fechar')}"><svg class="ic"><use href="#i-no"/></svg></button><p>${esc(m.t)}</p>${m.b ? `<button type="button" class="mark set masGb">${esc(m.b)}</button>` : ''}`;
   const fin = () => { if (!g.isConnected || g.fin) return; g.fin = 1; g.classList.add('fuera'); setTimeout(() => { g.remove(); masPose(); masHabla(); }, masCalma() ? 0 : 220); };
   g.querySelector('.masGx').onclick = fin; g.querySelector('.masGb')?.addEventListener('click', () => { fin(); m.f?.(); });
-  document.body.append(g); masPose(m.p || 'saluda'); if (m.p === 'salto' || m.p === 'feliz') masSalta(); if (m.son && typeof sonido === 'function') sonido(m.son);
+  document.body.append(g); masPose(m.p || 'saluda', masTarda(m.t)); if (m.p === 'salto' || m.p === 'feliz') masSalta(); if (m.son && typeof sonido === 'function') sonido(m.son);
   clearTimeout(MAS.tg); MAS.tg = setTimeout(fin, m.b ? 12000 : 7000);
 }
-const masPose = (p = masBase()) => { const f = $('#masFab'); if (f && f.dataset.p !== p) { f.dataset.p = p; f.innerHTML = masSvg(p); } };
+// cambia de gesto sin volver a dibujarlo, así pasa de uno a otro con suavidad; con «menos movimiento», la pose fija
+const masGesto = (el, p, habla = 0) => { const v = BRINCO.de(el); if (!v) { el.innerHTML = masSvg(p); return; } v.haz(p); if (habla) v.habla(habla); };
+const masPose = (p = masBase(), habla = 0) => { const f = $('#masFab'); if (f && (f.dataset.p !== p || habla)) { f.dataset.p = p; masGesto(f, p, habla); } };
+const masTarda = t => Math.min(3.2, .5 + String(t).length * .038);   // lo que mueve la boca según lo largo del texto
 // de noche, si nadie le habla, duerme
 const masBase = () => { const h = new Date().getHours(); return h >= 23 || h < 5 ? 'duerme' : 'normal'; };
-function masSalta(el = $('#masFab')) { if (!el || masCalma()) return; el.classList.remove('brinca'); void el.offsetWidth; el.classList.add('brinca'); setTimeout(() => el.classList.remove('brinca'), 900); }
+function masSalta(el = $('#masFab')) { const v = el && BRINCO.de(el); if (v && !['salta', 'celebra', 'corazon', 'baila', 'toque'].includes(v.m.ac)) v.haz('salto'); }
 
 // saluda una vez al día en Hoy, con lo primero que haya
 const masNombre = () => { const n = masEnt() ? (typeof me === 'function' ? me().name : '') : athlete()?.name; return n && n !== 'Atleta 1' ? ', ' + n.trim().split(/\s+/)[0] : ''; };
@@ -214,32 +192,32 @@ function masGuardado() {
     if (k === 'jumps') { const A = db.jumps.filter(j => j !== r && j.athlete === r.athlete && j.type === r.type && (j.load || 0) === (r.load || 0)).map(j => j.h);
       if (A.length && r.h > Math.max(...A)) masDi({ t: nom ? mL(`¡Mejor ${r.type} de ${nom}: ${fx(r.h, 1, 'cm')}!`, `${nom}’s best ${r.type}: ${fx(r.h, 1, 'cm')}!`, `Melhor ${r.type} de ${nom}: ${fx(r.h, 1, 'cm')}!`) : mL(`¡Tu mejor ${r.type}: ${fx(r.h, 1, 'cm')}!`, `Your best ${r.type}: ${fx(r.h, 1, 'cm')}!`, `Seu melhor ${r.type}: ${fx(r.h, 1, 'cm')}!`), p: 'salto' });
       else if (!A.length && !nom) masDi({ t: mL(`Primer ${r.type} guardado: ${fx(r.h, 1, 'cm')}. Desde aquí se mide tu progreso.`, `First ${r.type} saved: ${fx(r.h, 1, 'cm')}. Your progress starts here.`, `Primeiro ${r.type} salvo: ${fx(r.h, 1, 'cm')}. Seu progresso começa aqui.`), p: 'feliz' }); }
-    else if (k === 'wellness' && !nom) masDi(r.score <= 12 ? { t: mL('Gracias por contarlo. Hoy, suave: descansar también es entrenar.', 'Thanks for telling me. Easy today: rest is training too.', 'Obrigado por contar. Hoje, leve: descansar também é treinar.'), p: 'calma' } : { t: mL('Anotado. Con esto la app ajusta lo de hoy.', 'Noted. The app uses this for today.', 'Anotado. Com isso o app ajusta o de hoje.'), p: 'feliz' });
+    else if (k === 'wellness' && !nom) masDi(r.score <= 12 ? { t: mL('Gracias por contarlo. Hoy, suave: descansar también es entrenar.', 'Thanks for telling me. Easy today: rest is training too.', 'Obrigado por contar. Hoje, leve: descansar também é treinar.'), p: 'corazon' } : { t: mL('Anotado. Con esto la app ajusta lo de hoy.', 'Noted. The app uses this for today.', 'Anotado. Com isso o app ajusta o de hoje.'), p: 'feliz' });
     else if (k === 'sessions' && !nom) masDi({ t: mL('Sesión guardada. Ahora agua, comida y a descansar.', 'Session saved. Now water, food and rest.', 'Sessão salva. Agora água, comida e descanso.'), p: 'feliz' });
     return;
   }
 }
 
 // ---------- su ventana: hoy, recordatorios y ajustes ----------
-const MAS_FR = [['Un buen salto empieza por saber caer suave.', 'A good jump starts with a soft landing.', 'Um bom salto começa por saber cair leve.'], ['¿Ves? Cuando salto, formo el logo de Ímpetu.', 'See? When I jump, I make the Ímpetu logo.', 'Viu? Quando salto, formo o logo do Ímpetu.'],
+const MAS_FR = [['Un buen salto empieza por saber caer suave.', 'A good jump starts with a soft landing.', 'Um bom salto começa por saber cair leve.'], ['Las tres barras de mi cabeza son el logo de Ímpetu.', 'The three bars on my head are the Ímpetu logo.', 'As três barras da minha cabeça são o logo do Ímpetu.'],
   ['Calienta antes de medir: la marca sale más limpia.', 'Warm up before testing: you’ll get a cleaner result.', 'Aqueça antes de medir: a marca sai mais limpa.'], ['Al caer, las rodillas apuntan hacia los pies.', 'When you land, knees point over your feet.', 'Ao cair, os joelhos apontam para os pés.'],
   ['Dormir bien también es entrenar.', 'Good sleep is training too.', 'Dormir bem também é treinar.'], ['Mide siempre a la misma hora y podrás comparar.', 'Always test at the same time so you can compare.', 'Meça sempre no mesmo horário e poderá comparar.'], ['¡Otra, otra!', 'Again, again!', 'De novo, de novo!'], ['Si algo te duele, dilo. Eso también es de fuertes.', 'If something hurts, say it. That’s strength too.', 'Se algo dói, diga. Isso também é força.']];
 const MAS_DIAS = [1, 2, 3, 4, 5, 6, 0], masDiaL = d => new Date(2024, 0, 7 + d).toLocaleDateString(LOC, { weekday: 'narrow' }), masDiaN = d => new Date(2024, 0, 7 + d).toLocaleDateString(LOC, { weekday: 'long' });
 const masIco = (k, c = '') => `<svg class="ic${c ? ' ' + c : ''}" aria-hidden="true"><use href="#i-${k}"/></svg>`;
-const MAS_CSS = `#masFab { position:fixed; left:calc(14px + env(safe-area-inset-left)); bottom:calc(16px + env(safe-area-inset-bottom)); z-index:60; width:66px; height:72px; min-height:0; padding:0; border:0 !important; background:none !important; box-shadow:none !important; transform-origin:50% 100%; transition:translate .3s var(--ease), rotate .3s var(--ease), opacity .2s; -webkit-tap-highlight-color:transparent; }
-#masFab .mas { width:100%; height:100%; display:block; filter:drop-shadow(0 4px 8px rgba(0,0,0,.35)); overflow:visible; }
+const MAS_CSS = `#masFab { position:fixed; left:calc(14px + env(safe-area-inset-left)); bottom:calc(14px + env(safe-area-inset-bottom)); z-index:60; width:84px; height:81px; min-height:0; padding:0; border:0 !important; background:none !important; box-shadow:none !important; transform-origin:50% 100%; transition:translate .3s var(--ease), rotate .3s var(--ease), opacity .2s; -webkit-tap-highlight-color:transparent; }
+#masFab .mas { width:100%; height:100%; display:block; overflow:visible; pointer-events:none; }
 #masFab:focus-visible { outline:2px solid var(--acc); outline-offset:2px; border-radius:18px; }
 body.vFull #masFab, body.vFull #masGlobo { display:none; }
-body.fabMini #masFab:not(:has(~ #masGlobo)) { translate:-34px 4px; rotate:12deg; }
-#masGlobo { position:fixed; left:calc(14px + env(safe-area-inset-left)); bottom:calc(98px + env(safe-area-inset-bottom)); z-index:62; width:max-content; max-width:min(300px, calc(100vw - 100px)); padding:12px 38px 12px 14px; border-radius:18px 18px 18px 6px; background:var(--card); color:var(--tx); border:1px solid color-mix(in srgb, var(--acc) 45%, transparent); box-shadow:0 12px 32px rgba(0,0,0,.38); transition:opacity .2s, translate .2s; }
+body.fabMini #masFab:not(:has(~ #masGlobo)) { translate:-46px 4px; rotate:12deg; }
+#masGlobo { position:fixed; left:calc(14px + env(safe-area-inset-left)); bottom:calc(104px + env(safe-area-inset-bottom)); z-index:62; width:max-content; max-width:min(300px, calc(100vw - 100px)); padding:12px 38px 12px 14px; border-radius:18px 18px 18px 6px; background:var(--card); color:var(--tx); border:1px solid color-mix(in srgb, var(--acc) 45%, transparent); box-shadow:0 12px 32px rgba(0,0,0,.38); transition:opacity .2s, translate .2s; }
 #masGlobo p { margin:0; font-size:15px; line-height:1.4; } #masGlobo .masGb { margin-top:8px; min-height:40px; padding:6px 14px; font-size:14px; }
 .masGx { position:absolute; top:4px; right:4px; width:34px; height:34px; min-height:0 !important; padding:0 !important; display:grid; place-items:center; background:none !important; border:0 !important; color:var(--mut); } .masGx .ic { width:16px; height:16px; }
 #masGlobo.fuera { opacity:0; translate:0 8px; }
-@media (max-width:860px) { #masFab { left:calc(8px + env(safe-area-inset-left)); bottom:calc(76px + env(safe-area-inset-bottom)); width:68px; height:73px; } #masGlobo { left:calc(10px + env(safe-area-inset-left)); bottom:calc(156px + env(safe-area-inset-bottom)); } }
+@media (max-width:860px) { #masFab { left:calc(8px + env(safe-area-inset-left)); bottom:calc(74px + env(safe-area-inset-bottom)); } #masGlobo { left:calc(10px + env(safe-area-inset-left)); bottom:calc(162px + env(safe-area-inset-bottom)); } }
 #masDlg { padding:0 !important; width:min(520px, calc(100vw - 20px)); max-width:none; max-height:calc(100dvh - 28px); border-radius:var(--r-l) !important; overflow:hidden; }
 #masDlg[open] { display:flex; flex-direction:column; }
-.masCab { display:flex; align-items:center; gap:4px; padding:14px 44px 10px 8px; border-bottom:1px solid var(--line); background:radial-gradient(70% 120% at 14% 60%, color-mix(in srgb, var(--acc) 16%, transparent), transparent); flex:none; }
-.masCab .masYo { flex:none; width:104px; height:112px; padding:0; min-height:0; background:none !important; border:0 !important; box-shadow:none !important; transform-origin:50% 100%; } .masYo .mas { width:100%; height:100%; overflow:visible; }
+.masCab { display:flex; align-items:center; gap:4px; padding:26px 44px 10px 6px; border-bottom:1px solid var(--line); background:radial-gradient(70% 120% at 14% 60%, color-mix(in srgb, var(--acc) 16%, transparent), transparent); flex:none; }
+.masCab .masYo { flex:none; width:122px; height:118px; padding:0; min-height:0; background:none !important; border:0 !important; box-shadow:none !important; transform-origin:50% 100%; } .masYo .mas { width:100%; height:100%; display:block; overflow:visible; pointer-events:none; }
 .masDice { position:relative; min-width:0; padding:10px 14px; border-radius:16px 16px 16px 5px; background:var(--raise); border:1px solid var(--line); } .masDice h2 { margin:0 0 2px !important; font-size:13px !important; color:var(--acc) !important; text-transform:none !important; letter-spacing:0 !important; } .masDice h2::before { display:none !important; } .masDice p { margin:0; font-size:15px; line-height:1.4; }
 #masDlg > .masGx { top:8px; right:8px; } #masDlg > .masGx .ic { width:20px; height:20px; }
 .masCue { overflow:auto; padding:14px 14px calc(16px + env(safe-area-inset-bottom)); overscroll-behavior:contain; }
@@ -255,29 +233,23 @@ body.fabMini #masFab:not(:has(~ #masGlobo)) { translate:-34px 4px; rotate:12deg;
 .masDd { display:flex; gap:6px; margin:10px 0; } .masDd button { flex:1; min-width:0; min-height:42px; padding:0; border-radius:12px; font-size:14px; text-transform:uppercase; } .masDd button.on { background:var(--acc); color:var(--onacc); border-color:var(--acc); }
 .masNvo { display:grid; gap:8px; padding:12px; border-radius:14px; border:1px dashed var(--line2); margin-top:10px; } .masNvo .row { margin:0; align-items:center; } .masNvo .row input[type=time] { flex:0 0 auto; width:auto; }
 .masMsg { min-height:1em; margin:8px 2px 0; font-size:14px; color:var(--mut); }
-.rcCab .rcMas, .rcBur .rcMas { flex:none; } .rcCab .rcMas .mas { width:58px; height:63px; display:block; } .rcBur .rcMas { float:left; margin:-4px 10px 0 -4px; } .rcBur .rcMas .mas { width:46px; height:50px; display:block; }
-html[data-tema="claro"] #masFab .mas { filter:drop-shadow(0 3px 6px rgba(16,40,32,.25)); } html[data-tema="claro"] #masGlobo { box-shadow:0 12px 32px rgba(16,40,32,.18); }
+.rcCab .rcMas, .rcBur .rcMas { flex:none; } .rcMas .mas { display:block; overflow:visible; } .rcCab .rcMas .mas { width:72px; height:69px; } .rcBur .rcMas { float:left; margin:-4px 8px 0 -6px; } .rcBur .rcMas .mas { width:58px; height:56px; }
+html[data-tema="claro"] #masGlobo { box-shadow:0 12px 32px rgba(16,40,32,.18); }
 @media (prefers-reduced-motion:no-preference) {
-  .masCuerpo, .masOjo, .masCola, .masTodo, .masZ { transform-box:fill-box; } .masCuerpo { transform-origin:50% 100%; animation:masResp 3.4s ease-in-out infinite; } .masOjo { transform-origin:50% 50%; animation:masPar 5.2s infinite; }
-  .masCola { transform-origin:0 50%; animation:masCola 2.6s ease-in-out infinite; } .masOla { transform-origin:0 0; animation:masOla 1.1s ease-in-out 4; } .masZ { animation:masZ 3s ease-in-out infinite; }
-  #masFab { animation:masLlega .7s cubic-bezier(.2,1.6,.4,1) backwards; } #masGlobo { animation:masGlobo .3s cubic-bezier(.2,1.3,.4,1) backwards; transform-origin:20px 100%; }
-  .brinca .masTodo { animation:masBrinca .85s cubic-bezier(.3,.7,.3,1); transform-origin:50% 100%; } .brinca .masSombra { animation:masSomb .85s ease; transform-box:fill-box; transform-origin:50% 50%; }
+  #masFab { animation:masLlega .25s ease-out backwards; } #masGlobo { animation:masGlobo .3s cubic-bezier(.2,1.3,.4,1) backwards; transform-origin:20px 100%; }
 }
-@keyframes masResp { 50% { transform:scale(1.02,.985); } } @keyframes masPar { 0%, 94%, 100% { transform:scaleY(1); } 97% { transform:scaleY(.08); } } @keyframes masCola { 50% { transform:rotate(10deg); } }
-@keyframes masOla { 50% { transform:rotate(22deg); } } @keyframes masZ { 0% { opacity:0; transform:translateY(8px); } 40%, 70% { opacity:1; } 100% { opacity:0; transform:translateY(-8px); } }
-@keyframes masLlega { from { opacity:0; transform:translateX(-60px) rotate(-20deg); } } @keyframes masGlobo { from { opacity:0; transform:scale(.7); } }
-@keyframes masBrinca { 0% { transform:none; } 18% { transform:scale(1.1,.84); } 48% { transform:translateY(-34px) scale(.95,1.07); } 78% { transform:scale(1.08,.9); } 100% { transform:none; } } @keyframes masSomb { 48% { transform:scaleX(.55); opacity:.12; } }`;
+@keyframes masLlega { from { opacity:0; } } @keyframes masGlobo { from { opacity:0; transform:scale(.7); } }`;
 
 function masCrea() {
   if (MAS.dlg) return MAS.dlg; const d = document.createElement('dialog'); d.id = 'masDlg'; d.setAttribute('aria-labelledby', 'masTit'); d.setAttribute('translate', 'no');
   d.innerHTML = `<div class="masCab"><button type="button" class="masYo" aria-label="${mL('Tocar a', 'Tap', 'Tocar no')} ${MAS_N}"></button><div class="masDice"><h2 id="masTit">${MAS_N}</h2><p id="masTx" aria-live="polite"></p></div></div><button type="button" class="masGx" aria-label="${mL('Cerrar', 'Close', 'Fechar')}">${masIco('no')}</button><div class="masCue" id="masCue"></div>`;
   document.body.append(d); MAS.dlg = d;
   d.addEventListener('click', e => { if (e.target === d || e.target.closest('.masCab ~ .masGx')) d.close(); });   // tocar fuera cierra
-  d.querySelector('.masYo').onclick = () => { MAS.fr = ((MAS.fr ?? -1) + 1) % MAS_FR.length; masPon(mL(...MAS_FR[MAS.fr]), MAS.fr === 1 || MAS.fr === 6 ? 'salto' : 'feliz'); masSalta(d.querySelector('.masYo')); if (typeof sonido === 'function') sonido('despegue'); };
+  d.querySelector('.masYo').onclick = () => { MAS.fr = ((MAS.fr ?? -1) + 1) % MAS_FR.length; masPon(mL(...MAS_FR[MAS.fr]), ['salto', 'guino', 'fuerza', 'toque', 'corazon', 'piensa', 'salto', 'corazon'][MAS.fr]); if (typeof sonido === 'function') sonido('despegue'); };
   d.addEventListener('close', () => { masPose(); masHabla(); });
   return d;
 }
-const masPon = (t, p) => { $('#masTx').textContent = t; MAS.dlg.querySelector('.masYo').innerHTML = masSvg(p); };
+const masPon = (t, p) => { $('#masTx').textContent = t; masGesto(MAS.dlg.querySelector('.masYo'), p, masTarda(t)); };
 function masAbre(v = 'hoy') { const d = masCrea(); $('#masGlobo')?.remove(); if (!d.open) { d.showModal(); if (typeof sonido === 'function') sonido('fabAbre'); } masVe(v); d.querySelector('.masYo').focus({ preventScroll: true }); }
 function masVe(v) { masCrea(); if (!MAS.dlg.open) MAS.dlg.showModal(); MAS.v = v; ({ hoy: masHoyV, rec: masRecV, op: masOpV })[v](); $('#masCue').scrollTop = 0; }
 const masSale = f => () => { MAS.dlg.close(); f?.(); };
@@ -341,13 +313,14 @@ function masOpV() {
 // ---------- ventana flotante (en prueba): un vídeo hecho con el dibujo, en imagen sobre imagen. En Android la tiene Chrome; la app instalada de Google Play no ----------
 const masFl = { v: null, puede: () => !NATIVE && !!document.pictureInPictureEnabled && 'captureStream' in HTMLCanvasElement.prototype && 'requestPictureInPicture' in HTMLVideoElement.prototype,
   async abre() {
-    if (masFl.v) return; const W = 360, H = 360, c = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = c.getContext('2d'), I = {};
-    await Promise.all(['normal', 'saluda', 'salto', 'aviso', 'duerme'].map(p => new Promise((ok, no) => { const i = I[p] = new Image(); i.onload = ok; i.onerror = no; i.src = 'data:image/svg+xml,' + encodeURIComponent(masSvg(p).replace('<svg ', '<svg width="304" height="328" ')); })));
+    if (masFl.v) return; const W = 360, H = 360, FPS = 8, c = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = c.getContext('2d'), I = {};
+    // los cuadros de cada gesto se dibujan una vez y luego se pasan como una película
+    await Promise.all((masBase() === 'duerme' ? ['descansa'] : ['guino', 'saluda', 'salta']).map(async p => I[p] = await Promise.all(BRINCO.cuadros(p, FPS).map(S => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = 'data:image/svg+xml,' + encodeURIComponent(BRINCO.pinta(S, 'width="378" height="435"', '-26 -74 252 290')); })))));
     const lin = (t, n) => { const L = ['']; for (const w of t.split(' ')) (L.at(-1) + ' ' + w).trim().length > n ? L.push(w) : L[L.length - 1] = (L.at(-1) + ' ' + w).trim(); return L.length > 2 ? [L[0], L[1].slice(0, n - 1) + '…'] : L; };
     let n = 0; const pinta = () => { n++; const td = MAS.prox?.[0], h = td && new Date(td.at), txt = td && h - Date.now() < 864e5 ? `${h.toLocaleTimeString(LOC, { hour: 'numeric', minute: '2-digit' })} · ${td.texto}` : mL('Aquí estoy si me necesitas.', 'I’m here if you need me.', 'Estou aqui se precisar.');
-      const p = masBase() === 'duerme' ? 'duerme' : n % 12 === 0 ? 'salto' : n % 12 > 8 ? 'saluda' : 'normal';
-      x.fillStyle = '#0f1615'; x.fillRect(0, 0, W, H); x.drawImage(I[p], 72, 6, 216, 233); x.fillStyle = '#f3f7f5'; x.font = '600 24px Inter, system-ui, sans-serif'; x.textAlign = 'center'; lin(txt, 28).forEach((l, i) => x.fillText(l, W / 2, 278 + i * 32)); };
-    pinta(); const v = masFl.v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, srcObject: c.captureStream(8) }), t = setInterval(pinta, 700);
+      const pel = I.descansa ?? [...I.guino, ...I.guino, ...I.saluda, ...I.guino, ...I.salta];
+      x.fillStyle = '#0f1615'; x.fillRect(0, 0, W, H); x.drawImage(pel[n % pel.length], 74, -6, 212, 244); x.fillStyle = '#f3f7f5'; x.font = '600 24px Inter, system-ui, sans-serif'; x.textAlign = 'center'; lin(txt, 28).forEach((l, i) => x.fillText(l, W / 2, 278 + i * 32)); };
+    pinta(); const v = masFl.v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, srcObject: c.captureStream(FPS) }), t = setInterval(pinta, 1000 / FPS);
     const fin = () => { clearInterval(t); v.srcObject?.getTracks().forEach(k => k.stop()); masFl.v = null; };
     try { await v.play(); await v.requestPictureInPicture(); v.addEventListener('leavepictureinpicture', fin); } catch (e) { fin(); throw e; }
   } };
@@ -356,7 +329,7 @@ const masFl = { v: null, puede: () => !NATIVE && !!document.pictureInPictureEnab
 function masPinta() {
   let b = $('#masFab'); const mb = $('#meMMas'); if (mb) mb.textContent = mL(MAS.cfg.on ? `${MAS_N}: a la vista` : `${MAS_N}: escondido`, MAS.cfg.on ? `${MAS_N}: visible` : `${MAS_N}: hidden`, MAS.cfg.on ? `${MAS_N}: visível` : `${MAS_N}: escondido`);
   if (!MAS.cfg.on) { b?.remove(); $('#masGlobo')?.remove(); return; }
-  if (b) return; b = document.createElement('button'); b.id = 'masFab'; b.type = 'button'; b.setAttribute('translate', 'no'); b.setAttribute('aria-label', mL(`${MAS_N}, tu guía`, `${MAS_N}, your guide`, `${MAS_N}, seu guia`)); b.onclick = () => masAbre(); document.body.append(b); masPose();
+  if (b) return; b = document.createElement('button'); b.id = 'masFab'; b.type = 'button'; b.setAttribute('translate', 'no'); b.setAttribute('aria-label', mL(`${MAS_N}, tu guía`, `${MAS_N}, your guide`, `${MAS_N}, seu guia`)); b.onclick = () => masAbre(); document.body.append(b); masPose(); if (masBase() === 'normal') BRINCO.de(b)?.haz('llega');
 }
 (() => {
   document.head.append(Object.assign(document.createElement('style'), { textContent: MAS_CSS }));
