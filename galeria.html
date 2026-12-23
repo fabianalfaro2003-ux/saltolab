@@ -8,7 +8,7 @@ const strip=h=>{const d=document.createElement('div');d.innerHTML=h||'';return d
 const pick=(P.get('pick')||'').split('|').filter(Boolean);
 (async()=>{const o=document.getElementById('o');const out=[];
 for(const [qi,q] of Q.entries()){const r=await (await fetch(api(q))).json();const pg=Object.values(r.query?.pages||{}).sort((a,b)=>a.index-b.index);
- const h=document.createElement('div');h.innerHTML=`<h4>${qi}: ${q}</h4><div class="r">${pg.map((p,i)=>{const ii=p.imageinfo[0],m=ii.extmetadata||{};return `<div class="c"><img src="${ii.thumburl}"><b>${qi}.${i}</b><i>${p.title.slice(5,60)} ${ii.width}x${ii.height} ${strip(m.LicenseShortName?.value)}</i></div>`}).join('')}</div>`;o.append(h);
+ if(!pick.length){const h=document.createElement('div');h.innerHTML=`<h4>${qi}: ${q}</h4><div class="r">${pg.map((p,i)=>{const ii=p.imageinfo[0],m=ii.extmetadata||{};return `<div class="c"><img src="${ii.thumburl}"><b>${qi}.${i}</b><i>${p.title.slice(5,60)} ${ii.width}x${ii.height} ${strip(m.LicenseShortName?.value)}</i></div>`}).join('')}</div>`;o.append(h);}
  pg.forEach((p,i)=>{if(pick.includes(qi+'.'+i)){const ii=p.imageinfo[0],m=ii.extmetadata||{};out.push([qi+'.'+i,p.title.slice(5),ii.url,ii.width+'x'+ii.height,strip(m.Artist?.value),strip(m.LicenseShortName?.value)].join(' ## '))}});}
 document.getElementById('p').textContent=out.join('\n');document.title='done';})();
 </script>
