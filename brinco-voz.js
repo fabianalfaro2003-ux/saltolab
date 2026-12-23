@@ -1,0 +1,91 @@
+// ---------- la voz de Brinco ----------
+// Tres voces, todas gratis y sin enviar nada a ningún servidor:
+//   chispa y trueno: la voz del propio teléfono (la del sistema), aguda o grave. Dice cualquier texto, también nombres y el plan.
+//   bips: idioma de robot, sin palabras. Se calcula aquí, así que suena igual en todos los teléfonos y sin conexión.
+// Si el teléfono no tiene voz en el idioma de la app, usa los bips. BVOZ.di avisa a la boca (brinco.js) sílaba a sílaba.
+// Usa de app.js: SND, sndCtx, NATIVE, Capacitor (la app de Android no trae la voz de la web: usa el plugin TextToSpeech).
+const BVOZ = (() => {
+  'use strict';
+  const MODO = { chispa: { pitch: 1.7, rate: 1.12, tono: 1 }, trueno: { pitch: .5, rate: .95, tono: .5 }, bips: { tono: 1 } };
+  const ABRE = { a: .95, e: .62, o: .72, i: .4, u: .32, y: .4 }, LLANA = { á: 'a', à: 'a', â: 'a', ã: 'a', é: 'e', ê: 'e', í: 'i', ó: 'o', ô: 'o', õ: 'o', ú: 'u', ü: 'u' };
+  const PREF = { es: ['es-co', 'es-419', 'es-us', 'es-mx', 'es-pe', 'es-ve', 'es-ar', 'es-cl', 'es'], pt: ['pt-br', 'pt'], en: ['en-us', 'en-gb', 'en'] };
+  const RARAS = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox)\b/i;   // voces de broma de Apple
+
+  // lo que se lee no siempre se dice igual
+  const limpia = (t, l) => { const por = { es: ' por ', pt: ' por ', en: ' by ' }[l] ?? ' por ', kg = { es: ' kilos', pt: ' quilos', en: ' kilos' }[l], cm = { es: ' centímetros', pt: ' centímetros', en: ' centimeters' }[l], mi = { es: ' minutos', pt: ' minutos', en: ' minutes' }[l];
+    return String(t).replace(/<[^>]+>/g, ' ').replace(/\p{Extended_Pictographic}|[\u200d\ufe0f‹›⚙]/gu, ' ').replace(/(\d)\s*[×x]\s*(?=\d)/g, '$1' + por).replace(/(\d)\s*kg\b/g, '$1' + kg).replace(/(\d)\s*cm\b/g, '$1' + cm).replace(/(\d)\s*min\b\.?/g, '$1' + mi).replace(/\s*·\s*/g, ', ').replace(/\s+/g, ' ').trim(); };
+
+  // las sílabas de un texto: cuándo suena cada una (a velocidad 1), cuánto abre la boca y en qué letra va
+  function silabas(t, l) {
+    const S = [], re = /([aeiouyáéíóúüâêôãõà]+)|(\d)|([.!?…]+)|([,;:]+)/gi; let x = 0, m; const D = .165;
+    while ((m = re.exec(t))) {
+      if (m[1]) { const v = m[1].toLowerCase(), sig = t[m.index + v.length] ?? ' ', ant = t[m.index - 1] ?? ' ';
+        if (l === 'en' && v === 'e' && !/\p{L}/u.test(sig) && /\p{L}/u.test(ant) && S.length) continue;   // la «e» muda del inglés
+        if (l !== 'en' && v === 'u' && /[qg]/i.test(ant) && /[ei]/i.test(sig)) continue;
+        const L = [...v].map(c => LLANA[c] ?? c), k = L.reduce((a, b) => ABRE[b] > ABRE[a] ? b : a), ac = /[áéíóúâêô]/.test(v); S.push({ x, d: D * (ac ? 1.25 : 1), k, a: ABRE[k], i: m.index, ac }); x += S.at(-1).d; }
+      else if (m[2]) { for (const k of ['e', 'o']) { S.push({ x, d: D, k, a: ABRE[k], i: m.index }); x += D; } }
+      else { if (S.length) { S.at(-1).fin = m[3] ? m[3][0] : ','; } x += m[3] ? .36 : .2; }
+    }
+    return { S, t: x };
+  }
+  // cuánto abre la boca en el segundo x de esa pista
+  const boca = (P, x) => { const S = P.S; let i = P.j ?? 0; if (!S.length || x < S[i]?.x) i = 0; while (i < S.length - 1 && S[i + 1].x <= x) i++; P.j = i; const s = S[i]; if (!s) return 0; const f = (x - s.x) / s.d; return f < 0 || f > 1 ? 0 : .1 + (s.a - .1) * Math.pow(Math.sin(Math.PI * f), .7); };
+
+  // ---------- los bips: un murmullo de robot con las vocales y la entonación de la frase ----------
+  const FM = { a: [860, 1500, 2700], e: [540, 2250, 2900], i: [360, 2700, 3300], o: [580, 1050, 2600], u: [400, 900, 2500], y: [360, 2700, 3300] }, SR = 22050;
+  // P: las sílabas que caben (como mucho 16, para que no canse) · devuelve el sonido y la pista de la boca, que va exacta
+  function bips(t, l, tono = 1) {
+    let L = silabas(t, l).S; if (L.length > 16) L = [...L.slice(0, 11), ...L.slice(-5)]; if (!L.length) return null;
+    const S = []; let x = .02; L.forEach((s, i) => { const d = s.ac || s.fin ? .125 : .092; S.push({ ...s, x, d }); x += d + (s.fin ? /[,;:]/.test(s.fin) ? .07 : .13 : .014); });
+    const n = Math.ceil((x + .1) * SR), out = new Float32Array(n), ESC = [0, 2, 4, 7, 9, 12];
+    let ini = 0; S.forEach((s, i) => {   // melodía: cada frase baja un poco, sube si pregunta y salta si exclama
+      if (s.fin && !/[,;:]/.test(s.fin) || i === S.length - 1) { const N = i - ini + 1; for (let j = ini; j <= i; j++) { const q = S[j], f = N > 1 ? (j - ini) / (N - 1) : 1, sube = s.fin === '?' ? f * f * 9 : s.fin === '!' ? 4 * Math.sin(Math.PI * Math.min(1, f * 1.2)) : -3 * f; q.n = ESC[(q.i * 7 + q.k.charCodeAt(0)) % 6] * .55 + sube + (q.ac ? 2 : 0); q.dl = s.fin === '?' && j === i ? 5 : j === i ? -2 : 0; } ini = i + 1; } });
+    S.forEach(s => { const a = Math.floor(s.x * SR), N = Math.floor(s.d * SR), F = FM[s.k], R = F.map((f, q) => { const bw = [110, 150, 220][q], r = Math.exp(-Math.PI * bw / SR); return { b: 2 * r * Math.cos(2 * Math.PI * f / SR), c: -r * r, y1: 0, y2: 0, g: [1, .75, .4][q] * (1 - r) * 2.2 }; }); let ph = 0, z = 0;
+      for (let i = 0; i < N + 500 && a + i < n; i++) { const f = i / N, f0 = 300 * tono * Math.pow(2, (s.n + s.dl * Math.min(1, f) + .35 * Math.sin(i / SR * 2 * Math.PI * 28)) / 12), p0 = ph; ph += f0 / SR; if (ph >= 1) ph -= 1;
+        const env = i < N ? Math.min(1, i / 130) * Math.min(1, (N - i) / 330) : 0, src = ((ph < .5 ? 1 : -1) * .55 + (1 - 2 * ph) * .6) * env; let y = 0;
+        for (const r of R) { const v = src * r.g + r.b * r.y1 + r.c * r.y2; r.y2 = r.y1; r.y1 = v; y += v; }
+        out[a + i] += y + Math.sin(2 * Math.PI * p0) * .22 * env; } });
+    let mx = 0; for (const v of out) mx = Math.max(mx, Math.abs(v)); for (let i = 0; i < n; i++) out[i] = Math.tanh(out[i] / mx * 1.6) * .92;
+    return { onda: out, sr: SR, P: { S, t: x } };
+  }
+
+  // ---------- hablar ----------
+  let turno = 0, suyo = false, fuente = null, u = null, espera = 0, ritmo = 1, oye = null, TI = null;
+  const hayWeb = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined', TTS = () => typeof NATIVE !== 'undefined' && NATIVE && window.Capacitor?.Plugins?.TextToSpeech || null;
+  const norma = v => String(v.lang || '').replace('_', '-').toLowerCase();
+  // la mejor voz del teléfono para el idioma. Solo las que viven en el aparato: el texto lleva nombres y no debe salir de ahí
+  function voz(l) { if (!hayWeb()) return null; const V = speechSynthesis.getVoices(); if (!V.length) return undefined;
+    const P = PREF[l] ?? PREF.es, C = V.filter(v => v.localService !== false && norma(v).split('-')[0] === l).map(v => { const k = P.indexOf(norma(v)); return [(k < 0 ? P.length : k) + (RARAS.test(v.name) ? 20 : 0) - (/enhanced|premium|mejorada|natural/i.test(v.name) ? .5 : 0), v]; }).sort((a, b) => a[0] - b[0]); return C[0]?.[1] ?? null; }
+  if (hayWeb()) { try { speechSynthesis.getVoices(); speechSynthesis.addEventListener?.('voiceschanged', () => speechSynthesis.getVoices()); } catch {} }
+  const sinVoz = l => !TTS() && (!hayWeb() || voz(l) === null || MODO.falla === l);   // ¿habla con bips porque no hay otra?
+  const suena = o => { const ac = typeof sndCtx === 'function' && sndCtx(true); if (!ac || !o) return null; const b = ac.createBuffer(1, o.onda.length, o.sr); b.getChannelData(0).set(o.onda); const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = o.g ?? .8; s.connect(g).connect(SND.out); s.start(); return s; };
+
+  function calla() { turno++; clearTimeout(espera); try { fuente?.stop(); } catch {} fuente = null; if (suyo) { suyo = false; u = null; try { TTS() ? TTS().stop() : speechSynthesis.cancel(); } catch {} } }
+  // o: { modo, lang, boca(f) recibe la función que da la apertura en cada cuadro (null al terminar), fin() }. Devuelve false si no va a sonar
+  function di(texto, o) {
+    const l = o.lang ?? 'es', M = MODO[o.modo] ?? MODO.chispa, T = limpia(texto, l); if (!T) return false;
+    const otra = hayWeb() && speechSynthesis.speaking && !suyo; if (otra) return false;   // la voz de la clase, de la cámara o del GPS va primero
+    const seguia = suyo; calla(); const yo = turno, vivo = () => yo === turno, acaba = () => { if (!vivo()) return; clearTimeout(espera); suyo = false; u = null; fuente = null; turno++; o.fin?.(); };
+    const conBips = () => { const b = bips(T, l, M.tono === 1 ? 1 : .7); if (!b) return acaba(); let s = null; try { s = suena(b); } catch {} if (!s) return acaba(); fuente = s; const ac = s.context, t0 = ac.currentTime + (ac.outputLatency || ac.baseLatency || 0); s.onended = acaba;
+      const r0 = performance.now(); o.boca?.(() => { if (!vivo()) return null; const x = ac.currentTime - t0; if (x > b.P.t || performance.now() - r0 > b.P.t * 1e3 + 1500) return null; return boca(b.P, x); }); };
+    if (o.modo === 'bips' || sinVoz(l)) { conBips(); return true; }
+    // con la voz del teléfono no se conoce la onda: la boca sigue las sílabas al ritmo medido en la frase anterior y se corrige con cada palabra que avisa el sistema
+    const P = silabas(T, l), k = () => M.rate / ritmo; let t0 = 0, corre = 0, avisos = 0;
+    const arranca = () => { if (!vivo() || t0) return; t0 = performance.now(); clearTimeout(espera); o.boca?.(() => { if (!vivo()) return null; const x = (performance.now() - t0) / 1e3 * k() + corre; if (x > P.t + 14) { return null; } return x > P.t ? .16 + .3 * Math.abs(Math.sin(x * 9)) : boca(P, x); }); };
+    const palabra = i => { if (!t0) arranca(); const s = P.S.find(q => q.i >= i); if (s) { corre = s.x - (performance.now() - t0) / 1e3 * k(); avisos++; } };
+    const termina = () => { if (vivo() && t0 && !avisos && P.t > 1) { const real = (performance.now() - t0) / 1e3, r = real / (P.t / M.rate); if (r > .5 && r < 2) ritmo = ritmo * .4 + r * .6; } acaba(); };
+    try { const c = bips('a. i!', l, M.tono); c.g = .3; suena(c); } catch {}   // dos bips de entrada: así se nota que es él
+    suyo = true; const N = TTS();
+    if (N) { const LG = { es: ['es-US', 'es-MX', 'es-ES'], pt: ['pt-BR', 'pt-PT'], en: ['en-US'] }[l] ?? ['es-US'], va = i => { if (!vivo()) return; N.speak({ text: T, lang: LG[i], rate: M.rate, pitch: M.pitch, queueStrategy: 0 }).then(termina, () => { if (!vivo()) return; t0 = 0; if (LG[i + 1]) va(i + 1); else { suyo = false; conBips(); } }); espera = setTimeout(arranca, 280); };
+      oye = palabra; if (!TI) try { TI = N.addListener('onRangeStart', e => oye?.(e.start)); } catch {} va(0); return true; }
+    const habla = () => { if (!vivo()) return; try { u = new SpeechSynthesisUtterance(T); const v = voz(l); if (v) { u.voice = v; u.lang = v.lang.replace('_', '-'); } else u.lang = { es: 'es-US', pt: 'pt-BR', en: 'en-US' }[l] ?? l; u.pitch = M.pitch; u.rate = M.rate;
+        u.onstart = arranca; u.onboundary = e => vivo() && e.name !== 'sentence' && palabra(e.charIndex); u.onend = termina;
+        u.onerror = e => { if (!vivo()) return; if (/not-allowed|interrupted|canceled/.test(e.error)) return acaba(); suyo = false; MODO.falla = l; conBips(); };   // sin permiso todavía o cortada por otra: en silencio
+        speechSynthesis.speak(u); } catch { suyo = false; return conBips(); }
+      espera = setTimeout(() => { if (!vivo() || t0) return; try { speechSynthesis.cancel(); } catch {} suyo = false; MODO.falla = l; conBips(); }, 3500); };   // hay teléfonos que dicen tener voz y nunca arrancan
+    seguia ? setTimeout(habla, 90) : habla(); return true;
+  }
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) calla(); });
+  return { di, calla, sinVoz, voz, bips, silabas, boca, limpia, get habla() { return suyo || !!fuente; } };
+})();
+if (typeof module !== 'undefined') module.exports = BVOZ;
