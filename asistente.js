@@ -238,6 +238,12 @@ const ASIS_GUIA = [
       ['Tap ⚙ › Daily notifications: choose a time and get one notification a day with the planned session and the wellness reminder.', 'In “Reminders” you also choose which alerts show when you open the app.'],
       ['Toque em ⚙ › Avisos diários: escolha um horário e receba uma notificação por dia com a sessão planejada e o lembrete do bem-estar.', 'Em «Lembretes» você também escolhe quais avisos aparecem ao abrir o app.']],
     go: [['t:Recordatorios', ['Abrir Recordatorios', 'Open Reminders', 'Abrir Lembretes']]], rel: ['tema'] },
+  { id: 'mascota', ic: 'campana', t: ['Brinco, la mascota, y sus recordatorios', 'Brinco, the mascot, and its reminders', 'Brinco, o mascote, e seus lembretes'],
+    k: 'brinco mascota personaje muñeco recordatorio recordar recuerdame propio agua dormir entrenar esconder quitar callar silenciar mascot character remind reminder hide mute mascote lembrete lembrar esconder',
+    a: [['Toca a Brinco, abajo a la izquierda: te dice qué hay para hoy, te lleva al siguiente paso y te explica la pantalla.', 'En «Mis recordatorios» eliges la hora de entrenar, de anotar la sesión o de dormir, y escribes los tuyos con sus días.', 'Para que te recuerde cosas con la app cerrada, toca «Activar avisos» ahí mismo.', 'Si no lo quieres ver, toca ⚙ › «Brinco: a la vista». En «Ajustes de Brinco» puedes dejarlo a la vista pero callado.'],
+      ['Tap Brinco, at the bottom left: it tells you what’s on today, takes you to the next step and explains the screen.', 'In “My reminders” you choose when to train, log the session or go to bed, and write your own with their days.', 'To be reminded with the app closed, tap “Turn on notifications” right there.', 'If you don’t want to see it, tap ⚙ › “Brinco: visible”. In “Settings for Brinco” you can keep it visible but quiet.'],
+      ['Toque no Brinco, embaixo à esquerda: ele diz o que há para hoje, leva você ao próximo passo e explica a tela.', 'Em «Meus lembretes» você escolhe a hora de treinar, de anotar a sessão ou de dormir, e escreve os seus com os dias.', 'Para receber lembretes com o app fechado, toque em «Ativar notificações» ali mesmo.', 'Se não quiser vê-lo, toque em ⚙ › «Brinco: visível». Em «Ajustes do Brinco» dá para deixá-lo à vista, mas calado.']],
+    go: [['mas:rec', ['Mis recordatorios', 'My reminders', 'Meus lembretes']], ['mas:op', ['Ajustes de Brinco', 'Brinco settings', 'Ajustes do Brinco']]], rel: ['avisos'] },
   { id: 'tema', ic: 'luna', t: ['Modo claro u oscuro, idioma y sonidos', 'Light or dark mode, language and sounds', 'Modo claro ou escuro, idioma e sons'],
     k: 'tema cambiar poner claro oscuro modo noche color idioma lengua ingles portugues español sonido sonidos silencio volumen theme dark light language english sound mute tema escuro claro idioma som',
     a: [['Toca ⚙ arriba: ahí eliges el tema (oscuro, claro o como el teléfono), el idioma (español, inglés o portugués) y activas o apagas los sonidos.', 'En iPhone, el botón de silencio también apaga los sonidos de la app.'],
@@ -339,6 +345,7 @@ function asisIr(a) {
   const [k, x, y] = a.split(':'), was = mode;
   if (k === 'm') return vIr(x);
   if (k === 'ica') return typeof icaAbre === 'function' && icaAbre();
+  if (k === 'mas') return typeof masAbre === 'function' && masAbre(x);
   if (k === 'cmj') return VACIO_ACC.cmj();
   if (k === 'gpsRec') return VACIO_ACC.gps();
   if (k === 'add') return VACIO_ACC.atleta();

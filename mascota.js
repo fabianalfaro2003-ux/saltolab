@@ -80,7 +80,7 @@ function masPend() {
   else if (p && !hecha) pon('pesa', mL(`Hoy toca ${masSesion(p)}.`, `Today: ${masSesion(p)}.`, `Hoje: ${masSesion(p)}.`), mL('Ver la sesión', 'See the session', 'Ver a sessão'), () => masEntreno('hoy'), 'fuerza');
   const W = db.wellness.filter(mia);
   if (W.length && !W.some(hoy)) pon('corazon', mL('Cuéntame cómo te sientes hoy. Son 5 preguntas.', 'Tell me how you feel today. It’s 5 questions.', 'Conte como você está hoje. São 5 perguntas.'), mL('Responder', 'Answer', 'Responder'), VACIO_ACC.bienestar, 'saluda');
-  const c = masCompe(new Set([a.id])); if (c && masDias(c.date) <= 7) pon('trofeo', mL(`${c.name || 'Tu competición'}: ${masEnDias(masDias(c.date))}.`, `${c.name || 'Your competition'}: ${masEnDias(masDias(c.date))}.`, `${c.name || 'Sua competição'}: ${masEnDias(masDias(c.date))}.`), mL('Preparar la bolsa', 'Pack the bag', 'Preparar a bolsa'), masBolsa, 'salto');
+  const c = masCompe(new Set([a.id])); if (c && masDias(c.date) <= 7) pon('trofeo', mL(`${c.name || 'Tu competición'}: ${masEnDias(masDias(c.date))}.`, `${c.name || 'Your competition'}: ${masEnDias(masDias(c.date))}.`, `${c.name || 'Sua competição'}: ${masEnDias(masDias(c.date))}.`), mL('Preparar la maleta', 'Pack the bag', 'Preparar a mala'), masBolsa, 'salto');
   const j = Math.max(0, ...db.jumps.filter(mia).map(x => Date.parse(x.date)));
   if (!les && REM.weeks && j && Date.now() - j > REM.weeks * WEEK) pon('sube', mL('Es buen momento para volver a medir tu salto.', 'It’s a good time to measure your jump again.', 'É um bom momento para medir seu salto de novo.'), mL('Medir', 'Measure', 'Medir'), VACIO_ACC.cmj, 'salto');
   return L;
