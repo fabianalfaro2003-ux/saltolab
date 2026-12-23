@@ -127,7 +127,7 @@ const BRINCO = (() => {
     raf = 0; if (document.hidden || calma()) return; const d = Math.min(.1, Math.max(0, (t - ant) / 1000)); ant = t; if (vuelta++ % 15 === 0) busca();
     let mueve = false, activo = false; const dlg = !!document.querySelector('dialog[open]'); ac += d; const n = Math.min(6, Math.floor(ac * 60 + 1e-6)); ac -= n / 60;
     for (const [s, v] of V) {
-      if (!s.isConnected) { io?.unobserve(s); V.delete(s); continue; } if (!v.ve || dlg && !s.closest('dialog')) continue;
+      if (!s.isConnected) { io?.unobserve(s); V.delete(s); continue; } const suyo = s.closest('dialog'); if (!v.ve || (suyo ? !suyo.open : dlg)) continue;
       mueve = true; const lento = v.m.ac === 'reposo' || v.m.ac === 'descansa' || v.m.ac === 'calma'; if (!lento || v.m.ac === 'reposo' && v.m.r > 1.4) activo = true; if (!n) continue;
       for (let i = 0; i < n; i++) v.m.paso(1 / 60); if (!lento || vuelta % 2) v.pon(v.m.S);   // en reposo basta con 30 cuadros por segundo
     }
