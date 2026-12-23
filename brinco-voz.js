@@ -8,7 +8,7 @@ const BVOZ = (() => {
   'use strict';
   const MODO = { chispa: { pitch: 1.7, rate: 1.12, tono: 1 }, trueno: { pitch: .5, rate: .95, tono: .5 }, bips: { tono: 1 } };
   const ABRE = { a: .95, e: .62, o: .72, i: .4, u: .32, y: .4 }, LLANA = { á: 'a', à: 'a', â: 'a', ã: 'a', é: 'e', ê: 'e', í: 'i', ó: 'o', ô: 'o', õ: 'o', ú: 'u', ü: 'u' };
-  const PREF = { es: ['es-co', 'es-419', 'es-us', 'es-mx', 'es-pe', 'es-ve', 'es-ar', 'es-cl', 'es'], pt: ['pt-br', 'pt'], en: ['en-us', 'en-gb', 'en'] };
+  const PREF = { es: ['es-us', 'es-mx', 'es-419', 'es-co', 'es-pe', 'es-ve', 'es-ar', 'es-cl', 'es'], pt: ['pt-br', 'pt'], en: ['en-us', 'en-gb', 'en'] };
   const RARAS = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox)\b/i;   // voces de broma de Apple
 
   // lo que se lee no siempre se dice igual
