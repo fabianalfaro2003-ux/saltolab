@@ -1,8 +1,8 @@
 // ponytail: caché primero, todo offline. Al cambiar index.html o app.js, sube la versión para que los teléfonos la actualicen.
-const CACHE = 'saltolab-v237', MODELS = 'saltolab-modelos';   // el detector de postura (~20 MB) no se borra al actualizar
+const CACHE = 'saltolab-v238', MODELS = 'saltolab-modelos';   // el detector de postura (~20 MB) no se borra al actualizar
 // Al instalar solo se baja lo necesario para abrir (código, iconos y la figura de Hoy). Las fotos se guardan al verlas y,
 // con el teléfono quieto unos segundos después de abrir, el resto se baja de a poco (rellena). Otros idiomas y el mapa, al usarlos.
-const FILES = ['./', './index.html', './lang.js', './app.js', './lesiones.js', './red.js', './entreno.js', './tecnica.js', './guia.js', './clase.js', './pizarra.js', './gesto.js', './deporte.js', './reglas.js', './asistente.js', './psico.js', './cuerpo.js', './salud.js', './gym.js', './supl.js', './rm1.js', './velo.js', './iacoach.js', './panel.js', './recorrido.js', './guia-salto.webp', './manifest.json', './icon-192.png', './icon-512.png', './maskable-512.png', './monochrome-512.png', './apple-touch-icon.png', './favicon.ico', './favicon.svg', './cuerpo.webp', './cuerpo-m.webp', './cuerpo-f.webp', './cuerpo-m.bin', './cuerpo-f.bin', './fuentes/inter.woff2', './fuentes/space-grotesk.woff2'];
+const FILES = ['./', './index.html', './lang.js', './app.js', './lesiones.js', './red.js', './entreno.js', './tecnica.js', './guia.js', './clase.js', './pizarra.js', './gesto.js', './deporte.js', './reglas.js', './asistente.js', './psico.js', './cuerpo.js', './salud.js', './gym.js', './supl.js', './rm1.js', './velo.js', './iacoach.js', './panel.js', './mascota.js', './mascota-aviso.png', './recorrido.js', './guia-salto.webp', './manifest.json', './icon-192.png', './icon-512.png', './maskable-512.png', './monochrome-512.png', './apple-touch-icon.png', './favicon.ico', './favicon.svg', './cuerpo.webp', './cuerpo-m.webp', './cuerpo-f.webp', './cuerpo-m.bin', './cuerpo-f.bin', './fuentes/inter.woff2', './fuentes/space-grotesk.woff2'];
 const LUEGO = ['./aterrizaje-bien.webp', './aterrizaje-mal.webp', './calentamiento/1.webp', './calentamiento/m1.webp', './calentamiento/2.webp', './calentamiento/m2.webp', './calentamiento/3.webp', './calentamiento/m3.webp', './calentamiento/4.webp', './calentamiento/m4.webp', './calentamiento/5.webp', './calentamiento/m5.webp', './calentamiento/6.webp', './calentamiento/m6.webp', './calentamiento/7.webp', './calentamiento/m7.webp', './calentamiento/8.webp', './calentamiento/m8.webp', './calentamiento/9.webp', './calentamiento/m9.webp', './calentamiento/10.webp', './calentamiento/m10.webp', './calentamiento/11.webp', './calentamiento/m11.webp', './calentamiento/12.webp', './calentamiento/m12.webp', './calentamiento/13.webp', './calentamiento/m13.webp', './calentamiento/14.webp', './calentamiento/m14.webp', './calentamiento/15.webp', './calentamiento/m15.webp', './calentamiento/16.webp', './calentamiento/m16.webp', './calentamiento/17.webp', './calentamiento/m17.webp', './calentamiento/18.webp', './calentamiento/m18.webp', './ejercicios/1.webp', './ejercicios/2.webp', './ejercicios/3.webp', './ejercicios/4.webp', './ejercicios/5.webp', './ejercicios/6.webp', './ejercicios/7.webp', './ejercicios/8.webp', './ejercicios/9.webp', './ejercicios/10.webp', './ejercicios/11.webp', './ejercicios/12.webp', './ejercicios/13.webp', './ejercicios/14.webp', './ejercicios/15.webp', './ejercicios/16.webp', './ejercicios/17.webp', './ejercicios/18.webp', './ejercicios/19.webp', './ejercicios/20.webp', './ejercicios/21.webp', './ejercicios/22.webp', './ejercicios/23.webp', './ejercicios/24.webp', './ejercicios/25.webp', './ejercicios/26.webp', './ejercicios/27.webp', './ejercicios/28.webp', './ejercicios/29.webp', './ejercicios/30.webp', './ejercicios/31.webp', './ejercicios/32.webp', './ejercicios/33.webp', './ejercicios/34.webp', './ejercicios/35.webp', './ejercicios/36.webp', './ejercicios/37.webp', './ejercicios/38.webp', './ejercicios/39.webp', './ejercicios/40.webp', './ejercicios/41.webp', './ejercicios/42.webp', './ejercicios/43.webp', './ejercicios/44.webp', './ejercicios/45.webp', './ejercicios/46.webp', './ejercicios/47.webp', './ejercicios/48.webp', './ejercicios/49.webp', './ejercicios/50.webp', './ejercicios/51.webp', './ejercicios/52.webp', './ejercicios/53.webp', './ejercicios/54.webp', './ejercicios/55.webp', './ejercicios/56.webp', './ejercicios/57.webp', './ejercicios/58.webp', './ejercicios/59.webp', './ejercicios/60.webp', './ejercicios/61.webp', './ejercicios/62.webp', './ejercicios/63.webp', './vendajes/tobillo.webp', './vendajes/compresion.webp', './vendajes/dedos.webp', './vendajes/pulgar.webp', './vendajes/muneca.webp', './vendajes/arco.webp', './vendajes/ktRodilla.webp', './vendajes/ktGemelo.webp', './vendajes/ktLumbar.webp', './vendajes/ktHombro.webp', './lesiones/esguince.webp', './lesiones/lca.webp', './lesiones/menisco.webp', './lesiones/luxacion.webp', './lesiones/dedo.webp', './lesiones/distension.webp', './lesiones/contusion.webp', './lesiones/tendinopatia.webp', './lesiones/aquiles.webp', './lesiones/fascitis.webp', './lesiones/fractura.webp', './lesiones/estres.webp', './lesiones/periostitis.webp', './lesiones/conmocion.webp', './lesiones/lumbalgia.webp', './lesiones/herida.webp', './sc-cmj.png', './sc-lista.png', './sc-hoy.png'];
 const EXTRA = ['./i18n/en.json', './i18n/pt.json', './vendor/maplibre/maplibre-gl.mjs', './vendor/maplibre/maplibre-gl-worker.mjs', './vendor/maplibre/maplibre-gl.css'];   // solo se conservan si ya estaban guardados
 const isModel = url => /^https:\/\/(cdn\.jsdelivr\.net\/npm\/@mediapipe|storage\.googleapis\.com\/mediapipe-models|fonts\.(googleapis|gstatic)\.com)\//.test(url);
@@ -50,10 +50,9 @@ self.addEventListener('fetch', e => {
 // Con la app abierta y a la vista no sale notificación: la app hace sonar el tono de Ímpetu y muestra una franja.
 // Los navegadores no dejan elegir el sonido de una notificación: suena el tono del teléfono, con la vibración propia de Ímpetu.
 const SB = 'https://vropwhnzmdqiigrtiapr.supabase.co', SB_KEY = 'sb_publishable_SSB1Uxgk3yCq_S0HM0PT4Q_zBDUXF7A';
-const IR = { videos: './?go=videos', equipo: './?go=equipo', red: './?go=red', plan: './?go=plan' }, VIBRA = [60, 40, 60, 40, 180];
-self.addEventListener('push', e => e.waitUntil((async () => {
-  let L = [];
-  try {
+const IR = { videos: './?go=videos', equipo: './?go=equipo', red: './?go=red', plan: './?go=plan', clase: './?go=clase', sesion: './?go=sesion', cmj: './?go=cmj', maleta: './?go=maleta', bienestar: './?go=bienestar' }, VIBRA = [60, 40, 60, 40, 180];
+const avisa = async L => {
+  if (!L) try {
     const sub = await self.registration.pushManager.getSubscription();
     const r = await fetch(`${SB}/rest/v1/rpc/sl_push_pend`, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) });
     if (r.ok) L = await r.json();
@@ -62,12 +61,21 @@ self.addEventListener('push', e => e.waitUntil((async () => {
   const w = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).find(c => c.visibilityState === 'visible' && c.focused);
   if (w) { if (L.length) w.postMessage({ avisos: L }); return; }
   if (!L.length) L = [{ titulo: 'Ímpetu', cuerpo: 'Abre Ímpetu para ver lo nuevo.', tag: 'impetu', ir: 'home' }];
-  const opt = a => ({ body: a.cuerpo, icon: 'icon-192.png', badge: 'monochrome-512.png', tag: a.tag || 'impetu', renotify: true, vibrate: VIBRA, data: { ir: a.ir }, timestamp: Date.now() });
+  // los recordatorios los da Brinco (la mascota): su cara, su nombre y un botón para dejarlo para más tarde
+  const mas = a => ['diario', 'mascota'].includes(a.tipo), en = /^es|^pt/i.exec(navigator.language)?.[0].toLowerCase() || 'en', acc = { es: ['Abrir', 'En 1 hora'], pt: ['Abrir', 'Em 1 hora'], en: ['Open', 'In 1 hour'] }[en];
+  const opt = a => ({ body: a.cuerpo, icon: 'icon-192.png', badge: 'monochrome-512.png', tag: a.tag || 'impetu', renotify: true, vibrate: VIBRA, data: { ir: a.ir }, timestamp: Date.now(), ...(mas(a) && { icon: 'mascota-aviso.png', data: { ir: a.ir, texto: a.cuerpo }, actions: [{ action: 'ver', title: acc[0] }, ...(a.tipo === 'mascota' && !a.prueba ? [{ action: 'luego', title: acc[1] }] : [])] }) });
   if (L.length > 3) await self.registration.showNotification('Ímpetu', { ...opt({ cuerpo: `Tienes ${L.length} avisos nuevos: ` + L.slice(-3).map(a => a.cuerpo).join(' · '), tag: 'resumen', ir: 'home' }) });
-  else for (const a of L) await self.registration.showNotification(a.titulo || 'Ímpetu', opt(a));
-})()));
+  else for (const a of L) await self.registration.showNotification(mas(a) ? 'Brinco' : a.titulo || 'Ímpetu', opt(a));
+};
+self.addEventListener('push', e => e.waitUntil(avisa()));
+// «Ver un ejemplo»: la misma notificación, a los 8 segundos, para verla con la app cerrada
+self.addEventListener('message', e => { const a = e.data?.masPrueba; if (a) e.waitUntil(new Promise(ok => setTimeout(ok, 8000)).then(() => avisa([{ ...a, prueba: 1 }]))); });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  if (e.action === 'luego') return e.waitUntil((async () => {   // otra vez en una hora
+    const sub = await self.registration.pushManager.getSubscription(); if (!sub) return;
+    await fetch(`${SB}/rest/v1/rpc/sl_rec_luego`, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint, texto: e.notification.data.texto, ir: e.notification.data.ir || 'home' }) });
+  })().catch(() => {}));
   const ir = e.notification.data?.ir, url = IR[ir] || './';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(w => {
     if (!w.length) return self.clients.openWindow(url);

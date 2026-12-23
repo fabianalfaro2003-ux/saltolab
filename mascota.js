@@ -1,0 +1,367 @@
+// ---------- Brinco, la mascota de Ímpetu: acompaña, guía y recuerda ----------
+// Son las tres barras del logo hechas personaje: la del medio es el cuerpo y las de los lados, los brazos. Cuando salta, forma el logo.
+// Usa utilidades de app.js ($, $$, esc, fx, uid, db, athlete, selfId, crew, perf, esCoach, mode, vIr, VACIO_ACC, TOOLS, TOOL_D, toolOpen, dayKey, planId,
+// readiness, athAlerts, injActive, pushCfg, pushTexts, pushSave, showPush, rpc, REM, WEEK, NATIVE, T, LANG, sonido, avisoIr), de salud.js, de
+// recorrido.js (rcManual) y de asistente.js (asisAbre). Se carga después de Hoy (MODS), así que no frena el arranque.
+// Con la app abierta: saluda una vez al día, dice qué hay para hoy, celebra lo que se guarda y lleva a cada pantalla.
+// Con la app cerrada: sus recordatorios salen como notificación. Los calcula este archivo (masRecs) y los entrega el servidor
+// (sl_rec_set, avisos web) o, en la app de Android, el propio teléfono (plugin LocalNotifications, sin Firebase).
+// Nunca regaña ni cuenta los días que faltaste: la usan menores. Se puede esconder o callar (saltolab_masc).
+// Los textos van en [español, inglés, portugués]. El nombre está solo aquí, en sw.js y en supabase/mascota.sql.
+
+const MAS_N = 'Brinco';
+const mL = (...a) => a[{ es: 0, en: 1, pt: 2 }[LANG] ?? 0] ?? a[0];
+const masLee = (k, d) => { try { return { ...d, ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch { return { ...d }; } };
+// on: se ve · habla: dice cosas por su cuenta · hola: último día que saludó · n: globos de hoy
+const MAS = Object.assign({ v: 'hoy', cola: [], t: null, cnt: null, vistos: new Set(), hechas: 0 }, { cfg: masLee('saltolab_masc', { on: true, habla: true }) });
+const masGuarda = o => { Object.assign(MAS.cfg, o); localStorage.setItem('saltolab_masc', JSON.stringify(MAS.cfg)); };
+const masCalma = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- el dibujo ----------
+// brazos: giro del izquierdo y del derecho (0 = hacia abajo). ojos: n normal, f feliz, c cerrados, a miran arriba, t tranquilos
+const MAS_P = {
+  normal: { b: [12, -12], o: 'n', m: 's' }, saluda: { b: [12, -148], o: 'n', m: 'a', ola: 1 }, feliz: { b: [150, -150], o: 'f', m: 'a' },
+  salto: { b: [0, 0], o: 'f', m: 'a', y: -24, bajo: 20 }, piensa: { b: [12, -162], o: 'a', m: 'o' }, calma: { b: [20, -20], o: 't', m: 's' },
+  duerme: { b: [6, -6], o: 'c', m: 'o' }, aviso: { b: [12, -140], o: 'n', m: 'a', ola: 1 }, fuerza: { b: [168, -168], o: 'n', m: 'l' } };
+function masSvg(p = 'normal', cls = '') {
+  const P = MAS_P[p] ?? MAS_P.normal, y = P.y || 0, tinta = '#0b2a1f', id = 'mg' + (masSvg.i = (masSvg.i || 0) + 1);
+  const ojo = x => P.o === 'f' ? `<path d="M${x - 6} 62q6 -9 12 0" fill="none" stroke="${tinta}" stroke-width="4" stroke-linecap="round"/>`
+    : P.o === 'c' ? `<path d="M${x - 6} 59q6 6 12 0" fill="none" stroke="${tinta}" stroke-width="3.6" stroke-linecap="round"/>`
+    : `<g class="masOjo"><ellipse cx="${x}" cy="59" rx="5.4" ry="${P.o === 't' ? 6 : 7.6}" fill="${tinta}"/><circle cx="${x + (P.o === 'a' ? 1.6 : 1.8)}" cy="${P.o === 'a' ? 54.6 : 56.4}" r="2" fill="#fff"/></g>`;
+  const boca = { s: `<path d="M53 72q7 6 14 0" fill="none" stroke="${tinta}" stroke-width="3.2" stroke-linecap="round"/>`, a: `<path d="M51.5 70.5h17a8.5 8.5 0 0 1 -17 0z" fill="${tinta}"/><path d="M56 77.5q4 -3 8 0q-4 3 -8 0z" fill="#ff8a7a"/>`,
+    o: `<ellipse cx="60" cy="74" rx="3" ry="3.4" fill="${tinta}"/>`, l: `<path d="M52 73.5q8 3 16 0" fill="none" stroke="${tinta}" stroke-width="3.2" stroke-linecap="round"/>` }[P.m];
+  const brazo = (x, g, c) => `<g transform="translate(${x} ${74 + (P.bajo || 0)}) rotate(${g})"><g class="${c}"><rect x="-9" y="-9" width="18" height="52" rx="9" fill="url(#${id})" stroke="#2f9e6d" stroke-width="1.5"/></g></g>`;
+  return `<svg class="mas mas-${p}${cls ? ' ' + cls : ''}" viewBox="-16 -8 152 164" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9af3c6"/><stop offset="1" stop-color="#5ed39a"/></linearGradient></defs>`
+    + `<ellipse class="masSombra" cx="60" cy="146" rx="${y ? 17 : 25}" ry="4.5" fill="#000" opacity="${y ? .16 : .26}"/><g class="masTodo"><g transform="translate(0 ${y})">`
+    + `<rect x="42" y="122" width="15" height="${y ? 14 : 20}" rx="7" fill="#48bd86"/><rect x="63" y="122" width="15" height="${y ? 14 : 20}" rx="7" fill="#48bd86"/>`
+    + (p === 'fuerza' ? '<g><rect x="-8" y="23" width="136" height="5" rx="2.5" fill="#9fb3ab"/><rect x="-6" y="8" width="11" height="35" rx="4" fill="#67d4f0"/><rect x="115" y="8" width="11" height="35" rx="4" fill="#67d4f0"/></g>' : '')
+    + `<g class="masCuerpo"><rect x="35" y="22" width="50" height="108" rx="25" fill="url(#${id})" stroke="#2f9e6d" stroke-width="1.5"/>`
+    + `<g class="masCola"><path d="M84 40q13 -7 17 1q-6 6 -17 4z" fill="#f26f45"/><path d="M84 43q12 3 13 12q-9 1 -14 -8z" fill="#ff8a5c"/></g><path d="M36.2 40a25 25 0 0 1 2.2 -5h43.2a25 25 0 0 1 2.2 5q1.2 4 1.2 7v1h-50v-1q0 -3 1.2 -7z" fill="#ff8a5c"/>`
+    + `<g class="masCara">${ojo(50)}${ojo(70)}<circle cx="42.5" cy="69" r="3.6" fill="#ff8a7a" opacity=".5"/><circle cx="77.5" cy="69" r="3.6" fill="#ff8a7a" opacity=".5"/>${boca}</g>`
+    + '<g fill="#0b2a1f" opacity=".5"><rect x="50.5" y="103" width="4.6" height="11" rx="2.3"/><rect x="57.7" y="95" width="4.6" height="11" rx="2.3"/><rect x="64.9" y="103" width="4.6" height="11" rx="2.3"/></g></g>'
+    + brazo(21, P.b[0], 'masBrI') + brazo(99, P.b[1], P.ola ? 'masBrD masOla' : 'masBrD')
+    + (p === 'aviso' ? '<g class="masCamp" transform="translate(125 22)"><path d="M0 -12a9 9 0 0 1 9 9c0 8 3 9 4 12h-26c1 -3 4 -4 4 -12a9 9 0 0 1 9 -9z" fill="#ffd166" stroke="#c79a2e" stroke-width="1.2"/><circle cx="0" cy="12.5" r="3.2" fill="#c79a2e"/></g>' : '')
+    + (p === 'piensa' ? '<g fill="#67d4f0"><circle cx="112" cy="22" r="3"/><circle cx="121" cy="10" r="4.5"/></g>' : '')
+    + (p === 'duerme' ? '<g class="masZ" fill="none" stroke="#67d4f0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M96 22h9l-9 11h9"/><path d="M111 2h12l-12 14h12"/></g>' : '')
+    + '</g></g></svg>';
+}
+
+// ---------- lo que hay para hoy, con los datos de la app ----------
+const masEnt = () => localStorage.getItem('saltolab_perfil') === 'coach' || !perf && esCoach();
+const masTool = t => { const x = TOOLS.find(y => y.t.startsWith(t)); if (!x) return; if (mode !== 'tools') { const was = mode; setMode('tools'); tabHist.push(was); } toolOpen(x); };
+const masEntreno = v => { if (typeof ENT !== 'object') return; ENT.v = v; ENT.msg = ''; if (mode === 'entreno') entShow(); else vIr('entreno'); };
+const masDias = d => Math.round((Date.parse(dayKey(d) + 'T12:00') - Date.parse(dayKey(Date.now()) + 'T12:00')) / 864e5);
+const masEnDias = n => n === 0 ? mL('hoy', 'today', 'hoje') : n === 1 ? mL('mañana', 'tomorrow', 'amanhã') : mL(`en ${n} días`, `in ${n} days`, `em ${n} dias`);
+const masSesion = p => T(p.type) + (p.min ? `, ${p.min} min` : '');
+const masCompe = ids => db.events.filter(e => e.type === 'Competición' && masDias(e.date) >= 0 && (!e.athlete || e.athlete === 'equipo' || ids.has(e.athlete))).sort((x, y) => x.date < y.date ? -1 : 1)[0];
+const masRegistrar = () => { masTool('Carga de entrenamiento'); setTimeout(() => $('#sMin')?.scrollIntoView({ block: 'center' }), 120); };
+// cada cosa: [icono, texto, botón, qué hace, gesto]
+function masPend() {
+  const td = dayKey(Date.now()), L = [], hoy = r => dayKey(r.date) === td, pon = (...x) => L.push(x);
+  if (masEnt()) {
+    const C = crew(), ids = new Set(C.map(x => x.id)); if (!C.length) return L;
+    const mal = C.filter(x => athAlerts(x).some(([c]) => c === 'lv0'));
+    if (mal.length) pon('alerta', mal.length === 1 ? mL(`${mal[0].name} necesita atención hoy.`, `${mal[0].name} needs attention today.`, `${mal[0].name} precisa de atenção hoje.`) : mL(`${mal.length} atletas necesitan atención hoy.`, `${mal.length} athletes need attention today.`, `${mal.length} atletas precisam de atenção hoje.`), mL('Ver el equipo', 'See the team', 'Ver a equipe'), () => vIr('cmp'), 'calma');
+    const vis = vidVistos(), vn = db.videos.filter(v => ids.has(v.athlete) && vidVivo(v) && !vis.has(v.id)).length;
+    if (vn) pon('video', vn === 1 ? mL('Tienes un vídeo sin ver.', 'You have one video to watch.', 'Você tem um vídeo para ver.') : mL(`Tienes ${vn} vídeos sin ver.`, `You have ${vn} videos to watch.`, `Você tem ${vn} vídeos para ver.`), mL('Verlos', 'Watch', 'Ver'), () => vidIr(), 'normal');
+    const ses = new Set(db.plans.filter(p => ids.has(p.athlete) && hoy(p) && p.type !== 'Descanso').map(p => p.athlete)).size;
+    if (ses) pon('cal', ses === 1 ? mL('Hoy hay sesión para un atleta.', 'One athlete has a session today.', 'Hoje há sessão para um atleta.') : mL(`Hoy hay sesión para ${ses} atletas.`, `${ses} athletes have a session today.`, `Hoje há sessão para ${ses} atletas.`), mL('Ver la clase', 'See the class', 'Ver a aula'), () => masEntreno('clase'), 'fuerza');
+    const bi = C.filter(x => db.wellness.some(w => w.athlete === x.id && hoy(w))).length;
+    if (bi && bi < C.length) pon('corazon', mL(`${bi} de ${C.length} ya enviaron su bienestar.`, `${bi} of ${C.length} have sent their wellness.`, `${bi} de ${C.length} já enviaram o bem-estar.`), mL('Ver quién falta', 'See who’s left', 'Ver quem falta'), () => vIr('cmp'), 'normal');
+    const c = masCompe(ids); if (c && masDias(c.date) <= 7) pon('trofeo', mL(`${c.name || 'Competición'}: ${masEnDias(masDias(c.date))}.`, `${c.name || 'Competition'}: ${masEnDias(masDias(c.date))}.`, `${c.name || 'Competição'}: ${masEnDias(masDias(c.date))}.`), mL('Ver el plan', 'See the plan', 'Ver o plano'), () => masEntreno('plan'), 'salto');
+    return L;
+  }
+  const a = athlete(), mia = r => r.athlete === a.id; if (!a) return L;
+  if (typeof salEstado === 'function' && salEstado(salUlt(a.id))[0] === 'med') pon('escudo', mL('Antes de entrenar fuerte, consulta a un médico.', 'See a doctor before training hard.', 'Antes de treinar forte, consulte um médico.'), mL('Ver por qué', 'See why', 'Ver por quê'), () => masTool('Salud antes de entrenar'), 'calma');
+  const les = db.injuries.find(x => mia(x) && injActive(x));
+  if (les) pon('curita', mL('Tienes una lesión activa. Volvemos poco a poco.', 'You have an active injury. We’ll come back step by step.', 'Você tem uma lesão ativa. Voltamos aos poucos.'), mL('Ver las fases', 'See the phases', 'Ver as fases'), () => masTool('Vuelta al deporte'), 'calma');
+  const p = db.plans.find(x => x.id === planId(td, a.id)), hecha = db.sessions.some(s => mia(s) && hoy(s));
+  if (p && p.type === 'Descanso') pon('luna', mL('Hoy toca descanso. También cuenta como entrenar.', 'Today is a rest day. That counts as training too.', 'Hoje é dia de descanso. Também conta como treino.'), mL('Ver la semana', 'See the week', 'Ver a semana'), () => masEntreno('plan'), 'duerme');
+  else if (p && !hecha) pon('pesa', mL(`Hoy toca ${masSesion(p)}.`, `Today: ${masSesion(p)}.`, `Hoje: ${masSesion(p)}.`), mL('Ver la sesión', 'See the session', 'Ver a sessão'), () => masEntreno('hoy'), 'fuerza');
+  const W = db.wellness.filter(mia);
+  if (W.length && !W.some(hoy)) pon('corazon', mL('Cuéntame cómo te sientes hoy. Son 5 preguntas.', 'Tell me how you feel today. It’s 5 questions.', 'Conte como você está hoje. São 5 perguntas.'), mL('Responder', 'Answer', 'Responder'), VACIO_ACC.bienestar, 'saluda');
+  const c = masCompe(new Set([a.id])); if (c && masDias(c.date) <= 7) pon('trofeo', mL(`${c.name || 'Tu competición'}: ${masEnDias(masDias(c.date))}.`, `${c.name || 'Your competition'}: ${masEnDias(masDias(c.date))}.`, `${c.name || 'Sua competição'}: ${masEnDias(masDias(c.date))}.`), mL('Preparar la bolsa', 'Pack the bag', 'Preparar a bolsa'), masBolsa, 'salto');
+  const j = Math.max(0, ...db.jumps.filter(mia).map(x => Date.parse(x.date)));
+  if (!les && REM.weeks && j && Date.now() - j > REM.weeks * WEEK) pon('sube', mL('Es buen momento para volver a medir tu salto.', 'It’s a good time to measure your jump again.', 'É um bom momento para medir seu salto de novo.'), mL('Medir', 'Measure', 'Medir'), VACIO_ACC.cmj, 'salto');
+  return L;
+}
+const masBolsa = () => masTool('Día de competición');
+// el camino de quien empieza: [hecho, texto, qué hace]
+function masCamino() {
+  const avisos = [!!pushCfg() || !!masNat.on(), mL('Deja que te recuerde cosas', 'Let me remind you of things', 'Deixe que eu lembre você'), () => masVe('rec')];
+  if (masEnt()) { const C = crew(), con = C.length && !(C.length === 1 && C[0].name === 'Atleta 1'), ids = new Set(C.map(x => x.id));
+    return [[con, mL('Añade a tus atletas', 'Add your athletes', 'Adicione seus atletas'), VACIO_ACC.atleta], [!!db.team, mL('Invítalos a tu equipo', 'Invite them to your team', 'Convide-os para sua equipe'), () => $('#teamBtn').click()],
+      [db.jumps.some(j => ids.has(j.athlete)) || db.tests.some(j => ids.has(j.athlete)), mL('Mide a uno de ellos', 'Test one of them', 'Teste um deles'), VACIO_ACC.cmj], [db.plans.some(x => ids.has(x.athlete)), mL('Prepara la semana', 'Plan the week', 'Planeje a semana'), () => masEntreno('plan')], avisos]; }
+  const a = athlete(), mia = r => r.athlete === a.id;
+  return [[a.name !== 'Atleta 1' && a.kg > 0 && a.cm > 0, mL('Completa tu ficha', 'Complete your profile', 'Complete seu perfil'), () => $('#editAthlete').click()],
+    [typeof salEstado !== 'function' || salEstado(salUlt(a.id))[0] !== 'sin', mL('Responde el cuestionario de salud', 'Answer the health questionnaire', 'Responda o questionário de saúde'), () => salAbre(a)],
+    [db.jumps.some(mia), mL('Mide tu primer salto', 'Measure your first jump', 'Meça seu primeiro salto'), VACIO_ACC.cmj], [db.wellness.some(mia), mL('Cuenta cómo te sientes', 'Tell how you feel', 'Conte como você está'), VACIO_ACC.bienestar],
+    [db.plans.some(mia) || db.sessions.some(mia), mL('Mira tu sesión de hoy', 'See today’s session', 'Veja sua sessão de hoje'), () => masEntreno('hoy')], avisos];
+}
+// una herramienta que todavía no ha abierto (cambia cada día)
+function masDescubre() {
+  const v = typeof rcVistos === 'function' ? rcVistos() : new Set(), L = TOOLS.filter(x => { const k = Object.keys(TOOL_D).find(k => x.t.startsWith(k)); return k && ![...v].some(z => z.startsWith('h:') && x.t.startsWith(z.replace(/^h:\??/, ''))); });
+  if (!L.length) return null;
+  const x = L[Math.floor(Date.parse(dayKey(Date.now())) / 864e5) % L.length], d = TOOL_D[Object.keys(TOOL_D).find(k => x.t.startsWith(k))];
+  return { t: x.t, ic: d[0], d: d[1], x };
+}
+
+// ---------- recordatorios ----------
+// ses: hora de entrenar · reg: anotar la sesión · dormir · comp: la víspera de competir · test: volver a medir el salto · own: los que escribe cada uno
+MAS.rec = masLee('saltolab_masrec', { ses: true, sesH: '17:00', reg: true, regH: '20:30', dormir: false, dormirH: '22:00', comp: true, test: true, own: [] });
+if (!Array.isArray(MAS.rec.own)) MAS.rec.own = [];
+const masRecGuarda = o => { Object.assign(MAS.rec, o); localStorage.setItem('saltolab_masrec', JSON.stringify(MAS.rec)); masProx(); };
+// los que vienen: [{ at, tag, texto, ir }]. Lo que sale de los datos, 8 días (sin abrir la app una semana, Brinco se calla); los propios, 4 semanas
+function masRecs() {
+  const R = MAS.rec, now = Date.now(), L = [], coachP = masEnt(), C = coachP ? crew() : [], ids = new Set(coachP ? C.map(x => x.id) : [athlete()?.id]);
+  const pon = (d, h, tag, texto, ir) => { const m = /^(\d\d?):(\d\d)$/.exec(h || ''), x = new Date(); if (!m) return; x.setDate(x.getDate() + d); x.setHours(+m[1], +m[2], 0, 0);
+    if (+x > now) L.push({ at: x.toISOString(), tag: tag + ':' + dayKey(x), texto: String(texto).slice(0, 180), ir }); };
+  R.own.filter(o => o.on !== false).forEach(o => { for (let d = 0; d < 28; d++) { const x = new Date(); x.setDate(x.getDate() + d); if (o.d.includes(x.getDay())) pon(d, o.h, 'own-' + o.id, o.t, 'home'); } });
+  for (let d = 0; d < 8; d++) {
+    const x = new Date(); x.setDate(x.getDate() + d); const k = dayKey(x), P = db.plans.filter(p => ids.has(p.athlete) && dayKey(p.date) === k && p.type !== 'Descanso'), hecha = db.sessions.some(s => ids.has(s.athlete) && dayKey(s.date) === k);
+    if (P.length && coachP) { const n = new Set(P.map(p => p.athlete)).size; if (R.ses) pon(d, R.sesH, 'ses', n === 1 ? mL('Hoy hay sesión para un atleta. La clase está lista en Entrenador.', 'One athlete has a session today. The class is ready in Coach.', 'Hoje há sessão para um atleta. A aula está pronta em Treinador.') : mL(`Hoy hay sesión para ${n} atletas. La clase está lista en Entrenador.`, `${n} athletes have a session today. The class is ready in Coach.`, `Hoje há sessão para ${n} atletas. A aula está pronta em Treinador.`), 'clase'); }
+    else if (P.length && !hecha) {
+      if (R.ses) pon(d, R.sesH, 'ses', mL(`Hoy toca ${masSesion(P[0])}. ¿Empezamos?`, `Today: ${masSesion(P[0])}. Shall we start?`, `Hoje: ${masSesion(P[0])}. Vamos começar?`), 'plan');
+      if (R.reg) pon(d, R.regH, 'reg', mL('Si entrenaste hoy, anótalo aquí. Es un minuto.', 'If you trained today, log it here. It takes a minute.', 'Se você treinou hoje, anote aqui. Leva um minuto.'), 'sesion');
+    }
+    if (R.dormir) pon(d, R.dormirH, 'dormir', mL('Hora de ir bajando el ritmo. Dormir bien también entrena.', 'Time to wind down. Good sleep is training too.', 'Hora de desacelerar. Dormir bem também é treino.'), 'home');
+    if (masNat.on() && !pushCfg()) { const t = pushTexts()[k]; if (t) pon(d, '07:00', 'dia', t, 'home'); }   // en Android sin Firebase, el de la mañana también sale del teléfono
+  }
+  const c = masCompe(ids); if (R.comp && c) { const n = masDias(c.date) - 1; if (n >= 0 && n < 8) pon(n, '18:00', 'comp', mL(`Mañana: ${c.name || 'competición'}. Deja lista la maleta esta noche.`, `Tomorrow: ${c.name || 'competition'}. Pack your bag tonight.`, `Amanhã: ${c.name || 'competição'}. Deixe a mala pronta hoje à noite.`), 'maleta'); }
+  if (R.test && !coachP && REM.weeks && !db.injuries.some(x => ids.has(x.athlete) && injActive(x))) { const j = Math.max(0, ...db.jumps.filter(x => ids.has(x.athlete)).map(x => Date.parse(x.date))), n = j ? masDias(j + REM.weeks * WEEK) : -1;
+    if (n >= 0 && n < 8) pon(n, R.sesH, 'test', mL('Es buen momento para volver a medir tu salto.', 'It’s a good time to measure your jump again.', 'É um bom momento para medir seu salto de novo.'), 'cmj'); }
+  return L.sort((x, y) => x.at < y.at ? -1 : 1).slice(0, 180);
+}
+const masHash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h; };
+// app de Android: los programa el propio teléfono con @capacitor/local-notifications (sin servidor ni Firebase)
+const masNat = { P: NATIVE ? Capacitor.Plugins?.LocalNotifications ?? null : null, on: () => masNat.P && localStorage.getItem('saltolab_masnat') === '1',
+  async pide() { let p = await masNat.P.checkPermissions(); if (p.display !== 'granted') p = await masNat.P.requestPermissions(); if (p.display !== 'granted') throw new Error('no diste permiso para notificaciones. Puedes activarlo en Ajustes → Apps → Ímpetu → Notificaciones');
+    await masNat.P.createChannel({ id: 'impetu_brinco', name: 'Recordatorios de ' + MAS_N, importance: 4, sound: 'impetu_aviso.wav', vibration: true, lights: true, lightColor: '#73E2A7' }); localStorage.setItem('saltolab_masnat', '1'); },
+  async pon(L) { const V = (await masNat.P.getPending()).notifications.filter(n => n.extra?.mas); if (V.length) await masNat.P.cancel({ notifications: V.map(n => ({ id: n.id })) });
+    if (L.length) await masNat.P.schedule({ notifications: L.map(x => ({ id: masHash(x.tag) >>> 1, title: MAS_N, body: x.texto, channelId: 'impetu_brinco', schedule: { at: new Date(x.at), allowWhileIdle: true }, extra: { mas: 1, ir: x.ir } })) }); } };
+// manda la lista a quien la entrega con la app cerrada; solo si cambió
+async function masEnvia() {
+  const L = masRecs(), c = pushCfg(), nat = masNat.on(), s = String(masHash(JSON.stringify([L, c?.ep, !!nat]))); if (s === localStorage.getItem('saltolab_masSig')) return;
+  if (nat) await masNat.pon(L); else if (!c || !navigator.onLine) return; else await rpc('sl_rec_set', { endpoint: c.ep, rows: L });
+  localStorage.setItem('saltolab_masSig', s);
+}
+function masProx() { MAS.prox = masRecs(); clearTimeout(MAS.te); MAS.te = setTimeout(() => masEnvia().catch(() => {}), 4000); }
+// con la app a la vista, a la hora justa lo dice él mismo; con la app cerrada lo hace la notificación
+function masReloj() {
+  if (document.hidden || !MAS.prox) return; const ya = MAS.prox.filter(x => Date.parse(x.at) <= Date.now()); if (!ya.length) return;
+  MAS.prox = MAS.prox.filter(x => !ya.includes(x)); const x = ya.at(-1); if (Date.now() - Date.parse(x.at) < 36e5) avisoLlega([{ tipo: 'mascota', titulo: MAS_N, cuerpo: x.texto, ir: x.ir, tag: 'rec:' + x.tag }]);
+}
+const masDond = { home: () => masAbre(), plan: () => masEntreno('hoy'), clase: () => masEntreno('clase'), sesion: masRegistrar, cmj: VACIO_ACC.cmj, maleta: masBolsa, bienestar: VACIO_ACC.bienestar };
+const masIr = k => (masDond[k] ?? masDond.home)();
+// un aviso suyo que llega con la app abierta (del servidor o de su reloj): lo dice en su globo. Devuelve true si se encargó
+function masAviso(a) {
+  if (!MAS.cfg.on || !['diario', 'mascota'].includes(a.tipo)) return false;
+  const tag = String(a.tag || a.cuerpo); if (MAS.vistos.has(tag)) return true; MAS.vistos.add(tag);
+  masDi({ t: a.cuerpo, p: 'aviso', b: mL('Vamos', 'Let’s go', 'Vamos'), f: () => a.tipo === 'diario' ? avisoIr(a.ir) : masIr(a.ir), ya: 1, son: 'aviso' }); navigator.vibrate?.([60, 40, 60]); return true;
+}
+// encender los avisos del teléfono desde su ventana
+async function masActiva() {
+  if (masNat.P) { await masNat.pide(); localStorage.removeItem('saltolab_masSig'); return masEnvia(); }
+  if (!pushCfg()) { await $('#pushOn').onclick(); if (!pushCfg()) throw new Error($('#pushMsg').textContent); }
+  localStorage.removeItem('saltolab_masSig'); await masEnvia();
+}
+// prueba real: en 8 segundos sale la notificación, para verla con la app cerrada
+async function masPrueba() {
+  const t = mL('Así te recuerdo las cosas con la app cerrada.', 'This is how I remind you with the app closed.', 'É assim que lembro você com o app fechado.');
+  if (masNat.P) return masNat.P.schedule({ notifications: [{ id: 7, title: MAS_N, body: t, channelId: 'impetu_brinco', schedule: { at: new Date(Date.now() + 8000), allowWhileIdle: true }, extra: { ir: 'home' } }] });
+  const r = await navigator.serviceWorker?.getRegistration(); if (!r?.active) throw new Error('la app no terminó de instalarse; recarga la página e inténtalo de nuevo');
+  r.active.postMessage({ masPrueba: { titulo: MAS_N, cuerpo: t, ir: 'home', tag: 'mas-prueba-' + Date.now(), tipo: 'mascota' } });
+}
+
+// ---------- hablar: un globo encima de él ----------
+// nunca encima de una ventana, de un vídeo a pantalla completa ni mientras alguien escribe
+const masLibre = () => !document.hidden && !$('dialog[open]') && !$('#intro') && !$('#splash') && !$('.celebra') && !document.querySelector(':popover-open') && !document.body.classList.contains('vFull') && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '');
+function masDi(m) { if (!MAS.cfg.on) return; if (m.ya) MAS.cola.unshift(m); else if (MAS.cola.length < 3) MAS.cola.push(m); m.hasta = Date.now() + (m.ya || m.b ? 3e5 : 4e4); masHabla(); }
+function masHabla() {
+  clearTimeout(MAS.th); MAS.cola = MAS.cola.filter(m => m.hasta > Date.now()); if (!MAS.cola.length) return;
+  if (!masLibre() || $('#masGlobo')) { MAS.th = setTimeout(masHabla, 900); return; }
+  const m = MAS.cola.shift(), g = document.createElement('div'); g.id = 'masGlobo'; g.setAttribute('role', 'status'); g.setAttribute('translate', 'no');
+  g.innerHTML = `<button type="button" class="masGx" aria-label="${mL('Cerrar', 'Close', 'Fechar')}"><svg class="ic"><use href="#i-no"/></svg></button><p>${esc(m.t)}</p>${m.b ? `<button type="button" class="mark set masGb">${esc(m.b)}</button>` : ''}`;
+  const fin = () => { if (!g.isConnected || g.fin) return; g.fin = 1; g.classList.add('fuera'); setTimeout(() => { g.remove(); masPose(); masHabla(); }, masCalma() ? 0 : 220); };
+  g.querySelector('.masGx').onclick = fin; g.querySelector('.masGb')?.addEventListener('click', () => { fin(); m.f?.(); });
+  document.body.append(g); masPose(m.p || 'saluda'); if (m.p === 'salto' || m.p === 'feliz') masSalta(); if (m.son && typeof sonido === 'function') sonido(m.son);
+  clearTimeout(MAS.tg); MAS.tg = setTimeout(fin, m.b ? 12000 : 7000);
+}
+const masPose = (p = masBase()) => { const f = $('#masFab'); if (f && f.dataset.p !== p) { f.dataset.p = p; f.innerHTML = masSvg(p); } };
+// de noche, si nadie le habla, duerme
+const masBase = () => { const h = new Date().getHours(); return h >= 23 || h < 5 ? 'duerme' : 'normal'; };
+function masSalta(el = $('#masFab')) { if (!el || masCalma()) return; el.classList.remove('brinca'); void el.offsetWidth; el.classList.add('brinca'); setTimeout(() => el.classList.remove('brinca'), 900); }
+
+// saluda una vez al día en Hoy, con lo primero que haya
+const masNombre = () => { const n = masEnt() ? (typeof me === 'function' ? me().name : '') : athlete()?.name; return n && n !== 'Atleta 1' ? ', ' + n.trim().split(/\s+/)[0] : ''; };
+function masSaluda() {
+  if (!MAS.cfg.on || !MAS.cfg.habla || mode !== 'home' || !perf) return; const td = dayKey(Date.now()); if (MAS.cfg.hola === td) return;
+  const primera = !MAS.cfg.hola; masGuarda({ hola: td });
+  if (primera) return masDi({ t: mL(`Hola${masNombre()}, soy ${MAS_N}. Te digo qué hay para hoy, te enseño la app y te recuerdo lo que quieras.`, `Hi${masNombre()}, I’m ${MAS_N}. I’ll tell you what’s on today, show you the app and remind you of whatever you like.`, `Oi${masNombre()}, sou o ${MAS_N}. Digo o que há para hoje, mostro o app e lembro você do que quiser.`), b: mL('Conocerte', 'Meet you', 'Conhecer você'), f: () => masAbre(), p: 'saluda' });
+  const x = masPend()[0], h = new Date().getHours(), s = h < 12 ? mL('Buenos días', 'Good morning', 'Bom dia') : h < 19 ? mL('Buenas tardes', 'Good afternoon', 'Boa tarde') : mL('Buenas noches', 'Good evening', 'Boa noite');
+  if (x) return masDi({ t: `${s}${masNombre()}. ${x[1]}`, b: x[2], f: x[3], p: x[4] });
+  const c = masCamino().find(y => !y[0]); if (c) masDi({ t: `${s}${masNombre()}. ${mL('Lo siguiente:', 'Next up:', 'O próximo passo:')} ${c[1][0].toLowerCase()}${c[1].slice(1)}.`, b: mL('Vamos', 'Let’s go', 'Vamos'), f: c[2], p: 'saluda' });
+  else masDi({ t: `${s}${masNombre()}. ${mL('Todo al día.', 'You’re all caught up.', 'Tudo em dia.')}`, p: 'feliz' });
+}
+// lo que se acaba de guardar: la llama persist()
+const masCuenta = () => ({ jumps: db.jumps.length, sprints: db.sprints.length, sessions: db.sessions.length, wellness: db.wellness.length });
+function masGuardado() {
+  const v = MAS.cnt, n = MAS.cnt = masCuenta(); masProx(); if (!v || !MAS.cfg.on) return;
+  for (const k of ['jumps', 'sprints', 'wellness', 'sessions']) {
+    if (n[k] !== v[k] + 1) continue; const r = db[k].at(-1); if (!r || Math.abs(Date.now() - Date.parse(r.date)) > 3 * 6e4) continue;   // una sola y de ahora: lo que llega al sincronizar no cuenta
+    masSalta(); if (!MAS.cfg.habla) return; const otro = r.athlete !== selfId() && masEnt(), nom = otro ? db.athletes.find(a => a.id === r.athlete)?.name : null;
+    if (k === 'jumps') { const A = db.jumps.filter(j => j !== r && j.athlete === r.athlete && j.type === r.type && (j.load || 0) === (r.load || 0)).map(j => j.h);
+      if (A.length && r.h > Math.max(...A)) masDi({ t: nom ? mL(`¡Mejor ${r.type} de ${nom}: ${fx(r.h, 1, 'cm')}!`, `${nom}’s best ${r.type}: ${fx(r.h, 1, 'cm')}!`, `Melhor ${r.type} de ${nom}: ${fx(r.h, 1, 'cm')}!`) : mL(`¡Tu mejor ${r.type}: ${fx(r.h, 1, 'cm')}!`, `Your best ${r.type}: ${fx(r.h, 1, 'cm')}!`, `Seu melhor ${r.type}: ${fx(r.h, 1, 'cm')}!`), p: 'salto' });
+      else if (!A.length && !nom) masDi({ t: mL(`Primer ${r.type} guardado: ${fx(r.h, 1, 'cm')}. Desde aquí se mide tu progreso.`, `First ${r.type} saved: ${fx(r.h, 1, 'cm')}. Your progress starts here.`, `Primeiro ${r.type} salvo: ${fx(r.h, 1, 'cm')}. Seu progresso começa aqui.`), p: 'feliz' }); }
+    else if (k === 'wellness' && !nom) masDi(r.score <= 12 ? { t: mL('Gracias por contarlo. Hoy, suave: descansar también es entrenar.', 'Thanks for telling me. Easy today: rest is training too.', 'Obrigado por contar. Hoje, leve: descansar também é treinar.'), p: 'calma' } : { t: mL('Anotado. Con esto la app ajusta lo de hoy.', 'Noted. The app uses this for today.', 'Anotado. Com isso o app ajusta o de hoje.'), p: 'feliz' });
+    else if (k === 'sessions' && !nom) masDi({ t: mL('Sesión guardada. Ahora agua, comida y a descansar.', 'Session saved. Now water, food and rest.', 'Sessão salva. Agora água, comida e descanso.'), p: 'feliz' });
+    return;
+  }
+}
+
+// ---------- su ventana: hoy, recordatorios y ajustes ----------
+const MAS_FR = [['Un buen salto empieza por saber caer suave.', 'A good jump starts with a soft landing.', 'Um bom salto começa por saber cair leve.'], ['¿Ves? Cuando salto, formo el logo de Ímpetu.', 'See? When I jump, I make the Ímpetu logo.', 'Viu? Quando salto, formo o logo do Ímpetu.'],
+  ['Calienta antes de medir: la marca sale más limpia.', 'Warm up before testing: you’ll get a cleaner result.', 'Aqueça antes de medir: a marca sai mais limpa.'], ['Al caer, las rodillas apuntan hacia los pies.', 'When you land, knees point over your feet.', 'Ao cair, os joelhos apontam para os pés.'],
+  ['Dormir bien también es entrenar.', 'Good sleep is training too.', 'Dormir bem também é treinar.'], ['Mide siempre a la misma hora y podrás comparar.', 'Always test at the same time so you can compare.', 'Meça sempre no mesmo horário e poderá comparar.'], ['¡Otra, otra!', 'Again, again!', 'De novo, de novo!'], ['Si algo te duele, dilo. Eso también es de fuertes.', 'If something hurts, say it. That’s strength too.', 'Se algo dói, diga. Isso também é força.']];
+const MAS_DIAS = [1, 2, 3, 4, 5, 6, 0], masDiaL = d => new Date(2024, 0, 7 + d).toLocaleDateString(LOC, { weekday: 'narrow' }), masDiaN = d => new Date(2024, 0, 7 + d).toLocaleDateString(LOC, { weekday: 'long' });
+const masIco = (k, c = '') => `<svg class="ic${c ? ' ' + c : ''}" aria-hidden="true"><use href="#i-${k}"/></svg>`;
+const MAS_CSS = `#masFab { position:fixed; left:calc(14px + env(safe-area-inset-left)); bottom:calc(16px + env(safe-area-inset-bottom)); z-index:60; width:66px; height:72px; min-height:0; padding:0; border:0 !important; background:none !important; box-shadow:none !important; transform-origin:50% 100%; transition:translate .3s var(--ease), rotate .3s var(--ease), opacity .2s; -webkit-tap-highlight-color:transparent; }
+#masFab .mas { width:100%; height:100%; display:block; filter:drop-shadow(0 4px 8px rgba(0,0,0,.35)); overflow:visible; }
+#masFab:focus-visible { outline:2px solid var(--acc); outline-offset:2px; border-radius:18px; }
+body.vFull #masFab, body.vFull #masGlobo { display:none; }
+body.fabMini #masFab:not(:has(~ #masGlobo)) { translate:-34px 4px; rotate:12deg; }
+#masGlobo { position:fixed; left:calc(14px + env(safe-area-inset-left)); bottom:calc(98px + env(safe-area-inset-bottom)); z-index:62; width:max-content; max-width:min(300px, calc(100vw - 100px)); padding:12px 38px 12px 14px; border-radius:18px 18px 18px 6px; background:var(--card); color:var(--tx); border:1px solid color-mix(in srgb, var(--acc) 45%, transparent); box-shadow:0 12px 32px rgba(0,0,0,.38); transition:opacity .2s, translate .2s; }
+#masGlobo p { margin:0; font-size:15px; line-height:1.4; } #masGlobo .masGb { margin-top:8px; min-height:40px; padding:6px 14px; font-size:14px; }
+.masGx { position:absolute; top:4px; right:4px; width:34px; height:34px; min-height:0 !important; padding:0 !important; display:grid; place-items:center; background:none !important; border:0 !important; color:var(--mut); } .masGx .ic { width:16px; height:16px; }
+#masGlobo.fuera { opacity:0; translate:0 8px; }
+@media (max-width:860px) { #masFab { left:calc(8px + env(safe-area-inset-left)); bottom:calc(76px + env(safe-area-inset-bottom)); width:60px; height:65px; } #masGlobo { left:calc(10px + env(safe-area-inset-left)); bottom:calc(150px + env(safe-area-inset-bottom)); } }
+#masDlg { padding:0 !important; width:min(520px, calc(100vw - 20px)); max-width:none; max-height:calc(100dvh - 28px); border-radius:var(--r-l) !important; overflow:hidden; }
+#masDlg[open] { display:flex; flex-direction:column; }
+.masCab { display:flex; align-items:center; gap:4px; padding:14px 44px 10px 8px; border-bottom:1px solid var(--line); background:radial-gradient(70% 120% at 14% 60%, color-mix(in srgb, var(--acc) 16%, transparent), transparent); flex:none; }
+.masCab .masYo { flex:none; width:104px; height:112px; padding:0; min-height:0; background:none !important; border:0 !important; box-shadow:none !important; transform-origin:50% 100%; } .masYo .mas { width:100%; height:100%; overflow:visible; }
+.masDice { position:relative; min-width:0; padding:10px 14px; border-radius:16px 16px 16px 5px; background:var(--raise); border:1px solid var(--line); } .masDice h2 { margin:0 0 2px !important; font-size:13px !important; color:var(--acc) !important; text-transform:none !important; letter-spacing:0 !important; } .masDice h2::before { display:none !important; } .masDice p { margin:0; font-size:15px; line-height:1.4; }
+#masDlg > .masGx { top:8px; right:8px; } #masDlg > .masGx .ic { width:20px; height:20px; }
+.masCue { overflow:auto; padding:14px 14px calc(16px + env(safe-area-inset-bottom)); overscroll-behavior:contain; }
+.masCue h3 { margin:16px 2px 8px; font-size:14px; } .masCue h3:first-child { margin-top:0; }
+.masF { display:flex; align-items:center; gap:12px; width:100%; min-height:56px; padding:10px 12px; margin:0 0 8px; text-align:left; border-radius:14px; background:var(--raise); border:1px solid var(--line); color:var(--tx); font-weight:400; }
+.masF > .ic:first-child { flex:none; width:22px; height:22px; color:var(--acc); } .masF span { flex:1; min-width:0; font-size:15px; line-height:1.35; } .masF small { display:block; color:var(--mut); font-size:13px; } .masF em { flex:none; font-style:normal; font-weight:600; font-size:14px; color:var(--acc); }
+.masF.ok { min-height:40px; padding:6px 12px; background:none; border-color:transparent; color:var(--mut); } .masF.ok span { font-size:14px; }
+.masBar { height:6px; border-radius:3px; background:var(--line); overflow:hidden; margin:0 2px 10px; } .masBar i { display:block; height:100%; border-radius:3px; background:linear-gradient(90deg, var(--acc), var(--cyan)); }
+.masTr { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:14px; } .masTr button { display:grid; justify-items:center; align-content:start; gap:6px; padding:12px 6px; font-size:13px; line-height:1.25; border-radius:14px; font-weight:500; white-space:normal; } .masTr .ic { width:22px; height:22px; color:var(--acc); }
+.masR { display:flex; align-items:center; gap:10px; min-height:48px; padding:4px 2px; border-bottom:1px solid var(--line); font-size:15px; } .masR label { flex:1; min-width:0; display:flex; align-items:center; gap:10px; margin:0; font-size:15px; color:var(--tx); } .masR input[type=checkbox] { flex:none; width:20px; height:20px; min-height:0; margin:0; } .masR input[type=time] { flex:none; width:auto; min-height:38px; margin:0; padding:4px 8px; } .masR small { display:block; color:var(--mut); font-size:13px; line-height:1.3; }
+.masQuita { flex:none; width:40px; min-height:40px !important; padding:0 !important; display:grid; place-items:center; background:none !important; border:0 !important; color:var(--mut); }
+.masEst { display:flex; gap:10px; align-items:flex-start; padding:12px; border-radius:14px; background:var(--raise); border:1px solid var(--line); font-size:14px; line-height:1.4; } .masEst > .ic { flex:none; width:22px; height:22px; color:var(--acc); } .masEst p { margin:0; } .masEst .row { margin:8px 0 0; }
+.masDd { display:flex; gap:6px; margin:10px 0; } .masDd button { flex:1; min-width:0; min-height:42px; padding:0; border-radius:12px; font-size:14px; text-transform:uppercase; } .masDd button.on { background:var(--acc); color:var(--onacc); border-color:var(--acc); }
+.masNvo { display:grid; gap:8px; padding:12px; border-radius:14px; border:1px dashed var(--line2); margin-top:10px; } .masNvo .row { margin:0; align-items:center; } .masNvo .row input[type=time] { flex:0 0 auto; width:auto; }
+.masMsg { min-height:1em; margin:8px 2px 0; font-size:14px; color:var(--mut); }
+.rcCab .rcMas, .rcBur .rcMas { flex:none; } .rcCab .rcMas .mas { width:58px; height:63px; display:block; } .rcBur .rcMas { float:left; margin:-4px 10px 0 -4px; } .rcBur .rcMas .mas { width:46px; height:50px; display:block; }
+html[data-tema="claro"] #masFab .mas { filter:drop-shadow(0 3px 6px rgba(16,40,32,.25)); } html[data-tema="claro"] #masGlobo { box-shadow:0 12px 32px rgba(16,40,32,.18); }
+@media (prefers-reduced-motion:no-preference) {
+  .mas g { transform-box:fill-box; } .masCuerpo { transform-origin:50% 100%; animation:masResp 3.4s ease-in-out infinite; } .masOjo { transform-origin:50% 50%; animation:masPar 5.2s infinite; }
+  .masCola { transform-origin:0 50%; animation:masCola 2.6s ease-in-out infinite; } .masOla { transform-box:view-box !important; transform-origin:0 0; animation:masOla 1.1s ease-in-out 4; } .masCamp { animation:none; } .masZ { animation:masZ 3s ease-in-out infinite; }
+  #masFab { animation:masLlega .7s cubic-bezier(.2,1.6,.4,1) backwards; } #masGlobo { animation:masGlobo .3s cubic-bezier(.2,1.3,.4,1) backwards; transform-origin:20px 100%; }
+  .brinca .masTodo { animation:masBrinca .85s cubic-bezier(.3,.7,.3,1); transform-origin:50% 100%; } .brinca .masSombra { animation:masSomb .85s ease; transform-box:fill-box; transform-origin:50% 50%; }
+}
+@keyframes masResp { 50% { transform:scale(1.02,.985); } } @keyframes masPar { 0%, 94%, 100% { transform:scaleY(1); } 97% { transform:scaleY(.08); } } @keyframes masCola { 50% { transform:rotate(10deg); } }
+@keyframes masOla { 50% { transform:rotate(22deg); } } @keyframes masZ { 0% { opacity:0; transform:translateY(8px); } 40%, 70% { opacity:1; } 100% { opacity:0; transform:translateY(-8px); } }
+@keyframes masLlega { from { opacity:0; transform:translateX(-60px) rotate(-20deg); } } @keyframes masGlobo { from { opacity:0; transform:scale(.7); } }
+@keyframes masBrinca { 0% { transform:none; } 18% { transform:scale(1.1,.84); } 48% { transform:translateY(-34px) scale(.95,1.07); } 78% { transform:scale(1.08,.9); } 100% { transform:none; } } @keyframes masSomb { 48% { transform:scaleX(.55); opacity:.12; } }`;
+
+function masCrea() {
+  if (MAS.dlg) return MAS.dlg; const d = document.createElement('dialog'); d.id = 'masDlg'; d.setAttribute('aria-labelledby', 'masTit'); d.setAttribute('translate', 'no');
+  d.innerHTML = `<div class="masCab"><button type="button" class="masYo" aria-label="${mL('Tocar a', 'Tap', 'Tocar no')} ${MAS_N}"></button><div class="masDice"><h2 id="masTit">${MAS_N}</h2><p id="masTx" aria-live="polite"></p></div></div><button type="button" class="masGx" aria-label="${mL('Cerrar', 'Close', 'Fechar')}">${masIco('no')}</button><div class="masCue" id="masCue"></div>`;
+  document.body.append(d); MAS.dlg = d;
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('.masCab ~ .masGx')) d.close(); });   // tocar fuera cierra
+  d.querySelector('.masYo').onclick = () => { MAS.fr = ((MAS.fr ?? -1) + 1) % MAS_FR.length; masPon(mL(...MAS_FR[MAS.fr]), MAS.fr === 1 || MAS.fr === 6 ? 'salto' : 'feliz'); masSalta(d.querySelector('.masYo')); if (typeof sonido === 'function') sonido('despegue'); };
+  d.addEventListener('close', () => { masPose(); masHabla(); });
+  return d;
+}
+const masPon = (t, p) => { $('#masTx').textContent = t; MAS.dlg.querySelector('.masYo').innerHTML = masSvg(p); };
+function masAbre(v = 'hoy') { const d = masCrea(); $('#masGlobo')?.remove(); if (!d.open) { d.showModal(); if (typeof sonido === 'function') sonido('fabAbre'); } masVe(v); d.querySelector('.masYo').focus({ preventScroll: true }); }
+function masVe(v) { masCrea(); if (!MAS.dlg.open) MAS.dlg.showModal(); MAS.v = v; ({ hoy: masHoyV, rec: masRecV, op: masOpV })[v](); $('#masCue').scrollTop = 0; }
+const masSale = f => () => { MAS.dlg.close(); f?.(); };
+const masVolver = () => `<button type="button" class="asisLnk" id="masAtras">‹ ${mL('Volver', 'Back', 'Voltar')}</button>`;
+
+function masHoyV() {
+  const P = masPend(), K = masCamino(), falta = K.filter(x => !x[0]), D = falta.length ? null : masDescubre(), c = $('#masCue'), F = [];
+  const fila = (ic, t, b, f, s = '') => `<button type="button" class="masF" data-mf="${F.push(f) - 1}">${masIco(ic)}<span>${esc(t)}${s ? `<small>${esc(s)}</small>` : ''}</span><em>${esc(b)}</em></button>`;
+  masPon(P.length ? mL(`Esto es lo que hay para hoy${masNombre()}.`, `Here’s what’s on today${masNombre()}.`, `Isto é o que há para hoje${masNombre()}.`) : falta.length ? mL('Vamos paso a paso. Te llevo yo.', 'Let’s go step by step. I’ll take you there.', 'Vamos passo a passo. Eu levo você.') : mL('Todo al día. ¿Exploramos algo nuevo?', 'All caught up. Shall we explore something new?', 'Tudo em dia. Vamos explorar algo novo?'), P[0]?.[4] ?? 'saluda');
+  c.innerHTML = (P.length ? `<h3>${mL('Para hoy', 'Today', 'Para hoje')}</h3>${P.slice(0, 5).map(x => fila(x[0], x[1], x[2], x[3])).join('')}` : '')
+    + (falta.length ? `<h3>${mL('Tu camino en Ímpetu', 'Your path in Ímpetu', 'Seu caminho no Ímpetu')} · ${K.length - falta.length}/${K.length}</h3><div class="masBar"><i style="width:${Math.round((K.length - falta.length) / K.length * 100)}%"></i></div>`
+      + falta.slice(0, 2).map((x, i) => fila(i ? 'circulo' : 'flecha', x[1], i ? '' : mL('Ir', 'Go', 'Ir'), x[2], i ? '' : mL('Lo siguiente', 'Next up', 'O próximo passo'))).join('') : '')
+    + (D ? `<h3>${mL('Hoy te enseño', 'Today I’ll show you', 'Hoje mostro a você')}</h3>${fila(D.ic, T(D.t), mL('Abrir', 'Open', 'Abrir'), () => masTool(D.t), T(D.d))}` : '')
+    + `<div class="masTr"><button type="button" data-mf="${F.push(() => typeof rcManual === 'function' && setTimeout(rcManual, 60)) - 1}">${masIco('brujula')}${mL('Explícame esta pantalla', 'Explain this screen', 'Explique esta tela')}</button><button type="button" data-mf="${F.push(() => typeof asisAbre === 'function' && asisAbre()) - 1}">${masIco('asis')}${mL('Tengo una pregunta', 'I have a question', 'Tenho uma pergunta')}</button><button type="button" id="masRec">${masIco('campana')}${mL('Mis recordatorios', 'My reminders', 'Meus lembretes')}</button></div>`
+    + `<p style="margin:14px 0 0;text-align:center"><button type="button" class="asisLnk" id="masOp">${mL('Ajustes de', 'Settings for', 'Ajustes do')} ${MAS_N}</button></p>`;
+  c.querySelectorAll('[data-mf]').forEach(b => { const f = F[+b.dataset.mf]; b.onclick = masSale(f); });
+  $('#masRec').onclick = () => masVe('rec'); $('#masOp').onclick = () => masVe('op');
+}
+function masRecV() {
+  const R = MAS.rec, c = $('#masCue'), on = masNat.on() || !!pushCfg(), puede = masNat.P || !NATIVE, coachP = masEnt(), nv = MAS.nv ??= { t: '', h: '18:00', d: [1, 3, 5] };
+  masPon(on ? mL('Yo te aviso, también con la app cerrada.', 'I’ll let you know, even with the app closed.', 'Eu aviso você, mesmo com o app fechado.') : mL('¿Qué quieres que te recuerde?', 'What should I remind you of?', 'O que você quer que eu lembre?'), 'aviso');
+  const fila = (k, t, s, h) => `<div class="masR"><label><input type="checkbox" data-mr="${k}"${R[k] ? ' checked' : ''}><span>${t}<small>${s}</small></span></label>${h ? `<input type="time" data-mh="${h}" value="${esc(R[h])}" aria-label="${mL('Hora', 'Time', 'Hora')}">` : ''}</div>`;
+  const dias = o => o.d.length === 7 ? mL('Todos los días', 'Every day', 'Todos os dias') : MAS_DIAS.filter(d => o.d.includes(d)).map(d => new Date(2024, 0, 7 + d).toLocaleDateString(LOC, { weekday: 'short' }).replace('.', '')).join(', ');
+  c.innerHTML = `<p style="margin:0 0 10px">${masVolver()}</p><div class="masEst">${masIco('campana')}<div><p>${on ? mL('Los avisos del teléfono están activados.', 'Phone notifications are on.', 'As notificações do celular estão ativadas.') : puede ? mL('Para recordarte cosas con la app cerrada necesito permiso para enviarte avisos.', 'To remind you with the app closed I need permission to send notifications.', 'Para lembrar você com o app fechado preciso de permissão para enviar notificações.') : mL('En esta versión de la app de Android solo puedo recordarte cosas con la app abierta. Con la app cerrada, desde la próxima actualización.', 'In this version of the Android app I can only remind you while the app is open. With the app closed, from the next update.', 'Nesta versão do app Android só posso lembrar você com o app aberto. Com o app fechado, a partir da próxima atualização.')}</p>${puede ? `<div class="row"><button type="button" id="masAct" class="mark set">${on ? mL('Ver un ejemplo en 8 segundos', 'See an example in 8 seconds', 'Ver um exemplo em 8 segundos') : mL('Activar avisos', 'Turn on notifications', 'Ativar notificações')}</button></div>` : ''}</div></div><p class="masMsg" id="masMsg" role="status"></p>`
+    + `<h3>${mL('De tu plan', 'From your plan', 'Do seu plano')}</h3>`
+    + fila('ses', coachP ? mL('La sesión de tus atletas', 'Your athletes’ session', 'A sessão dos seus atletas') : mL('Hora de entrenar', 'Time to train', 'Hora de treinar'), mL('Los días con sesión en el plan', 'On days with a planned session', 'Nos dias com sessão no plano'), 'sesH')
+    + (coachP ? '' : fila('reg', mL('Anotar la sesión', 'Log the session', 'Anotar a sessão'), mL('Si ese día no la has anotado', 'If you haven’t logged it that day', 'Se você ainda não anotou nesse dia'), 'regH'))
+    + fila('comp', mL('Víspera de competición', 'Day before a competition', 'Véspera de competição'), mL('La maleta, a las 6 de la tarde', 'Pack your bag, at 6 PM', 'A mala, às 18h'))
+    + (coachP ? '' : fila('test', mL('Volver a medir el salto', 'Test your jump again', 'Medir o salto de novo'), mL('Cuando llevas unas semanas sin medirlo', 'When it’s been a few weeks', 'Quando faz algumas semanas')))
+    + fila('dormir', mL('Hora de dormir', 'Bedtime', 'Hora de dormir'), mL('Cada noche', 'Every night', 'Toda noite'), 'dormirH')
+    + `<h3>${mL('Los tuyos', 'Your own', 'Os seus')}</h3>` + R.own.map(o => `<div class="masR"><label><input type="checkbox" data-mo="${esc(o.id)}"${o.on !== false ? ' checked' : ''}><span>${esc(o.t)}<small>${esc(o.h)} · ${esc(dias(o))}</small></span></label><button type="button" class="masQuita" data-mq="${esc(o.id)}" aria-label="${mL('Quitar', 'Remove', 'Remover')} ${esc(o.t)}">${masIco('no')}</button></div>`).join('')
+    + (R.own.length < 6 ? `<form class="masNvo" id="masNvo"><input type="text" id="masNt" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="${mL('Recuérdame…', 'Remind me to…', 'Lembre-me de…')}" aria-label="${mL('Qué recordar', 'What to remember', 'O que lembrar')}" value="${esc(nv.t)}"><div class="asisChips">${[mL('Tomar agua', 'Drink water', 'Beber água'), mL('Estirar 10 minutos', 'Stretch for 10 minutes', 'Alongar 10 minutos'), mL('Preparar la ropa de entrenar', 'Get my kit ready', 'Preparar a roupa de treino')].map(t => `<button type="button" data-mt="${esc(t)}">${esc(t)}</button>`).join('')}</div>`
+      + `<div class="masDd" role="group" aria-label="${mL('Días', 'Days', 'Dias')}">${MAS_DIAS.map(d => `<button type="button" data-md="${d}" class="${nv.d.includes(d) ? 'on' : ''}" aria-pressed="${nv.d.includes(d)}" aria-label="${masDiaN(d)}">${masDiaL(d)}</button>`).join('')}</div><div class="row"><input type="time" id="masNh" value="${esc(nv.h)}" aria-label="${mL('Hora', 'Time', 'Hora')}"><button class="mark set" style="flex:1">${mL('Añadir', 'Add', 'Adicionar')}</button></div></form>` : '')
+    + `<p class="mut" style="margin:12px 2px 0;font-size:13px">${mL('El resumen de la mañana y los avisos del equipo están en', 'The morning summary and team notifications are in', 'O resumo da manhã e os avisos da equipe estão em')} <button type="button" class="asisLnk" id="masMas">${mL('Avisos al teléfono', 'Phone notifications', 'Avisos no celular')}</button>.</p>`;
+  const msg = t => $('#masMsg').textContent = t, re = () => { const y = c.scrollTop; masRecV(); c.scrollTop = y; };
+  $('#masAtras').onclick = () => masVe('hoy'); $('#masMas').onclick = masSale(() => $('#meMPush').click());
+  if ($('#masAct')) $('#masAct').onclick = async () => { const eraOn = on; msg(eraOn ? mL('Sal de la app o bloquea el teléfono: te aviso en 8 segundos.', 'Leave the app or lock your phone: I’ll notify you in 8 seconds.', 'Saia do app ou bloqueie o celular: aviso você em 8 segundos.') : mL('Activando…', 'Turning on…', 'Ativando…'));
+    try { if (eraOn) await masPrueba(); else { await masActiva(); re(); } } catch (e) { msg(T(e.message)); } };
+  c.querySelectorAll('[data-mr]').forEach(x => x.onchange = () => masRecGuarda({ [x.dataset.mr]: x.checked }));
+  c.querySelectorAll('[data-mh]').forEach(x => x.onchange = () => { if (x.value) masRecGuarda({ [x.dataset.mh]: x.value }); });
+  c.querySelectorAll('[data-mo]').forEach(x => x.onchange = () => { R.own.find(o => o.id === x.dataset.mo).on = x.checked; masRecGuarda({}); });
+  c.querySelectorAll('[data-mq]').forEach(x => x.onclick = () => { masRecGuarda({ own: R.own.filter(o => o.id !== x.dataset.mq) }); re(); });
+  const lee = () => { nv.t = $('#masNt').value; nv.h = $('#masNh').value; };
+  c.querySelectorAll('[data-mt]').forEach(x => x.onclick = () => { $('#masNt').value = x.dataset.mt; lee(); });
+  c.querySelectorAll('[data-md]').forEach(x => x.onclick = () => { const d = +x.dataset.md, i = nv.d.indexOf(d); i < 0 ? nv.d.push(d) : nv.d.splice(i, 1); x.classList.toggle('on', i < 0); x.setAttribute('aria-pressed', i < 0); });
+  if ($('#masNvo')) $('#masNvo').onsubmit = e => { e.preventDefault(); lee(); const t = nv.t.trim();
+    if (!t) return msg(mL('Escribe qué quieres que te recuerde.', 'Write what I should remind you of.', 'Escreva o que devo lembrar.')); if (!nv.d.length || !nv.h) return msg(mL('Elige la hora y al menos un día.', 'Choose a time and at least one day.', 'Escolha a hora e pelo menos um dia.'));
+    masRecGuarda({ own: [...R.own, { id: uid(), t, h: nv.h, d: [...nv.d], on: true }] }); MAS.nv = null; re(); masPon(mL(`Hecho. Te lo recuerdo a las ${nv.h}.`, `Done. I’ll remind you at ${nv.h}.`, `Pronto. Lembro você às ${nv.h}.`), 'feliz'); masSalta(MAS.dlg.querySelector('.masYo')); };
+}
+function masOpV() {
+  const c = $('#masCue'), chk = (id, v, t, s) => `<div class="masR"><label><input type="checkbox" id="${id}"${v ? ' checked' : ''}><span>${t}<small>${s}</small></span></label></div>`;
+  masPon(mL('Tú decides cuánto hablo.', 'You decide how much I talk.', 'Você decide o quanto eu falo.'), 'normal');
+  c.innerHTML = `<p style="margin:0 0 6px">${masVolver()}</p>` + chk('masOHabla', MAS.cfg.habla, mL('Que hable por su cuenta', 'Let it speak up on its own', 'Falar por conta própria'), mL('El saludo del día y lo que dice al guardar algo. Tus recordatorios siguen.', 'The daily greeting and comments when you save something. Your reminders stay on.', 'A saudação do dia e o que diz ao salvar algo. Seus lembretes continuam.'))
+    + chk('masOVer', MAS.cfg.on, mL(`Mostrar a ${MAS_N} en la app`, `Show ${MAS_N} in the app`, `Mostrar o ${MAS_N} no app`), mL('Si lo escondes, lo recuperas en ⚙ arriba a la derecha.', 'If you hide it, bring it back from ⚙ at the top right.', 'Se esconder, você o recupera em ⚙ no canto superior direito.'))
+    + (masFl.puede() ? `<h3>${mL('Fuera de la app', 'Outside the app', 'Fora do app')}</h3><div class="masEst">${masIco('expandir')}<div><p>${mL(`En prueba: ${MAS_N} sale en una ventana pequeña que queda encima de tus otras apps y te dice lo próximo. Se cierra cuando quieras.`, `Trial: ${MAS_N} pops out in a small window that stays on top of your other apps and tells you what’s next. Close it any time.`, `Em teste: o ${MAS_N} sai em uma janela pequena que fica por cima dos outros apps e mostra o que vem a seguir. Feche quando quiser.`)}</p><div class="row"><button type="button" id="masFlo">${mL('Sacar a', 'Pop out', 'Soltar o')} ${MAS_N}</button></div></div></div><p class="masMsg" id="masMsg" role="status"></p>` : '');
+  $('#masAtras').onclick = () => masVe('hoy');
+  $('#masOHabla').onchange = e => masGuarda({ habla: e.target.checked }); $('#masOVer').onchange = e => { masGuarda({ on: e.target.checked }); masPinta(); };
+  if ($('#masFlo')) $('#masFlo').onclick = () => masFl.abre().then(() => MAS.dlg.close()).catch(() => $('#masMsg').textContent = mL('Este navegador no me dejó salir. Los recordatorios funcionan igual.', 'This browser didn’t let me out. Reminders still work.', 'Este navegador não me deixou sair. Os lembretes funcionam igual.'));
+}
+
+// ---------- ventana flotante (en prueba): un vídeo hecho con el dibujo, en imagen sobre imagen. En Android la tiene Chrome; la app instalada de Google Play no ----------
+const masFl = { v: null, puede: () => !NATIVE && !!document.pictureInPictureEnabled && 'captureStream' in HTMLCanvasElement.prototype && 'requestPictureInPicture' in HTMLVideoElement.prototype,
+  async abre() {
+    if (masFl.v) return; const W = 360, H = 360, c = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = c.getContext('2d'), I = {};
+    await Promise.all(['normal', 'saluda', 'salto', 'aviso', 'duerme'].map(p => new Promise((ok, no) => { const i = I[p] = new Image(); i.onload = ok; i.onerror = no; i.src = 'data:image/svg+xml,' + encodeURIComponent(masSvg(p).replace('<svg ', '<svg width="304" height="328" ')); })));
+    const lin = (t, n) => { const L = ['']; for (const w of t.split(' ')) (L.at(-1) + ' ' + w).trim().length > n ? L.push(w) : L[L.length - 1] = (L.at(-1) + ' ' + w).trim(); return L.length > 2 ? [L[0], L[1].slice(0, n - 1) + '…'] : L; };
+    let n = 0; const pinta = () => { n++; const td = MAS.prox?.[0], h = td && new Date(td.at), txt = td && h - Date.now() < 864e5 ? `${h.toLocaleTimeString(LOC, { hour: 'numeric', minute: '2-digit' })} · ${td.texto}` : mL('Aquí estoy si me necesitas.', 'I’m here if you need me.', 'Estou aqui se precisar.');
+      const p = masBase() === 'duerme' ? 'duerme' : n % 12 === 0 ? 'salto' : n % 12 > 8 ? 'saluda' : 'normal';
+      x.fillStyle = '#0f1615'; x.fillRect(0, 0, W, H); x.drawImage(I[p], 72, 6, 216, 233); x.fillStyle = '#f3f7f5'; x.font = '600 24px Inter, system-ui, sans-serif'; x.textAlign = 'center'; lin(txt, 28).forEach((l, i) => x.fillText(l, W / 2, 278 + i * 32)); };
+    pinta(); const v = masFl.v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, srcObject: c.captureStream(8) }), t = setInterval(pinta, 700);
+    const fin = () => { clearInterval(t); v.srcObject?.getTracks().forEach(k => k.stop()); masFl.v = null; };
+    try { await v.play(); await v.requestPictureInPicture(); v.addEventListener('leavepictureinpicture', fin); } catch (e) { fin(); throw e; }
+  } };
+
+// ---------- en la pantalla ----------
+function masPinta() {
+  let b = $('#masFab'); const mb = $('#meMMas'); if (mb) mb.textContent = mL(MAS.cfg.on ? `${MAS_N}: a la vista` : `${MAS_N}: escondido`, MAS.cfg.on ? `${MAS_N}: visible` : `${MAS_N}: hidden`, MAS.cfg.on ? `${MAS_N}: visível` : `${MAS_N}: escondido`);
+  if (!MAS.cfg.on) { b?.remove(); $('#masGlobo')?.remove(); return; }
+  if (b) return; b = document.createElement('button'); b.id = 'masFab'; b.type = 'button'; b.setAttribute('translate', 'no'); b.setAttribute('aria-label', mL(`${MAS_N}, tu guía`, `${MAS_N}, your guide`, `${MAS_N}, seu guia`)); b.onclick = () => masAbre(); document.body.append(b); masPose();
+}
+(() => {
+  document.head.append(Object.assign(document.createElement('style'), { textContent: MAS_CSS }));
+  const mb = $('#meMMas'); if (mb) { mb.setAttribute('translate', 'no'); mb.onclick = () => { masGuarda({ on: !MAS.cfg.on }); masPinta(); if (MAS.cfg.on) { meClose(); masSalta(); } }; }
+  if (masNat.P) masNat.P.addListener('localNotificationActionPerformed', a => { const ir = a.notification?.extra?.ir; if (ir) masIr(ir); });
+  masPinta(); MAS.cnt = masCuenta(); masProx();
+  setTimeout(masSaluda, 2600); setInterval(masReloj, 15000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) masEnvia().catch(() => {}); else { masPose(); masReloj(); masProx(); masSaluda(); masHabla(); } });
+})();

@@ -368,6 +368,7 @@ const persist = () => {   // en modo solo lectura no se guarda nada: se recarga 
   if (db.ro) { aviso('Modo solo lectura: este cambio no se guarda.').then(() => location.reload()); return; }
   persistLocal(); scheduleSync(); clearTimeout(logros.t); logros.t = setTimeout(logros, 500);
   if (typeof redRetosTras === 'function') redRetosTras();   // las marcas del ranking y de los retos se ponen al día solas
+  if (typeof masGuardado === 'function') masGuardado();   // la mascota celebra lo que se acaba de guardar
   hechoTras(); };   // el botón «Guardar…» que se acaba de tocar se vuelve un check
 // nunca queda sin atleta: si la lista está vacía (datos borrados o recién sincronizados) se crea «Atleta 1»
 const athDefault = () => { if (!db.athletes.length) db.athletes.push({ id: uid(), name: 'Atleta 1', kg: 75, cm: 175, u: Date.now() }); return db.athletes[0]; };
@@ -439,7 +440,7 @@ $('#athPic').onclick = async () => {
 let mode = 'jump', subSel = null;   // subSel: pantalla abierta de Progreso, Todo el equipo o Nutrición (null = menú)
 // ---------- rapidez: Entrenador (clases, técnica, gimnasio, guías), asistente, psicología y suplementos se cargan después de mostrar Hoy ----------
 // Así la app abre sin leer unos 570 KB de código que la primera pantalla no usa. Si se toca una de esas pantallas antes, se espera a que lleguen.
-const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'asistente', 'psico', 'gym', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'recorrido'] };
+const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'asistente', 'psico', 'gym', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'mascota', 'recorrido'] };
 MODS.p = new Promise(ok => MODS.ok = ok);
 function modsCarga() {
   if (MODS.ini) return MODS.p; MODS.ini = 1; let n = MODS.L.length;
@@ -472,7 +473,7 @@ function setMode(m) {
   refresh();
   toolView(); subView(); renderCoachCard(); renderWall();
   if (m !== prev && m === 'tools' && !toolSel) cascada($('#toolCats'));
-  if (m === 'home' && prev !== 'home') requestAnimationFrame(escanea);
+  if (m === 'home' && prev !== 'home') { requestAnimationFrame(escanea); if (typeof masSaluda === 'function') setTimeout(masSaluda, 900); }
   if (m === 'red' && typeof redShow === 'function') redShow();
   if (m === 'entreno' && typeof entShow === 'function') entShow();
   if (m === 'psico' && typeof psiShow === 'function') psiShow();
@@ -9185,7 +9186,7 @@ $('#meName').onchange = () => { const n = $('#meName').value.trim().slice(0, 60)
 $('#perfBtn').addEventListener('click', showAcc);
 // vuelta desde el enlace del correo o desde Google: #access_token=…
 { const go = new URLSearchParams(location.search).get('go');   // atajos del ícono de la app
-  if (go) { history.replaceState(null, '', location.pathname); setTimeout(() => go === 'cmj' ? firstCmj() : go === 'lista' ? (setMode('cmp'), subOpen(subCards('cmp').findIndex(c => c.contains($('#atSave'))))) : ['videos', 'equipo', 'red', 'plan'].includes(go) ? avisoIr(go) : setMode('home'), 400); } }   // también los avisos: ?go=videos…
+  if (go) { history.replaceState(null, '', location.pathname); setTimeout(() => go === 'cmj' ? firstCmj() : go === 'lista' ? (setMode('cmp'), subOpen(subCards('cmp').findIndex(c => c.contains($('#atSave'))))) : ['videos', 'equipo', 'red', 'plan', 'clase', 'sesion', 'maleta', 'bienestar'].includes(go) ? modsCarga().then(() => avisoIr(go)) : setMode('home'), 400); } }   // también los avisos: ?go=videos…
 { const h = new URLSearchParams(location.hash.slice(1));
   if (h.get('access_token')) { history.replaceState(null, '', location.pathname); accEnter(Object.fromEntries(h)).catch(e => alert('No se pudo entrar: ' + e.message)); }
   else if (h.get('error_description')) { history.replaceState(null, '', location.pathname); alert('No se pudo entrar: ' + h.get('error_description').replace(/\+/g, ' ')); } }
@@ -9227,6 +9228,7 @@ async function pushSave() {
   const texts = c.diario === false ? {} : pushTexts(), sig = JSON.stringify([c.hour, texts, dayKey(Date.now())]);
   if (sig !== c.sig) { await rpc('sl_push_set', { endpoint: c.ep, next_at: n.toISOString(), tz: -n.getTimezoneOffset(), texts }); pushCfgSet({ ...pushCfg(), sig }); }
   await avisosYo();
+  if (typeof masEnvia === 'function') await masEnvia().catch(() => {});   // los recordatorios de la mascota
 }
 // quién es este teléfono para el servidor: con el mismo código o enlace con que ya sincroniza (entrenador, ayudante o atleta)
 function avQuien() {
@@ -9307,6 +9309,7 @@ $('#avPrueba').onclick = async () => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) pushSave().catch(() => {}); });   // al cerrar la app se envían los textos al día
 // un aviso que llega con la app abierta y a la vista: suena el tono de Ímpetu y sale una franja arriba (tocarla lleva a lo avisado)
 function avisoLlega(L) {
+  if (typeof masAviso === 'function') L = (L || []).filter(a => !masAviso(a));   // los recordatorios los dice la mascota en su globo
   if (!L?.length) return;
   sonido('aviso'); navigator.vibrate?.(AV_VIBRA);
   const a = L[L.length - 1], b = document.createElement('button'); b.type = 'button'; b.className = 'avisoT'; b.setAttribute('role', 'status');
@@ -9319,6 +9322,7 @@ function avisoIr(k) {
   if (k === 'videos') vidIr();
   else if (k === 'equipo') { setMode(localStorage.getItem('saltolab_perfil') === 'coach' ? 'cmp' : 'home'); scrollTo({ top: 0 }); }
   else if (k === 'red') setMode('red');
+  else if (typeof masDond === 'object' && !['home', 'plan'].includes(k) && masDond[k]) { setMode('home'); masIr(k); }
   else setMode('home');
 }
 navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.avisos) avisoLlega(e.data.avisos); else if (e.data?.ir) avisoIr(e.data.ir); });

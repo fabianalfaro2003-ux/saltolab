@@ -84,6 +84,8 @@ function rcDlg() {
   return d;
 }
 const rcIco = (ic, cl = '') => `<svg class="ic${cl ? ' ' + cl : ''}" aria-hidden="true"><use href="#i-${ic}"/></svg>`;
+// la mascota acompaña el recorrido (si está a la vista)
+const rcMas = p => typeof masSvg === 'function' && MAS.cfg.on ? `<span class="rcMas" aria-hidden="true">${masSvg(p)}</span>` : '';
 const rcTr = el => { if (typeof I18N !== 'undefined' && I18N && typeof trNode === 'function') trNode(el); };   // traducir antes de medir
 
 // pasos que se ven de verdad en esta pantalla (los de partes ocultas se saltan)
@@ -104,7 +106,7 @@ function rcAbre(k, e, manual) {
   const n = RCX.pasos.length;
   d.classList.remove('paso');
   d.innerHTML = `<div class="rcVelo"></div><div class="rcFicha" role="document">
-    <div class="rcCab"><span class="rcOrb">${rcIco(e.ic || 'brujula')}</span><div><small>${manual ? 'Explicación de la pantalla' : 'Primera vez aquí'}</small><h2>${esc(e.t)}</h2></div></div>
+    <div class="rcCab">${rcMas('saluda') || `<span class="rcOrb">${rcIco(e.ic || 'brujula')}</span>`}<div><small>${manual ? 'Explicación de la pantalla' : 'Primera vez aquí'}</small><h2>${esc(e.t)}</h2></div></div>
     ${bl.map(([ic, h, p]) => `<div class="rcBl">${rcIco(ic)}<b>${h}</b><p>${esc(p)}</p></div>`).join('')}
     <div class="rcBtns">${n ? `<button class="rcSi" id="rcVa">${n === 1 ? 'Ver el recorrido (1 paso)' : `Ver el recorrido (${n} pasos)`}</button><button id="rcAhora">Ahora no</button>` : `<button class="rcSi" id="rcAhora">Entendido</button>`}</div>
     ${manual ? '' : '<button class="rcNo" id="rcApaga">No mostrar más recorridos</button>'}</div>`;
@@ -126,7 +128,7 @@ function rcPaso(i) {
   d.innerHTML = `<div class="rcVelo"></div><div id="rcHueco"></div><div class="rcBur" role="document" aria-live="polite">
     <button class="rcX" id="rcX" aria-label="Saltar el recorrido">${rcIco('no')}</button>
     <div class="rcNum"><span>${`Paso ${i + 1} de ${P.length}`}</span><span class="rcPts">${P.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</span></div>
-    <p>${esc(txt)}</p>${ult ? '<p class="rcFin">Para verlo otra vez: ⚙ arriba a la derecha › «Explicar esta pantalla».</p>' : ''}
+    ${rcMas(ult ? 'feliz' : 'piensa')}<p>${esc(txt)}</p>${ult ? '<p class="rcFin">Para verlo otra vez: ⚙ arriba a la derecha › «Explicar esta pantalla».</p>' : ''}
     <div class="rcBtns"><button id="rcAtras">Atrás</button><button class="rcSi" id="rcSig">${ult ? 'Terminar' : 'Siguiente'}</button></div></div>`;
   rcTr(d);
   d.querySelector('#rcX').onclick = rcCierra;
