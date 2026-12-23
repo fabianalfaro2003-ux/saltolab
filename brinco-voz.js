@@ -13,7 +13,7 @@ const BVOZ = (() => {
 
   // lo que se lee no siempre se dice igual
   const limpia = (t, l) => { const por = { es: ' por ', pt: ' por ', en: ' by ' }[l] ?? ' por ', kg = { es: ' kilos', pt: ' quilos', en: ' kilos' }[l], cm = { es: ' centímetros', pt: ' centímetros', en: ' centimeters' }[l], mi = { es: ' minutos', pt: ' minutos', en: ' minutes' }[l];
-    return String(t).replace(/<[^>]+>/g, ' ').replace(/\p{Extended_Pictographic}|[\u200d\ufe0f‹›⚙]/gu, ' ').replace(/(\d)\s*[×x]\s*(?=\d)/g, '$1' + por).replace(/(\d)\s*kg\b/g, '$1' + kg).replace(/(\d)\s*cm\b/g, '$1' + cm).replace(/(\d)\s*min\b\.?/g, '$1' + mi).replace(/\s*·\s*/g, ', ').replace(/\s+/g, ' ').trim(); };
+    return String(t).replace(/<[^>]+>/g, ' ').replace(/\p{Extended_Pictographic}|[\u200d\ufe0f‹›⚙]/gu, ' ').replace(/(\d)\s*[×x]\s*(?=\d)/g, '$1' + por).replace(/(\d)\s*kg\b/g, '$1' + kg).replace(/(\d)\s*cm\b/g, '$1' + cm).replace(/(\d)\s*min\b/g, '$1' + mi).replace(/\s*·\s*/g, ', ').replace(/\s+/g, ' ').trim(); };
 
   // las sílabas de un texto: cuándo suena cada una (a velocidad 1), cuánto abre la boca y en qué letra va
   function silabas(t, l) {
@@ -50,7 +50,7 @@ const BVOZ = (() => {
   }
 
   // ---------- hablar ----------
-  let turno = 0, suyo = false, fuente = null, u = null, espera = 0, ritmo = 1, oye = null, TI = null;
+  let turno = 0, fallos = 0, suyo = false, fuente = null, u = null, espera = 0, ritmo = 1, oye = null, TI = null;
   const hayWeb = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined', TTS = () => typeof NATIVE !== 'undefined' && NATIVE && window.Capacitor?.Plugins?.TextToSpeech || null;
   const norma = v => String(v.lang || '').replace('_', '-').toLowerCase();
   // la mejor voz del teléfono para el idioma. Solo las que viven en el aparato: el texto lleva nombres y no debe salir de ahí
@@ -64,14 +64,15 @@ const BVOZ = (() => {
   // o: { modo, lang, boca(f) recibe la función que da la apertura en cada cuadro (null al terminar), fin() }. Devuelve false si no va a sonar
   function di(texto, o) {
     const l = o.lang ?? 'es', M = MODO[o.modo] ?? MODO.chispa, T = limpia(texto, l); if (!T) return false;
-    const otra = hayWeb() && speechSynthesis.speaking && !suyo; if (otra) return false;   // la voz de la clase, de la cámara o del GPS va primero
+    const otra = hayWeb() && speechSynthesis.speaking && !suyo; if (otra || !TTS() && o.modo !== 'bips' && navigator.userActivation?.hasBeenActive === false) return false;   // antes del primer toque el navegador no deja; la voz de la clase, de la cámara o del GPS va primero
     const seguia = suyo; calla(); const yo = turno, vivo = () => yo === turno, acaba = () => { if (!vivo()) return; clearTimeout(espera); suyo = false; u = null; fuente = null; turno++; o.fin?.(); };
+    const falla = () => { if (++fallos > 1) MODO.falla = l; };   // a la segunda ya no lo intenta más en esta visita
     const conBips = () => { const b = bips(T, l, M.tono === 1 ? 1 : .7); if (!b) return acaba(); let s = null; try { s = suena(b); } catch {} if (!s) return acaba(); fuente = s; const ac = s.context, t0 = ac.currentTime + (ac.outputLatency || ac.baseLatency || 0); s.onended = acaba;
       const r0 = performance.now(); o.boca?.(() => { if (!vivo()) return null; const x = ac.currentTime - t0; if (x > b.P.t || performance.now() - r0 > b.P.t * 1e3 + 1500) return null; return boca(b.P, x); }); };
     if (o.modo === 'bips' || sinVoz(l)) { conBips(); return true; }
     // con la voz del teléfono no se conoce la onda: la boca sigue las sílabas al ritmo medido en la frase anterior y se corrige con cada palabra que avisa el sistema
     const P = silabas(T, l), k = () => M.rate / ritmo; let t0 = 0, corre = 0, avisos = 0;
-    const arranca = () => { if (!vivo() || t0) return; t0 = performance.now(); clearTimeout(espera); o.boca?.(() => { if (!vivo()) return null; const x = (performance.now() - t0) / 1e3 * k() + corre; if (x > P.t + 14) { return null; } return x > P.t ? .16 + .3 * Math.abs(Math.sin(x * 9)) : boca(P, x); }); };
+    const arranca = () => { if (!vivo() || t0) return; t0 = performance.now(); fallos = 0; clearTimeout(espera); o.boca?.(() => { if (!vivo()) return null; const x = (performance.now() - t0) / 1e3 * k() + corre; if (x > P.t + 14) { return null; } return x > P.t ? .16 + .3 * Math.abs(Math.sin(x * 9)) : boca(P, x); }); };
     const palabra = i => { if (!t0) arranca(); const s = P.S.find(q => q.i >= i); if (s) { corre = s.x - (performance.now() - t0) / 1e3 * k(); avisos++; } };
     const termina = () => { if (vivo() && t0 && !avisos && P.t > 1) { const real = (performance.now() - t0) / 1e3, r = real / (P.t / M.rate); if (r > .5 && r < 2) ritmo = ritmo * .4 + r * .6; } acaba(); };
     try { const c = bips('a. i!', l, M.tono); c.g = .3; suena(c); } catch {}   // dos bips de entrada: así se nota que es él
@@ -80,9 +81,9 @@ const BVOZ = (() => {
       oye = palabra; if (!TI) try { TI = N.addListener('onRangeStart', e => oye?.(e.start)); } catch {} va(0); return true; }
     const habla = () => { if (!vivo()) return; try { u = new SpeechSynthesisUtterance(T); const v = voz(l); if (v) { u.voice = v; u.lang = v.lang.replace('_', '-'); } else u.lang = { es: 'es-US', pt: 'pt-BR', en: 'en-US' }[l] ?? l; u.pitch = M.pitch; u.rate = M.rate;
         u.onstart = arranca; u.onboundary = e => vivo() && e.name !== 'sentence' && palabra(e.charIndex); u.onend = termina;
-        u.onerror = e => { if (!vivo()) return; if (/not-allowed|interrupted|canceled/.test(e.error)) return acaba(); suyo = false; MODO.falla = l; conBips(); };   // sin permiso todavía o cortada por otra: en silencio
+        u.onerror = e => { if (!vivo()) return; if (/not-allowed|interrupted|canceled/.test(e.error)) return acaba(); suyo = false; falla(); conBips(); };   // sin permiso todavía o cortada por otra: en silencio
         speechSynthesis.speak(u); } catch { suyo = false; return conBips(); }
-      espera = setTimeout(() => { if (!vivo() || t0) return; try { speechSynthesis.cancel(); } catch {} suyo = false; MODO.falla = l; conBips(); }, 3500); };   // hay teléfonos que dicen tener voz y nunca arrancan
+      espera = setTimeout(() => { if (!vivo() || t0) return; try { speechSynthesis.cancel(); } catch {} suyo = false; falla(); conBips(); }, 4500); };   // hay teléfonos que dicen tener voz y nunca arrancan
     seguia ? setTimeout(habla, 90) : habla(); return true;
   }
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) calla(); });
