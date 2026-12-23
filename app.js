@@ -3685,6 +3685,68 @@ RECIPES.push(
   { id: 'sopa-pollo', n: 'Sopa de verduras con pollo', m: R_AC, t: 40, i: [['Pechuga de pollo cocida', 100], ['Papa cocida', 120], ['Zanahoria', 50], ['Habichuela cocida', 60], ['Arvejas cocidas', 40], ['Cebolla', 20], ['Arroz blanco cocido', 80]],
     s: ['Cocina el pollo en agua con cebolla larga, ajo y sal 20 minutos.', 'Añade la papa, la zanahoria, la habichuela y las arvejas picadas y cocina 20 minutos más.', 'Desmecha el pollo, devuélvelo a la sopa y sirve con cilantro y el arroz aparte.'] });
 const REC_BY = new Map(RECIPES.map(r => [r.id, r]));
+// foto real de cada receta (Wikimedia Commons): [carpeta, archivo, autor, licencia, qué se ve]
+const REC_FOTO = {
+  'ajiaco': ["d/d7", "Ajiaco.jpg", "Mauricio Giraldo", "CC BY-SA 2.0", "Ajiaco con mazorca, arroz y aguacate"],
+  'sancocho': ["a/a3", "Sancocho_de_gallina.jpg", "Luis Ángel Camargo", "CC BY-SA 2.0", "Sancocho de gallina con mazorca, papa y yuca"],
+  'bandeja-ligera': ["a/a6", "Bandeja_Paisa_(Bogotá).jpg", "Edgar Zuniga Jr.", "CC BY 2.0", "Bandeja paisa tradicional"],
+  'changua': ["0/0b", "Changua_(3279112887).jpg", "Marcelo Träsel", "CC BY-SA 2.0", "Changua con cilantro"],
+  'tamal': ["1/1f", "Tamal_tolimense.jpg", "Estegonino", "CC BY-SA 4.0", "Tamales tolimenses envueltos en hoja de plátano"],
+  'arepa-chocolo': ["1/1f", "Arepa_de_chocolo.jpg", "Nelson Fernando Sotelo Castro", "CC BY 2.0", "Arepa de chócolo con queso"],
+  'pandebono-kumis': ["1/18", "Pandebono_2_(comprada_en_la_Panadería_Colombia_Viva,_en_Barcelona,_España).jpg", "El Mono Español", "CC BY-SA 4.0", "Pandebonos"],
+  'almojabana-jugo': ["6/69", "Almojábanas_para_comerse_los_dedos_en_un_descuido_-_panoramio.jpg", "DnTrotaMundos", "CC BY 3.0", "Almojábanas recién horneadas"],
+  'patacon-guacamole': ["8/8f", "Patacones.JPG", "Jdvillalobos", "CC BY-SA 3.0", "Patacones"],
+  'huevos-pericos': ["6/6d", "Arepa_perico.jpg", "Pequeño mar", "CC BY-SA 4.0", "Arepa con huevos pericos"],
+  'salpicon': ["b/b4", "Salpicón_de_frutas.jpg", "Juan Gonzalo Angel (CocinaTV)", "CC BY 3.0", "Salpicón de frutas"],
+  'caldo-carne': ["5/54", "Caldo_de_costilla_Paisa.jpg", "Xemenendura", "CC BY-SA 4.0", "Caldo de costilla con papa"],
+  'arroz-pollo': ["c/c7", "Arroz_con_pollo_Barranquilla_Colombia_2025-06-10_a_las_22.20.13.jpg", "Jdvillalobos", "CC BY-SA 4.0", "Arroz con pollo"],
+  'pescado-patacon': ["b/b0", "Arroz_con_coco,_pescado_frito_y_patacones.jpg", "ProtoplasmaKid", "CC BY-SA 4.0", "Pescado frito con patacones y arroz con coco"],
+  'lentejas-maduro': ["2/23", "Lentejas_con_arroz_servido_en_plato_hondo,_preparado_con_lentejas_cocidas_y_arroz_blanco,_combinado_con_cebolla,_ajo_y_condimentos,_típico_de_la_cocina_casera_argentina_y_nutritiva.jpg", "Horacio Cambeiro", "CC BY-SA 4.0", "Lentejas con arroz"],
+  'higado-encebollado': ["7/7f", "Higado_encebollado.jpg", "Jorge Díaz", "CC BY-SA 2.0", "Hígado encebollado"],
+  'carne-desmechada': ["4/4d", "RealRopaVieja.jpg", "TGrey89", "CC0", "Carne desmechada con arroz, fríjoles y maduro"],
+  'trucha-papa': ["7/7d", "Fried_trout_Trucha_frita_con_papas_y_arroz_(31008005061).jpg", "Lucerito Corrales", "CC BY 2.0", "Trucha con papas y arroz"],
+  'pescado-sudado': ["3/3c", "Pescado_sudado_(dorada)2.jpg", "MiguelAlanCS", "CC BY-SA 4.0", "Pescado sudado"],
+  'tostada-palta': ["b/bd", "Avocado_toast_with_eggs_(28508171495).jpg", "Luca Nebuloni", "CC BY 2.0", "Tostadas con aguacate y huevo"],
+  'tofu-revuelto': ["8/82", "Revuelto_de_espinacas_con_tofu.jpg", "Eduardo Milla", "CC BY-SA 4.0", "Revuelto de tofu con espinaca"],
+  'sandwich-pavo': ["a/a5", "Turkey_and_cheese_sandwich.jpg", "Djoker180", "CC0", "Sándwich de pavo y queso"],
+  'pasta-atun': ["5/5f", "Pasta_with_tuna_and_tomatoes_(21166418558).jpg", "Luca Nebuloni", "CC BY 2.0", "Pasta con atún y tomate"],
+  'sopa-pollo': ["c/ca", "Cazuela_de_Pollo.jpg", "Restaurant Potokos", "CC BY-SA 4.0", "Sopa de pollo con verduras"],
+  'yogur-granola': ["4/4c", "Seattle_in_July_2024_-_08.jpg", "Another Believer", "CC BY-SA 4.0", "Yogur con granola y fresas"],
+  'tortilla-papa': ["c/c0", "Tortilla_de_Patatas_(Corte_transversal).jpg", "Tamorlan", "CC BY-SA 3.0", "Tortilla de papa"],
+  'carne-asada': ["2/2f", "Asado_Colombiano.jpg", "PapiPijuan", "CC BY-SA 4.0", "Carne asada con papa"],
+  'guayaba-queso': ["6/65", "Bocadillo_de_Guayaba_con_Queso_Campesino.png", "Dulces Santandereanos", "CC BY-SA 4.0", "Bocadillo de guayaba con queso campesino"],
+  'arepa-pollo': ["4/45", "El_Humero_-_arepa_rellena.jpg", "Nicole Tarazona", "CC BY 2.0", "Arepa rellena"],
+  'arepa-chocolate': ["c/cd", "Chocolate_santafereño_(3279116391).jpg", "Marcelo Träsel", "CC BY-SA 2.0", "Chocolate caliente con pan"],
+  'yogur-manzana': ["6/6f", "Jazz_apples_with_yoghurt_15-02-2026.jpg", "Hoàng Đức Xuyên", "CC BY-SA 4.0", "Yogur con manzana"] };
+// ---------- fotos y videos reales de Wikimedia Commons (con autor y licencia a la vista) ----------
+// se cargan al verlos, desde Wikimedia; sin conexión la foto no aparece y el video avisa
+const WM_URL = (d, n) => `https://upload.wikimedia.org/wikipedia/commons/${d}/${encodeURIComponent(n)}`;
+const wmPag = n => `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(n)}`;
+const wmCred = (tipo, n, au, lic) => `<span>${tipo}</span> <a translate="no" href="${wmPag(n)}" target="_blank" rel="noopener">${esc(au)}</a>, <span translate="no">${esc(lic)}</span>, <span translate="no">Wikimedia Commons</span>.`;
+function wmFoto(f, cl = '') {
+  if (!f) return ''; const [d, n, au, lic, al] = f, tr = x => typeof T === 'function' ? T(x) : x;
+  return `<figure class="wmFoto${cl ? ' ' + cl : ''}"><img data-wm src="https://upload.wikimedia.org/wikipedia/commons/thumb/${d}/${encodeURIComponent(n)}/500px-${encodeURIComponent(n)}" alt="${esc(tr(al))}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+    + `<figcaption><span>${esc(al)}</span>. ${wmCred('Foto:', n, au, lic)}</figcaption></figure>`;
+}
+function wmVideo(v, titulo) {
+  if (!v) return ''; const i = WM_VID.push([v, titulo]) - 1;
+  return `<button type="button" class="wmVidB" data-wmv="${i}"><span aria-hidden="true">▶</span> <span>Ver video real</span></button>`;
+}
+const WM_VID = [];
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-wmv]'); if (!b) return;
+  const [[d, n, au, lic], tit] = WM_VID[+b.dataset.wmv] || [[]]; if (!n) return;
+  const fig = document.createElement('figure'); fig.className = 'wmVid';
+  const cap = `<figcaption><span>${esc(tit || '')}</span>. ${wmCred('Video:', n, au, lic)}</figcaption>`;
+  if (!navigator.onLine) { fig.innerHTML = `<p class="mut">Necesitas internet para ver el video.</p>${cap}`; b.replaceWith(fig); return; }
+  fig.innerHTML = `<video controls autoplay muted loop playsinline preload="auto" src="${WM_URL(d, n)}"></video>${cap}`;
+  fig.querySelector('video').onerror = () => { const p = document.createElement('p'); p.className = 'mut'; p.textContent = 'No se pudo cargar el video. Revisa tu conexión o ábrelo en Wikimedia Commons.'; fig.querySelector('video').replaceWith(p); };
+  b.replaceWith(fig);
+});
+// Wikimedia a veces falla la primera vez que crea la miniatura: un reintento; si sigue fallando (sin conexión), sin foto
+document.addEventListener('error', e => { const i = e.target; if (!(i instanceof HTMLImageElement) || !i.hasAttribute('data-wm')) return;
+  if (i.dataset.r) return i.closest('figure')?.remove();
+  i.dataset.r = 1; const s = i.src; setTimeout(() => { i.src = ''; i.src = s; }, 1500); }, true);
 const recOk = (r, meal, used) => r.m.includes(meal) && !used.has(r.id) && r.i.every(([n]) => !nBad(n));
 function planRecipe(meal, T, r) {   // escala la receta a las calorías de la comida
   const need = T.kcal * NSHARE[meal], base = planTot(r.i).kcal, k = Math.min(2, Math.max(0.5, need / base));
@@ -3750,7 +3812,7 @@ function renderPlanN() {
   $('#npOut').innerHTML = `<div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div>Calorías<b>${fx(all.kcal, 0)}<small> / ${fx(T.kcal, 0)}</small></b></div><div>Proteína<b>${fx(all.p, 0)}<small> / ${fx(T.prot, 0)} g</small></b></div>
       <div>Carbohidratos<b>${fx(all.c, 0)}<small> / ${fx(T.cho, 0)} g</small></b></div><div>Grasas<b>${fx(all.f, 0)}<small> / ${fx(T.fatG, 0)} g</small></b></div></div>
     <div class="nplan">${MEALS.map(m => { const s = planTot(nPlan[m]), r = REC_BY.get(rec[m]), canR = RECIPES.some(x => recOk(x, m, new Set()));
-      return `<div><h3>${m}<small>${fx(s.kcal, 0)} kcal · P ${fx(s.p, 0)} g</small></h3>${r ? `<p class="rtit">${esc(r.n)}</p>` : ''}${nPlan[m].map(([n, g]) => { const f = FOOD_BY.get(n), u = g / f[5];
+      return `<div><h3>${m}<small>${fx(s.kcal, 0)} kcal · P ${fx(s.p, 0)} g</small></h3>${r ? `<p class="rtit">${esc(r.n)}</p>${wmFoto(REC_FOTO[r.id], 'recFoto')}` : ''}${nPlan[m].map(([n, g]) => { const f = FOOD_BY.get(n), u = g / f[5];
         return `<p>${esc(n)}${nBad(n) ? WARN : ''} <small>· ${g} g${Math.abs(u - Math.round(u)) < 0.05 && !/^[\d]|^media/.test(f[6]) ? ` (${Math.round(u)} ${esc(Math.round(u) > 1 ? f[6].replace(/^(\S+?)(ón)?(?=\s|$)/, (w, a, on) => on ? a + 'ones' : /[dlnr]$/.test(a) ? a + 'es' : a + 's') : f[6])})` : ''} · ${fx(f[1] * g / 100, 0)} kcal</small></p>`; }).join('')}
         ${r ? `<details><summary>Preparación · ${r.t} min</summary><ol>${r.s.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>` : ''}
         <div class="row"><button data-npr="${m}">Otra opción</button>${r || canR ? `<button data-npt="${m}">${r ? 'Sin receta' : 'Con receta'}</button>` : ''}<button data-npa="${m}">Añadir al diario</button></div></div>`; }).join('')}</div>`;

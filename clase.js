@@ -1390,7 +1390,7 @@ function clDib(f, sport, cl = '') {
 const clFoto = (f, sport, cl = '') => ejFoto(f.ex, cl) || clDib(f, sport, cl);
 // foto y figura animada juntas; si no hay ninguna de las dos, el dibujo de la tarea en el campo
 const clMedia = (f, sport) => { const fo = ejFoto(f.ex), an = typeof ejAnim === 'function' ? ejAnim(f.ex) : '';
-  return fo || an ? `<div class="clMedia${fo && an ? ' dos' : ''}">${fo}${an}</div>` : clDib(f, sport); };
+  return (fo || an ? `<div class="clMedia${fo && an ? ' dos' : ''}">${fo}${an}</div>` : clDib(f, sport)) + (typeof ejVideo === 'function' ? ejVideo(f.ex) : ''); };
 
 // ---------- clases del macrociclo: la clase completa de cada sesión del plan, según su tipo, la fase y la semana del mesociclo ----------
 const CL_NIV_ENT = { nuevo: 'ini', medio: 'ama', avanzado: 'comp' };

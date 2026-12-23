@@ -504,7 +504,7 @@ function gymGuiada(R, k) {
   const paso = e => { const kg = gymKg(a, e);
     const nota = [e.blo && 'Cada serie en bloques de 2 repeticiones con 20 segundos de pausa entre bloques.', e.fin && GYM_FIN[e.fin], e.sup && (e.sup.endsWith('1') ? `Haz una serie y, tras 30 segundos, una de ${e.con}.` : `Después de esta serie, descansa y vuelve a ${e.con}.`),
       e.c2 === 1 && `Serie pesada. Unos 4 minutos después, haz la serie de ${e.con}.`].filter(Boolean).map(t => `<br>${esc(t)}`).join(''), dd = gymDes(e);
-    return [e.ex, `${ejFoto(e.ex) || (typeof ejAnim === 'function' ? ejAnim(e.ex) : '')}<b>${e.s} × ${esc(e.r)}</b> · ${esc(kg || e.carga)}${nota}<br>${esc(clDesc(e.ex))}<br><span class="mut">Descanso: ${clT(dd)}.</span>`, dd >= 60 ? Math.round(dd / 60) * 60 : 0]; };
+    return [e.ex, `${ejFotoSrc(e.ex) ? ejFoto(e.ex) : (EJ_REAL[e.ex] ? ejFoto(e.ex) : '') + (typeof ejAnim === 'function' ? ejAnim(e.ex) : '')}${ejVideo(e.ex)}<b>${e.s} × ${esc(e.r)}</b> · ${esc(kg || e.carga)}${nota}<br>${esc(clDesc(e.ex))}<br><span class="mut">Descanso: ${clT(dd)}.</span>`, dd >= 60 ? Math.round(dd / 60) * 60 : 0]; };
   GS = { aid: a.id, gym: d.l, type: 'Fuerza', t0: Date.now(), i: 0, end: 0, S: [
     ['Calentamiento', '5 min de bicicleta o trote suave, movilidad dinámica y activación de glúteos y tronco. Antes del primer ejercicio con peso, 2 o 3 series de aproximación con menos peso.', 600],
     ...d.E.map(paso),

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Protección CSP: lista de los únicos sitios desde los que la app puede cargar código y datos.
      Si agregas un servicio nuevo (otra API, otro CDN, otro mapa), añade su dirección aquí o el navegador lo bloqueará. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org https://upload.wikimedia.org https://thumb.wikimedia.org; media-src 'self' data: blob:; connect-src 'self' data: blob: https://vropwhnzmdqiigrtiapr.supabase.co https://world.openfoodfacts.org https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://storage.googleapis.com https://tiles.openfreemap.org https://ibasemaps-api.arcgis.com https://s3.amazonaws.com; frame-src https://www.youtube-nocookie.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org https://upload.wikimedia.org https://thumb.wikimedia.org; media-src 'self' data: blob: https://upload.wikimedia.org; connect-src 'self' data: blob: https://vropwhnzmdqiigrtiapr.supabase.co https://world.openfoodfacts.org https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://storage.googleapis.com https://tiles.openfreemap.org https://ibasemaps-api.arcgis.com https://s3.amazonaws.com; frame-src https://www.youtube-nocookie.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script src="lang.js"></script>
 <!-- rapidez: se piden todos a la vez mientras se lee la página y corren en este orden al terminar de leerla.
      tecnica, guia, clase, asistente, psico, gym y supl se cargan después de mostrar Hoy (modsCarga en app.js). -->
@@ -1441,6 +1441,11 @@
   .supProt { margin-top:12px; padding:10px 12px; border-radius:12px; background:var(--raise); } .supProt p { margin:0 0 6px; } .supProt .mut { margin:6px 0 0; }
   .supF { border:1px solid var(--line); border-radius:12px; margin:6px 0; padding:0 12px; } .supF.usa { border-color:color-mix(in srgb, var(--acc) 45%, var(--line)); }
   .supF summary { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between; padding:10px 0; cursor:pointer; }
+  .wmFoto { margin:8px 0 4px; max-width:420px; } .wmFoto img { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:12px; background:var(--raise); }
+  .wmFoto figcaption, .wmVid figcaption { font-size:12px; color:var(--mut); margin-top:4px; line-height:1.4; } .wmFoto figcaption a, .wmVid figcaption a { color:inherit; text-decoration:underline; }
+  .recFoto { max-width:320px; } .clMedia .wmFoto { margin:0; } .wmFoto.ejSig { max-width:200px; opacity:.85; }
+  .wmVidB { display:inline-flex; align-items:center; gap:6px; margin:6px 0 4px; padding:6px 12px; font-size:14px; }
+  .wmVid { margin:8px 0 4px; max-width:420px; } .wmVid video { display:block; width:100%; aspect-ratio:16/9; border-radius:12px; background:#000; }
   .supFoto { margin:4px 0 8px; } .supFoto img { display:block; width:100%; max-width:420px; aspect-ratio:4/3; object-fit:cover; border-radius:12px; background:var(--raise); }
   .supFoto figcaption { font-size:12px; color:var(--mut); margin-top:4px; line-height:1.4; } .supFoto figcaption a { color:inherit; text-decoration:underline; }
   .supFd { padding-bottom:10px; } .supFd h4 { margin:10px 0 2px; font-size:12px; color:var(--mut); text-transform:uppercase; letter-spacing:.04em; } .supFd p { margin:4px 0; }
