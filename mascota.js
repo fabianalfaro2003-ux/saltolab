@@ -169,6 +169,7 @@ async function masActiva() {
 async function masPrueba() {
   const t = mL('Así te recuerdo las cosas con la app cerrada.', 'This is how I remind you with the app closed.', 'É assim que lembro você com o app fechado.');
   if (masNat.P) return masNat.P.schedule({ notifications: [{ id: 7, title: MAS_N, body: t, channelId: 'impetu_brinco', schedule: { at: new Date(Date.now() + 8000), allowWhileIdle: true }, extra: { ir: 'home' } }] });
+  if (NATIVE) return $('#avPrueba').onclick();   // app de Android con Firebase: el aviso de prueba de siempre
   const r = await navigator.serviceWorker?.getRegistration(); if (!r?.active) throw new Error('la app no terminó de instalarse; recarga la página e inténtalo de nuevo');
   r.active.postMessage({ masPrueba: { titulo: MAS_N, cuerpo: t, ir: 'home', tag: 'mas-prueba-' + Date.now(), tipo: 'mascota' } });
 }
@@ -296,7 +297,7 @@ function masHoyV() {
   $('#masRec').onclick = () => masVe('rec'); $('#masOp').onclick = () => masVe('op');
 }
 function masRecV() {
-  const R = MAS.rec, c = $('#masCue'), on = masNat.on() || !!pushCfg(), puede = masNat.P || !NATIVE, coachP = masEnt(), nv = MAS.nv ??= { t: '', h: '18:00', d: [1, 3, 5] };
+  const R = MAS.rec, c = $('#masCue'), on = masNat.on() || !!pushCfg(), puede = masNat.P || PN || !NATIVE, coachP = masEnt(), nv = MAS.nv ??= { t: '', h: '18:00', d: [1, 3, 5] };
   masPon(on ? mL('Yo te aviso, también con la app cerrada.', 'I’ll let you know, even with the app closed.', 'Eu aviso você, mesmo com o app fechado.') : mL('¿Qué quieres que te recuerde?', 'What should I remind you of?', 'O que você quer que eu lembre?'), 'aviso');
   const fila = (k, t, s, h) => `<div class="masR"><label><input type="checkbox" data-mr="${k}"${R[k] ? ' checked' : ''}><span>${t}<small>${s}</small></span></label>${h ? `<input type="time" data-mh="${h}" value="${esc(R[h])}" aria-label="${mL('Hora', 'Time', 'Hora')}">` : ''}</div>`;
   const dias = o => o.d.length === 7 ? mL('Todos los días', 'Every day', 'Todos os dias') : MAS_DIAS.filter(d => o.d.includes(d)).map(d => new Date(2024, 0, 7 + d).toLocaleDateString(LOC, { weekday: 'short' }).replace('.', '')).join(', ');
