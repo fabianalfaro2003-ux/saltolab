@@ -23,6 +23,7 @@
   const f = window.fetch?.bind(window); window.fetch = (u, o) => /supabase\.co/.test(String(u?.url ?? u)) ? Promise.reject(new TypeError('Vista previa sin nube')) : f(u, o);
   addEventListener('load', () => {   // los avisos: permiso de verdad, sin guardar nada en el servidor
     window.rpc = async () => null;
+    if (Q.get('diag')) fetch('./voces/lina/hola.mp3').then(async r => { const b = await r.arrayBuffer(), n = b.byteLength, d = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(b); document.title = `mp3 ${r.status} ${r.headers.get('content-type')} ${n} bytes, ${d.duration.toFixed(2)} s`; }).catch(e => document.title = 'mp3 falla: ' + e);
     if (Q.get('voz')) { const th = setInterval(() => { if (typeof masAbre === 'function' && typeof MODS === 'object' && MODS.listo && !document.querySelector('#intro, #splash')) { clearInterval(th); masAbre('op'); } }, 200); }   // abre directo en sus voces
     window.pushWeb = async () => { if (!('Notification' in window) || !navigator.serviceWorker) throw new Error('este navegador no permite avisos'); if (await Notification.requestPermission() !== 'granted') throw new Error('no diste permiso para notificaciones. Puedes activarlo en los ajustes del navegador para esta página'); return 'https://vista-previa'; };
   });
