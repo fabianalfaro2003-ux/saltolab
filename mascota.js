@@ -12,8 +12,8 @@
 const MAS_N = 'Brinco';
 const mL = (...a) => a[{ es: 0, en: 1, pt: 2 }[LANG] ?? 0] ?? a[0];
 const masLee = (k, d) => { try { return { ...d, ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch { return { ...d }; } };
-// on: se ve · habla: dice cosas por su cuenta · voz: chispa, trueno, bips o no · sola: también en voz alta cuando aparece por su cuenta · hola: último día que saludó · n: globos de hoy
-const MAS = Object.assign({ v: 'hoy', cola: [], t: null, cnt: null, vistos: new Set(), hechas: 0 }, { cfg: masLee('saltolab_masc', { on: true, habla: true, voz: 'chispa', sola: false }) });
+// on: se ve · habla: dice cosas por su cuenta · voz: lina, tel, bips o no · sola: también en voz alta cuando aparece por su cuenta · hola: último día que saludó · n: globos de hoy
+const MAS = Object.assign({ v: 'hoy', cola: [], t: null, cnt: null, vistos: new Set(), hechas: 0 }, { cfg: masLee('saltolab_masc', { on: true, habla: true, voz: 'lina', sola: false }) });
 const masGuarda = o => { Object.assign(MAS.cfg, o); localStorage.setItem('saltolab_masc', JSON.stringify(MAS.cfg)); };
 const masCalma = () => BRINCO.calma();
 
@@ -160,15 +160,16 @@ function masHabla() {
   g.innerHTML = `<button type="button" class="masGx" aria-label="${mL('Cerrar', 'Close', 'Fechar')}"><svg class="ic"><use href="#i-no"/></svg></button>${masVozOn() ? `<button type="button" class="masGx masOye" aria-label="${mL('Oírlo', 'Hear it', 'Ouvir')}">${masIco('voz')}</button>` : ''}<p>${esc(m.t)}</p>${m.b ? `<button type="button" class="mark set masGb">${esc(m.b)}</button>` : ''}`;
   const fin = () => { if (!g.isConnected || g.fin) return; g.fin = 1; masCalla(); g.classList.add('fuera'); setTimeout(() => { g.remove(); masPose(); masHabla(); }, masCalma() ? 0 : 220); };
   g.querySelector('.masGx').onclick = fin; const oy = g.querySelector('.masOye'); if (oy) oy.onclick = () => { masVoz(m.t, () => $('#masFab')); clearTimeout(MAS.tg); MAS.tg = setTimeout(fin, 12000); }; g.querySelector('.masGb')?.addEventListener('click', () => { fin(); m.f?.(); });
-  document.body.append(g); masPose(m.p || 'saluda', masTarda(m.t)); if (m.p === 'salto' || m.p === 'feliz') masSalta(); if (m.son && typeof sonido === 'function') sonido(m.son); setTimeout(() => { if (g.isConnected && !g.fin) masVoz(m.t, () => $('#masFab'), true); }, m.son ? 900 : 350);
+  document.body.append(g); if (masVozOn() && masModo() === 'lina') BVOZ.prepara(m.t); masPose(m.p || 'saluda', masTarda(m.t)); if (m.p === 'salto' || m.p === 'feliz') masSalta(); if (m.son && typeof sonido === 'function') sonido(m.son); setTimeout(() => { if (g.isConnected && !g.fin) masVoz(m.t, () => $('#masFab'), true); }, m.son ? 900 : 350);
   clearTimeout(MAS.tg); MAS.tg = setTimeout(fin, m.b ? 12000 : 7000);
 }
 // cambia de gesto sin volver a dibujarlo, así pasa de uno a otro con suavidad; con «menos movimiento», la pose fija
 // ---------- su voz (brinco-voz.js) ----------
 // en voz alta solo cuando la persona lo abre o lo toca; por su cuenta, solo si lo pidió, y nunca encima de la cámara, el GPS, un cronómetro o un vídeo
 const masVozOn = () => typeof BVOZ === 'object' && MAS.cfg.voz !== 'no' && (typeof SND === 'undefined' || SND.on) && !document.hidden;
+const masLina = () => typeof BVOZ === 'object' && LANG === 'es' && BVOZ.conLina(), masModo = () => MAS.cfg.voz === 'lina' && !masLina() ? 'tel' : MAS.cfg.voz;   // Lina solo está grabada en español
 const masOcupado = () => { try { return !!(LIVE.on || REC.on || GS || GC.t0 || !$('#cam').classList.contains('hide') || typeof r1Ocupado === 'function' && r1Ocupado()) || [...$$('video, audio')].some(m => !m.paused && !m.muted); } catch { return false; } };
-const masVoz = (t, el, sola) => masVozOn() && !(sola && (!MAS.cfg.sola || masOcupado())) && BVOZ.di(t, { modo: MAS.cfg.voz, lang: LANG, boca: f => BRINCO.de(el())?.dice(f) });
+const masVoz = (t, el, sola) => masVozOn() && !(sola && (!MAS.cfg.sola || masOcupado())) && BVOZ.di(t, { modo: masModo(), lang: LANG, boca: f => BRINCO.de(el())?.dice(f) });
 const masCalla = () => { if (typeof BVOZ === 'object' && BVOZ.habla) BVOZ.calla(); };
 const masGesto = (el, p, habla = 0) => { const v = BRINCO.de(el); if (!v) { el.innerHTML = masSvg(p); return; } v.haz(p); if (habla) v.habla(habla); };
 const masPose = (p = masBase(), habla = 0) => { const f = $('#masFab'); if (f && (f.dataset.p !== p || habla)) { f.dataset.p = p; masGesto(f, p, habla); } };
@@ -253,7 +254,7 @@ function masCrea() {
   document.body.append(d); MAS.dlg = d;
   d.addEventListener('click', e => { if (e.target === d || e.target.closest('.masCab + .masGx')) d.close(); });   // tocar fuera cierra
   d.querySelector('.masYo').onclick = () => { MAS.fr = ((MAS.fr ?? -1) + 1) % MAS_FR.length; masPon(mL(...MAS_FR[MAS.fr]), ['salto', 'guino', 'fuerza', 'toque', 'corazon', 'piensa', 'salto', 'corazon'][MAS.fr]); if (typeof sonido === 'function' && !BVOZ.habla) sonido('despegue'); };
-  d.addEventListener('close', () => { masCalla(); masPose(); masHabla(); }); d.querySelector('#masMudo').onclick = () => { if (MAS.cfg.voz !== 'no') { masCalla(); masGuarda({ voz0: MAS.cfg.voz, voz: 'no' }); } else { masGuarda({ voz: MAS.cfg.voz0 || 'chispa' }); masVoz(mL('Aquí estoy.', 'Here I am.', 'Estou aqui.'), masYoEl); } masMudo(); if (MAS.v === 'op') masOpV(true); };
+  d.addEventListener('close', () => { masCalla(); masPose(); masHabla(); }); d.querySelector('#masMudo').onclick = () => { if (MAS.cfg.voz !== 'no') { masCalla(); masGuarda({ voz0: MAS.cfg.voz, voz: 'no' }); } else { masGuarda({ voz: MAS.cfg.voz0 || 'lina' }); masVoz(mL('Aquí estoy.', 'Here I am.', 'Estou aqui.'), masYoEl); } masMudo(); if (MAS.v === 'op') masOpV(true); };
   return d;
 }
 // mas: lo que añade solo en voz alta (lo primero de la lista, que ya está escrito debajo)
@@ -309,13 +310,14 @@ function masRecV() {
     masRecGuarda({ own: [...R.own, { id: uid(), t, h: nv.h, d: [...nv.d], on: true }] }); MAS.nv = null; re(); masPon(mL(`Hecho. Te lo recuerdo a las ${nv.h}.`, `Done. I’ll remind you at ${nv.h}.`, `Pronto. Lembro você às ${nv.h}.`), 'feliz'); masSalta(MAS.dlg.querySelector('.masYo')); };
 }
 // las voces para elegir: al tocar una, la dice con tu nombre y lo que toca hoy
-const MAS_VOZ = [['chispa', ['Chispa', 'Spark', 'Faísca'], ['Aguda y rápida', 'High and quick', 'Aguda e rápida']], ['trueno', ['Trueno', 'Thunder', 'Trovão'], ['Grave y tranquila', 'Deep and calm', 'Grave e tranquila']], ['bips', ['Bips', 'Beeps', 'Bipes'], ['Idioma de robot, sin palabras', 'Robot talk, no words', 'Idioma de robô, sem palavras']], ['no', ['Sin voz', 'No voice', 'Sem voz'], ['Solo mueve la boca', 'He just moves his mouth', 'Só mexe a boca']]];
+const MAS_VOZ = [['lina', ['Lina', 'Lina', 'Lina'], ['Voz natural colombiana. No dice nombres ni números: eso queda escrito.', '', '']], ['tel', ['La de tu teléfono', 'Your phone’s voice', 'A do seu celular'], ['Dice todo, también tu nombre. Cambia según el teléfono.', 'Says everything, your name too. It depends on the phone.', 'Diz tudo, também seu nome. Muda conforme o celular.']], ['bips', ['Bips', 'Beeps', 'Bipes'], ['Idioma de robot, sin palabras', 'Robot talk, no words', 'Idioma de robô, sem palavras']], ['no', ['Sin voz', 'No voice', 'Sem voz'], ['Solo mueve la boca', 'He just moves his mouth', 'Só mexe a boca']]];
 const masMuestra = () => `${mL('Hola', 'Hi', 'Oi')}${masNombre()}, ${mL('soy', 'I’m', 'sou o')} ${MAS_N}. ${(masPend()[0]?.[1] ?? mL('Todo al día', 'You’re all caught up', 'Tudo em dia')).replace(/[.!?]?$/, '.')} ${mL('¿Le damos?', 'Shall we?', 'Vamos nessa?')}`;
 function masVocesV() {
   const son = typeof SND === 'undefined' || SND.on, sin = typeof BVOZ === 'object' && BVOZ.sinVoz(LANG);
-  return `<h3>${mL('Mi voz', 'My voice', 'Minha voz')}</h3><p class="mut" style="margin:-4px 2px 8px;font-size:13px">${mL('Toca una para oírla y elegirla.', 'Tap one to hear it and choose it.', 'Toque em uma para ouvir e escolher.')}</p><div class="masVs">${MAS_VOZ.map(([k, n, d], i) => `<button type="button" class="masF masVb" data-mv="${k}" aria-pressed="${MAS.cfg.voz === k}">${k === 'no' ? masIco('mudo') : `<b class="masVn">${i + 1}</b>`}<span>${mL(...n)}<small>${mL(...d)}</small></span>${masIco('ok')}</button>`).join('')}</div>`
+  return `<h3>${mL('Mi voz', 'My voice', 'Minha voz')}</h3><p class="mut" style="margin:-4px 2px 8px;font-size:13px">${mL('Toca una para oírla y elegirla.', 'Tap one to hear it and choose it.', 'Toque em uma para ouvir e escolher.')}</p><div class="masVs">${MAS_VOZ.filter(([k]) => k !== 'lina' || masLina()).map(([k, n, d], i) => `<button type="button" class="masF masVb" data-mv="${k}" aria-pressed="${masModo() === k}">${k === 'no' ? masIco('mudo') : `<b class="masVn">${i + 1}</b>`}<span>${mL(...n)}<small>${mL(...d)}</small></span>${masIco('ok')}</button>`).join('')}</div>`
     + (son ? '' : `<div class="masEst">${masIco('mudo')}<div><p>${mL('Los sonidos de la app están apagados, así que no me vas a oír.', 'The app’s sounds are off, so you won’t hear me.', 'Os sons do app estão desligados, então você não vai me ouvir.')}</p><div class="row"><button type="button" id="masSon">${mL('Activar los sonidos', 'Turn sounds on', 'Ativar os sons')}</button></div></div></div>`)
-    + (sin ? `<p class="mut" style="margin:0 2px 8px;font-size:13px">${mL('No encuentro una voz en español en este aparato. Mientras tanto, las tres suenan con bips.', 'I can’t find an English voice on this device. For now, all three use beeps.', 'Não encontro uma voz em português neste aparelho. Por enquanto, as três usam bipes.')}</p>` : '');
+    + (masLina() ? `<p class="mut" style="margin:0 2px 8px;font-size:13px">Voz de Lina creada con elevenlabs.io.</p>` : '')
+    + (sin ? `<p class="mut" style="margin:0 2px 8px;font-size:13px">${mL('No encuentro una voz en español en este aparato. Mientras tanto, esa suena con bips.', 'I can’t find an English voice on this device. For now, that one uses beeps.', 'Não encontro uma voz em português neste aparelho. Por enquanto, essa usa bipes.')}</p>` : '');
 }
 function masOpV(callado) {
   const c = $('#masCue'), chk = (id, v, t, s) => `<div class="masR"><label><input type="checkbox" id="${id}"${v ? ' checked' : ''}><span>${t}<small>${s}</small></span></label></div>`;
