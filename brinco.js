@@ -49,7 +49,8 @@ const BRINCO = (() => {
       const q = this.ac === 'reposo' || this.ac === 'descansa' ? 1 : .4, br = Math.sin(t * 2.1) * q; S.sq += br * .014; S.by -= br * .7; S.hy -= br * 1.1; S.ai += br * 2.4; S.ad += br * 2.4; S.bx += Math.sin(t * .9) * 1.4 * q; S.rot += Math.sin(t * .9) * .8 * q;
       if (t > this.par) { if (t > this.par + .17) this.par = t + (++this.nb % 3 === 0 ? .14 : 2.1 + (this.nb * 37 % 17) / 9); else if (S.op > .6) S.op *= 1 - Math.sin(Math.PI * (t - this.par) / .17) * .97; }
       if (q === 1 && this.ac === 'reposo') { const g = 1 - Math.min(1, Math.abs(this.mira[0]) + Math.abs(this.mira[1])); S.lx = clamp(S.lx * g + this.mira[0], -1, 1); S.ly = clamp(S.ly * g + this.mira[1], -1, 1); }
-      if (this.hb > 0) { this.hb -= dt; S.bo = Math.max(S.bo * .5, (.22 + .3 * Math.abs(Math.sin(t * 13)) + .2 * Math.abs(Math.sin(t * 7.3 + 1))) * Math.min(1, this.hb * 5)); }   // habla
+      if (this.bf) { const b = this.bf(); if (b == null) this.bf = null; this.bv = lerp(this.bv ?? 0, b ?? 0, .45); S.bo = this.bf ? this.bv : S.bo; }   // habla de verdad: la boca sigue a la voz (brinco-voz.js)
+      else if (this.hb > 0) { this.hb -= dt; S.bo = Math.max(S.bo * .5, (.22 + .3 * Math.abs(Math.sin(t * 13)) + .2 * Math.abs(Math.sin(t * 7.3 + 1))) * Math.min(1, this.hb * 5)); }   // habla
       const vy = clamp((S.by - P.by) / dt, -900, 900), vx = (S.bx - P.bx) / dt, vr = (S.rot + S.hr - P.rot - P.hr) / dt, R = (k, meta, K, D) => { const s = this.s[k]; s[1] += (-K * (s[0] - meta) - D * s[1]) * dt; s[0] += s[1] * dt; return s[0]; };
       S.cr = clamp(R('cr', -vr * .1 - vx * .3, 260, 11), -28, 28); S.ca = clamp(R('ca', -vy * .022, 420, 24), -9, 9); S.cl = clamp(R('cl', vy * .0011, 380, 13), -.4, .4); S.t = t; return this.S = S;
     }
@@ -116,7 +117,8 @@ const BRINCO = (() => {
   class Vivo {
     constructor(s) { this.el = s; this.ve = true; this.m = new Mueve(); this.N = {}; s.querySelectorAll('[data-k]').forEach(n => (this.N[n.dataset.k] ??= []).push([n, {}])); this.haz(s.dataset.p); io?.observe(s); }
     haz(p) { const [ac, sigue] = gesto(p), m = this.m; if (m.ac === ac && (m.sigue || m.r < 1) && ac !== 'reposo' && m.vio) { m.sigue = !!sigue; return; } m.vio = 1; m.haz(ac, sigue); this.el.dataset.p = p; despierta(); }
-    habla(s) { this.m.hb = s; despierta(); }
+    habla(s) { this.m.hb = s; this.m.bf = null; despierta(); }
+    dice(f) { this.m.hb = 0; this.m.bf = f; despierta(); }
     pon(S) { const A = attrs(S); for (const q in A) for (const [n, c] of this.N[q] ?? []) for (const p in A[q]) { const v = A[q][p]; if (c[p] !== v) { c[p] = v; n.setAttribute(p, v); } } }
   }
   // los dibujos que aparecen en la página cobran vida solos
@@ -128,8 +130,8 @@ const BRINCO = (() => {
     let mueve = false, activo = false; const dlg = !!document.querySelector('dialog[open]'); ac += d; const n = Math.min(6, Math.floor(ac * 60 + 1e-6)); ac -= n / 60;
     for (const [s, v] of V) {
       if (!s.isConnected) { io?.unobserve(s); V.delete(s); continue; } const suyo = s.closest('dialog'); if (!v.ve || (suyo ? !suyo.open : dlg)) continue;
-      mueve = true; const lento = v.m.ac === 'reposo' || v.m.ac === 'descansa' || v.m.ac === 'calma'; if (!lento || v.m.ac === 'reposo' && v.m.r > 1.4) activo = true; if (!n) continue;
-      for (let i = 0; i < n; i++) v.m.paso(1 / 60); if (!lento || vuelta % 2) v.pon(v.m.S);   // en reposo basta con 30 cuadros por segundo
+      mueve = true; const lento = v.m.ac === 'reposo' || v.m.ac === 'descansa' || v.m.ac === 'calma'; if (!lento || v.m.bf || v.m.ac === 'reposo' && v.m.r > 1.4) activo = true; if (!n) continue;
+      for (let i = 0; i < n; i++) v.m.paso(1 / 60); if (!lento || v.m.bf || vuelta % 2) v.pon(v.m.S);   // en reposo basta con 30 cuadros por segundo
     }
     if (!activo && t - uso > 45e3) return;   // nadie toca la pantalla: se queda quieto, de frente, hasta el próximo toque
     if (mueve || vuelta < 240 || dlg) raf = requestAnimationFrame(cuadro);
