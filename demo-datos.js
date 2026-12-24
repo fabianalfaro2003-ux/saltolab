@@ -20,7 +20,7 @@
   if (caso === '3') { const d = JSON.parse(M.get('saltolab')); d.tests.push({ id: 'pq', u: now, athlete: 'demoA', date: iso(1), test: 'parq', ok: true }); M.set('saltolab', JSON.stringify(d)); }
   const mem = { getItem: k => M.has(String(k)) ? M.get(String(k)) : null, setItem: (k, v) => void M.set(String(k), String(v)), removeItem: k => void M.delete(String(k)), clear: () => M.clear(), key: i => [...M.keys()][i] ?? null, get length() { return M.size; } };
   Object.defineProperty(window, 'localStorage', { value: mem, configurable: true });
-  const f = window.fetch?.bind(window); window.fetch = (u, o) => /supabase\.co/.test(String(u?.url ?? u)) ? Promise.reject(new TypeError('Vista previa sin nube')) : f(u, o);
+  const f = window.fetch?.bind(window); window.fetch = (u, o) => { const m = /voces\/lina\/([\w-]+)\.mp3/.exec(String(u?.url ?? u)), v = m && window.DEMO_VOCES?.[m[1]]; return v ? Promise.resolve(new Response(Uint8Array.from(atob(v), c => c.charCodeAt(0)), { headers: { 'content-type': 'audio/mpeg' } })) : f2(u, o); }; const f2 = (u, o) => /supabase\.co/.test(String(u?.url ?? u)) ? Promise.reject(new TypeError('Vista previa sin nube')) : f(u, o);
   addEventListener('load', () => {   // los avisos: permiso de verdad, sin guardar nada en el servidor
     window.rpc = async () => null;
     if (Q.get('diag')) fetch('./voces/lina/hola.mp3').then(async r => { const b = await r.arrayBuffer(), n = b.byteLength, d = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(b); document.title = `mp3 ${r.status} ${r.headers.get('content-type')} ${n} bytes, ${d.duration.toFixed(2)} s`; }).catch(e => document.title = 'mp3 falla: ' + e);
