@@ -61,7 +61,8 @@ const BVOZ = (() => {
     ['atencion', 'Hay atletas que necesitan atención hoy.'], ['videos', 'Tienes vídeos sin ver.'], ['equipo', 'Hoy hay sesión con tu equipo.'], ['clase', 'La clase está lista en Entrenador.'], ['bienestar', 'Tu equipo ya está enviando su bienestar.'],
     ['c-ficha', 'Completa tu ficha.'], ['c-salud', 'Responde el cuestionario de salud.'], ['c-salto', 'Mide tu primer salto.'], ['c-sientes', 'Cuenta cómo te sientes.'], ['c-hoy', 'Mira tu sesión de hoy.'], ['c-avisos', 'Deja que te recuerde cosas.'], ['c-atletas', 'Añade a tus atletas.'], ['c-invita', 'Invítalos a tu equipo.'], ['c-mide', 'Mide a uno de ellos.'], ['c-semana', 'Prepara la semana.'],
     ['f-caer', 'Un buen salto empieza por saber caer suave.'], ['f-barras', 'Las tres barras de mi cabeza son el logo de Ímpetu.'], ['f-calienta', 'Calienta antes de medir: la marca sale más limpia.'], ['f-rodillas', 'Al caer, las rodillas apuntan hacia los pies.'], ['f-dormir', 'Dormir bien también es entrenar.'], ['f-hora', 'Mide siempre a la misma hora y podrás comparar.'], ['f-otra', '¡Otra, otra!'], ['f-duele', 'Si algo te duele, dilo.'], ['f-fuertes', 'Eso también es de fuertes.'],
-    ['r-agua', 'Tomar agua.'], ['r-estirar', 'Estirar diez minutos.'], ['r-ropa', 'Preparar la ropa de entrenar.']];
+    ['r-agua', 'Tomar agua.'], ['r-estirar', 'Estirar diez minutos.'], ['r-ropa', 'Preparar la ropa de entrenar.'],
+    ['b-impetu', '¡Te doy la bienvenida a Ímpetu!'], ['b-bueno', '¡Qué bueno verte de nuevo!'], ['b-gusto', '¡Qué gusto verte por aquí!'], ['b-volviste', '¡Volviste!'], ['b-alegra', 'Me alegra verte.'], ['b-aqui', '¡Aquí estamos otra vez!'], ['q-ayudar', '¿En qué te puedo ayudar?'], ['q-ayudo', '¿En qué te ayudo hoy?'], ['q-cuentame', 'Cuéntame, ¿en qué te ayudo?'], ['q-hacer', '¿Qué quieres hacer hoy?']];
   const GRAB = new Set(FRASES.map(f => f[0]));   // hoy están todas
   // textos que cambian: [cómo se reconocen, qué se oye]
   const CASOS = [[/^hola, .*|^hola$/, 'hola'], [/^buenos dias/, 'dias'], [/^buenas tardes/, 'tardes'], [/^buenas noches/, 'noches'], [/^esto es lo que hay/, 'hay'], [/^soy brinco/, 'soy'],
@@ -70,7 +71,7 @@ const BVOZ = (() => {
   const nor = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¡!¿?."«»]/g, '').replace(/\s+/g, ' ').replace(/[,:;]$/, '').trim(), POR = new Map(FRASES.map(([k, t]) => [nor(t), k]));
   // las grabaciones que dicen un texto de la app, en orden
   function grabadas(t, hay = GRAB) {
-    const L = []; for (const f of String(t).split(/(?<=[.!?…])\s+/)) { const n = nor(f); if (!n) continue; if (/^hola\b.* soy brinco/.test(n)) { L.push('hola', 'soy'); continue; } let k = POR.get(n);
+    const L = []; for (const f of String(t).split(/(?<=[.!?…])\s+/)) { const n = nor(f); if (!n) continue; if (/^hola\b.* soy brinco/.test(n)) { L.push('hola', 'soy'); continue; } let k = POR.get(n); if (!k) { const b = POR.get(n.replace(/, [^,]+$/, '')); if (b?.startsWith('b-')) k = b; }   // «¡Volviste, Alex!»: el nombre queda escrito
       if (!k) { const c = CASOS.find(([re]) => re.test(n)); if (c) k = typeof c[1] === 'function' ? c[1](n.match(c[0])) : c[1]; }
       if (!k && n.includes(':')) { const [a, b] = [n.slice(0, n.indexOf(':')), n.slice(n.indexOf(':') + 1).trim()].map(x => POR.get(x)); if (a && b) { L.push(a, b); continue; } }   // «Lo siguiente: mide tu primer salto»
       if (k) L.push(k); }
@@ -92,11 +93,17 @@ const BVOZ = (() => {
   const sinVoz = l => !TTS() && (!hayWeb() || voz(l) === null || MODO.falla === l);   // ¿habla con bips porque no hay otra?
   const suena = o => { const ac = typeof sndCtx === 'function' && sndCtx(true); if (!ac || !o) return null; const b = ac.createBuffer(1, o.onda.length, o.sr); b.getChannelData(0).set(o.onda); const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = o.g ?? .8; s.connect(g).connect(SND.out); s.start(); return s; };
 
+  // ¿se puede oír ya, sin que nadie haya tocado la pantalla? La voz del teléfono pide un toque (menos en la app de Android); lo grabado y los bips, que el audio arranque
+  async function puede(modo, l) {
+    if (modo === 'tel' && TTS()) return true; if (modo === 'tel' && !sinVoz(l)) return navigator.userActivation?.hasBeenActive !== false && (!!navigator.userActivation || SND.ac?.state === 'running');
+    const ac = sndCtx(true); if (!ac) return false; if (ac.state !== 'running') await Promise.race([ac.resume().catch(() => {}), new Promise(ok => setTimeout(ok, 400))]); return ac.state === 'running';
+  }
+
   function calla() { turno++; clearTimeout(espera); try { fuente?.stop(); } catch {} fuente = null; if (suyo) { suyo = false; u = null; try { TTS() ? TTS().stop() : speechSynthesis.cancel(); } catch {} } }
   // o: { modo, lang, boca(f) recibe la función que da la apertura en cada cuadro (null al terminar), fin() }. Devuelve false si no va a sonar
   function di(texto, o) {
     const l = o.lang ?? 'es', M = MODO[o.modo] ?? MODO.tel, T0 = String(texto), T = limpia(texto, l); if (!T) return false;
-    const otra = hayWeb() && speechSynthesis.speaking && !suyo; if (otra || !TTS() && o.modo !== 'bips' && navigator.userActivation?.hasBeenActive === false) return false;   // antes del primer toque el navegador no deja; la voz de la clase, de la cámara o del GPS va primero
+    const otra = hayWeb() && speechSynthesis.speaking && !suyo; if (otra || !TTS() && o.modo !== 'bips' && !(o.modo === 'christian' && SND.ac?.state === 'running') && navigator.userActivation?.hasBeenActive === false) return false;   // antes del primer toque el navegador no deja; la voz de la clase, de la cámara o del GPS va primero
     const seguia = suyo; calla(); const yo = turno, vivo = () => yo === turno, acaba = () => { if (!vivo()) return; clearTimeout(espera); suyo = false; u = null; fuente = null; turno++; o.fin?.(); };
     const falla = () => { if (++fallos > 1) MODO.falla = l; };   // a la segunda ya no lo intenta más en esta visita
     const conBips = () => { const b = bips(T, l); if (!b) return acaba(); let s = null; try { s = suena(b); } catch {} if (!s) return acaba(); fuente = s; const ac = s.context, t0 = ac.currentTime + (ac.outputLatency || ac.baseLatency || 0); s.onended = acaba;
@@ -126,6 +133,6 @@ const BVOZ = (() => {
     seguia ? setTimeout(habla, 90) : habla(); return true;
   }
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) calla(); });
-  return { di, calla, sinVoz, voz, bips, FRASES, GRAB, grabadas, prepara, conVoz: () => GRAB.size > 0, silabas, boca, limpia, get habla() { return suyo || !!fuente; } };
+  return { di, puede, calla, sinVoz, voz, bips, FRASES, GRAB, grabadas, prepara, conVoz: () => GRAB.size > 0, silabas, boca, limpia, get habla() { return suyo || !!fuente; } };
 })();
 if (typeof module !== 'undefined') module.exports = BVOZ;
