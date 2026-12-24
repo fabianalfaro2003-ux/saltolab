@@ -94,6 +94,7 @@ public class Flota extends Service {
         String f = r.getUrl().getPath().substring(1); try { return new WebResourceResponse(f.endsWith(".js") ? "text/javascript" : f.endsWith(".mp3") ? "audio/mpeg" : "text/html", f.endsWith(".mp3") ? null : "utf-8", getAssets().open("brinco/" + f)); }
         catch (IOException e) { return new WebResourceResponse("text/plain", "utf-8", 404, "No", null, new ByteArrayInputStream(new byte[0])); }
       }
+      @android.annotation.TargetApi(26) @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) { Log.w("Brinco", "el teléfono cerró su dibujo"); stopSelf(); return true; }   // sin esto se cerraría la app entera
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
       @Override public void onPageFinished(WebView v, String u) { if (listo) return; listo = true; js("B.config(" + cfg + ")"); luego(); cae(); }
     });
