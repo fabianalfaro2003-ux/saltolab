@@ -22,7 +22,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           SM=$(ls -d $ANDROID_HOME/cmdline-tools/*/bin | sort -V | tail -1); yes | $SM/sdkmanager "emulator" "platform-tools" "system-images;android-34;google_apis;x86_64" > /dev/null
-          echo no | $SM/avdmanager create avd -n t -k "system-images;android-34;google_apis;x86_64" -d pixel_6 > /dev/null
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME; echo no | $SM/avdmanager create avd -n t -k "system-images;android-34;google_apis;x86_64" -d pixel_6 > /dev/null
           nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 > emu.log 2>&1 &
           ls -l /dev/kvm; free -m; timeout 100 $ANDROID_HOME/platform-tools/adb wait-for-device || { tail -40 emu.log; exit 1; }; for i in $(seq 50); do [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; echo "arranque: $SECONDS s"
           timeout 240 bash android-brinco/prueba.sh > android-brinco/cap/pasos.txt 2>&1 || true
