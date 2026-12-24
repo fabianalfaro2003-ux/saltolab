@@ -18,7 +18,7 @@ const yo = document.getElementById('yo'), B = (() => {
   // a la hora de un recordatorio lo dice él, si la pantalla está encendida (la notificación es aparte)
   const reloj = () => { const ya = C.rec.filter(r => Date.parse(r.at) <= Date.now()); if (!ya.length) return; C.rec = C.rec.filter(r => !ya.includes(r)); const r = ya.at(-1); if (Date.now() - Date.parse(r.at) < 9e5) dice(r.t, 'toque'); };
   setInterval(reloj, 15000);
-  return { config: c => { C = { ...C, ...c, frases: c.frases ?? [], rec: c.rec ?? [] }; C.rec = C.rec.filter(r => Date.parse(r.at) > Date.now()); }, haz, llega: () => C.hola && dice(C.hola, 'saluda'), toca: () => { const f = frase(); f ? dice(f[0], f[1]) : haz('salto'); },
+  return { config: c => { C = { ...C, ...c, frases: c.frases ?? [], rec: c.rec ?? [] }; C.rec = C.rec.filter(r => Date.parse(r.at) > Date.now()); if (BRINCO.traje !== (C.traje ?? '')) BRINCO.viste(C.traje); }, haz, llega: () => C.hola && dice(C.hola, 'saluda'), toca: () => { const f = frase(); f ? dice(f[0], f[1]) : haz('salto'); },
     // al arrastrarlo se queja o se ríe, y al dejarlo dice qué tal cayó; si lo mueven muchas veces seguidas, solo el gesto
     agarra: () => { const f = Date.now() - coge > 6000 && saca('coge'); coge = Date.now(); f ? dice(f[0], f[1], true) : haz('toque'); }, suelta: () => { const t = Date.now(), f = t > hablo && t - cayo > 8000 && saca('cae'); coge = t; if (f) cayo = t; f ? dice(f[0], f[1]) : haz('guino'); }, salta: () => haz('salto'), calla: () => { hablo = 0; BVOZ.calla(); }, estado: () => JSON.stringify({ ac: SND.ac?.state, t: SND.ac?.currentTime, habla: BVOZ.habla, corre: BRINCO.corre, modo: C.modo, rec: C.rec.length }) };
 })();
