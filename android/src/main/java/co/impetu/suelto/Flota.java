@@ -11,6 +11,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.ServiceInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
@@ -77,7 +78,7 @@ public class Flota extends Service {
   }
   private Intent abre() { Intent i = getPackageManager().getLaunchIntentForPackage(getPackageName()); return (i == null ? new Intent() : i).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); }
   @SuppressWarnings("deprecation") private WindowManager.LayoutParams ventana(int w, int hh, int mas) {
-    WindowManager.LayoutParams p = new WindowManager.LayoutParams(w, hh, Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED | mas, PixelFormat.TRANSLUCENT);
+    WindowManager.LayoutParams p = new WindowManager.LayoutParams(w, hh, Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | ((getApplicationInfo().flags & ApplicationInfo.FLAG_HARDWARE_ACCELERATED) != 0 ? WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED : 0) | mas, PixelFormat.TRANSLUCENT);
     p.gravity = Gravity.TOP | Gravity.START; return p;
   }
   private void mide() { Point p = new Point(); wm.getDefaultDisplay().getRealSize(p); ancho = p.x; alto = p.y; }
