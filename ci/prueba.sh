@@ -3,6 +3,7 @@
 cd "$(dirname "$0")"; mkdir -p cap; A="timeout 25 $ANDROID_HOME/platform-tools/adb"; P=co.impetu.app.prueba; foto() { $A exec-out screencap -p > cap/$1.png; }
 donde() { read X Y < <($A logcat -d -s Brinco | grep -o "$1 .*" | tail -1 | cut -d' ' -f2- | tr -d '\r'); echo "$2 $1: $X $Y"; }
 ve() { echo "$1: ventanas $($A shell dumpsys window windows | grep -c 'ty=APPLICATION_OVERLAY'), servicio $($A shell dumpsys activity services $P | grep -c 'ServiceRecord.*Flota'), delante $($A shell dumpsys activity activities | grep -m1 -o 'ResumedActivity.*' | cut -c1-90)"; }
+muerte() { $A logcat -d -b crash,main,system | grep -E "FATAL|AndroidRuntime|Process $P|$P.* (died|kill)|Killing.*$P|RenderProcessGone|render process|lowmemorykiller.*impetu|ForegroundService|DEBUG  *: (pid|Abort|signal|  *#0[0-4])" | tail -${1:-14} | cut -c1-230; }
 js() { timeout 25 node cdp.mjs "$1" 2>&1 | head -5; }
 vivo() { $A get-state > /dev/null 2>&1 || { echo "EL TELÉFONO SIMULADO SE CAYÓ: $1"; exit 1; }; }
 toca() { $A shell uiautomator dump /sdcard/u.xml > /dev/null; $A shell cat /sdcard/u.xml > cap/u.xml; python3 - "$1" <<'PY'
@@ -24,11 +25,10 @@ $A shell appops get $P SYSTEM_ALERT_WINDOW; for i in 1 2 3; do $A shell dumpsys 
 sleep 3; foto 05-avisos; read TX TY < <(toca 'permission_allow_button'); echo "avisos: $TX $TY"; [ -n "$TX" ] && $A shell input tap $TX $TY; sleep 3; foto 06-activo; vivo activo; js "(async()=>JSON.stringify([MAS.cfg.suelto,document.querySelector('#masSuMsg').textContent,await masSu.P.estado()]))()"
 js "masGuarda({pasea:false});1"; $A shell dumpsys package $P | grep 'POST_NOTIFICATIONS: granted'; ve "dentro de la app"; $A shell input keyevent HOME; for i in $(seq 12); do $A logcat -d -s Brinco | grep -q "voz {" && break; sleep 1; done; foto 07-sale; vivo sale; ve "fuera de la app"; sleep 7
 donde POS antes; $A shell input tap $X $Y; sleep 2; foto 08-habla; ve "hablando"; sleep 6
-$A shell cmd statusbar expand-notifications; sleep 2; foto 09-aviso; $A shell cmd statusbar collapse; sleep 1
+$A shell cmd statusbar expand-notifications; sleep 2; foto 09-aviso; $A shell pidof $P || muerte; $A shell cmd statusbar collapse; sleep 1
 donde POS antes; $A shell input swipe $X $Y 330 900 900; sleep 2; foto 10-movido
 $A shell input tap $X $Y; sleep 7; donde POS antes; $A shell input tap $X $Y; sleep 2; donde ABRIR boton; $A shell input tap $X $Y; sleep 3; foto 11-abre-impetu; ve "tras Abrir Ímpetu"
 $A shell input keyevent HOME; sleep 6; ve "vuelve a salir"; for n in 1 2 3; do $A shell am start -n $P/.MainActivity > /dev/null; $A shell input keyevent HOME; done; sleep 5; ve "entrar y salir rápido"
 sleep 3; donde POS antes; $A shell input motionevent DOWN $X $Y; for i in 1 2 3 4 5 6; do $A shell input motionevent MOVE $(( X + (540-X)*i/6 )) $(( Y + (2140-Y)*i/6 )); done; sleep 1; foto 12-guardar; $A shell input motionevent UP 540 2140; sleep 2; foto 13-guardado; ve "guardado"
 $A shell am start -W -n $P/.MainActivity > /dev/null; sleep 2; js "masGuarda({pasea:true});1"; $A shell input keyevent HOME; for i in 1 2 3 4 5 6 7; do sleep 4; donde POS paseo$i; done; foto 14-paseo; $A shell am start -W -n $P/.MainActivity > /dev/null; sleep 2; ve "de vuelta en la app"; js "masGuarda({suelto:false});'apagado'"; sleep 1; $A shell input keyevent HOME; sleep 4; ve "con el interruptor apagado"
-$A shell pkill -INT screenrecord; sleep 3; $A pull /sdcard/v.mp4 cap/video.mp4; $A logcat -d -s Brinco AndroidRuntime:E | grep -v 'POS ' | tail -40
-
+$A shell pkill -INT screenrecord; sleep 3; $A pull /sdcard/v.mp4 cap/video.mp4; $A logcat -d -s Brinco AndroidRuntime:E | grep -v 'POS ' | tail -25; muerte 30

@@ -20,7 +20,7 @@ jobs:
         run: |
           mkdir -p ci/cap; exec > >(tee ci/cap/compila.txt) 2>&1
           mkdir app && cd app && cp ../ci/capacitor.config.json . && mkdir www && (cd .. && git ls-files | grep -v '^ci/\|^.github\|^google-play\|^supabase\|^sonidos' | tar cf - -T -) | tar xf - -C www
-          npm init -y > /dev/null; npm install @capacitor/core @capacitor/android @capacitor/cli @capacitor/app @capacitor/local-notifications @capacitor-community/text-to-speech @capacitor-community/bluetooth-le @capacitor-community/background-geolocation @capacitor-community/speech-recognition
+          npm init -y > /dev/null; npm install @capacitor/core @capacitor/android @capacitor/cli @capacitor/app @capacitor/local-notifications @capacitor-community/text-to-speech @capacitor-community/background-geolocation @capacitor-community/speech-recognition
           npm install https://github.com/${{ github.repository }}/archive/refs/heads/brinco-pieza.tar.gz
           npx cap add android; npx cap sync android; cd ..; pip install -q pillow; python3 ci/arte.py
           # la de verdad, sin firmar
