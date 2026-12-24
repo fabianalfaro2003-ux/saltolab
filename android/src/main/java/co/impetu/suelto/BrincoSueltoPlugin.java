@@ -40,7 +40,7 @@ public class BrincoSueltoPlugin extends Plugin {
   /** El aviso fijo con «Guardar» (Android 13 o más). Si dice que no, Brinco sale igual. */
   @PluginMethod public void avisos(PluginCall c) {
     if (Build.VERSION.SDK_INT < 33 || getPermissionState("avisos") == PermissionState.GRANTED) { c.resolve(como()); return; }
-    requestPermissionForAlias("avisos", c, "contesto");
+    getActivity().getWindow().getDecorView().postDelayed(() -> requestPermissionForAlias("avisos", c, "contesto"), 700);   // recién vuelta de los ajustes, Android descarta la pregunta sin mostrarla
   }
   @PermissionCallback private void contesto(PluginCall c) { c.resolve(como()); }
 
