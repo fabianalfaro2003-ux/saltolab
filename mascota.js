@@ -15,7 +15,7 @@ const masLee = (k, d) => { try { return { ...d, ...JSON.parse(localStorage.getIt
 // on: se ve · habla: dice cosas por su cuenta · voz: christian, tel, bips o no · bien: da la bienvenida al entrar · bienV: y en voz alta, sin tocarlo · sola: en voz alta también lo demás que dice por su cuenta · hola: último día que saludó · turno: cuál saludo toca · n: globos de hoy
 const MAS = Object.assign({ v: 'hoy', cola: [], t: null, cnt: null, vistos: new Set(), hechas: 0 }, { cfg: masLee('saltolab_masc', { on: true, habla: true, voz: 'christian', sola: false, bienV: true }) });
 MAS.cfg.bien ??= MAS.cfg.habla;   // a quien ya lo tenía callado no le aparece la bienvenida
-const masGuarda = o => { Object.assign(MAS.cfg, o); localStorage.setItem('saltolab_masc', JSON.stringify(MAS.cfg)); };
+const masGuarda = o => { Object.assign(MAS.cfg, o); localStorage.setItem('saltolab_masc', JSON.stringify(MAS.cfg)); masSu.manda(); };
 const masCalma = () => BRINCO.calma();
 
 // ---------- el dibujo está en brinco.js: un robot con cara de luces y un resorte en vez de piernas ----------
@@ -121,7 +121,7 @@ async function masEnvia() {
   if (nat) await masNat.pon(L); else if (!c || !navigator.onLine) return; else await rpc('sl_rec_set', { endpoint: c.ep, rows: L });
   localStorage.setItem('saltolab_masSig', s);
 }
-function masProx() { MAS.prox = masRecs(); clearTimeout(MAS.te); MAS.te = setTimeout(() => masEnvia().catch(() => {}), 4000); }
+function masProx() { MAS.prox = masRecs(); clearTimeout(MAS.te); MAS.te = setTimeout(() => { masEnvia().catch(() => {}); masSu.manda(); }, 4000); }
 // con la app a la vista, a la hora justa lo dice él mismo; con la app cerrada lo hace la notificación
 function masReloj() {
   if (document.hidden || !MAS.prox) return; const ya = MAS.prox.filter(x => Date.parse(x.at) <= Date.now()); if (!ya.length) return;
@@ -348,7 +348,8 @@ function masOpV(callado) {
     + (MAS.cfg.voz === 'no' ? '' : chk('masOSola', MAS.cfg.sola, mL('Que diga en voz alta también lo demás', 'Let him say the rest out loud too', 'Que diga o resto em voz alta também'), mL('Comentarios y recordatorios con la app abierta. Apagado, salen escritos y lo tocas para oírlo.', 'Comments and reminders while the app is open. When off, they’re written and you tap to hear him.', 'Comentários e lembretes com o app aberto. Desligado, saem escritos e você toca para ouvir.')))
     + chk('masOVer', MAS.cfg.on, mL(`Mostrar a ${MAS_N} en la app`, `Show ${MAS_N} in the app`, `Mostrar o ${MAS_N} no app`), mL('Si lo escondes, lo recuperas en ⚙ arriba a la derecha.', 'If you hide it, bring it back from ⚙ at the top right.', 'Se esconder, você o recupera em ⚙ no canto superior direito.'))
     + (masFl.puede() ? `<h3>${mL('Fuera de la app', 'Outside the app', 'Fora do app')}</h3><div class="masEst">${masIco('expandir')}<div><p>${mL(`En prueba: ${MAS_N} sale en una ventana pequeña que queda encima de tus otras apps y te dice lo próximo. Se cierra cuando quieras.`, `Trial: ${MAS_N} pops out in a small window that stays on top of your other apps and tells you what’s next. Close it any time.`, `Em teste: o ${MAS_N} sai em uma janela pequena que fica por cima dos outros apps e mostra o que vem a seguir. Feche quando quiser.`)}</p><div class="row"><button type="button" id="masFlo">${mL('Sacar a', 'Pop out', 'Soltar o')} ${MAS_N}</button></div></div></div><p class="masMsg" id="masMsg" role="status"></p>` : '');
-  $('#masAtras').onclick = () => masVe('hoy');
+  if (masSu.P) c.insertAdjacentHTML('beforeend', masSu.html(chk));
+  $('#masAtras').onclick = () => masVe('hoy'); masSu.une();
   c.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { masCalla(); masGuarda({ voz: b.dataset.mv }); const y = c.scrollTop; masOpV(true); c.scrollTop = y; c.querySelector(`[data-mv="${MAS.cfg.voz}"]`).focus({ preventScroll: true }); masMudo(); const t = MAS.cfg.voz === 'no' ? mL('Vale, me quedo callado.', 'OK, I’ll keep quiet.', 'Certo, fico calado.') : masMuestra(); $('#masTx').textContent = t; masGesto(masYoEl(), MAS.cfg.voz === 'no' ? 'guino' : 'saluda', masTarda(t)); masVoz(t, masYoEl); });
   if ($('#masSon')) $('#masSon').onclick = () => { $('#meMSnd').click(); masOpV(true); }; if ($('#masOSola')) $('#masOSola').onchange = e => masGuarda({ sola: e.target.checked });
   $('#masOBien').onchange = e => { masGuarda({ bien: e.target.checked }); const y = c.scrollTop; masOpV(true); c.scrollTop = y; $('#masOBien').focus({ preventScroll: true }); }; if ($('#masOBienV')) $('#masOBienV').onchange = e => masGuarda({ bienV: e.target.checked });
@@ -369,6 +370,29 @@ const masFl = { v: null, puede: () => !NATIVE && !!document.pictureInPictureEnab
     pinta(); const v = masFl.v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, srcObject: c.captureStream(FPS) }), t = setInterval(pinta, 1000 / FPS);
     const fin = () => { clearInterval(t); v.srcObject?.getTracks().forEach(k => k.stop()); masFl.v = null; };
     try { await v.play(); await v.requestPictureInPicture(); v.addEventListener('leavepictureinpicture', fin); } catch (e) { fin(); throw e; }
+  } };
+
+// ---------- suelto, encima de las otras apps y sin recuadro: solo en la app de Android que trae la pieza «BrincoSuelto» (rama brinco-pieza) ----------
+// sale al dejar la app y se guarda al volver. Solo lleva sus frases y los recordatorios de la persona: nada de lesiones ni del equipo, porque se ve encima de todo
+const masSu = { P: NATIVE && Capacitor.isPluginAvailable?.('BrincoSuelto') !== false ? Capacitor.Plugins?.BrincoSuelto ?? null : null, sig: '',
+  cfg() {
+    const x = MAS.prox?.[0], h = x && new Date(x.at), pr = x && h - Date.now() < 864e5 ? [[`${h.toLocaleTimeString(LOC, { hour: 'numeric', minute: '2-digit' })} · ${x.texto}`, 'aviso']] : [], PO = ['salto', 'guino', 'fuerza', 'toque', 'corazon'];
+    return { modo: typeof SND === 'undefined' || SND.on ? masModo() : 'no', lang: LANG, voz: { es: 'es-US', en: 'en-US', pt: 'pt-BR' }[LANG] ?? 'es-US', paseo: MAS.cfg.pasea !== false, hola: mL('¡Hola! Aquí estoy.', 'Hi! I’m right here.', 'Oi! Estou aqui.'), frases: [...pr, ...MAS_FR.map((d, i) => [mL(...d), PO[i % PO.length]])], rec: (MAS.prox ?? []).slice(0, 20).map(r => ({ at: r.at, t: r.texto })),
+      txt: { abrir: mL('Abrir Ímpetu', 'Open Ímpetu', 'Abrir o Ímpetu'), guardar: mL('Guardar', 'Put away', 'Guardar'), aqui: mL('Suéltalo aquí', 'Drop him here', 'Solte aqui'), aviso: mL(`${MAS_N} está en tu pantalla`, `${MAS_N} is on your screen`, `O ${MAS_N} está na sua tela`), cuerpo: mL('Toca «Guardar» cuando no lo quieras fuera.', 'Tap “Put away” when you don’t want him out.', 'Toque em «Guardar» quando não o quiser fora.'), canal: mL(`${MAS_N} fuera de la app`, `${MAS_N} outside the app`, `${MAS_N} fora do app`), desc: mL(`${MAS_N}. Toca para que hable, arrastra para moverlo.`, `${MAS_N}. Tap to hear him, drag to move him.`, `${MAS_N}. Toque para ele falar, arraste para mover.`) } };
+  },
+  manda(ya) { if (!masSu.P) return; const cfg = masSu.cfg(), s = JSON.stringify([cfg, MAS.cfg.suelto]); if (s === masSu.sig && !ya) return; masSu.sig = s; return masSu.P.ajusta({ activo: !!MAS.cfg.suelto, cfg }).catch(() => { masSu.sig = ''; }); },
+  html: chk => `<h3>${mL('Fuera de la app', 'Outside the app', 'Fora do app')}</h3>` + chk('masOSu', MAS.cfg.suelto, mL(`Que ${MAS_N} salga contigo`, `Let ${MAS_N} come along`, `Que o ${MAS_N} saia com você`), mL('Al dejar Ímpetu se queda encima de tus otras apps, sin recuadro. Tócalo para que hable y arrástralo para moverlo. Para guardarlo, llévalo abajo.', 'When you leave Ímpetu he stays on top of your other apps, with no frame. Tap to hear him, drag to move him. To put him away, drag him to the bottom.', 'Ao sair do Ímpetu ele fica por cima dos outros apps, sem moldura. Toque para ele falar e arraste para mover. Para guardar, leve-o para baixo.'))
+    + (MAS.cfg.suelto ? chk('masOPas', MAS.cfg.pasea !== false, mL('Que pasee solo', 'Let him wander', 'Que passeie sozinho'), mL('Da unos brincos de vez en cuando.', 'He hops around now and then.', 'Dá uns pulinhos de vez em quando.')) : '') + '<p class="masMsg" id="masSuMsg" role="status"></p>',
+  une() {
+    if (!masSu.P || !$('#masOSu')) return; const c = $('#masCue'), re = () => { const y = c.scrollTop; masOpV(true); c.scrollTop = y; $('#masOSu')?.focus({ preventScroll: true }); }, di = t => { const m = $('#masSuMsg'); if (m) m.textContent = t; };
+    $('#masOSu').onchange = async e => {
+      if (!e.target.checked) { masGuarda({ suelto: false }); return re(); }
+      e.target.disabled = true; di(mL('Activa «Mostrar sobre otras apps» para Ímpetu y vuelve aquí.', 'Turn on “Display over other apps” for Ímpetu and come back here.', 'Ative «Sobrepor a outros apps» para o Ímpetu e volte aqui.'));
+      try { const r = await masSu.P.permiso(); if (!r.permiso) { re(); return di(mL('Sin ese permiso no puedo salir. Si Android no te deja activarlo, abre la información de la app Ímpetu, toca los tres puntos y elige «Permitir ajustes restringidos».', 'I can’t come out without that permission. If Android won’t let you turn it on, open Ímpetu’s app info, tap the three dots and choose “Allow restricted settings”.', 'Sem essa permissão não posso sair. Se o Android não deixar ativar, abra as informações do app Ímpetu, toque nos três pontos e escolha «Permitir configurações restritas».')); }
+        await masSu.P.avisos().catch(() => {}); masGuarda({ suelto: true }); re(); di(mL('Listo. Sal de Ímpetu y voy contigo.', 'Done. Leave Ímpetu and I’ll come along.', 'Pronto. Saia do Ímpetu e eu vou com você.')); }
+      catch { re(); di(mL('Tu teléfono no me dejó salir.', 'Your phone didn’t let me out.', 'Seu celular não me deixou sair.')); }
+    };
+    if ($('#masOPas')) $('#masOPas').onchange = e => masGuarda({ pasea: e.target.checked });
   } };
 
 // ---------- en la pantalla ----------
