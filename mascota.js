@@ -15,7 +15,7 @@ const masLee = (k, d) => { try { return { ...d, ...JSON.parse(localStorage.getIt
 // on: se ve · habla: dice cosas por su cuenta · voz: christian, tel, bips o no · bien: da la bienvenida al entrar · bienV: y en voz alta, sin tocarlo · sola: en voz alta también lo demás que dice por su cuenta · hola: último día que saludó · turno: cuál saludo toca · n: globos de hoy
 const MAS = Object.assign({ v: 'hoy', cola: [], t: null, cnt: null, vistos: new Set(), hechas: 0 }, { cfg: masLee('saltolab_masc', { on: true, habla: true, voz: 'christian', sola: false, bienV: true }) });
 MAS.cfg.bien ??= MAS.cfg.habla;   // a quien ya lo tenía callado no le aparece la bienvenida
-const masGuarda = o => { Object.assign(MAS.cfg, o); localStorage.setItem('saltolab_masc', JSON.stringify(MAS.cfg)); };
+const masGuarda = o => { Object.assign(MAS.cfg, o); localStorage.setItem('saltolab_masc', JSON.stringify(MAS.cfg)); masSu.manda(); };
 const masCalma = () => BRINCO.calma();
 
 // ---------- el dibujo está en brinco.js: un robot con cara de luces y un resorte en vez de piernas ----------
@@ -121,7 +121,7 @@ async function masEnvia() {
   if (nat) await masNat.pon(L); else if (!c || !navigator.onLine) return; else await rpc('sl_rec_set', { endpoint: c.ep, rows: L });
   localStorage.setItem('saltolab_masSig', s);
 }
-function masProx() { MAS.prox = masRecs(); clearTimeout(MAS.te); MAS.te = setTimeout(() => masEnvia().catch(() => {}), 4000); }
+function masProx() { MAS.prox = masRecs(); clearTimeout(MAS.te); MAS.te = setTimeout(() => { masEnvia().catch(() => {}); masSu.manda(); }, 4000); }
 // con la app a la vista, a la hora justa lo dice él mismo; con la app cerrada lo hace la notificación
 function masReloj() {
   if (document.hidden || !MAS.prox) return; const ya = MAS.prox.filter(x => Date.parse(x.at) <= Date.now()); if (!ya.length) return;
@@ -193,8 +193,8 @@ function masSalta(el = $('#masFab')) { const v = el && BRINCO.de(el); if (v && !
 const masNombre = () => { const n = masEnt() ? (typeof me === 'function' ? me().name : '') : athlete()?.name; return n && n !== 'Atleta 1' ? ', ' + n.trim().split(/\s+/)[0] : ''; };
 // ---------- la bienvenida: al abrir la app y al volver después de un rato, nunca al cambiar de pestaña ni al salir un momento ----------
 const MAS_VUELVE = 10 * 6e4;   // cuánto hay que estar fuera para que volver cuente como entrar
-const MAS_BIEN = [['¡Qué bueno verte de nuevo#!', 'Good to see you again#!', 'Que bom ver você de novo#!'], ['¡Hola#!', 'Hi#!', 'Oi#!'], ['¡Volviste#! Me alegra verte.', 'You’re back#! Good to see you.', 'Você voltou#! Que bom ver você.'], ['¡Qué gusto verte por aquí#!', 'Nice to see you here#!', 'Que prazer ver você por aqui#!'], ['¡Aquí estamos otra vez#!', 'Here we are again#!', 'Aqui estamos de novo#!']];
-const MAS_AYUDA = [['¿En qué te puedo ayudar?', 'How can I help you?', 'Em que posso ajudar?'], ['¿En qué te ayudo hoy?', 'What can I help you with today?', 'Em que ajudo você hoje?'], ['Cuéntame, ¿en qué te ayudo?', 'Tell me, how can I help?', 'Conte: em que posso ajudar?'], ['¿Qué quieres hacer hoy?', 'What would you like to do today?', 'O que você quer fazer hoje?']];
+const MAS_BIEN = [['¡Qué bueno verte de nuevo#!', 'Good to see you again#!', 'Que bom ver você de novo#!'], ['¡Hola#!', 'Hi#!', 'Oi#!'], ['¡Volviste#! Me alegra verte.', 'You’re back#! Good to see you.', 'Você voltou#! Que bom ver você.'], ['¡Qué gusto verte por aquí#!', 'Nice to see you here#!', 'Que prazer ver você por aqui#!'], ['¡Aquí estamos otra vez#!', 'Here we are again#!', 'Aqui estamos de novo#!'], ['¡Te estaba esperando#!', 'I was waiting for you#!', 'Eu estava esperando você#!'], ['¡Qué alegría que llegaste#!', 'So glad you’re here#!', 'Que alegria você ter chegado#!'], ['¡Ya tenía ganas de verte#!', 'I was looking forward to seeing you#!', 'Eu já estava com vontade de ver você#!']];
+const MAS_AYUDA = [['¿En qué te puedo ayudar?', 'How can I help you?', 'Em que posso ajudar?'], ['¿En qué te ayudo hoy?', 'What can I help you with today?', 'Em que ajudo você hoje?'], ['Cuéntame, ¿en qué te ayudo?', 'Tell me, how can I help?', 'Conte: em que posso ajudar?'], ['¿Qué quieres hacer hoy?', 'What would you like to do today?', 'O que você quer fazer hoje?'], ['¿Por dónde empezamos?', 'Where shall we start?', 'Por onde começamos?'], ['¿Qué necesitas hoy?', 'What do you need today?', 'Do que você precisa hoje?'], ['Dime, ¿qué hacemos?', 'Tell me, what shall we do?', 'Diga: o que vamos fazer?']];
 function masSaluda() {
   if (!MAS.entra) return; if (!MAS.cfg.on || !MAS.cfg.bien) { MAS.entra = false; return; } if (mode !== 'home' && !MAS.vuelve || !perf) return;   // sin perfil todavía: espera a que termine de presentarse
   MAS.entra = MAS.vuelve = false; if (masOcupado()) return;
@@ -215,18 +215,115 @@ function masGuardado() {
     if (n[k] !== v[k] + 1) continue; const r = db[k].at(-1); if (!r || Math.abs(Date.now() - Date.parse(r.date)) > 3 * 6e4) continue;   // una sola y de ahora: lo que llega al sincronizar no cuenta
     masSalta(); if (!MAS.cfg.habla) return; const otro = r.athlete !== selfId() && masEnt(), nom = otro ? db.athletes.find(a => a.id === r.athlete)?.name : null;
     if (k === 'jumps') { const A = db.jumps.filter(j => j !== r && j.athlete === r.athlete && j.type === r.type && (j.load || 0) === (r.load || 0)).map(j => j.h);
-      if (A.length && r.h > Math.max(...A)) masDi({ t: nom ? mL(`¡Mejor ${r.type} de ${nom}: ${fx(r.h, 1, 'cm')}!`, `${nom}’s best ${r.type}: ${fx(r.h, 1, 'cm')}!`, `Melhor ${r.type} de ${nom}: ${fx(r.h, 1, 'cm')}!`) : mL(`¡Tu mejor ${r.type}: ${fx(r.h, 1, 'cm')}!`, `Your best ${r.type}: ${fx(r.h, 1, 'cm')}!`, `Seu melhor ${r.type}: ${fx(r.h, 1, 'cm')}!`), p: 'salto' });
+      if (A.length && r.h > Math.max(...A)) masDi({ t: nom ? mL(`¡Mejor ${r.type} de ${nom}: ${fx(r.h, 1, 'cm')}!`, `${nom}’s best ${r.type}: ${fx(r.h, 1, 'cm')}!`, `Melhor ${r.type} de ${nom}: ${fx(r.h, 1, 'cm')}!`) : mL(...masSaca(MAS_MARCA).map((x, i) => [`¡Tu mejor ${r.type}: ${fx(r.h, 1, 'cm')}!`, `Your best ${r.type}: ${fx(r.h, 1, 'cm')}!`, `Seu melhor ${r.type}: ${fx(r.h, 1, 'cm')}!`][i] + ' ' + x)), p: 'salto' });
       else if (!A.length && !nom) masDi({ t: mL(`Primer ${r.type} guardado: ${fx(r.h, 1, 'cm')}. Desde aquí se mide tu progreso.`, `First ${r.type} saved: ${fx(r.h, 1, 'cm')}. Your progress starts here.`, `Primeiro ${r.type} salvo: ${fx(r.h, 1, 'cm')}. Seu progresso começa aqui.`), p: 'feliz' }); }
     else if (k === 'wellness' && !nom) masDi(r.score <= 12 ? { t: mL('Gracias por contarlo. Hoy, suave: descansar también es entrenar.', 'Thanks for telling me. Easy today: rest is training too.', 'Obrigado por contar. Hoje, leve: descansar também é treinar.'), p: 'corazon' } : { t: mL('Anotado. Con esto la app ajusta lo de hoy.', 'Noted. The app uses this for today.', 'Anotado. Com isso o app ajusta o de hoje.'), p: 'feliz' });
-    else if (k === 'sessions' && !nom) masDi({ t: mL('Sesión guardada. Ahora agua, comida y a descansar.', 'Session saved. Now water, food and rest.', 'Sessão salva. Agora água, comida e descanso.'), p: 'feliz' });
+    else if (k === 'sessions' && !nom) { const s = masSaca(MAS_SES); masDi({ t: mL(...s), p: s[3] }); }
     return;
   }
 }
 
 // ---------- su ventana: hoy, recordatorios y ajustes ----------
-const MAS_FR = [['Un buen salto empieza por saber caer suave.', 'A good jump starts with a soft landing.', 'Um bom salto começa por saber cair leve.'], ['Las tres barras de mi cabeza son el logo de Ímpetu.', 'The three bars on my head are the Ímpetu logo.', 'As três barras da minha cabeça são o logo do Ímpetu.'],
-  ['Calienta antes de medir: la marca sale más limpia.', 'Warm up before testing: you’ll get a cleaner result.', 'Aqueça antes de medir: a marca sai mais limpa.'], ['Al caer, las rodillas apuntan hacia los pies.', 'When you land, knees point over your feet.', 'Ao cair, os joelhos apontam para os pés.'],
-  ['Dormir bien también es entrenar.', 'Good sleep is training too.', 'Dormir bem também é treinar.'], ['Mide siempre a la misma hora y podrás comparar.', 'Always test at the same time so you can compare.', 'Meça sempre no mesmo horário e poderá comparar.'], ['¡Otra, otra!', 'Again, again!', 'De novo, de novo!'], ['Si algo te duele, dilo. Eso también es de fuertes.', 'If something hurts, say it. That’s strength too.', 'Se algo dói, diga. Isso também é força.']];
+// lo que dice al tocarlo: [es, en, pt, gesto]. Una frase nueva también se graba (FRASES en brinco-voz.js). Consejos, ánimo, bromas y cosas de la app: nada de lesiones, salud ni datos de nadie, porque también las dice encima de otras apps
+const MAS_FR = [
+  ['Un buen salto empieza por saber caer suave.', 'A good jump starts with a soft landing.', 'Um bom salto começa por saber cair leve.', 'salto'],
+  ['Las tres barras de mi cabeza son el logo de Ímpetu.', 'The three bars on my head are the Ímpetu logo.', 'As três barras da minha cabeça são o logo do Ímpetu.', 'guino'],
+  ['Calienta antes de medir: la marca sale más limpia.', 'Warm up before testing: you’ll get a cleaner result.', 'Aqueça antes de medir: a marca sai mais limpa.', 'fuerza'],
+  ['Al caer, las rodillas apuntan hacia los pies.', 'When you land, knees point over your feet.', 'Ao cair, os joelhos apontam para os pés.', 'toque'],
+  ['Dormir bien también es entrenar.', 'Good sleep is training too.', 'Dormir bem também é treinar.', 'corazon'],
+  ['Mide siempre a la misma hora y podrás comparar.', 'Always test at the same time so you can compare.', 'Meça sempre no mesmo horário e poderá comparar.', 'piensa'],
+  ['¡Otra, otra!', 'Again, again!', 'De novo, de novo!', 'salto'],
+  ['Si algo te duele, dilo. Eso también es de fuertes.', 'If something hurts, say it. That’s strength too.', 'Se algo dói, diga. Isso também é força.', 'corazon'],
+  ['Aterriza como un gato: suave y sin ruido.', 'Land like a cat: soft and quiet.', 'Aterrisse como um gato: leve e sem barulho.', 'guino'],
+  ['Los brazos también saltan. ¡Úsalos!', 'Your arms jump too. Use them!', 'Os braços também saltam. Use-os!', 'salto'],
+  ['Baja rápido y sube más rápido.', 'Dip fast and come up faster.', 'Desça rápido e suba mais rápido ainda.', 'fuerza'],
+  ['Descansa bien entre salto y salto. Así cada uno sale con todo.', 'Rest well between jumps. That way every one gets your best.', 'Descanse bem entre um salto e outro. Assim cada um sai com tudo.', 'piensa'],
+  ['Mejor pocos saltos buenos que muchos cansados.', 'A few good jumps beat a lot of tired ones.', 'Melhor poucos saltos bons do que muitos cansados.', 'piensa'],
+  ['Primero la técnica. Los centímetros llegan después.', 'Technique first. The centimeters come later.', 'Primeiro a técnica. Os centímetros vêm depois.', 'piensa'],
+  ['Salta con zapatos que agarren bien el piso.', 'Jump in shoes that grip the floor well.', 'Salte com tênis que segurem bem no chão.', 'guino'],
+  ['Fuerza hoy, centímetros mañana.', 'Strength today, centimeters tomorrow.', 'Força hoje, centímetros amanhã.', 'fuerza'],
+  ['Quien frena bien cambia de dirección más rápido.', 'If you brake well, you change direction faster.', 'Quem freia bem muda de direção mais rápido.', 'guino'],
+  ['El calentamiento no se salta. Es lo único que no se salta.', 'Never jump over the warm-up. It’s the one thing we don’t jump.', 'O aquecimento não se pula. É a única coisa que não se pula.', 'salto'],
+  ['Sube la carga poco a poco. El cuerpo lo agradece.', 'Add load little by little. Your body will thank you.', 'Aumente a carga aos poucos. O corpo agradece.', 'fuerza'],
+  ['¿Y tu botella de agua? Llévala siempre contigo.', 'Where’s your water bottle? Always take it with you.', 'E a sua garrafa de água? Leve sempre com você.', 'toque'],
+  ['Entrenando te cansas. Descansando mejoras.', 'Training makes you tired. Resting makes you better.', 'Treinando você cansa. Descansando você melhora.', 'calma'],
+  ['Lo que se mide se puede mejorar.', 'What you measure, you can improve.', 'O que se mede, dá para melhorar.', 'piensa'],
+  ['Grábate de frente y mira cómo caes. Se aprende muchísimo.', 'Film yourself from the front and watch how you land. You learn a lot.', 'Grave-se de frente e veja como você cai. Dá para aprender muito.', 'guino'],
+  ['Al correr, hombros sueltos y mirada al frente.', 'When you run, loose shoulders and eyes forward.', 'Ao correr, ombros soltos e olhar para a frente.', 'fuerza'],
+  ['Aprende a caer con dos pies antes de probar con uno.', 'Learn to land on two feet before you try one.', 'Aprenda a cair com os dois pés antes de tentar com um.', 'piensa'],
+  ['Respira. Suelta los hombros. ¡Y ahora sí, a saltar!', 'Breathe. Loosen your shoulders. And now, jump!', 'Respire. Solte os ombros. E agora sim, vamos saltar!', 'salto'],
+  ['Hoy también cuenta.', 'Today counts too.', 'Hoje também conta.', 'fuerza'],
+  ['Un poquito mejor que ayer. Con eso basta.', 'A little better than yesterday. That’s enough.', 'Um pouquinho melhor que ontem. Já está ótimo.', 'corazon'],
+  ['Nadie nace saltando alto. Eso se entrena.', 'Nobody is born jumping high. You train for it.', 'Ninguém nasce saltando alto. Isso se treina.', 'fuerza'],
+  ['Lo difícil era empezar, y ya estás aquí.', 'Starting was the hard part, and here you are.', 'O difícil era começar, e você já está aqui.', 'feliz'],
+  ['La constancia le gana a la motivación.', 'Consistency beats motivation.', 'A constância ganha da motivação.', 'fuerza'],
+  ['Tú pones las piernas y yo pongo el ánimo.', 'You bring the legs and I’ll bring the cheering.', 'Você entra com as pernas e eu com a torcida.', 'feliz'],
+  ['Confía en lo que has entrenado.', 'Trust your training.', 'Confie no que você treinou.', 'corazon'],
+  ['Cada repetición suma.', 'Every rep adds up.', 'Cada repetição soma.', 'fuerza'],
+  ['¡Vamos, que tú puedes!', 'Come on, you can do it!', 'Vamos, você consegue!', 'salto'],
+  ['¡Qué gusto entrenar contigo!', 'I love training with you!', 'Que bom treinar com você!', 'corazon'],
+  ['Compite contra tu marca, no contra la de los demás.', 'Compete against your own mark, not everyone else’s.', 'Compita com a sua marca, não com a dos outros.', 'guino'],
+  ['Un día flojo no borra un mes bueno.', 'One slow day doesn’t erase a good month.', 'Um dia fraco não apaga um mês bom.', 'corazon'],
+  ['Tengo resortes en las piernas. Es trampa, ya lo sé.', 'I have springs in my legs. It’s cheating, I know.', 'Tenho molas nas pernas. É trapaça, eu sei.', 'salto'],
+  ['¿Sabes qué desayuno? ¡Tornillos con leche!', 'Know what I have for breakfast? Screws with milk!', 'Sabe o que eu tomo no café da manhã? Parafusos com leite!', 'feliz'],
+  ['Yo no sudo. Yo me oxido.', 'I don’t sweat. I rust.', 'Eu não suo. Eu enferrujo.', 'guino'],
+  ['Mi ejercicio favorito es saltar. ¿Se me nota?', 'My favorite exercise is jumping. Can you tell?', 'Meu exercício favorito é saltar. Dá para notar?', 'salto'],
+  ['Una vez hice yoga y se me enredó el resorte.', 'I tried yoga once and my spring got tangled.', 'Uma vez fiz ioga e minha mola se enroscou.', 'piensa'],
+  ['No es que yo salte mucho. Es que el suelo me empuja.', 'It’s not that I jump a lot. The floor keeps pushing me.', 'Não é que eu salte muito. É que o chão me empurra.', 'salto'],
+  ['Para mí, todos los días son día de pierna.', 'For me, every day is leg day.', 'Para mim, todo dia é dia de perna.', 'fuerza'],
+  ['Un día salté tan alto que me saludó un pájaro.', 'One day I jumped so high that a bird said hello.', 'Um dia saltei tão alto que um pássaro me cumprimentou.', 'saluda'],
+  ['Soy de metal, pero tengo corazón.', 'I’m made of metal, but I have a heart.', 'Sou de metal, mas tenho coração.', 'corazon'],
+  ['Para dormirme cuento saltos. Anoche llegué a mil.', 'I count jumps to fall asleep. Last night I got to a thousand.', 'Para dormir, eu conto saltos. Ontem à noite cheguei a mil.', 'piensa'],
+  ['¿Una carrera? Dame ventaja, que tengo las piernas cortas.', 'Fancy a race? Give me a head start, my legs are short.', 'Uma corrida? Me dê vantagem, minhas pernas são curtas.', 'guino'],
+  ['Hoy amanecí con mucha energía. Debe ser la batería.', 'I woke up full of energy today. Must be the battery.', 'Hoje acordei cheio de energia. Deve ser a bateria.', 'baila'],
+  ['¿Sabías que puedes medir tu salto con la cámara? Está en Medir.', 'Did you know you can measure your jump with the camera? It’s under Measure.', 'Sabia que dá para medir seu salto com a câmera? Está em Medir.', 'toque'],
+  ['¿Se te olvida entrenar? Pídeme un recordatorio.', 'Do you forget to train? Ask me for a reminder.', 'Você esquece de treinar? Me peça um lembrete.', 'toque'],
+  ['Tus marcas están guardadas en Progreso. ¡Míralas de vez en cuando!', 'Your marks are saved under Progress. Take a look now and then!', 'Suas marcas estão salvas em Progresso. Dê uma olhada de vez em quando!', 'feliz'],
+  ['En Nutrición hay recetas colombianas. ¡Qué hambre!', 'There are Colombian recipes under Nutrition. I’m hungry!', 'Em Nutrição há receitas colombianas. Que fome!', 'baila'],
+  ['¿Vas al gimnasio? En Entrenador te armo una rutina.', 'Going to the gym? You can build a routine under Coach.', 'Vai à academia? Em Treinador dá para montar uma rotina.', 'fuerza']];
+// las que solo valen a ciertas horas (de, hasta sin incluirla) o un día de la semana (0 = domingo)
+const MAS_HORA = [
+  ['Buen momento para activarse. Empieza suave.', 'A good time to get moving. Start easy.', 'Bom momento para se ativar. Comece leve.', 'saluda', 5, 11],
+  ['¿Ya desayunaste? Las piernas también necesitan gasolina.', 'Had breakfast yet? Legs need fuel too.', 'Já tomou café da manhã? As pernas também precisam de combustível.', 'toque', 6, 10],
+  ['Hora de almorzar. ¡Las piernas también comen!', 'Lunchtime. Legs eat too!', 'Hora de almoçar. As pernas também comem!', 'feliz', 12, 14],
+  ['Buena tarde para entrenar. ¿Vamos?', 'A good afternoon to train. Shall we?', 'Boa tarde para treinar. Vamos?', 'fuerza', 15, 19],
+  ['Ya es de noche. Deja el teléfono un rato y descansa.', 'It’s night already. Put the phone down for a while and rest.', 'Já é noite. Deixe o celular um pouco e descanse.', 'calma', 21, 24],
+  ['Los récords de mañana se cocinan durmiendo.', 'Tomorrow’s records are cooked while you sleep.', 'Os recordes de amanhã são preparados dormindo.', 'duerme', 21, 24],
+  ['¿Todavía por aquí? Yo ya tengo sueño.', 'Still up? I’m sleepy already.', 'Ainda por aqui? Eu já estou com sono.', 'duerme', 0, 4],
+  ['¡Lunes! Semana nueva, marcas nuevas.', 'Monday! New week, new marks.', 'Segunda! Semana nova, marcas novas.', 'salto', 5, 20, 1],
+  ['¡Viernes! Vamos a cerrar bien la semana.', 'Friday! Let’s finish the week well.', 'Sexta! Vamos fechar bem a semana.', 'baila', 5, 20, 5],
+  ['Domingo tranquilo. Descansar también suma.', 'Easy Sunday. Rest adds up too.', 'Domingo tranquilo. Descansar também soma.', 'calma', 7, 20, 0]];
+const MAS_COSQ = [
+  ['¡Ay, que me haces cosquillas!', 'Hey, that tickles!', 'Ai, isso faz cócegas!', 'baila'],
+  ['¡Oye, oye, que me mareo!', 'Whoa, whoa, I’m getting dizzy!', 'Ei, ei, estou ficando tonto!', 'toque'],
+  ['¿Otra vez? Me caes muy bien.', 'Again? I really like you.', 'De novo? Gosto muito de você.', 'corazon'],
+  ['¡Aquí estoy, aquí estoy!', 'I’m here, I’m here!', 'Estou aqui, estou aqui!', 'saluda']];   // si lo tocan muchas veces seguidas
+const MAS_COGE = [
+  ['¡Uy! ¿A dónde vamos?', 'Oops! Where are we going?', 'Opa! Aonde vamos?', 'toque'],
+  ['¡Estoy volando!', 'I’m flying!', 'Estou voando!', 'toque'],
+  ['¡Cuidado con el resorte!', 'Careful with the spring!', 'Cuidado com a mola!', 'toque'],
+  ['¡Qué vista tan linda!', 'What a lovely view!', 'Que vista linda!', 'toque'],
+  ['¡Más alto, más alto!', 'Higher, higher!', 'Mais alto, mais alto!', 'toque'],
+  ['¡Despacio, que me mareo!', 'Slow down, I’m getting dizzy!', 'Devagar, que eu fico tonto!', 'toque']];   // suelto, encima de otras apps: al arrastrarlo
+const MAS_CAE = [
+  ['¡Aterrizaje perfecto!', 'Perfect landing!', 'Aterrissagem perfeita!', 'feliz'],
+  ['Aquí me gusta.', 'I like it here.', 'Gostei daqui.', 'guino'],
+  ['¡Otra vuelta, por favor!', 'One more ride, please!', 'Mais uma volta, por favor!', 'baila'],
+  ['Caí en dos pies. ¿Viste?', 'I landed on two feet. See that?', 'Caí com os dois pés. Viu?', 'salto'],
+  ['Buen sitio. Desde aquí lo veo todo.', 'Good spot. I can see everything from here.', 'Bom lugar. Daqui eu vejo tudo.', 'piensa']];   // y al dejarlo en otro sitio
+const MAS_MARCA = [['¡Qué salto!', 'What a jump!', 'Que salto!'], ['¡Eso es volar!', 'That’s flying!', 'Isso é voar!'], ['¡Buen trabajo!', 'Good job!', 'Bom trabalho!'], ['¡Qué orgullo!', 'So proud!', 'Que orgulho!']], MAS_SES = [['Sesión guardada. Ahora agua, comida y a descansar.', 'Session saved. Now water, food and rest.', 'Sessão salva. Agora água, comida e descanso.', 'feliz'],
+  ['Sesión guardada. Eso es constancia.', 'Session saved. That’s consistency.', 'Sessão salva. Isso é constância.', 'fuerza'],
+  ['Sesión guardada. Una más a la cuenta.', 'Session saved. One more on the list.', 'Sessão salva. Mais uma para a conta.', 'feliz'],
+  ['Sesión guardada. Buen trabajo, ahora a recuperar.', 'Session saved. Good job, now recover.', 'Sessão salva. Bom trabalho, agora é recuperar.', 'corazon']];   // al guardar una marca y una sesión
+// saca una al azar sin repetir ninguna hasta que hayan salido todas
+const MAS_BOL = new Map(), masSaca = L => { let b = MAS_BOL.get(L); if (!b?.length) { b = L.map((_, i) => i).sort(() => Math.random() - .5); if (b.length > 1 && b.at(-1) === MAS_BOL.get(L)?.ult) b.reverse(); MAS_BOL.set(L, b); } const i = b.pop(); b.ult = i; return L[i]; };
+const masAhora = ([, , , , a, z, d], f = new Date()) => f.getHours() >= a && f.getHours() < z && (d === undefined || f.getDay() === d);
+// la que toca al tocarlo: cosquillas si no paran; la primera de cada visita, una de la hora que es; después, cualquiera
+function masFrase() {
+  const t = Date.now(), T = MAS.toques = [...(MAS.toques ?? []).filter(x => t - x < 5000), t]; if (T.length > 3) { MAS.toques = []; return masSaca(MAS_COSQ); }
+  if (!MAS.dijoH || t - MAS.dijoH > 36e5) { const H = MAS_HORA.filter(h => masAhora(h)); if (H.length) { MAS.dijoH = t; return H[Math.floor(Math.random() * H.length)]; } }
+  return masSaca(MAS_FR);
+}
 const MAS_DIAS = [1, 2, 3, 4, 5, 6, 0], masDiaL = d => new Date(2024, 0, 7 + d).toLocaleDateString(LOC, { weekday: 'narrow' }), masDiaN = d => new Date(2024, 0, 7 + d).toLocaleDateString(LOC, { weekday: 'long' });
 const masIco = (k, c = '') => `<svg class="ic${c ? ' ' + c : ''}" aria-hidden="true"><use href="#i-${k}"/></svg>`;
 const MAS_CSS = `#masFab { position:fixed; left:calc(14px + env(safe-area-inset-left)); bottom:calc(14px + env(safe-area-inset-bottom)); z-index:60; width:84px; height:81px; min-height:0; padding:0; border:0 !important; background:none !important; box-shadow:none !important; transform-origin:50% 100%; transition:translate .3s var(--ease), rotate .3s var(--ease), opacity .2s; -webkit-tap-highlight-color:transparent; }
@@ -273,7 +370,7 @@ function masCrea() {
   d.innerHTML = `<div class="masCab"><button type="button" class="masYo" aria-label="${mL('Tocar a', 'Tap', 'Tocar no')} ${MAS_N}"></button><div class="masDice"><h2 id="masTit">${MAS_N}</h2><p id="masTx" aria-live="polite"></p></div></div><button type="button" class="masGx" aria-label="${mL('Cerrar', 'Close', 'Fechar')}">${masIco('no')}</button><button type="button" class="masGx" id="masMudo"></button><div class="masCue" id="masCue"></div>`;
   document.body.append(d); MAS.dlg = d;
   d.addEventListener('click', e => { if (e.target === d || e.target.closest('.masCab + .masGx')) d.close(); });   // tocar fuera cierra
-  d.querySelector('.masYo').onclick = () => { MAS.fr = ((MAS.fr ?? -1) + 1) % MAS_FR.length; masPon(mL(...MAS_FR[MAS.fr]), ['salto', 'guino', 'fuerza', 'toque', 'corazon', 'piensa', 'salto', 'corazon'][MAS.fr]); if (typeof sonido === 'function' && !BVOZ.habla) sonido('despegue'); };
+  d.querySelector('.masYo').onclick = () => { const f = masFrase(); masPon(mL(...f), f[3]); if (typeof sonido === 'function' && !BVOZ.habla) sonido('despegue'); };
   d.addEventListener('close', () => { masCalla(); masPose(); masHabla(); }); d.querySelector('#masMudo').onclick = () => { if (MAS.cfg.voz !== 'no') { masCalla(); masGuarda({ voz0: MAS.cfg.voz, voz: 'no' }); } else { masGuarda({ voz: MAS.cfg.voz0 || 'christian' }); masVoz(mL('Aquí estoy.', 'Here I am.', 'Estou aqui.'), masYoEl); } masMudo(); if (MAS.v === 'op') masOpV(true); };
   return d;
 }
@@ -348,7 +445,8 @@ function masOpV(callado) {
     + (MAS.cfg.voz === 'no' ? '' : chk('masOSola', MAS.cfg.sola, mL('Que diga en voz alta también lo demás', 'Let him say the rest out loud too', 'Que diga o resto em voz alta também'), mL('Comentarios y recordatorios con la app abierta. Apagado, salen escritos y lo tocas para oírlo.', 'Comments and reminders while the app is open. When off, they’re written and you tap to hear him.', 'Comentários e lembretes com o app aberto. Desligado, saem escritos e você toca para ouvir.')))
     + chk('masOVer', MAS.cfg.on, mL(`Mostrar a ${MAS_N} en la app`, `Show ${MAS_N} in the app`, `Mostrar o ${MAS_N} no app`), mL('Si lo escondes, lo recuperas en ⚙ arriba a la derecha.', 'If you hide it, bring it back from ⚙ at the top right.', 'Se esconder, você o recupera em ⚙ no canto superior direito.'))
     + (masFl.puede() ? `<h3>${mL('Fuera de la app', 'Outside the app', 'Fora do app')}</h3><div class="masEst">${masIco('expandir')}<div><p>${mL(`En prueba: ${MAS_N} sale en una ventana pequeña que queda encima de tus otras apps y te dice lo próximo. Se cierra cuando quieras.`, `Trial: ${MAS_N} pops out in a small window that stays on top of your other apps and tells you what’s next. Close it any time.`, `Em teste: o ${MAS_N} sai em uma janela pequena que fica por cima dos outros apps e mostra o que vem a seguir. Feche quando quiser.`)}</p><div class="row"><button type="button" id="masFlo">${mL('Sacar a', 'Pop out', 'Soltar o')} ${MAS_N}</button></div></div></div><p class="masMsg" id="masMsg" role="status"></p>` : '');
-  $('#masAtras').onclick = () => masVe('hoy');
+  if (masSu.P) c.insertAdjacentHTML('beforeend', masSu.html(chk));
+  $('#masAtras').onclick = () => masVe('hoy'); masSu.une();
   c.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { masCalla(); masGuarda({ voz: b.dataset.mv }); const y = c.scrollTop; masOpV(true); c.scrollTop = y; c.querySelector(`[data-mv="${MAS.cfg.voz}"]`).focus({ preventScroll: true }); masMudo(); const t = MAS.cfg.voz === 'no' ? mL('Vale, me quedo callado.', 'OK, I’ll keep quiet.', 'Certo, fico calado.') : masMuestra(); $('#masTx').textContent = t; masGesto(masYoEl(), MAS.cfg.voz === 'no' ? 'guino' : 'saluda', masTarda(t)); masVoz(t, masYoEl); });
   if ($('#masSon')) $('#masSon').onclick = () => { $('#meMSnd').click(); masOpV(true); }; if ($('#masOSola')) $('#masOSola').onchange = e => masGuarda({ sola: e.target.checked });
   $('#masOBien').onchange = e => { masGuarda({ bien: e.target.checked }); const y = c.scrollTop; masOpV(true); c.scrollTop = y; $('#masOBien').focus({ preventScroll: true }); }; if ($('#masOBienV')) $('#masOBienV').onchange = e => masGuarda({ bienV: e.target.checked });
@@ -371,6 +469,30 @@ const masFl = { v: null, puede: () => !NATIVE && !!document.pictureInPictureEnab
     try { await v.play(); await v.requestPictureInPicture(); v.addEventListener('leavepictureinpicture', fin); } catch (e) { fin(); throw e; }
   } };
 
+// ---------- suelto, encima de las otras apps y sin recuadro: solo en la app de Android que trae la pieza «BrincoSuelto» (rama brinco-pieza) ----------
+// sale al dejar la app y se guarda al volver. Solo lleva sus frases y los recordatorios de la persona: nada de lesiones ni del equipo, porque se ve encima de todo
+const masSu = { P: NATIVE && Capacitor.isPluginAvailable?.('BrincoSuelto') !== false ? Capacitor.Plugins?.BrincoSuelto ?? null : null, sig: '',
+  cfg() {
+    const x = MAS.prox?.[0], h = x && new Date(x.at), pr = x && h - Date.now() < 864e5 ? [[`${h.toLocaleTimeString(LOC, { hour: 'numeric', minute: '2-digit' })} · ${x.texto}`, 'aviso']] : [], di = L => L.map(d => [mL(...d), ...d.slice(3)]);
+    return { modo: typeof SND === 'undefined' || SND.on ? masModo() : 'no', lang: LANG, voz: { es: 'es-US', en: 'en-US', pt: 'pt-BR' }[LANG] ?? 'es-US', paseo: MAS.cfg.pasea !== false, hola: mL('¡Hola! Aquí estoy.', 'Hi! I’m right here.', 'Oi! Estou aqui.'), prox: pr, frases: di(MAS_FR), horas: di(MAS_HORA), cosq: di(MAS_COSQ), coge: di(MAS_COGE), cae: di(MAS_CAE), rec: (MAS.prox ?? []).slice(0, 20).map(r => ({ at: r.at, t: r.texto })),
+      txt: { abrir: mL('Abrir Ímpetu', 'Open Ímpetu', 'Abrir o Ímpetu'), guardar: mL('Guardar', 'Put away', 'Guardar'), aqui: mL('Suéltalo aquí', 'Drop him here', 'Solte aqui'), aviso: mL(`${MAS_N} está en tu pantalla`, `${MAS_N} is on your screen`, `O ${MAS_N} está na sua tela`), cuerpo: mL('Toca «Guardar» cuando no lo quieras fuera.', 'Tap “Put away” when you don’t want him out.', 'Toque em «Guardar» quando não o quiser fora.'), canal: mL(`${MAS_N} fuera de la app`, `${MAS_N} outside the app`, `${MAS_N} fora do app`), desc: mL(`${MAS_N}. Toca para que hable, arrastra para moverlo.`, `${MAS_N}. Tap to hear him, drag to move him.`, `${MAS_N}. Toque para ele falar, arraste para mover.`) } };
+  },
+  manda(ya) { if (!masSu.P) return; const cfg = masSu.cfg(), s = JSON.stringify([cfg, MAS.cfg.suelto]); if (s === masSu.sig && !ya) return; masSu.sig = s; return masSu.P.ajusta({ activo: !!MAS.cfg.suelto, cfg }).catch(() => { masSu.sig = ''; }); },
+  html: chk => `<h3>${mL('Fuera de la app', 'Outside the app', 'Fora do app')}</h3>` + chk('masOSu', MAS.cfg.suelto, mL(`Que ${MAS_N} salga contigo`, `Let ${MAS_N} come along`, `Que o ${MAS_N} saia com você`), mL('Al dejar Ímpetu se queda encima de tus otras apps, sin recuadro. Tócalo para que hable y arrástralo para moverlo. Para guardarlo, llévalo abajo.', 'When you leave Ímpetu he stays on top of your other apps, with no frame. Tap to hear him, drag to move him. To put him away, drag him to the bottom.', 'Ao sair do Ímpetu ele fica por cima dos outros apps, sem moldura. Toque para ele falar e arraste para mover. Para guardar, leve-o para baixo.'))
+    + (MAS.cfg.suelto ? chk('masOPas', MAS.cfg.pasea !== false, mL('Que pasee solo', 'Let him wander', 'Que passeie sozinho'), mL('Da unos brincos de vez en cuando.', 'He hops around now and then.', 'Dá uns pulinhos de vez em quando.')) : '') + '<p class="masMsg" id="masSuMsg" role="status"></p>',
+  une() {
+    if (!masSu.P || !$('#masOSu')) return; const c = $('#masCue'), re = () => { const y = c.scrollTop; masOpV(true); c.scrollTop = y; $('#masOSu')?.focus({ preventScroll: true }); }, di = (t, g = 'normal') => { const m = $('#masSuMsg'); if (m) m.textContent = t; masPon(t, g); };   // también en su globo, que siempre está a la vista
+    $('#masOSu').onchange = async e => {
+      if (!e.target.checked) { masGuarda({ suelto: false }); return re(); }
+      e.target.disabled = true; di(mL('Busca Ímpetu en la lista, activa «Mostrar sobre otras apps» y vuelve aquí.', 'Find Ímpetu in the list, turn on “Display over other apps” and come back here.', 'Procure o Ímpetu na lista, ative «Sobrepor a outros apps» e volte aqui.'));
+      masGuarda({ suPide: Date.now() });   // por si el teléfono cierra la app mientras está en los ajustes
+      try { const r = await masSu.P.permiso(); masGuarda({ suPide: 0 }); if (!r.permiso) { re(); return di(mL('Sin ese permiso no puedo salir. Si Android no te deja activarlo, abre la información de la app Ímpetu, toca los tres puntos y elige «Permitir ajustes restringidos».', 'I can’t come out without that permission. If Android won’t let you turn it on, open Ímpetu’s app info, tap the three dots and choose “Allow restricted settings”.', 'Sem essa permissão não posso sair. Se o Android não deixar ativar, abra as informações do app Ímpetu, toque nos três pontos e escolha «Permitir configurações restritas».')); }
+        await masSu.P.avisos().catch(() => {}); masGuarda({ suelto: true }); re(); di(mL('Listo. Sal de Ímpetu y voy contigo.', 'Done. Leave Ímpetu and I’ll come along.', 'Pronto. Saia do Ímpetu e eu vou com você.'), 'feliz'); }
+      catch { re(); di(mL('Tu teléfono no me dejó salir.', 'Your phone didn’t let me out.', 'Seu celular não me deixou sair.')); }
+    };
+    if ($('#masOPas')) $('#masOPas').onchange = e => masGuarda({ pasea: e.target.checked });
+  } };
+
 // ---------- en la pantalla ----------
 function masPinta() {
   let b = $('#masFab'); const mb = $('#meMMas'); if (mb) mb.textContent = mL(MAS.cfg.on ? `${MAS_N}: a la vista` : `${MAS_N}: escondido`, MAS.cfg.on ? `${MAS_N}: visible` : `${MAS_N}: hidden`, MAS.cfg.on ? `${MAS_N}: visível` : `${MAS_N}: escondido`);
@@ -382,6 +504,7 @@ function masPinta() {
   const mb = $('#meMMas'); if (mb) { mb.setAttribute('translate', 'no'); mb.onclick = () => { masGuarda({ on: !MAS.cfg.on }); masPinta(); if (MAS.cfg.on) { meClose(); masSalta(); } }; }
   if (masNat.P) masNat.P.addListener('localNotificationActionPerformed', a => { const ir = a.notification?.extra?.ir; if (ir) masIr(ir); });
   masPinta(); MAS.cnt = masCuenta(); masProx();
+  if (masSu.P && MAS.cfg.suPide) { const ya = Date.now() - MAS.cfg.suPide < 6e5; masGuarda({ suPide: 0 }); if (ya) masSu.P.estado().then(r => r.permiso && masGuarda({ suelto: true })).catch(() => {}); }
   MAS.entra = true; setTimeout(masSaluda, 1700); setInterval(masReloj, 15000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { MAS.fuera = Date.now(); masEnvia().catch(() => {}); } else { if (MAS.fuera && Date.now() - MAS.fuera >= MAS_VUELVE) MAS.entra = MAS.vuelve = true; masPose(); masReloj(); masProx(); masSaluda(); masHabla(); } });
 })();
