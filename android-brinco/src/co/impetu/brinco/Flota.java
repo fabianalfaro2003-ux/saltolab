@@ -105,7 +105,7 @@ public class Flota extends Service {
   private void para() { if (va != null) { va.cancel(); va = null; } }
   private void anima(long ms, android.animation.TimeInterpolator t, java.util.function.Consumer<Float> f) { para(); va = ValueAnimator.ofFloat(0, 1); va.setDuration(ms); if (t != null) va.setInterpolator(t); va.addUpdateListener(a -> f.accept((Float) a.getAnimatedValue())); va.start(); }
   private void cae() { float y1 = alto * .62f; anima(900, new android.view.animation.BounceInterpolator(), t -> pon(pw.x, -H + (y1 + H) * t)); h.postDelayed(() -> js("B.llega()"), 950); luego(); }
-  private void luego() { h.removeCallbacks(pasea); if (web != null) Log.i("Brinco", "POS " + (pw.x + W / 2) + " " + (pw.y + H * 6 / 10)); if (web != null && !apagada && pref().getBoolean("paseo", true)) h.postDelayed(pasea, 9000 + (long) (Math.random() * 14000)); }
+  private void luego() { h.removeCallbacks(pasea); if (web != null && Log.isLoggable("Brinco", Log.DEBUG)) Log.i("Brinco", "POS " + (pw.x + W / 2) + " " + (pw.y + H * 6 / 10)); if (web != null && !apagada && pref().getBoolean("paseo", true)) h.postDelayed(pasea, 9000 + (long) (Math.random() * 14000)); }
   // un paseo: de uno a tres brincos hacia donde haya sitio
   private void paseo() {
     if (web == null || coge || globo != null) { luego(); return; } int n = 1 + (int) (Math.random() * 3), d = pw.x + W / 2 < ancho * .3 ? 1 : pw.x + W / 2 > ancho * .7 ? -1 : Math.random() < .5 ? 1 : -1;
@@ -134,7 +134,7 @@ public class Flota extends Service {
   private GradientDrawable caja(int c, int borde, float r) { GradientDrawable g = new GradientDrawable(); g.setColor(c); g.setCornerRadius(dp(r)); if (borde != 0) g.setStroke(dp(1), borde); return g; }
   private void conGlobo(String t) {
     if (web == null) return; sinGlobo(); globo = new LinearLayout(this); globo.setOrientation(LinearLayout.VERTICAL); globo.setBackground(caja(0xFF16211F, 0xFF3F7F64, 18)); globo.setPadding(dp(14), dp(11), dp(14), dp(9));
-    dice = new TextView(this); dice.setText(t); dice.setTextColor(Color.WHITE); dice.setTextSize(15); dice.setMaxWidth(dp(230)); globo.addView(dice);
+    dice = new TextView(this); dice.setText(t); dice.setTextColor(Color.WHITE); dice.setTextSize(15); dice.setMaxWidth(dp(230)); dice.setLineSpacing(0, 1.1f); globo.addView(dice, new LinearLayout.LayoutParams(-2, -2));
     Button b = new Button(this); b.setText("Abrir Ímpetu"); b.setAllCaps(false); b.setTextSize(14); b.setTextColor(0xFF73E2A7); b.setBackground(null); b.setMinHeight(0); b.setMinimumHeight(0); b.setMinWidth(0); b.setMinimumWidth(0); b.setPadding(0, dp(9), dp(12), dp(5));
     b.setOnClickListener(x -> { js("B.calla()"); sinGlobo(); try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(APP)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { Log.w("Brinco", e); } }); globo.addView(b, new LinearLayout.LayoutParams(-2, -2));
     globo.measure(View.MeasureSpec.makeMeasureSpec(ancho - dp(24), View.MeasureSpec.AT_MOST), View.MeasureSpec.UNSPECIFIED); pg = ventana(globo.getMeasuredWidth(), globo.getMeasuredHeight(), 0); sitio(); wm.addView(globo, pg); globo.setAlpha(0); globo.animate().alpha(1).setDuration(160);
