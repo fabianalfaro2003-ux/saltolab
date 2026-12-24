@@ -1,12 +1,13 @@
 // ---------- la voz de Brinco ----------
-// Tres voces, todas gratis y sin enviar nada a ningún servidor:
-//   chispa y trueno: la voz del propio teléfono (la del sistema), aguda o grave. Dice cualquier texto, también nombres y el plan.
+//   lina: frases grabadas en español (voces/lina), con la boca siguiendo el sonido de verdad. Como son grabadas, no dice nombres ni números:
+//         eso queda escrito. Los textos de la app se buscan aquí por frases (FRASES y CASOS); lo que no está grabado no se dice.
+//   tel:  la voz del propio teléfono (la del sistema), en su tono natural. Dice cualquier texto, también nombres y el plan. Es la de inglés y portugués.
 //   bips: idioma de robot, sin palabras. Se calcula aquí, así que suena igual en todos los teléfonos y sin conexión.
-// Si el teléfono no tiene voz en el idioma de la app, usa los bips. BVOZ.di avisa a la boca (brinco.js) sílaba a sílaba.
+// Nada se envía a ningún servidor. Si el teléfono no tiene voz en el idioma de la app, usa los bips. BVOZ.di avisa a la boca (brinco.js) en cada cuadro.
 // Usa de app.js: SND, sndCtx, NATIVE, Capacitor (la app de Android no trae la voz de la web: usa el plugin TextToSpeech).
 const BVOZ = (() => {
   'use strict';
-  const MODO = { chispa: { pitch: 1.7, rate: 1.12, tono: 1 }, trueno: { pitch: .5, rate: .95, tono: .5 }, bips: { tono: 1 } };
+  const MODO = { lina: { pitch: 1.05, rate: 1.03, tono: 1 }, tel: { pitch: 1.05, rate: 1.03, tono: 1 }, bips: { tono: 1 } };
   const ABRE = { a: .95, e: .62, o: .72, i: .4, u: .32, y: .4 }, LLANA = { á: 'a', à: 'a', â: 'a', ã: 'a', é: 'e', ê: 'e', í: 'i', ó: 'o', ô: 'o', õ: 'o', ú: 'u', ü: 'u' };
   const PREF = { es: ['es-us', 'es-mx', 'es-419', 'es-co', 'es-pe', 'es-ve', 'es-ar', 'es-cl', 'es'], pt: ['pt-br', 'pt'], en: ['en-us', 'en-gb', 'en'] };
   const RARAS = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox)\b/i;   // voces de broma de Apple
@@ -49,6 +50,37 @@ const BVOZ = (() => {
     return { onda: out, sr: SR, P: { S, t: x } };
   }
 
+  // ---------- frases grabadas ----------
+  // [archivo, lo que se oye]. El archivo está en voces/lina/<archivo>.mp3; GRAB dice cuáles existen. Una frase nueva: se añade aquí, se graba y se anota en GRAB.
+  const FRASES = [['hola', '¡Hola!'], ['soy', 'Soy Brinco.'], ['dias', '¡Buenos días!'], ['tardes', '¡Buenas tardes!'], ['noches', '¡Buenas noches!'], ['conoce', 'Te digo qué hay para hoy, te enseño la app y te recuerdo lo que quieras.'],
+    ['hay', 'Esto es lo que hay para hoy.'], ['paso', 'Vamos paso a paso.'], ['llevo', 'Te llevo yo.'], ['aldia', 'Todo al día.'], ['explora', '¿Exploramos algo nuevo?'], ['sigue', 'Lo siguiente:'], ['aqui', 'Aquí estoy.'], ['decides', 'Tú decides cómo y cuánto hablo.'], ['ledamos', '¿Le damos?'], ['empezamos', '¿Empezamos?'],
+    ['s-fuerza', 'Hoy toca fuerza.'], ['s-velocidad', 'Hoy toca velocidad.'], ['s-pliometria', 'Hoy toca pliometría.'], ['s-resistencia', 'Hoy toca resistencia.'], ['s-tecnica', 'Hoy toca técnica.'], ['s-partido', '¡Hoy hay partido!'], ['s-otro', 'Hoy toca entrenar.'], ['descanso', 'Hoy toca descanso.'], ['cuenta', 'También cuenta como entrenar.'],
+    ['medico', 'Antes de entrenar fuerte, consulta a un médico.'], ['lesion', 'Tienes una lesión activa.'], ['pocoapoco', 'Volvemos poco a poco.'], ['sientes', 'Cuéntame cómo te sientes hoy.'], ['cinco', 'Son cinco preguntas.'], ['compe', 'Se acerca tu competición.'], ['comphoy', '¡Hoy compites!'], ['maleta', 'Deja lista la maleta esta noche.'], ['medir', 'Es buen momento para volver a medir tu salto.'],
+    ['mejor', '¡Es tu mejor marca!'], ['mejorde', '¡Tu atleta hizo su mejor marca!'], ['primero', 'Primer salto guardado.'], ['progreso', 'Desde aquí se mide tu progreso.'], ['gracias', 'Gracias por contarlo.'], ['suave', 'Hoy, suave: descansar también es entrenar.'], ['anotado', 'Anotado.'], ['ajusta', 'Con esto la app ajusta lo de hoy.'], ['sesion', 'Sesión guardada.'], ['agua', 'Ahora agua, comida y a descansar.'],
+    ['aviso', 'Yo te aviso, también con la app cerrada.'], ['quieres', '¿Qué quieres que te recuerde?'], ['hecho', 'Hecho.'], ['recuerdo', 'Te lo recuerdo a esa hora.'], ['anotalo', 'Si entrenaste hoy, anótalo aquí.'], ['minuto', 'Es un minuto.'], ['ritmo', 'Hora de ir bajando el ritmo.'], ['dormir', 'Dormir bien también entrena.'],
+    ['atencion', 'Hay atletas que necesitan atención hoy.'], ['videos', 'Tienes vídeos sin ver.'], ['equipo', 'Hoy hay sesión con tu equipo.'], ['clase', 'La clase está lista en Entrenador.'], ['bienestar', 'Tu equipo ya está enviando su bienestar.'],
+    ['c-ficha', 'Completa tu ficha.'], ['c-salud', 'Responde el cuestionario de salud.'], ['c-salto', 'Mide tu primer salto.'], ['c-sientes', 'Cuenta cómo te sientes.'], ['c-hoy', 'Mira tu sesión de hoy.'], ['c-avisos', 'Deja que te recuerde cosas.'], ['c-atletas', 'Añade a tus atletas.'], ['c-invita', 'Invítalos a tu equipo.'], ['c-mide', 'Mide a uno de ellos.'], ['c-semana', 'Prepara la semana.'],
+    ['f-caer', 'Un buen salto empieza por saber caer suave.'], ['f-barras', 'Las tres barras de mi cabeza son el logo de Ímpetu.'], ['f-calienta', 'Calienta antes de medir: la marca sale más limpia.'], ['f-rodillas', 'Al caer, las rodillas apuntan hacia los pies.'], ['f-dormir', 'Dormir bien también es entrenar.'], ['f-hora', 'Mide siempre a la misma hora y podrás comparar.'], ['f-otra', '¡Otra, otra!'], ['f-duele', 'Si algo te duele, dilo.'], ['f-fuertes', 'Eso también es de fuertes.'],
+    ['r-agua', 'Tomar agua.'], ['r-estirar', 'Estirar diez minutos.'], ['r-ropa', 'Preparar la ropa de entrenar.']];
+  const GRAB = new Set(FRASES.map(f => f[0]));   // hoy están todas
+  // textos que cambian: [cómo se reconocen, qué se oye]
+  const CASOS = [[/^hola, .*|^hola$/, 'hola'], [/^buenos dias/, 'dias'], [/^buenas tardes/, 'tardes'], [/^buenas noches/, 'noches'], [/^esto es lo que hay/, 'hay'], [/^soy brinco/, 'soy'],
+    [/^hoy toca (fuerza|velocidad|pliometria|resistencia|tecnica|partido|otro)\b/, m => 's-' + m[1]], [/^hoy toca descanso/, 'descanso'], [/^son 5 preguntas/, 'cinco'], [/^tu mejor .*cm/, 'mejor'], [/^mejor .* de .*cm/, 'mejorde'], [/^primer .* guardado/, 'primero'], [/^te lo recuerdo a las/, 'recuerdo'],
+    [/necesitan? atencion hoy/, 'atencion'], [/^tienes .* videos? sin ver/, 'videos'], [/^hoy hay sesion para/, 'equipo'], [/ya enviaron su bienestar/, 'bienestar'], [/: hoy$/, 'comphoy'], [/: (manana|en \d+ dias)$|^manana: /, 'compe'], [/^cuentame como te sientes hoy/, 'sientes']];
+  const nor = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¡!¿?."«»]/g, '').replace(/\s+/g, ' ').replace(/[,:;]$/, '').trim(), POR = new Map(FRASES.map(([k, t]) => [nor(t), k]));
+  // las grabaciones que dicen un texto de la app, en orden
+  function grabadas(t, hay = GRAB) {
+    const L = []; for (const f of String(t).split(/(?<=[.!?…])\s+/)) { const n = nor(f); if (!n) continue; if (/^hola\b.* soy brinco/.test(n)) { L.push('hola', 'soy'); continue; } let k = POR.get(n);
+      if (!k) { const c = CASOS.find(([re]) => re.test(n)); if (c) k = typeof c[1] === 'function' ? c[1](n.match(c[0])) : c[1]; }
+      if (!k && n.includes(':')) { const [a, b] = [n.slice(0, n.indexOf(':')), n.slice(n.indexOf(':') + 1).trim()].map(x => POR.get(x)); if (a && b) { L.push(a, b); continue; } }   // «Lo siguiente: mide tu primer salto»
+      if (k) L.push(k); }
+    return L.filter((k, i) => hay.has(k) && k !== L[i - 1]);
+  }
+  const ONDA = new Map();   // las ya bajadas, listas para sonar
+  const baja = k => { if (!ONDA.has(k)) ONDA.set(k, fetch(`./voces/lina/${k}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => new Promise((ok, no) => { const p = sndCtx(true).decodeAudioData(b, ok, no); p?.catch?.(no); })).then(b => { const d = b.getChannelData(0), n = Math.round(b.sampleRate / 50), E = []; let mx = 1e-3; for (let i = 0; i < d.length; i += n) { let s = 0; const f = Math.min(d.length, i + n); for (let j = i; j < f; j++) s += d[j] * d[j]; E.push(Math.sqrt(s / (f - i))); mx = Math.max(mx, E.at(-1)); } return { b, E: E.map(v => Math.min(1, v / mx)) }; }).catch(e => { ONDA.delete(k); throw e; })); return ONDA.get(k); };
+
+  const prepara = t => grabadas(t).forEach(k => { if (!ONDA.has(k)) fetch(`./voces/lina/${k}.mp3`).catch(() => {}); });   // para que suene al instante cuando la toquen
+
   // ---------- hablar ----------
   let turno = 0, fallos = 0, suyo = false, fuente = null, u = null, espera = 0, ritmo = 1, oye = null, TI = null;
   const hayWeb = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined', TTS = () => typeof NATIVE !== 'undefined' && NATIVE && window.Capacitor?.Plugins?.TextToSpeech || null;
@@ -63,19 +95,26 @@ const BVOZ = (() => {
   function calla() { turno++; clearTimeout(espera); try { fuente?.stop(); } catch {} fuente = null; if (suyo) { suyo = false; u = null; try { TTS() ? TTS().stop() : speechSynthesis.cancel(); } catch {} } }
   // o: { modo, lang, boca(f) recibe la función que da la apertura en cada cuadro (null al terminar), fin() }. Devuelve false si no va a sonar
   function di(texto, o) {
-    const l = o.lang ?? 'es', M = MODO[o.modo] ?? MODO.chispa, T = limpia(texto, l); if (!T) return false;
+    const l = o.lang ?? 'es', M = MODO[o.modo] ?? MODO.tel, T0 = String(texto), T = limpia(texto, l); if (!T) return false;
     const otra = hayWeb() && speechSynthesis.speaking && !suyo; if (otra || !TTS() && o.modo !== 'bips' && navigator.userActivation?.hasBeenActive === false) return false;   // antes del primer toque el navegador no deja; la voz de la clase, de la cámara o del GPS va primero
     const seguia = suyo; calla(); const yo = turno, vivo = () => yo === turno, acaba = () => { if (!vivo()) return; clearTimeout(espera); suyo = false; u = null; fuente = null; turno++; o.fin?.(); };
     const falla = () => { if (++fallos > 1) MODO.falla = l; };   // a la segunda ya no lo intenta más en esta visita
-    const conBips = () => { const b = bips(T, l, M.tono === 1 ? 1 : .7); if (!b) return acaba(); let s = null; try { s = suena(b); } catch {} if (!s) return acaba(); fuente = s; const ac = s.context, t0 = ac.currentTime + (ac.outputLatency || ac.baseLatency || 0); s.onended = acaba;
+    const conBips = () => { const b = bips(T, l); if (!b) return acaba(); let s = null; try { s = suena(b); } catch {} if (!s) return acaba(); fuente = s; const ac = s.context, t0 = ac.currentTime + (ac.outputLatency || ac.baseLatency || 0); s.onended = acaba;
       const r0 = performance.now(); o.boca?.(() => { if (!vivo()) return null; const x = ac.currentTime - t0; if (x > b.P.t || performance.now() - r0 > b.P.t * 1e3 + 1500) return null; return boca(b.P, x); }); };
+    // grabada: las frases van seguidas, con un respiro entre una y otra, y la boca se abre con el volumen real de cada instante
+    if (o.modo === 'lina' && l === 'es') { const K = grabadas(T0); if (K.length) {
+      const RES = .2; Promise.all(K.map(baja)).then(V => { if (!vivo()) return; const ac = sndCtx(true), g = ac.createGain(); g.gain.value = 1; g.connect(SND.out); let x = ac.currentTime + .03; const S = V.map(v => { const s = ac.createBufferSource(); s.buffer = v.b; s.connect(g); s.start(x); const q = { s, x, d: v.b.duration, E: v.E }; x += v.b.duration + RES; return q; });
+        fuente = { stop: () => S.forEach(q => { try { q.s.stop(); } catch {} }) }; S.at(-1).s.onended = acaba; const lat = ac.outputLatency || ac.baseLatency || 0, fin = x + 1, r0 = performance.now(), dura = (x - ac.currentTime) * 1e3 + 1500;
+        o.boca?.(() => { if (!vivo() || ac.currentTime > fin || performance.now() - r0 > dura) return null; const t = ac.currentTime - lat, q = S.find(q => t >= q.x && t < q.x + q.d); return q ? Math.min(.95, (q.E[Math.floor((t - q.x) * 50)] ?? 0) * 1.15) : 0; }); })
+        .catch(() => { if (vivo()) { calla(); di(texto, { ...o, modo: 'tel' }); } });   // sin conexión y sin guardar todavía: la del teléfono
+      return true; }
+      if (GRAB.size) { calla(); return false; } }   // nada de eso está grabado: queda escrito
     if (o.modo === 'bips' || sinVoz(l)) { conBips(); return true; }
     // con la voz del teléfono no se conoce la onda: la boca sigue las sílabas al ritmo medido en la frase anterior y se corrige con cada palabra que avisa el sistema
     const P = silabas(T, l), k = () => M.rate / ritmo; let t0 = 0, corre = 0, avisos = 0;
     const arranca = () => { if (!vivo() || t0) return; t0 = performance.now(); fallos = 0; clearTimeout(espera); o.boca?.(() => { if (!vivo()) return null; const x = (performance.now() - t0) / 1e3 * k() + corre; if (x > P.t + 14) { return null; } return x > P.t ? .16 + .3 * Math.abs(Math.sin(x * 9)) : boca(P, x); }); };
     const palabra = i => { if (!t0) arranca(); const s = P.S.find(q => q.i >= i); if (s) { corre = s.x - (performance.now() - t0) / 1e3 * k(); avisos++; } };
     const termina = () => { if (vivo() && t0 && !avisos && P.t > 1) { const real = (performance.now() - t0) / 1e3, r = real / (P.t / M.rate); if (r > .5 && r < 2) ritmo = ritmo * .4 + r * .6; } acaba(); };
-    try { const c = bips('a. i!', l, M.tono); c.g = .3; suena(c); } catch {}   // dos bips de entrada: así se nota que es él
     suyo = true; const N = TTS();
     if (N) { const LG = { es: ['es-US', 'es-MX', 'es-ES'], pt: ['pt-BR', 'pt-PT'], en: ['en-US'] }[l] ?? ['es-US'], va = i => { if (!vivo()) return; N.speak({ text: T, lang: LG[i], rate: M.rate, pitch: M.pitch, queueStrategy: 0 }).then(termina, () => { if (!vivo()) return; t0 = 0; if (LG[i + 1]) va(i + 1); else { suyo = false; conBips(); } }); espera = setTimeout(arranca, 280); };
       oye = palabra; if (!TI) try { TI = N.addListener('onRangeStart', e => oye?.(e.start)); } catch {} va(0); return true; }
@@ -87,6 +126,6 @@ const BVOZ = (() => {
     seguia ? setTimeout(habla, 90) : habla(); return true;
   }
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) calla(); });
-  return { di, calla, sinVoz, voz, bips, silabas, boca, limpia, get habla() { return suyo || !!fuente; } };
+  return { di, calla, sinVoz, voz, bips, FRASES, GRAB, grabadas, prepara, conLina: () => GRAB.size > 0, silabas, boca, limpia, get habla() { return suyo || !!fuente; } };
 })();
 if (typeof module !== 'undefined') module.exports = BVOZ;

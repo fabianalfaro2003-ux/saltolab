@@ -41,7 +41,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request).then(res => {
     if (res.ok && isModel(e.request.url)) { const copy = res.clone(); caches.open(MODELS).then(c => c.put(e.request, copy)); }
-    else if (res.ok && e.request.url.startsWith(self.registration.scope) && /\.(webp|jpe?g|png)$|\/i18n\/.*\.json$|\/vendor\/.*\.(m?js|css)$/i.test(new URL(e.request.url).pathname)) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }   // fotos, idioma y mapa al usarlos: quedan para usarlos sin internet
+    else if (res.ok && e.request.url.startsWith(self.registration.scope) && /\.(webp|jpe?g|png|mp3)$|\/i18n\/.*\.json$|\/vendor\/.*\.(m?js|css)$/i.test(new URL(e.request.url).pathname)) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }   // fotos, voz, idioma y mapa al usarlos: quedan para usarlos sin internet
     return res;
   })));
 });
