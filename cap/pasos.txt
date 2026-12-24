@@ -1,0 +1,49 @@
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 2614 ms
+Starting: Intent { cmp=co.impetu.brinco/.Inicio }
+Status: ok
+LaunchState: COLD
+Activity: co.impetu.brinco/.Inicio
+TotalTime: 2609
+WaitTime: 2619
+Complete
+saluda: 885 -160
+antes: 885 1727
+otra: 885 1727
+antes: 885 1727
+arrastrado: 346 827
+paseo1: 346 827
+paseo2: 346 827
+paseo3: 346 827
+paseo4: 540 827
+paseo5: 540 827
+paseo6: 540 827
+Starting: Intent { act=android.intent.action.VIEW dat=content://media/... }
+args: [-p, com.google.android.apps.photos, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "com.google.android.apps.photos"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="com.google.android.apps.photos"
+data="android.intent.category.LAUNCHER"
+tras apagar la pantalla: ventanas flotantes 2
+antes: 152 827
+guardado: ventanas flotantes 1
+servicios vivos: 0
+--------- beginning of main
+12-24 01:47:00.047  3557  3557 I Brinco  : POS 885 -160
+12-24 01:47:00.047  3557  3557 I Brinco  : POS 885 -160
+12-24 01:47:05.040  3557  3557 I Brinco  : voz {"ac":"running","t":0.7253333333333334,"habla":true,"corre":true} https://brinco.local/suelto.js:6
+12-24 01:47:09.523  3557  3557 I Brinco  : POS 885 1727
+12-24 01:47:15.465  3557  3557 I Brinco  : POS 885 1727
+12-24 01:47:16.378  3557  3557 I Brinco  : voz {"ac":"running","t":11.898666666666667,"habla":true,"corre":true} https://brinco.local/suelto.js:6
+12-24 01:47:28.741  3557  3557 I Brinco  : POS 885 1727
+12-24 01:47:29.652  3557  3557 I Brinco  : voz {"ac":"running","t":25.16,"habla":true,"corre":true} https://brinco.local/suelto.js:6
+12-24 01:47:39.958  3557  3557 I Brinco  : POS 346 827
+12-24 01:47:56.414  3557  3557 I Brinco  : POS 540 827
+12-24 01:48:20.783  3557  3557 I Brinco  : POS 246 774
+12-24 01:48:21.756  3557  3557 I Brinco  : POS 152 827
