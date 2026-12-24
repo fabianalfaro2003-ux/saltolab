@@ -78,8 +78,9 @@ public class Flota extends Service {
   }
   private Intent abre() { Intent i = getPackageManager().getLaunchIntentForPackage(getPackageName()); return (i == null ? new Intent() : i).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); }
   @SuppressWarnings("deprecation") private WindowManager.LayoutParams ventana(int w, int hh, int mas) {
-    WindowManager.LayoutParams p = new WindowManager.LayoutParams(w, hh, Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | ((getApplicationInfo().flags & ApplicationInfo.FLAG_HARDWARE_ACCELERATED) != 0 ? WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED : 0) | mas, PixelFormat.TRANSLUCENT);
-    p.gravity = Gravity.TOP | Gravity.START; return p;
+    WindowManager.LayoutParams p = new WindowManager.LayoutParams(w, hh, Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | ((getApplicationInfo().flags & ApplicationInfo.FLAG_HARDWARE_ACCELERATED) != 0 ? WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED : 0) | mas, PixelFormat.TRANSLUCENT);
+    p.gravity = Gravity.TOP | Gravity.START; if (Build.VERSION.SDK_INT >= 28) p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+    if (Build.VERSION.SDK_INT >= 30) p.setFitInsetsTypes(0); return p;   // el origen es la esquina de la pantalla, no debajo de la barra de arriba
   }
   private void mide() { Point p = new Point(); wm.getDefaultDisplay().getRealSize(p); ancho = p.x; alto = p.y; }
 
@@ -138,7 +139,7 @@ public class Flota extends Service {
         case MotionEvent.ACTION_UP: v.computeCurrentVelocity(1000); float vx = v.getXVelocity(), vy = v.getYVelocity(); v.recycle(); v = null;
           if (!coge) { if (globo != null) { js("B.calla()"); callaTts(); sinGlobo(); } else js("B.toca()"); luego(); return true; }
           coge = false; boolean g = encima; sinMeta(); if (g) { stopSelf(); return true; }
-          js("B.suelta()"); float a = pw.x, b = pw.y, fx = vx * .16f, fy = vy * .16f; if (Math.hypot(vx, vy) > dp(250)) anima(420, new DecelerateInterpolator(1.8f), t -> pon(a + fx * t, Math.max(0, b + fy * t))); else pon(a, Math.max(0, b)); luego(); return true;
+          js("B.suelta()"); float a = pw.x, b = pw.y, fx = vx * .16f, fy = vy * .16f; if (Math.hypot(vx, vy) > dp(250)) anima(420, new DecelerateInterpolator(1.8f), t -> pon(a + fx * t, Math.max(dp(24), b + fy * t))); else pon(a, Math.max(dp(24), b)); luego(); return true;
         case MotionEvent.ACTION_CANCEL: if (v != null) { v.recycle(); v = null; } coge = false; sinMeta(); luego(); return true;
       }
       return true;
@@ -156,7 +157,7 @@ public class Flota extends Service {
     if (Log.isLoggable("Brinco", Log.DEBUG)) Log.i("Brinco", "ABRIR " + (pg.x + dp(56)) + " " + (pg.y + pg.height - dp(24)));
     h.removeCallbacks(quita); h.postDelayed(quita, 6500);
   }
-  private void sitio() { int gw = pg.width, gh = pg.height, y = pw.y + dp(22) - gh; pg.x = Math.max(dp(8), Math.min(ancho - gw - dp(8), pw.x + W / 2 - gw / 2)); pg.y = y < dp(30) ? pw.y + H : y; }
+  private void sitio() { int gw = pg.width, gh = pg.height, y = pw.y + dp(22) - gh; pg.x = Math.max(dp(8), Math.min(ancho - gw - dp(8), pw.x + W / 2 - gw / 2)); pg.y = y < dp(48) ? pw.y + H : y; }
   private void junto() { sitio(); wm.updateViewLayout(globo, pg); }
   private void sinGlobo() { h.removeCallbacks(quita); if (globo != null) { wm.removeView(globo); globo = null; } }
 
