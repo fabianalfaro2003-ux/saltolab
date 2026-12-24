@@ -1,0 +1,10 @@
+{
+  "name": "brinco-suelto",
+  "version": "1.0.0",
+  "description": "Brinco, la mascota de Ímpetu, encima de las otras apps y sin recuadro. Plugin de Capacitor, solo Android.",
+  "private": true,
+  "license": "UNLICENSED",
+  "files": ["android/build.gradle", "android/src/"],
+  "peerDependencies": { "@capacitor/core": ">=6.0.0" },
+  "capacitor": { "android": { "src": "android" } }
+}
