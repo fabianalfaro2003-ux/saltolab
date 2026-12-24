@@ -387,8 +387,9 @@ const masSu = { P: NATIVE && Capacitor.isPluginAvailable?.('BrincoSuelto') !== f
     if (!masSu.P || !$('#masOSu')) return; const c = $('#masCue'), re = () => { const y = c.scrollTop; masOpV(true); c.scrollTop = y; $('#masOSu')?.focus({ preventScroll: true }); }, di = t => { const m = $('#masSuMsg'); if (m) m.textContent = t; };
     $('#masOSu').onchange = async e => {
       if (!e.target.checked) { masGuarda({ suelto: false }); return re(); }
-      e.target.disabled = true; di(mL('Activa «Mostrar sobre otras apps» para Ímpetu y vuelve aquí.', 'Turn on “Display over other apps” for Ímpetu and come back here.', 'Ative «Sobrepor a outros apps» para o Ímpetu e volte aqui.'));
-      try { const r = await masSu.P.permiso(); if (!r.permiso) { re(); return di(mL('Sin ese permiso no puedo salir. Si Android no te deja activarlo, abre la información de la app Ímpetu, toca los tres puntos y elige «Permitir ajustes restringidos».', 'I can’t come out without that permission. If Android won’t let you turn it on, open Ímpetu’s app info, tap the three dots and choose “Allow restricted settings”.', 'Sem essa permissão não posso sair. Se o Android não deixar ativar, abra as informações do app Ímpetu, toque nos três pontos e escolha «Permitir configurações restritas».')); }
+      e.target.disabled = true; di(mL('Busca Ímpetu en la lista, activa «Mostrar sobre otras apps» y vuelve aquí.', 'Find Ímpetu in the list, turn on “Display over other apps” and come back here.', 'Procure o Ímpetu na lista, ative «Sobrepor a outros apps» e volte aqui.'));
+      masGuarda({ suPide: Date.now() });   // por si el teléfono cierra la app mientras está en los ajustes
+      try { const r = await masSu.P.permiso(); masGuarda({ suPide: 0 }); if (!r.permiso) { re(); return di(mL('Sin ese permiso no puedo salir. Si Android no te deja activarlo, abre la información de la app Ímpetu, toca los tres puntos y elige «Permitir ajustes restringidos».', 'I can’t come out without that permission. If Android won’t let you turn it on, open Ímpetu’s app info, tap the three dots and choose “Allow restricted settings”.', 'Sem essa permissão não posso sair. Se o Android não deixar ativar, abra as informações do app Ímpetu, toque nos três pontos e escolha «Permitir configurações restritas».')); }
         await masSu.P.avisos().catch(() => {}); masGuarda({ suelto: true }); re(); di(mL('Listo. Sal de Ímpetu y voy contigo.', 'Done. Leave Ímpetu and I’ll come along.', 'Pronto. Saia do Ímpetu e eu vou com você.')); }
       catch { re(); di(mL('Tu teléfono no me dejó salir.', 'Your phone didn’t let me out.', 'Seu celular não me deixou sair.')); }
     };
@@ -406,6 +407,7 @@ function masPinta() {
   const mb = $('#meMMas'); if (mb) { mb.setAttribute('translate', 'no'); mb.onclick = () => { masGuarda({ on: !MAS.cfg.on }); masPinta(); if (MAS.cfg.on) { meClose(); masSalta(); } }; }
   if (masNat.P) masNat.P.addListener('localNotificationActionPerformed', a => { const ir = a.notification?.extra?.ir; if (ir) masIr(ir); });
   masPinta(); MAS.cnt = masCuenta(); masProx();
+  if (masSu.P && MAS.cfg.suPide) { const ya = Date.now() - MAS.cfg.suPide < 6e5; masGuarda({ suPide: 0 }); if (ya) masSu.P.estado().then(r => r.permiso && masGuarda({ suelto: true })).catch(() => {}); }
   MAS.entra = true; setTimeout(masSaluda, 1700); setInterval(masReloj, 15000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { MAS.fuera = Date.now(); masEnvia().catch(() => {}); } else { if (MAS.fuera && Date.now() - MAS.fuera >= MAS_VUELVE) MAS.entra = MAS.vuelve = true; masPose(); masReloj(); masProx(); masSaluda(); masHabla(); } });
 })();
