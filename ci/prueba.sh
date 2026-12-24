@@ -22,12 +22,12 @@ js "document.querySelector('#masOSu').click()"; sleep 4; foto 03-permiso; vivo p
 read TX TY < <(toca 'text="Ímpetu"'); $A shell input tap $TX $TY; sleep 2; read TX TY < <(toca 'text="Allow display over'); echo "permiso: $TX $TY"; [ -n "$TX" ] && $A shell input tap 940 $TY; sleep 2; foto 04-permiso-dado
 $A shell appops get $P SYSTEM_ALERT_WINDOW; for i in 1 2 3; do $A shell dumpsys activity activities | grep -m1 'ResumedActivity' | grep -q "$P" && break; $A shell input keyevent BACK; sleep 2; done
 sleep 2; foto 05-avisos; read TX TY < <(toca 'permission_allow_button'); echo "avisos: $TX $TY"; [ -n "$TX" ] && $A shell input tap $TX $TY; sleep 3; foto 06-activo; vivo activo; js "(async()=>JSON.stringify([MAS.cfg.suelto,document.querySelector('#masSuMsg').textContent,await masSu.P.estado()]))()"
-ve "dentro de la app"; $A shell input keyevent HOME; for i in $(seq 12); do $A logcat -d -s Brinco | grep -q "voz {" && break; sleep 1; done; foto 07-sale; vivo sale; ve "fuera de la app"; sleep 7
+js "masGuarda({pasea:false});1"; ve "dentro de la app"; $A shell input keyevent HOME; for i in $(seq 12); do $A logcat -d -s Brinco | grep -q "voz {" && break; sleep 1; done; foto 07-sale; vivo sale; ve "fuera de la app"; sleep 7
 donde POS antes; $A shell input tap $X $Y; sleep 2; foto 08-habla; ve "hablando"; sleep 6
 $A shell cmd statusbar expand-notifications; sleep 2; foto 09-aviso; $A shell cmd statusbar collapse; sleep 1
 donde POS antes; $A shell input swipe $X $Y 330 900 900; sleep 2; foto 10-movido
-donde POS antes; $A shell input tap $X $Y; sleep 2; donde ABRIR boton; $A shell input tap $X $Y; sleep 3; foto 11-abre-impetu; ve "tras Abrir Ímpetu"
+$A shell input tap $X $Y; sleep 7; donde POS antes; $A shell input tap $X $Y; sleep 2; donde ABRIR boton; $A shell input tap $X $Y; sleep 3; foto 11-abre-impetu; ve "tras Abrir Ímpetu"
 $A shell input keyevent HOME; sleep 6; ve "vuelve a salir"; for n in 1 2 3; do $A shell am start -n $P/.MainActivity > /dev/null; $A shell input keyevent HOME; done; sleep 5; ve "entrar y salir rápido"
 sleep 3; donde POS antes; $A shell input motionevent DOWN $X $Y; for i in 1 2 3 4 5 6; do $A shell input motionevent MOVE $(( X + (540-X)*i/6 )) $(( Y + (2140-Y)*i/6 )); done; sleep 1; foto 12-guardar; $A shell input motionevent UP 540 2140; sleep 2; foto 13-guardado; ve "guardado"
-$A shell am start -W -n $P/.MainActivity > /dev/null; sleep 2; js "masGuarda({suelto:false});'apagado'"; sleep 1; $A shell input keyevent HOME; sleep 4; ve "con el interruptor apagado"
-$A shell pkill -INT screenrecord; sleep 3; $A pull /sdcard/v.mp4 cap/video.mp4; $A logcat -d -s Brinco AndroidRuntime:E ActivityManager:W | tail -60
+$A shell am start -W -n $P/.MainActivity > /dev/null; sleep 2; js "masGuarda({pasea:true});1"; $A shell input keyevent HOME; for i in 1 2 3 4 5 6 7; do sleep 4; donde POS paseo$i; done; foto 14-paseo; $A shell am start -W -n $P/.MainActivity > /dev/null; sleep 2; ve "de vuelta en la app"; js "masGuarda({suelto:false});'apagado'"; sleep 1; $A shell input keyevent HOME; sleep 4; ve "con el interruptor apagado"
+$A shell pkill -INT screenrecord; sleep 3; $A pull /sdcard/v.mp4 cap/video.mp4; $A logcat -d -s Brinco AndroidRuntime:E | grep -v 'POS ' | tail -40
