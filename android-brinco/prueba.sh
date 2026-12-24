@@ -1,6 +1,6 @@
 #!/bin/bash
 # En el teléfono simulado: instala, da el permiso, saca a Brinco, lo toca, lo arrastra, lo deja pasear y lo guarda. Guarda capturas y el registro
-cd "$(dirname "$0")"; mkdir -p cap; A=$ANDROID_HOME/platform-tools/adb; foto() { $A exec-out screencap -p > cap/$1.png; }
+cd "$(dirname "$0")"; mkdir -p cap; A="timeout 25 $ANDROID_HOME/platform-tools/adb"; foto() { $A exec-out screencap -p > cap/$1.png; }
 pos() { $A shell dumpsys window windows | grep -A 12 "co.impetu.brinco}" | grep -o "Requested w=[0-9]* h=[0-9]*\|frame=\[[-0-9,]*\]\[[-0-9,]*\]" | tr '\n' ' '; echo " <- $1"; }
 sleep 12; $A install -r sal/brinco-pruebas.apk; $A logcat -c
 $A shell am start -W -n co.impetu.brinco/.Inicio; sleep 4; foto 01-inicio-sin-permiso
