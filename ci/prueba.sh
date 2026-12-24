@@ -31,3 +31,4 @@ $A shell input keyevent HOME; sleep 6; ve "vuelve a salir"; for n in 1 2 3; do $
 sleep 3; donde POS antes; $A shell input motionevent DOWN $X $Y; for i in 1 2 3 4 5 6; do $A shell input motionevent MOVE $(( X + (540-X)*i/6 )) $(( Y + (2140-Y)*i/6 )); done; sleep 1; foto 12-guardar; $A shell input motionevent UP 540 2140; sleep 2; foto 13-guardado; ve "guardado"
 $A shell am start -W -n $P/.MainActivity > /dev/null; sleep 2; js "masGuarda({pasea:true});1"; $A shell input keyevent HOME; for i in 1 2 3 4 5 6 7; do sleep 4; donde POS paseo$i; done; foto 14-paseo; $A shell am start -W -n $P/.MainActivity > /dev/null; sleep 2; ve "de vuelta en la app"; js "masGuarda({suelto:false});'apagado'"; sleep 1; $A shell input keyevent HOME; sleep 4; ve "con el interruptor apagado"
 $A shell pkill -INT screenrecord; sleep 3; $A pull /sdcard/v.mp4 cap/video.mp4; $A logcat -d -s Brinco AndroidRuntime:E | grep -v 'POS ' | tail -40
+
