@@ -1,0 +1,45 @@
+# Mete la pieza de Brinco en una copia de Ímpetu hecha con Capacitor y la prueba en dos teléfonos simulados. Solo en su rama.
+name: Pieza de Brinco (prueba)
+on:
+  push:
+    branches: [brinco-pieza-prueba]
+permissions:
+  contents: write
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { api: [34, 35] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Compila
+        run: |
+          mkdir -p ci/cap; exec > >(tee ci/cap/compila.txt) 2>&1
+          mkdir app && cd app && cp ../ci/capacitor.config.json . && mkdir www && (cd .. && git ls-files | grep -v '^ci/\|^.github\|^google-play\|^supabase' | tar cf - -T -) | tar xf - -C www
+          npm init -y > /dev/null; npm install @capacitor/core @capacitor/android @capacitor/cli @capacitor/app
+          npm install https://github.com/${{ github.repository }}/archive/refs/heads/brinco-pieza.tar.gz
+          npx cap add android; npx cap sync android; cd android && ./gradlew -q assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../../app.apk; ls -l ../../app.apk; grep -o 'versionName.*\|"@capacitor/android.*' ../package.json
+          $(ls -d $ANDROID_HOME/build-tools/3* | sort -V | tail -1)/aapt2 dump badging ../../app.apk | grep -i "package:\|permission\|sdk"
+      - name: Teléfono simulado
+        timeout-minutes: 14
+        continue-on-error: true
+        run: |
+          exec > >(tee ci/cap/arranque.txt) 2>&1
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          I="system-images;android-${{ matrix.api }};google_apis;x86_64"; SM=$(ls -d $ANDROID_HOME/cmdline-tools/*/bin | sort -V | tail -1); yes | $SM/sdkmanager "emulator" "platform-tools" "$I" > /dev/null
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME; echo no | $SM/avdmanager create avd -n t -k "$I" -d pixel_6 > /dev/null
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 > emu.log 2>&1 &
+          timeout 100 $ANDROID_HOME/platform-tools/adb wait-for-device || { tail -40 emu.log; exit 1; }; for i in $(seq 60); do [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; echo "arranque: $SECONDS s"
+          timeout 420 bash ci/prueba.sh > ci/cap/pasos.txt 2>&1 || true
+          $ANDROID_HOME/platform-tools/adb emu kill || true
+      - name: Deja la salida en su rama
+        if: always()
+        run: |
+          mkdir salida && cp -r ci/cap salida/ && cp app.apk salida/ 2>/dev/null || true
+          cd salida && git init -q -b s && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Salida ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" s:brinco-pieza-salida-${{ matrix.api }}
