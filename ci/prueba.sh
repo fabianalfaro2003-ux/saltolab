@@ -27,7 +27,8 @@ js "masGuarda({pasea:false});1"; $A shell dumpsys package $P | grep 'POST_NOTIFI
 donde POS antes; $A shell input tap $X $Y; sleep 2; foto 08-habla; ve "hablando"; sleep 6
 $A shell cmd statusbar expand-notifications; sleep 2; foto 09-aviso; $A shell pidof $P || muerte; $A shell cmd statusbar collapse; sleep 1
 donde POS antes; $A shell input swipe $X $Y 330 900 900; sleep 2; foto 10-movido
-$A shell input tap $X $Y; sleep 7; donde POS antes; $A shell input tap $X $Y; sleep 2; donde ABRIR boton; $A shell input tap $X $Y; sleep 5; foto 11-abre-impetu; ve "tras Abrir Ímpetu"
+sleep 9; donde POS antes; $A shell input motionevent DOWN $X $Y; for i in 1 2 3 4 5 6 7 8; do $A shell input motionevent MOVE $(( X + 20*i )) $(( Y - 25*i )); sleep .4; done; $A shell input motionevent UP $(( X + 160 )) $(( Y - 200 )); sleep 2; foto 10b-suelto; sleep 7
+donde POS antes; $A shell input tap $X $Y; sleep 2; donde ABRIR boton; $A shell input tap $X $Y; sleep 5; foto 11-abre-impetu; ve "tras Abrir Ímpetu"
 $A shell input keyevent HOME; sleep 6; ve "vuelve a salir"; for n in 1 2 3; do $A shell am start -n $P/.MainActivity > /dev/null; $A shell input keyevent HOME; done; sleep 5; ve "entrar y salir rápido"
 sleep 3; donde POS antes; $A shell input motionevent DOWN $X $Y; for i in 1 2 3 4 5 6; do $A shell input motionevent MOVE $(( X + (540-X)*i/6 )) $(( Y + (2140-Y)*i/6 )); done; sleep 1; foto 12-guardar; $A shell input motionevent UP 540 2140; sleep 2; foto 13-guardado; ve "guardado"
 $A shell am start -W -n $P/.MainActivity > /dev/null; sleep 2; js "masGuarda({pasea:true});1"; $A shell input keyevent HOME; for i in 1 2 3 4 5 6 7; do sleep 4; donde POS paseo$i; done; foto 14-paseo; $A shell am start -W -n $P/.MainActivity > /dev/null; sleep 2; ve "de vuelta en la app"; js "masGuarda({suelto:false});'apagado'"; sleep 1; $A shell input keyevent HOME; sleep 4; ve "con el interruptor apagado"
