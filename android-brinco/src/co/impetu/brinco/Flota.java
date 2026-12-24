@@ -105,7 +105,7 @@ public class Flota extends Service {
   private void para() { if (va != null) { va.cancel(); va = null; } }
   private void anima(long ms, android.animation.TimeInterpolator t, java.util.function.Consumer<Float> f) { para(); va = ValueAnimator.ofFloat(0, 1); va.setDuration(ms); if (t != null) va.setInterpolator(t); va.addUpdateListener(a -> f.accept((Float) a.getAnimatedValue())); va.start(); }
   private void cae() { float y1 = alto * .62f; anima(900, new android.view.animation.BounceInterpolator(), t -> pon(pw.x, -H + (y1 + H) * t)); h.postDelayed(() -> js("B.llega()"), 950); luego(); }
-  private void luego() { h.removeCallbacks(pasea); if (web != null && !apagada && pref().getBoolean("paseo", true)) h.postDelayed(pasea, 9000 + (long) (Math.random() * 14000)); }
+  private void luego() { h.removeCallbacks(pasea); if (web != null) Log.i("Brinco", "POS " + (pw.x + W / 2) + " " + (pw.y + H * 6 / 10)); if (web != null && !apagada && pref().getBoolean("paseo", true)) h.postDelayed(pasea, 9000 + (long) (Math.random() * 14000)); }
   // un paseo: de uno a tres brincos hacia donde haya sitio
   private void paseo() {
     if (web == null || coge || globo != null) { luego(); return; } int n = 1 + (int) (Math.random() * 3), d = pw.x + W / 2 < ancho * .3 ? 1 : pw.x + W / 2 > ancho * .7 ? -1 : Math.random() < .5 ? 1 : -1;
