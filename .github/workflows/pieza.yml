@@ -19,12 +19,17 @@ jobs:
       - name: Compila
         run: |
           mkdir -p ci/cap; exec > >(tee ci/cap/compila.txt) 2>&1
-          mkdir app && cd app && cp ../ci/capacitor.config.json . && mkdir www && (cd .. && git ls-files | grep -v '^ci/\|^.github\|^google-play\|^supabase' | tar cf - -T -) | tar xf - -C www; echo '#intro{display:none!important}*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;animation-duration:.01s!important}' > www/ci.css; sed -i 's#</head>#<link rel=stylesheet href=./ci.css></head>#' www/index.html
-          npm init -y > /dev/null; npm install @capacitor/core @capacitor/android @capacitor/cli @capacitor/app
+          mkdir app && cd app && cp ../ci/capacitor.config.json . && mkdir www && (cd .. && git ls-files | grep -v '^ci/\|^.github\|^google-play\|^supabase\|^sonidos' | tar cf - -T -) | tar xf - -C www
+          npm init -y > /dev/null; npm install @capacitor/core @capacitor/android @capacitor/cli @capacitor/app @capacitor/local-notifications @capacitor-community/text-to-speech @capacitor-community/bluetooth-le @capacitor-community/background-geolocation @capacitor-community/speech-recognition
           npm install https://github.com/${{ github.repository }}/archive/refs/heads/brinco-pieza.tar.gz
-          npx cap add android; npx cap sync android; sed -i 's/<application/<application android:hardwareAccelerated="false"/' android/app/src/main/AndroidManifest.xml   # solo aquí: el simulador no tiene tarjeta gráfica y se cae
-          cd android && ./gradlew -q assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../../app.apk; ls -l ../../app.apk; grep -o 'versionName.*\|"@capacitor/android.*' ../package.json
-          $(ls -d $ANDROID_HOME/build-tools/3* | sort -V | tail -1)/aapt2 dump badging ../../app.apk | grep -i "package:\|permission\|sdk"
+          npx cap add android; npx cap sync android; cd ..; pip install -q pillow; python3 ci/arte.py
+          # la de verdad, sin firmar
+          cd app/android; [ ${{ matrix.api }} = 34 ] && ./gradlew -q assembleRelease && cp app/build/outputs/apk/release/app-release-unsigned.apk ../../impetu-sin-firma.apk; cd ../..
+          # la del simulador: no tiene tarjeta gráfica y se cae, así que dibuja por software, sin 3D ni desenfoques
+          echo '#intro{display:none!important}*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;animation-duration:.01s!important}' > app/www/ci.css; sed -i 's#</head>#<link rel=stylesheet href=./ci.css></head>#' app/www/index.html
+          sed -i 's/<application/<application android:hardwareAccelerated="false"/' app/android/app/src/main/AndroidManifest.xml
+          cd app; npx cap copy android; cd android; ./gradlew -q assembleDebug; cp app/build/outputs/apk/debug/app-debug.apk ../../app.apk; ls -l ../../*.apk
+          $(ls -d $ANDROID_HOME/build-tools/3* | sort -V | tail -1)/aapt2 dump badging ../../app.apk | grep -i "package:\|permission\|sdk\|label"
       - name: Teléfono simulado
         timeout-minutes: 14
         continue-on-error: true
@@ -41,6 +46,6 @@ jobs:
       - name: Deja la salida en su rama
         if: always()
         run: |
-          mkdir salida && cp -r ci/cap salida/ && cp app.apk emu.log salida/ 2>/dev/null || true
+          mkdir salida && cp -r ci/cap salida/ && cp impetu-sin-firma.apk emu.log salida/ 2>/dev/null || true
           cd salida && git init -q -b s && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Salida ${{ github.sha }}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" s:brinco-pieza-salida-${{ matrix.api }}

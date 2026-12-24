@@ -1,1 +1,1 @@
-{ "appId": "co.impetu.app", "appName": "Ímpetu", "webDir": "www" }
+{ "appId": "co.impetu.app.prueba", "appName": "Ímpetu (prueba)", "webDir": "www", "backgroundColor": "#0c1010", "plugins": { "SystemBars": { "style": "DARK" } } }
