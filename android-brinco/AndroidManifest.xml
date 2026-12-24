@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="co.impetu.brinco" android:versionCode="1" android:versionName="0.1">
+  <!-- app de prueba: sin permiso de internet, no lee ni envía nada -->
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+  <application android:label="@string/app" android:icon="@mipmap/icono" android:theme="@style/Tema" android:allowBackup="false" android:hardwareAccelerated="true">
+    <activity android:name=".Inicio" android:exported="true" android:launchMode="singleTask">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+    <service android:name=".Flota" android:exported="false" android:foregroundServiceType="specialUse">
+      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Mascota que la persona saca a la pantalla y guarda cuando quiere"/>
+    </service>
+  </application>
+</manifest>
