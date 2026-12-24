@@ -19,10 +19,11 @@ jobs:
       - name: Compila
         run: |
           mkdir -p ci/cap; exec > >(tee ci/cap/compila.txt) 2>&1
-          mkdir app && cd app && cp ../ci/capacitor.config.json . && mkdir www && (cd .. && git ls-files | grep -v '^ci/\|^.github\|^google-play\|^supabase' | tar cf - -T -) | tar xf - -C www
+          mkdir app && cd app && cp ../ci/capacitor.config.json . && mkdir www && (cd .. && git ls-files | grep -v '^ci/\|^.github\|^google-play\|^supabase' | tar cf - -T -) | tar xf - -C www; echo '#intro{display:none!important}*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;animation-duration:.01s!important}' > www/ci.css; sed -i 's#</head>#<link rel=stylesheet href=./ci.css></head>#' www/index.html
           npm init -y > /dev/null; npm install @capacitor/core @capacitor/android @capacitor/cli @capacitor/app
           npm install https://github.com/${{ github.repository }}/archive/refs/heads/brinco-pieza.tar.gz
-          npx cap add android; npx cap sync android; cd android && ./gradlew -q assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../../app.apk; ls -l ../../app.apk; grep -o 'versionName.*\|"@capacitor/android.*' ../package.json
+          npx cap add android; npx cap sync android; sed -i 's/<application/<application android:hardwareAccelerated="false"/' android/app/src/main/AndroidManifest.xml   # solo aquí: el simulador no tiene tarjeta gráfica y se cae
+          cd android && ./gradlew -q assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../../app.apk; ls -l ../../app.apk; grep -o 'versionName.*\|"@capacitor/android.*' ../package.json
           $(ls -d $ANDROID_HOME/build-tools/3* | sort -V | tail -1)/aapt2 dump badging ../../app.apk | grep -i "package:\|permission\|sdk"
       - name: Teléfono simulado
         timeout-minutes: 14
@@ -33,7 +34,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           I="system-images;android-${{ matrix.api }};google_apis;x86_64"; SM=$(ls -d $ANDROID_HOME/cmdline-tools/*/bin | sort -V | tail -1); yes | $SM/sdkmanager "emulator" "platform-tools" "$I" > /dev/null
           export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME; echo no | $SM/avdmanager create avd -n t -k "$I" -d pixel_6 > /dev/null
-          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -no-audio > emu.log 2>&1 &
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 3 -no-audio > emu.log 2>&1 &
           timeout 100 $ANDROID_HOME/platform-tools/adb wait-for-device || { tail -40 emu.log; exit 1; }; for i in $(seq 60); do [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; echo "arranque: $SECONDS s"
           timeout 330 bash ci/prueba.sh > ci/cap/pasos.txt 2>&1 || true
           $ANDROID_HOME/platform-tools/adb emu kill || true
