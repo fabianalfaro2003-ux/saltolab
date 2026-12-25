@@ -4,7 +4,7 @@
 // el archivo que lleva los datos de una dirección a la otra.
 // Se enciende poniendo la dirección nueva, con https y barra final, en MUD.nueva. Vacía = apagada: la app sigue igual que siempre.
 // Va antes de app.js: solo usa sus funciones al tocar los botones o cuando la página ya cargó.
-const MUD = { nueva: '', github: 'https://fabianalfaro2003-ux.github.io/saltolab/' };
+const MUD = { nueva: 'https://impetuapp.com/', github: 'https://fabianalfaro2003-ux.github.io/saltolab/' };
 const mudL = (...a) => a[{ es: 0, en: 1, pt: 2 }[typeof LANG === 'string' ? LANG : 'es'] ?? 0];
 // dirección vieja: GitHub, o la de prueba *.pages.dev si después se pone un dominio propio
 const mudVieja = () => !!MUD.nueva && location.host !== new URL(MUD.nueva).host && /\.(github\.io|pages\.dev)$/.test(location.hostname);

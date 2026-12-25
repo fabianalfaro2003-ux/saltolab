@@ -16,8 +16,8 @@ Todo lo que pide Play Console para publicar la app de Android, listo para copiar
 | Categoría | Salud y bienestar |
 | Etiquetas | Fitness, Running, Entrenamiento |
 | Idioma predeterminado | Español (Latinoamérica), es-419 |
-| Política de privacidad | https://fabianalfaro2003-ux.github.io/saltolab/privacidad.html |
-| Sitio web | https://fabianalfaro2003-ux.github.io/saltolab/ |
+| Política de privacidad | https://impetuapp.com/privacidad.html |
+| Sitio web | https://impetuapp.com/ |
 | Correo de contacto | El correo de asistencia que quieras mostrar en la tienda (es público) |
 
 ## Descripción completa (máx. 4000)
