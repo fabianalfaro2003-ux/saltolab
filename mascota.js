@@ -30,7 +30,7 @@ const masEntreno = v => { if (typeof ENT !== 'object') return; ENT.v = v; ENT.ms
 const masDias = d => Math.round((Date.parse(dayKey(d) + 'T12:00') - Date.parse(dayKey(Date.now()) + 'T12:00')) / 864e5);
 const masEnDias = n => n === 0 ? mL('hoy', 'today', 'hoje') : n === 1 ? mL('mañana', 'tomorrow', 'amanhã') : mL(`en ${n} días`, `in ${n} days`, `em ${n} dias`);
 const masSesion = p => T(p.type) + (p.min ? `, ${p.min} min` : '');
-const masCompe = ids => db.events.filter(e => e.type === 'Competición' && masDias(e.date) >= 0 && db.athletes.some(a => ids.has(a.id) && evToca(e, a))).sort((x, y) => x.date < y.date ? -1 : 1)[0];
+const masCompe = ids => db.events.filter(e => e.type === 'Competición' && !e.mt?.fin && masDias(e.date) >= 0 && db.athletes.some(a => ids.has(a.id) && evToca(e, a))).sort((x, y) => x.date < y.date ? -1 : 1)[0];
 const masRegistrar = () => { masTool('Carga de entrenamiento'); setTimeout(() => $('#sMin')?.scrollIntoView({ block: 'center' }), 120); };
 // cada cosa: [icono, texto, botón, qué hace, gesto]
 function masPend() {

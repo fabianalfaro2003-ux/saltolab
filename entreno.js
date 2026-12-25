@@ -624,7 +624,7 @@ function entForm() {
   const sport = ENT.f?.sport ?? m?.sport ?? (g?.sport || sportOf(a) || 'general');
   const td = dayKey(Date.now()), lunesSig = eMas(eLunes(td), 7);
   // sin plan guardado: las competencias que ya están en el Calendario de temporada (dentro de un año)
-  const cal = db.events.filter(x => x.type === 'Competición' && dayKey(x.date) > eMas(td, 14) && dayKey(x.date) < eMas(td, 360) && entEvDe(x, para)).sort((x, y) => x.date < y.date ? -1 : 1)
+  const cal = db.events.filter(x => x.type === 'Competición' && !x.mt && dayKey(x.date) > eMas(td, 14) && dayKey(x.date) < eMas(td, 360) && entEvDe(x, para)).sort((x, y) => x.date < y.date ? -1 : 1)
     .slice(0, ENT_MAXC).map(x => ({ d: dayKey(x.date), n: (x.name || '').slice(0, 30), p: 'A' }));
   const comps = m ? entComps(m) : cal;
   return { para, sport, nivel: m?.nivel ?? st.nivel, ini: m?.ini ?? lunesSig, comps, fin: m?.fin ?? (comps.length ? '' : eMas(lunesSig, 16 * 7 - 1)),

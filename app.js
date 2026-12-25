@@ -440,7 +440,7 @@ $('#athPic').onclick = async () => {
 let mode = 'jump', subSel = null;   // subSel: pantalla abierta de Progreso, Todo el equipo o Nutrición (null = menú)
 // ---------- rapidez: Entrenador (clases, técnica, gimnasio, guías), asistente, psicología y suplementos se cargan después de mostrar Hoy ----------
 // Así la app abre sin leer unos 570 KB de código que la primera pantalla no usa. Si se toca una de esas pantallas antes, se espera a que lleguen.
-const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'asistente', 'psico', 'gym', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'brinco', 'brinco-trajes', 'brinco-voz', 'mascota', 'charla', 'oido', 'oido-voz', 'opinion', 'recorrido'] };
+const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri', 'partidos']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'partidos', 'asistente', 'psico', 'gym', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'brinco', 'brinco-trajes', 'brinco-voz', 'mascota', 'charla', 'oido', 'oido-voz', 'opinion', 'recorrido'] };
 MODS.p = new Promise(ok => MODS.ok = ok);
 function modsCarga() {
   if (MODS.ini) return MODS.p; MODS.ini = 1; let n = MODS.L.length;
@@ -467,7 +467,7 @@ function setMode(m) {
   const prev = mode; mode = m;
   $$('nav.seg button').forEach(x => x.classList.toggle('on', x.dataset.mode === m));
   $$('#tabbar button').forEach(x => { const t = x.dataset.mode;
-    x.classList.toggle('on', t === m || t === 'measure' && MEASURE.includes(m) || t === 'tools' && (m === 'sci' || m === 'lesion' || m === 'red' || m === 'entreno' || m === 'psico' || m === 'cuerpo' || m === 'nutri' && $('#tabbar [data-mode="nutri"]').classList.contains('hide'))); });
+    x.classList.toggle('on', t === m || t === 'measure' && MEASURE.includes(m) || t === 'tools' && (m === 'sci' || m === 'lesion' || m === 'red' || m === 'entreno' || m === 'psico' || m === 'cuerpo' || m === 'partidos' || m === 'nutri' && $('#tabbar [data-mode="nutri"]').classList.contains('hide'))); });
   $$('[data-show]').forEach(el => el.classList.toggle('hide', !el.dataset.show.split(' ').includes(mode)));
   if (localStorage.getItem('saltolab_perfil') === 'atleta') $('#progSeg').classList.add('hide');   // un atleta no compara equipos
   refresh();
@@ -479,6 +479,7 @@ function setMode(m) {
   if (m === 'psico' && typeof psiShow === 'function') psiShow();
   if (m === 'cuerpo' && typeof cuShow === 'function') cuShow();
   if (prev === 'cuerpo' && m !== 'cuerpo' && typeof cuParar === 'function') cuParar();
+  if (typeof ptShow === 'function') ptShow();   // Partidos: también al salir (reloj y pastilla del partido en juego)
   particulas(); rcMira();
 }
 const tabHist = [];   // pestañas visitadas, para que el botón «atrás» del teléfono vuelva a la anterior
@@ -493,7 +494,7 @@ if (window.Capacitor?.isNativePlatform?.() && Capacitor.Plugins?.App) { let last
   Capacitor.Plugins.App.addListener('backButton', () => {
     const d = [...$$('dialog[open]')].at(-1);
     if (d) { const e = new Event('cancel', { cancelable: true }); d.dispatchEvent(e); if (!e.defaultPrevented) return d.close(); }   // las que hay que responder la primera vez no se cierran
-    else if (history.state?.cam || history.state?.tool || history.state?.sub || history.state?.red) return history.back();
+    else if (history.state?.cam || history.state?.tool || history.state?.sub || history.state?.red || history.state?.pt && mode === 'partidos') return history.back();
     else if (tabHist.length) { setMode(tabHist.pop()); return scrollTo({ top: 0 }); }
     if (Date.now() - last < 2000) return Capacitor.Plugins.App.exitApp();
     last = Date.now();
@@ -950,7 +951,7 @@ const TESTS = {
     help: 'Circuito de 10 × 5 m con 4 conos centrales en zigzag; sale tumbado boca abajo. Marca el primer movimiento y cuando cruza la llegada.' },
 };
 const sTest = () => $('#sTest').value;
-const EXTRA_TESTS = { tec: 'Nota técnica', broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance', grip: 'Prensión manual', nav: 'Course Navette', ift: '30-15 IFT', hrv: 'VFC (rMSSD)', less: 'LESS (aterrizaje)', tuck: 'Tuck jump', chrono: 'Cronómetro', ostrc: 'Molestias semanales (OSTRC)', psico: 'Perfil mental', postura: 'Postura con fotos', parq: 'Salud antes de entrenar', warm: 'Calentamiento preventivo', vstat: 'Estadísticas de voleibol', mat: 'Maduración', mjump: 'Saltos en un partido', enf: 'Enfermedad', kasr: 'Aterrizaje (rodillas)', sway: 'Equilibrio a una pierna', mbt: 'Lanzamiento de balón medicinal', disc: 'Lanzamiento de disco', cop: 'Copenhagen (aductores)', slb: 'Puente a una pierna', bronco: 'Test Bronco' };
+const EXTRA_TESTS = { tec: 'Nota técnica', broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance', grip: 'Prensión manual', nav: 'Course Navette', ift: '30-15 IFT', hrv: 'VFC (rMSSD)', less: 'LESS (aterrizaje)', tuck: 'Tuck jump', chrono: 'Cronómetro', ostrc: 'Molestias semanales (OSTRC)', psico: 'Perfil mental', postura: 'Postura con fotos', parq: 'Salud antes de entrenar', warm: 'Calentamiento preventivo', vstat: 'Estadísticas de voleibol', mat: 'Maduración', mjump: 'Saltos en un partido', part: 'Partido', enf: 'Enfermedad', kasr: 'Aterrizaje (rodillas)', sway: 'Equilibrio a una pierna', mbt: 'Lanzamiento de balón medicinal', disc: 'Lanzamiento de disco', cop: 'Copenhagen (aductores)', slb: 'Puente a una pierna', bronco: 'Test Bronco' };
 const HOPS = { single: { name: 'Salto simple a una pierna', unit: 'cm' }, cmj1: { name: 'CMJ a una pierna', unit: 'cm' }, cross: { name: 'Triple salto cruzado', unit: 'cm' }, timed: { name: 'Salto 6 m cronometrado', unit: 's', time: true } };
 const MOB = { lunge: { name: 'Rodilla a la pared', unit: 'cm' }, lungeA: { name: 'Inclinación de la tibia', unit: '°' }, slr: { name: 'Elevación de pierna recta', unit: '°' } };
 // nota técnica (1–5) de un aspecto del deporte, guardada como «deporte:aspecto»
@@ -984,6 +985,7 @@ function testCells(x) {
   if (x.test === 'enf') return `<td><b><span>${ENF_T[x.ex] ?? 'Enfermedad'}</span></b></td><td>${x.fb ? '<span>con fiebre</span> · ' : ''}${x.fin ? `${enfDias(x)} <span>días</span>` : '<span>sigue enfermo</span>'}</td>`;
   if (x.test === 'mat') return `<td><b>${x.off > 0 ? '+' : ''}${fx(x.off, 1, 'años')}</b></td><td>${matBand(x.off)}</td>`;
   if (x.test === 'mjump') return `<td><b>${x.n} saltos</b></td><td>media ${fx(x.h, 1, 'cm')} · máx. ${fx(x.max, 1, 'cm')}</td>`;
+  if (x.test === 'part') return `<td><b>${x.gf}–${x.gc}</b></td><td>${Math.round(x.min)} min</td>`;
   if (x.test === 'mbt') return `<td><b>${fx(x.v, 1, 'm/s')}</b></td><td>${fx(x.kg, 1, 'kg')}</td>`;
   if (x.test === 'triple') return `<td><b>I ${fx(x.left, 0)} · D ${fx(x.right, 0)} cm</b></td><td></td>`;
   if (x.test === 'disc') return `<td><b>Revés ${fx(x.left, 0)} · derecho ${fx(x.right, 0)} m</b></td><td>${x.pb != null || x.pf != null ? `precisión ${x.pb ?? '—'}/10 y ${x.pf ?? '—'}/10${x.d ? ' a ' + fx(x.d, 0, 'm') : ''}` : ''}</td>`;
@@ -2311,7 +2313,7 @@ function renderHist() {
     <td>${x.stress}</td><td>${x.mood}</td><td><b>${x.score}</b></td><td>${del('wellness', x.i)}</td></tr>`).join('')
     || '<tr><td colspan="8" class="mut">Sin registros</td></tr>';
   calcWellness();
-  const tl = db.tests.map((x, i) => ({ ...x, i })).filter(x => x.athlete === a.id).sort((x, y) => x.date < y.date ? 1 : -1);
+  const tl = db.tests.map((x, i) => ({ ...x, i })).filter(x => x.athlete === a.id && x.test !== 'part').sort((x, y) => x.date < y.date ? 1 : -1);
   $('#tHist').innerHTML = tl.map(x => `<tr><td>${new Date(x.date).toLocaleDateString()}</td><td>${testName(x)}</td>${testCells(x)}<td>${del('tests', x.i)}</td></tr>`).join('')
     || '<tr><td colspan="5" class="mut">Sin tests guardados</td></tr>';
   renderExtraHist(a, del);
@@ -4506,7 +4508,7 @@ function todaySug(a) {
     // ajuste automático: si el CMJ de hoy bajó más que su variación normal (estado amarillo o rojo), se propone bajar la carga
     const rd = readiness(a.id), low = rd.lv <= 1 && rd.why.some(([, t]) => t.startsWith('CMJ')), adj = localStorage.getItem('saltolab_adj') === p.id;
     // puesta a punto (Bosquet 2007): 8–14 días antes de competir, ~50 % menos volumen con la misma intensidad
-    const td = dayKey(Date.now()), cp = db.events.filter(x => x.type === 'Competición' && dayKey(x.date) > td && evToca(x, a)).sort((x, y) => x.date < y.date ? -1 : 1)[0];
+    const td = dayKey(Date.now()), cp = db.events.filter(x => x.type === 'Competición' && (!x.mt || evEnt(x)) && dayKey(x.date) > td && evToca(x, a)).sort((x, y) => x.date < y.date ? -1 : 1)[0];
     const dd = cp ? Math.round((Date.parse(dayKey(cp.date)) - Date.parse(td)) / 864e5) : 99, tap = localStorage.getItem('saltolab_tap') === p.id;
     // si la competición la puso su entrenador, él ya decide la carga: solo la cuenta atrás, sin ofrecer cambiarle el plan
     const tapH = dd <= 14 && evEnt(cp) ? `<br><svg class="ic t" aria-hidden="true"><use href="#i-bandera"/></svg><span>${dd === 1 ? 'Falta 1 día para' : `Faltan ${dd} días para`}</span> ${cp.name ? `<b translate="no">${esc(cp.name)}</b>` : '<span>la competición</span>'}. <span>Sigue el plan de tu entrenador.</span>`
@@ -4571,7 +4573,7 @@ function renderEquipoHoy(on, AL) {
       const cnt = {}; db.plans.filter(p => ids.has(p.athlete) && dayKey(p.date) === td && p.type !== 'Descanso').forEach(p => cnt[p.type] = (cnt[p.type] || 0) + 1);
       const tipos = Object.entries(cnt).sort((x, y) => y[1] - x[1]);
       L.push(`<li>${ic('cal')}<span>${tipos.length ? `<span>Hoy toca:</span> ${tipos.map(([t, c]) => `<b>${esc(t)}</b> (${c})`).join(' · ')}` : '<span>Hoy no hay nada planificado.</span>'}</span></li>`);
-      const comp = db.events.filter(e => e.type === 'Competición' && dayKey(e.date) >= td && A.some(x => evToca(e, x))).sort((x, y) => x.date < y.date ? -1 : 1)[0];
+      const comp = db.events.filter(e => e.type === 'Competición' && !e.mt?.fin && dayKey(e.date) >= td && A.some(x => evToca(e, x))).sort((x, y) => x.date < y.date ? -1 : 1)[0];
       if (comp) { const dd = Math.round((Date.parse(dayKey(comp.date) + 'T12:00') - Date.parse(td + 'T12:00')) / 864e5);
         L.push(`<li>${ic('trofeo')}<span><span>Próxima competición:</span> ${comp.name ? `<b translate="no">${esc(comp.name)}</b>` : '<b>Competición</b>'} <span>${dd === 0 ? 'hoy' : dd === 1 ? 'mañana' : `en ${dd} días`}</span></span></li>`); }
       const nombre = g ? `<b translate="no">${esc(g.name)}</b>` : `<b>${nm}</b>`, aviso = al.length ? `<em class="hEqAl">${al.length} ${al.length === 1 ? 'alerta' : 'alertas'}</em>` : '';
@@ -4745,10 +4747,25 @@ const NUMS = { cfg: [], test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', '
   sprint: ['fps', 'vmax', 'tau', 'err', 'F0', 'V0', 'Pmax', 'km', 'Sfv', 'd', 'tModel', 'ratio', 'FVimb'] };
 // campos propios de algunas mediciones (molestias, salud, psicología, postura, enfermedad): solo números, sí/no y textos cortos
 const BW_EJ = ['Sentadilla', 'Zancadas', 'Flexiones', 'Fondos', 'Dominadas'];   // ejercicios de Velocidad sin peso (velo.js)
-const T_LIBRE = { ostrc: ['q', 'sub', 'tp'], parq: ['ok', 'med'], psico: ['s', 'r'], postura: ['m', 'b', 'd'], enf: ['ex', 'fb'], rm1: ['ex', 'tipo', 'a'], vbw: ['ex', 'r', 'vm'], warm: [], mat: ['off', 'age'], mjump: ['h', 'max', 'dur'], vstat: ['name'] };
+const T_LIBRE = { ostrc: ['q', 'sub', 'tp'], parq: ['ok', 'med'], psico: ['s', 'r'], postura: ['m', 'b', 'd'], enf: ['ex', 'fb'], rm1: ['ex', 'tipo', 'a'], vbw: ['ex', 'r', 'vm'], warm: [], mat: ['off', 'age'], mjump: ['h', 'max', 'dur'], vstat: ['name'], part: ['ev', 'sp', 'riv', 'gf', 'gc', 'loc', 'tn', 'min', 'tot', 'tit', 's', 'pm', 'pj', 'ln', 'yo'] };
 const tPlano = (x, n = 0) => n > 6 ? undefined : typeof x === 'number' ? (isFinite(x) ? x : undefined) : typeof x === 'boolean' ? x
   : typeof x === 'string' ? x.replace(/[<>"'`]/g, '').slice(0, 80) : Array.isArray(x) ? x.slice(0, 80).map(y => tPlano(y, n + 1) ?? null)
   : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).slice(0, 80).filter(([k]) => /^[\w-]{1,30}$/.test(k)).map(([k, v]) => [k, tPlano(v, n + 1)]).filter(([, v]) => v !== undefined)) : undefined;
+// partido (mt) y torneo (to) guardados en un evento: marcador y rival, nunca datos de jugadores (el evento le llega a todo el equipo)
+const evInt = (x, hi) => { const v = Math.round(num(x)); return v >= 0 && v <= hi ? v : undefined; }, evS = (x, n) => String(x ?? '').replace(/[<>"`]/g, '').slice(0, n);
+function evMt(d) {
+  if (!d || typeof d !== 'object') return null;
+  const o = { riv: evS(d.riv, 40), sp: okSport(d.sp) ?? 'general', gf: evInt(d.gf, 999) ?? 0, gc: evInt(d.gc, 999) ?? 0, loc: ['L', 'V', 'N'].includes(d.loc) ? d.loc : 'L', pn: evInt(d.pn, 15) || 1, pm: evInt(d.pm, 60) ?? 0, en: evInt(d.en, 30) || 1 };
+  if (Array.isArray(d.per)) o.per = d.per.slice(0, 20).map(x => [evInt(x?.[0], 999) ?? 0, evInt(x?.[1], 999) ?? 0]);
+  if (d.fin === 1) o.fin = 1; if (okId(d.de)) o.de = d.de; if (/^\d\d:\d\d$/.test(d.h)) o.h = d.h; if (evInt(d.rpe, 10)) o.rpe = evInt(d.rpe, 10);
+  if (typeof d.tor === 'string' && /^(n:.{1,40}|[\w-]{1,64})$/.test(d.tor)) o.tor = evS(d.tor, 64); if (d.tn) o.tn = evS(d.tn, 40);
+  if (['Fase de grupos', 'Octavos de final', 'Cuartos de final', 'Semifinal', 'Final', 'Tercer puesto'].includes(d.ron)) o.ron = d.ron; return o;
+}
+function evTo(d) {
+  if (!d || typeof d !== 'object') return null; const P = Array.isArray(d.pts) ? d.pts.slice(0, 3).map(x => evInt(x, 10) ?? 0) : [];
+  return { sp: okSport(d.sp) ?? 'general', pts: P.length === 3 ? P : [3, 1, 0], ...(/^\d{4}-\d{2}-\d{2}$/.test(d.fin) ? { fin: d.fin } : {}),
+    o: Array.isArray(d.o) ? d.o.slice(0, 120).filter(x => Array.isArray(x) && x[0] && x[1]).map(x => [evS(x[0], 40), evS(x[1], 40), evInt(x[2], 999) ?? 0, evInt(x[3], 999) ?? 0]) : [] };
+}
 function clean(kind, d, id, u) {
   if (!d || typeof d !== 'object' || !okId(id)) return null;
   const o = { id, u };
@@ -4787,6 +4804,7 @@ function clean(kind, d, id, u) {
       : k === 'rm1' ? o.kg > 0 && typeof o.ex === 'string' && !!o.ex && (o.tipo === 'd' || o.tipo === 'r') && (o.a === undefined || Array.isArray(o.a))
       : k === 'vbw' ? o.v > 0 && o.v < 4 && o.n >= 1 && o.loss >= 0 && o.loss < 100 && BW_EJ.includes(o.ex) && (o.r === undefined || Array.isArray(o.r))
       : k === 'warm' ? true : k === 'mat' ? Math.abs(o.off) < 15 : k === 'mjump' ? o.n > 0 && o.h > 0
+      : k === 'part' ? !!okId(o.ev) && o.min >= 0 && o.min <= 400 && [o.gf, o.gc].every(z => z >= 0 && z < 1000) && !!o.s && typeof o.s === 'object' && Object.values(o.s).every(z => typeof z === 'number')
       : k === 'vstat' ? Object.keys(o.c = Object.fromEntries(Object.keys(VS_SK).filter(q => Array.isArray(d.c?.[q]) && d.c[q].length === 5).map(q => [q, d.c[q].map(z => Math.max(0, Math.round(num(z) || 0)))]))).length > 0 : false;
     return ok ? (o.test = k, o) : null;
   }
@@ -4805,6 +4823,7 @@ function clean(kind, d, id, u) {
   if (kind === 'event') {
     o.type = EV_TYPES.includes(d.type) ? d.type : null; o.name = String(d.name ?? '').slice(0, 40); o.end = okDate(d.end) ?? o.date;
     if (okId(d.grp)) o.grp = d.grp;   // de un solo equipo del entrenador; sin esto es para todos
+    const mt = evMt(d.mt), to = evTo(d.to); if (mt) o.mt = mt; if (to) o.to = to;   // partido o torneo (partidos.js)
     return o.type && o.end >= o.date ? o : null;
   }
   if (kind === 'att') {
@@ -7167,7 +7186,7 @@ function renderMore(kg) {
   $('#oHrvTxt').textContent = hv ? hv.txt : 'Se necesitan al menos 3 mediciones en los últimos 7 días.';
   const td = dayKey(Date.now()), cur = db.events.filter(x => x.type !== 'Competición' && evToca(x, a) && dayKey(x.date) <= td && dayKey(x.end) >= td).map(x => x.type + (x.name ? ` (${x.name})` : ''));
   evParaPon();
-  const nx = db.events.filter(x => x.type === 'Competición' && evToca(x, a) && dayKey(x.end) >= td).sort((p, q) => p.date < q.date ? -1 : 1)[0];
+  const nx = db.events.filter(x => x.type === 'Competición' && !x.mt?.fin && evToca(x, a) && dayKey(x.end) >= td).sort((p, q) => p.date < q.date ? -1 : 1)[0];
   const days = nx ? Math.round((Date.parse(dayKey(nx.date)) - Date.parse(td)) / 864e5) : 0;
   const t = [cur.length ? 'Fase actual: ' + cur.join(', ') : '', nx ? `Próxima competición: ${nx.name || 'sin nombre'} ${days > 0 ? `en ${days} días` : 'hoy'}` : ''].filter(Boolean).join(' · ');
   $('#calNow').textContent = t || 'Sin fase ni competiciones próximas.'; $('#plPhase').textContent = t;
@@ -8353,6 +8372,7 @@ function renderToolHub() {
     $('#tabbar [data-mode="nutri"]').classList.contains('hide') && hit('nutricion comida calorias dieta menu ayuno agua') && ['nutri', 'nutri', 'Nutrición', 'Calorías, comidas, menú, agua y ayuno.'],
     hit('lesiones lesion prevencion prevenir dolor esguince torcedura golpe vendaje vendar esparadrapo kinesiotape tape primeros auxilios conmocion foto') && ['lesion', 'curita', 'Lesiones', 'Qué hacer, tipos, prevención, vendajes y orientación con foto.'],
     hit('psicologia psicologo mente mental mentalidad motivacion confianza concentracion ansiedad nervios presion test perfil habilidades') && ['psico', 'mente', 'Psicología del deporte', 'Test de habilidades mentales para tus jugadores y cómo entrenar la mente.'],
+    hit('partido partidos torneo torneos liga copa marcador resultado resultados estadisticas minutos goles convocatoria titulares suplentes tabla posiciones') && ['partidos', 'trofeo', 'Partidos y torneos', esCoach() ? 'Marcador en directo, minutos y cifras de cada jugador.' : 'El marcador de tu equipo, tus minutos y tus cifras.'],
     hit('postura cuerpo fotos foto evaluacion escoliosis hombros cadera rodillas asimetria simetria cintura forma somatotipo grasa espalda columna') && ['cuerpo', 'atleta', 'Evaluación con fotos', 'Postura, lado izquierdo frente al derecho y forma del cuerpo con 3 fotos.'],
     hit('comunidad red social perfil perfiles seguir seguidores amigos fotos me gusta like deportistas') && ['red', 'equipo', 'Comunidad', 'Perfiles de otros deportistas, sus marcas, fotos, me gusta y seguidores.']].filter(Boolean);
   // fichas en cuadrícula: secciones grandes arriba, «Para ti» (usadas hace poco y recomendadas) y luego cada tema sin repetir las de arriba
@@ -8773,6 +8793,8 @@ async function coachSync() {
     let ch = merge(got.filter(r => [...C_KINDS, ...C_FROM, ...C_INJ].includes(r.kind)).map(r => ({ ...r, data: r.kind === 'routine' ? r.data : { ...r.data, athlete: c.aid, ...(r.kind === 'event' ? { grp: undefined } : {}) } })));   // el servidor ya mandó solo sus competiciones
     // lo que el entrenador borró o cambió de atleta desaparece también aquí
     (c.from ?? []).filter(id => !ids.includes(id)).forEach(id => C_FROM.forEach(k => { const L = LISTS[k](), i = L.findIndex(x => x.id === id); if (i >= 0) { L.splice(i, 1); db.deleted.push({ id, kind: k, u: Date.now() }); ch = true; } }));
+    // un partido que el entrenador borró o al que ya no lo convoca: sus cifras también salen de aquí
+    { const ya = new Set(got.map(r => r.id)), n = db.tests.length; db.tests = db.tests.filter(x => x.test !== 'part' || x.yo || ya.has(x.id)); ch ||= db.tests.length !== n; }
     const g = got.find(r => r.kind === 'group')?.data;
     setCoach({ ...coach(), from: ids, ...(g ? { name: String(g.name || coach().name).slice(0, 40), gfoto: okFoto(g.foto) ? g.foto : undefined } : {}) }); showCoach();
     if (ch) { persistLocal(); refresh(); }
@@ -8785,6 +8807,7 @@ async function coachSync() {
 }
 // competiciones que vienen: nombre, fecha y cuánto falta
 function compLista(L, max) {
+  const otro = new Set(L.map(e => e.mt?.de).filter(Boolean)); L = L.filter(e => !e.mt?.fin && !otro.has(e.id));   // ni partidos ya jugados ni el que anotó otro entrenador en su lugar
   if (!L.length) return ''; const td = dayKey(Date.now()), dias = d => Math.round((Date.parse(dayKey(d) + 'T12:00') - Date.parse(td + 'T12:00')) / 864e5);
   const f = d => new Date(d).toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short', ...(dayKey(d).slice(0, 4) !== td.slice(0, 4) ? { year: 'numeric' } : {}) });
   return `<p class="mut" style="margin:10px 0 2px">${L.length === 1 ? 'Próxima competición' : 'Próximas competiciones'}</p><ul class="compL">` + L.slice(0, max).map(e => { const n = dias(e.date), e2 = e.end && dayKey(e.end) !== dayKey(e.date);
@@ -8813,6 +8836,7 @@ function renderCoachCard() {
   const comp = db.events.filter(e => e.type === 'Competición' && evEnt(e) && dayKey(e.end ?? e.date) >= td).sort((x, y) => x.date < y.date ? -1 : 1);
   $('#ccComp').innerHTML = compLista(comp, 3) + (comp.length ? '<button id="ccCal" style="margin-top:8px"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span>Ver el calendario</span></button>' : '');
   if (comp.length) $('#ccCal').onclick = () => { const was = mode; setMode('tools'); if (mode !== was) tabHist.push(was); toolOpen(TOOLS.find(t => t.t.startsWith('Calendario de temporada'))); };
+  if (typeof ptUltimo === 'function') $('#ccComp').insertAdjacentHTML('beforeend', ptUltimo());
   const notes = db.notes.filter(n => n.athlete === c.aid).sort((x, y) => x.date < y.date ? 1 : -1).slice(0, 5), seen = c.seen ?? 0;
   $('#ccMsgs').innerHTML = notes.length ? `<p class="mut" style="margin:10px 0 2px">Mensajes</p>` + notes.map(n => { const vd = n.ref && db.videos.some(v => v.id === n.ref);
     return `<p style="margin:4px 0">${n.u > seen ? '<b style="color:var(--acc)">● </b>' : ''}${vd ? `<span class="mut">${new Date(n.date).toLocaleDateString()} · </span><span class="mut">sobre tu vídeo</span><span class="mut"> (${vidSeg(n.s)}):</span>` : `<span class="mut">${new Date(n.date).toLocaleDateString()}${n.ref ? ' · sobre tu ' + refDesc(n.ref) : ''}:</span>`} ${esc(n.text)}${vd ? ` <button class="vdLnk" data-ccvd="${esc(n.ref)}" data-ccs="${n.s ?? 0}">Ver el vídeo</button>` : ''}</p>`; }).join('') : '';
