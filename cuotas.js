@@ -108,6 +108,7 @@ function mqTarjeta() {
   const A = mqVe() ? mqGente() : []; c.hidden = !A.length; if (!A.length) { c.innerHTML = ''; return; }
   const tit = `<h2>${mqL('Mensualidades', 'Monthly fees', 'Mensalidades')}</h2>`;
   if (!mqCfg()) { c.innerHTML = tit + `<p class="mut" style="margin:0 0 12px">${mqL('Anota quién pagó cada mes y mira a quién le falta. Solo lo ves tú.', 'Note who paid each month and see who hasn’t. Only you can see it.', 'Anote quem pagou cada mês e veja quem falta. Só você vê.')}</p><button type="button" class="mark set">${mqL('Empezar', 'Start', 'Começar')}</button>`; return; }
+  if (el.previousElementSibling !== c) el.before(c);   // ya en uso: arriba del todo, para verlo sin bajar
   mqAltas(); const m = mqHoyM(), R = mqRes(A, m), t = mqTarde(m), q = R.n - R.ok;
   c.innerHTML = tit + `<button type="button" class="mqFi"><span><b>${mqL(`${R.ok} de ${R.n} pagaron ${mqNom(m)}`, `${R.ok} of ${R.n} paid for ${mqNom(m)}`, `${R.ok} de ${R.n} pagaram ${mqNom(m)}`)}</b><small>${!R.n ? mqL('Este mes nadie paga', 'Nobody pays this month', 'Este mês ninguém paga') : !q ? mqL('Están al día', 'Everyone is up to date', 'Todos em dia') : `<span class="${t ? 'mqMal' : 'mqPen'}">${q === 1 ? mqL('Falta 1', '1 left', 'Falta 1') : mqL(`Faltan ${q}`, `${q} left`, `Faltam ${q}`)}</span>`}</small></span>${mqIc('chev')}${mqBarra(R)}</button>`;
 }
@@ -251,7 +252,8 @@ function mqToque(ev) {
   if (k === 'irmes') { const m = b.dataset.m; if (m > mqMax()) return; MQ.m = m; mqPinta(); $('#mqDlg .mqCu').scrollTop = 0; return; }
   if (k === 'atleta') return mqA('atleta', b.dataset.a);
   if (k === 'pago' && a) {   // un toque: pagó lo que le faltaba, hoy
-    const r = mqEst(a, MQ.m).r; if (!(r > 0)) return; let id = `p_${a.id}_${MQ.m}`; if (MQ.L.some(x => x.id === id)) id = 'p_' + uid();   // el mismo id en dos teléfonos: no se anota dos veces
+    const r = mqEst(a, MQ.m).r; if (!(r > 0) || Date.now() - (MQ.tq || 0) < 600) return; MQ.tq = Date.now();   // al anotarlo la lista sube: un doble toque no puede caer en el siguiente
+    let id = `p_${a.id}_${MQ.m}`; if (MQ.L.some(x => x.id === id)) id = 'p_' + uid();   // el mismo id en dos teléfonos: no se anota dos veces
     mqPon({ id, t: 'pago', athlete: a.id, m: MQ.m, v: r, date: dayKey(Date.now()) }); const i = [...$$('#mqDlg .mqSi')].indexOf(b); mqGuarda(); mqPinta(); const S = $$('#mqDlg .mqSi'); (S[i] ?? S[S.length - 1])?.focus({ preventScroll: true }); return mqAviso(mqL(`${a.name}: ${mqPlata(r)} anotados`, `${a.name}: ${mqPlata(r)} recorded`, `${a.name}: ${mqPlata(r)} anotados`), () => mqQuita(id));
   }
   if (k === 'des') { const f = MQ.des; mqAviso(null); if (f) { f(); mqGuarda(); mqPinta(); } return; }
