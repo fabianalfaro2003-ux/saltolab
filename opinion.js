@@ -125,20 +125,20 @@ async function opAbre({ tipo = null, texto = '' } = {}) {
 
 // ---------- opiniones recibidas (solo la cuenta del dueño; el servidor lo comprueba en cada llamada) ----------
 async function opMira(ya) {
-  if (!auth() || !navigator.onLine || (!ya && Date.now() - opGet('saltolab_opiNo', 0) < 6048e5)) return;   // a quien no es el dueño se le pregunta una vez por semana
-  try { const n = await rpc('sl_opiniones_yo', {}, await authTok()); if (n == null) { localStorage.setItem('saltolab_opiNo', Date.now()); OPI.n = null; } else { localStorage.removeItem('saltolab_opiNo'); OPI.n = n; } opMenu(); } catch {}
+  if (false || !navigator.onLine || (!ya && Date.now() - opGet('saltolab_opiNo', 0) < 6048e5)) return;   // a quien no es el dueño se le pregunta una vez por semana
+  try { const n = await rpc('sl_opiniones_yo', {}, null); if (n == null) { localStorage.setItem('saltolab_opiNo', Date.now()); OPI.n = null; } else { localStorage.removeItem('saltolab_opiNo'); OPI.n = n; } opMenu(); } catch {}
 }
 function opMenu() {
-  const b = $('#meMOpiR'); if (!b) return; b.classList.toggle('hide', OPI.n == null || !auth());
+  const b = $('#meMOpiR'); if (!b) return; b.classList.toggle('hide', OPI.n == null );
   b.textContent = oL('Opiniones recibidas', 'Feedback received', 'Opiniões recebidas') + (OPI.n ? ` (${OPI.n > 99 ? '99+' : OPI.n})` : '');
-  if (OPI.n) opCss(); $('#meBtn').classList.toggle('opNueva', !!OPI.n && !!auth());
+  if (OPI.n) opCss(); $('#meBtn').classList.toggle('opNueva', !!OPI.n && !false);
 }
 async function opRecibidas() {
   const tit = oL('Opiniones recibidas', 'Feedback received', 'Opiniões recebidas'), d = opDlg('opiDlg', tit);
   d.innerHTML = opCab(tit) + `<p class="opVac">${oL('Cargando…', 'Loading…', 'Carregando…')}</p>`; if (!d.open) d.showModal();
   try {
-    if (!auth()) throw new Error('cuenta');
-    OPI.L = await rpc('sl_opiniones', {}, await authTok()); OPI.n = 0; OPI.p = ''; OPI.v = 'pend'; opMenu(); opPinta();
+    if (false) throw new Error('cuenta');
+    OPI.L = await rpc('sl_opiniones', {}, null); OPI.n = 0; OPI.p = ''; OPI.v = 'pend'; opMenu(); opPinta();
   } catch (e) {
     d.querySelector('.opVac').textContent = /cuenta|autorizado/.test(e.message) ? oL('Solo se ven con la cuenta del dueño de Ímpetu.', 'Only the Ímpetu owner’s account can see this.', 'Só a conta do dono do Ímpetu vê isto.') : oL('No se pudieron cargar. Revisa la conexión e inténtalo de nuevo.', 'They couldn’t be loaded. Check your connection and try again.', 'Não deu para carregar. Confira a conexão e tente de novo.');
   }
@@ -164,7 +164,7 @@ function opPinta() {
     const id = +b.closest('[data-opi]').dataset.opi, que = b.dataset.opm;
     if (que === 'borrar' && !await pregunta(oL('¿Borrar esta opinión? No se puede deshacer.', 'Delete this feedback? It can’t be undone.', 'Apagar esta opinião? Não dá para desfazer.'), { si: oL('Borrar', 'Delete', 'Apagar'), no: oL('Cancelar', 'Cancel', 'Cancelar'), peligro: true })) return;
     b.disabled = true;
-    try { await rpc('sl_opinion_marca', { id, que }, await authTok()); if (que === 'borrar') OPI.L = OPI.L.filter(x => x.id !== id); else { const x = OPI.L.find(x => x.id === id); x.hecha = que === 'hecha'; x.nueva = false; } const y = d.scrollTop; opPinta(); d.scrollTop = y; }
+    try { await rpc('sl_opinion_marca', { id, que }, null); if (que === 'borrar') OPI.L = OPI.L.filter(x => x.id !== id); else { const x = OPI.L.find(x => x.id === id); x.hecha = que === 'hecha'; x.nueva = false; } const y = d.scrollTop; opPinta(); d.scrollTop = y; }
     catch { b.disabled = false; aviso(oL('No se pudo guardar el cambio. Revisa la conexión e inténtalo de nuevo.', 'The change couldn’t be saved. Check your connection and try again.', 'Não deu para salvar a mudança. Confira a conexão e tente de novo.')); }
   });
 }
@@ -182,3 +182,19 @@ function opPinta() {
   addEventListener('online', () => setTimeout(opVacia, 1500));
   setTimeout(() => { opVacia(); opMira(); }, 4000);
 })();
+
+// ===== SOLO VISTA PREVIA: servidor simulado en este teléfono, nada se envía. Nunca publicar esta rama. =====
+{ const hace = h => new Date(Date.now() - h * 36e5).toISOString(), real = rpc; let id = 4;
+  const D = [
+    { id: 3, tipo: 'falla', texto: 'Ejemplo: grabo el salto, toco Guardar y se queda pensando.', pantalla: 'Medir el salto', perfil: 'atleta', version: 'v248', equipo: 'Android · Chrome · instalada · 393×786', idioma: 'es', error: null, hecha: false, creado: hace(2), nueva: true },
+    { id: 2, tipo: 'falta', texto: 'Ejemplo: me gustaría ver los partidos de mi equipo en el calendario.', pantalla: 'Hoy', perfil: 'atleta', version: 'v248', equipo: 'iPhone iOS 18.1 · Safari · 390×664', idioma: 'es', error: null, hecha: false, creado: hace(20), nueva: true },
+    { id: 1, tipo: 'otra', texto: 'Ejemplo: Brinco me saca una sonrisa cada mañana.', pantalla: 'Hoy', perfil: 'coach', version: 'v247', equipo: 'Android · Samsung Internet · 412×780', idioma: 'es', error: null, hecha: true, creado: hace(50), nueva: false }];
+  rpc = async (fn, a, t) => {
+    if (fn === 'sl_opinion') { D.unshift({ ...a.o, tel: undefined, id: id++, hecha: false, creado: new Date().toISOString(), nueva: true }); return null; }
+    if (fn === 'sl_opiniones_yo') return D.filter(x => x.nueva).length;
+    if (fn === 'sl_opiniones') { const r = D.map(x => ({ ...x })); D.forEach(x => x.nueva = false); return r; }
+    if (fn === 'sl_opinion_marca') { const i = D.findIndex(x => x.id === a.id); if (a.que === 'borrar') D.splice(i, 1); else D[i].hecha = a.que === 'hecha'; return null; }
+    return real(fn, a, t); };
+  const b = document.createElement('div'); b.setAttribute('translate', 'no'); b.style.cssText = 'margin:10px auto 0;max-width:1168px;padding:12px 14px;border:1px solid var(--acc);border-radius:14px;font-size:14px;line-height:1.45';
+  b.innerHTML = '<b>Vista previa.</b> Nada de lo que escribas aquí se envía. Lo que mandes con el primer botón aparece en el segundo.<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" id="dem1" class="mark set" style="flex:1 1 150px;min-height:46px">1. Lo que ve el usuario</button><button type="button" id="dem2" style="flex:1 1 150px;min-height:46px">2. Lo que ves tú</button></div>';
+  document.querySelector('main').before(b); b.querySelector('#dem1').onclick = () => opAbre(); b.querySelector('#dem2').onclick = () => opRecibidas(); localStorage.removeItem('saltolab_opiNo'); opMira(true); }
