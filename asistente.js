@@ -310,8 +310,8 @@ const ASIS_SUG = { home: ['hoy', 'disponibilidad', 'salto'], jump: ['grabar', 'm
   prog: ['progreso', 'disponibilidad', 'carga'], cmp: ['tests', 'invitar', 'equipo'], nutri: ['nutricion', 'suplementos', 'ayuno'], lesion: ['lesion', 'vendajes', 'calentamiento'],
   red: ['comunidad', 'compartir', 'bloquear'], entreno: ['entrenador', 'entrenadoria', 'clase'], tools: ['herramientas', 'copia', 'carga'], sci: ['ciencia'] };
 const ASIS_STOP = new Set(('a al como con cual cuales cuando de del donde el en es esta este esto hay hacer hace la las le lo los me mi mis mucho muy no o para pero por puedo puede que se si sin sobre su sus te tengo tu un una y ya necesito ayuda ayudame favor algo usar uso app aplicacion yo quiero saber como se hace funciona sirve ' +
-  'the a an and are can do does how i in is it my of on or the to what where which with why you your me want know ' +
-  'o os as um uma de do da dos das no na em e eu meu minha para por que como onde qual quero posso fazer faz se').split(' '));
+  'the a an and are can do does how i in is it my of on or the to what where which with why you your me want know have ' +
+  'o os as um uma de do da dos das no na em e eu meu minha para por que como onde qual quero tenho posso fazer faz se').split(' '));
 const asisTok = s => nrm(String(s)).replace(/[^a-z0-9ñ+ ]+/g, ' ').split(/\s+/).filter(w => w && !ASIS_STOP.has(w)).map(w => w.length > 4 ? w.replace(/(es|s)$/, '') : w);
 function asisCerca(a, b) {   // misma palabra, prefijo o una letra de diferencia (erratas)
   if (a === b) return 1;
