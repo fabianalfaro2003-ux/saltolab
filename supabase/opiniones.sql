@@ -21,6 +21,12 @@ create or replace function public.sl_es_dueno() returns boolean language sql sta
   select exists (select 1 from public.app_duenos d where d.uid = auth.uid())
 $$;
 
+-- cada hora: las de hace más de un año se borran y el número del teléfono se olvida al día siguiente
+create or replace function public.sl_opiniones_limpia() returns void language sql security definer set search_path to '' as $$
+  delete from public.opiniones where creado < now() - interval '1 year';
+  update public.opiniones set tel = null where tel is not null and creado < now() - interval '1 day';
+$$;
+
 -- enviar: con cuenta o sin ella. Como mucho 10 al día por teléfono y 300 al día en total.
 create or replace function public.sl_opinion(o jsonb) returns void language plpgsql security definer set search_path to '' as $$
 declare t text; k text; s record; n integer := 0;
@@ -31,8 +37,7 @@ begin
   if char_length(t) < 3 or char_length(t) > 1000 or coalesce(o->>'tipo', '') not in ('falla', 'falta', 'otra') or char_length(coalesce(o->>'tel', '')) not between 8 and 80 then raise exception 'datos no válidos'; end if;
   k := public.sl_team_key(o->>'tel');
   perform pg_advisory_xact_lock(hashtext('sl_opinion'));   -- de una en una, para que los límites se cumplan
-  delete from public.opiniones x where x.creado < now() - interval '1 year';
-  update public.opiniones x set tel = null where x.tel is not null and x.creado < now() - interval '1 day';
+  perform public.sl_opiniones_limpia();
   if exists (select 1 from public.opiniones x where x.tel = k and x.texto = t) then return; end if;   -- repetida: el teléfono no supo que ya había llegado
   if (select count(*) from public.opiniones x where x.tel = k) >= 10 then raise exception 'limite'; end if;
   if (select count(*) from public.opiniones x where x.creado > now() - interval '1 day') >= 300 then raise exception 'limite'; end if;
@@ -80,7 +85,8 @@ begin
   else raise exception 'datos no válidos'; end if;
 end $$;
 
-revoke all on function public.sl_es_dueno() from public, anon, authenticated;
+revoke all on function public.sl_es_dueno(), public.sl_opiniones_limpia() from public, anon, authenticated;
 revoke all on function public.sl_opinion(jsonb), public.sl_opiniones_yo(), public.sl_opiniones(), public.sl_opinion_marca(bigint, text) from public, anon, authenticated;
 grant execute on function public.sl_opinion(jsonb) to anon, authenticated;
 grant execute on function public.sl_opiniones_yo(), public.sl_opiniones(), public.sl_opinion_marca(bigint, text) to authenticated;
+select cron.schedule('impetu-opiniones', '23 * * * *', 'select public.sl_opiniones_limpia()');
