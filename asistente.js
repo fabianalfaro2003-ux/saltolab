@@ -106,6 +106,12 @@ const ASIS_GUIA = [
       ['The Team tab has the ranking by metric, the team board, goals, the dashboard and each athlete’s profile against the average.', 'It only shows in the coach profile.'],
       ['A aba Equipe tem o ranking por métrica, o quadro da equipe, as metas, o painel e o perfil de cada atleta frente à média.', 'Só aparece no perfil de treinador.']],
     go: [['m:cmp', ['Ir a Equipo', 'Go to Team', 'Ir para Equipe']]], rel: ['tests', 'invitar'] },
+  { id: 'partidos', ic: 'trofeo', t: ['Llevar un partido o un torneo', 'Track a match or a tournament', 'Acompanhar um jogo ou um torneio'],
+    k: 'partido partidos torneo torneos liga copa marcador resultado minutos goles estadisticas titulares suplentes cambios convocatoria tabla posiciones match game tournament league score minutes goals stats lineup substitutes standings jogo jogos torneio placar gols titulares reservas classificacao',
+    a: [['En Más › Partidos y torneos creas el partido, eliges titulares y suplentes y lo llevas en directo: tocas a un jugador y anotas lo que hizo o lo cambias.', 'Si ya se jugó, puedes anotar el resultado, los minutos y las cifras después.', 'Cada atleta unido ve en su app el marcador y solo sus propias cifras.'],
+      ['In More › Matches and tournaments you create the match, choose starters and substitutes and track it live: tap a player to record what they did or to substitute them.', 'If it has already been played, you can enter the result, minutes and figures afterwards.', 'Each linked athlete sees the score and only their own figures in their app.'],
+      ['Em Mais › Jogos e torneios você cria o jogo, escolhe titulares e reservas e o acompanha ao vivo: toque em um jogador para anotar o que ele fez ou substituí-lo.', 'Se já aconteceu, você pode anotar o resultado, os minutos e os números depois.', 'Cada atleta vinculado vê no app dele o placar e só os próprios números.']],
+    go: [['m:partidos', ['Abrir Partidos', 'Open Matches', 'Abrir Jogos']]], rel: ['equipo', 'tests'] },
   { id: 'tests', ic: 'rayo', t: ['Medir a todo el equipo a la vez', 'Measure the whole team at once', 'Medir a equipe toda de uma vez'],
     k: 'todos a la vez equipo sesion rapida tests resultados varios atletas cronometro grupo asistencia lista pasar lista whole team quick test session attendance stopwatch todos equipe chamada',
     a: [['En Equipo › Sesión rápida de tests escribes el resultado de todos los atletas y lo guardas de una vez.', '«Cronómetro de grupo» toma tiempos de llegada o de cada vuelta sin vídeo, y «Asistencia» pasa lista.'],
@@ -240,9 +246,9 @@ const ASIS_GUIA = [
     go: [['t:Recordatorios', ['Abrir Recordatorios', 'Open Reminders', 'Abrir Lembretes']]], rel: ['tema'] },
   { id: 'mascota', ic: 'campana', t: ['Brinco, la mascota, y sus recordatorios', 'Brinco, the mascot, and its reminders', 'Brinco, o mascote, e seus lembretes'],
     k: 'brinco mascota voz hablar habla voice speak falar personaje muñeco recordatorio recordar recuerdame propio agua dormir entrenar esconder quitar callar silenciar mascot character remind reminder hide mute mascote lembrete lembrar esconder',
-    a: [['Toca a Brinco, abajo a la izquierda: te dice qué hay para hoy, te lleva al siguiente paso y te explica la pantalla.', 'En «Mis recordatorios» eliges la hora de entrenar, de anotar la sesión o de dormir, y escribes los tuyos con sus días.', 'Para que te recuerde cosas con la app cerrada, toca «Activar avisos» ahí mismo.', 'Si no lo quieres ver, toca ⚙ › «Brinco: a la vista». En «Ajustes de Brinco» eliges su voz, la apagas o lo dejas a la vista pero callado.'],
-      ['Tap Brinco, at the bottom left: it tells you what’s on today, takes you to the next step and explains the screen.', 'In “My reminders” you choose when to train, log the session or go to bed, and write your own with their days.', 'To be reminded with the app closed, tap “Turn on notifications” right there.', 'If you don’t want to see it, tap ⚙ › “Brinco: visible”. In “Settings for Brinco” you choose his voice, mute it or keep him visible but quiet.'],
-      ['Toque no Brinco, embaixo à esquerda: ele diz o que há para hoje, leva você ao próximo passo e explica a tela.', 'Em «Meus lembretes» você escolhe a hora de treinar, de anotar a sessão ou de dormir, e escreve os seus com os dias.', 'Para receber lembretes com o app fechado, toque em «Ativar notificações» ali mesmo.', 'Se não quiser vê-lo, toque em ⚙ › «Brinco: visível». Em «Ajustes do Brinco» você escolhe a voz, desliga ou deixa o Brinco à vista, mas calado.']],
+    a: [['Toca a Brinco, abajo a la izquierda, y háblale: pregúntale qué te toca hoy o cómo van tus saltos, o pídele un recordatorio. Arriba, en «Lo de hoy, trajes y ajustes», está todo lo demás.', 'Para llamarlo sin tocarlo, enciende en sus ajustes «Que responda cuando diga «Brinco»» y enséñale tu voz.', 'En «Mis recordatorios» eliges la hora de entrenar, de anotar la sesión o de dormir, y escribes los tuyos con sus días.', 'Para que te recuerde cosas con la app cerrada, toca «Activar avisos» ahí mismo.', 'Si no lo quieres ver, apágalo en ⚙ › «Brinco, la mascota»: tus recordatorios siguen. En «Ajustes de Brinco» eliges su voz, la apagas o lo dejas a la vista pero callado.'],
+      ['Tap Brinco, at the bottom left, and talk to him: ask what’s on today or how your jumps are going, or ask for a reminder. Everything else is at the top, under “Today, outfits and settings”.', 'To call him without tapping, turn on “Answer when I say Brinco” in his settings and teach him your voice.', 'In “My reminders” you choose when to train, log the session or go to bed, and write your own with their days.', 'To be reminded with the app closed, tap “Turn on notifications” right there.', 'If you don’t want to see it, turn him off in ⚙ › “Brinco, the mascot”: your reminders stay on. In “Settings for Brinco” you choose his voice, mute it or keep him visible but quiet.'],
+      ['Toque no Brinco, embaixo à esquerda, e fale com ele: pergunte o que há para hoje ou como vão seus saltos, ou peça um lembrete. O resto está em cima, em «Hoje, roupas e ajustes».', 'Para chamá-lo sem tocar, ligue nos ajustes dele «Que responda quando eu disser Brinco» e ensine sua voz.', 'Em «Meus lembretes» você escolhe a hora de treinar, de anotar a sessão ou de dormir, e escreve os seus com os dias.', 'Para receber lembretes com o app fechado, toque em «Ativar notificações» ali mesmo.', 'Se não quiser vê-lo, desligue em ⚙ › «Brinco, o mascote»: seus lembretes continuam. Em «Ajustes do Brinco» você escolhe a voz, desliga ou deixa o Brinco à vista, mas calado.']],
     go: [['mas:rec', ['Mis recordatorios', 'My reminders', 'Meus lembretes']], ['mas:op', ['Ajustes de Brinco', 'Brinco settings', 'Ajustes do Brinco']]], rel: ['avisos'] },
   { id: 'tema', ic: 'luna', t: ['Modo claro u oscuro, idioma y sonidos', 'Light or dark mode, language and sounds', 'Modo claro ou escuro, idioma e sons'],
     k: 'tema cambiar poner claro oscuro modo noche color idioma lengua ingles portugues español sonido sonidos silencio volumen theme dark light language english sound mute tema escuro claro idioma som',
@@ -292,6 +298,18 @@ const ASIS_GUIA = [
       ['More › Science gathers the studies behind each calculation, with a search box.', 'To know how far off the camera is with your athletes, use “Camera validation”: you compare with a contact mat or another reference.'],
       ['Mais › Ciência reúne os estudos em que cada cálculo se baseia, com uma busca.', 'Para saber quanto a câmera erra com seus atletas, use «Validação da câmera»: você compara com uma plataforma ou outra referência.']],
     go: [['m:sci', ['Abrir Ciencia', 'Open Science', 'Abrir Ciência']], ['t:Validación de la cámara', ['Validar la cámara', 'Validate the camera', 'Validar a câmera']]], rel: ['herramientas'] },
+  { id: 'mensualidades', ic: 'ok', t: ['Anotar quién pagó la mensualidad', 'Note who paid the monthly fee', 'Anotar quem pagou a mensalidade'],
+    k: 'mensualidad mensualidades pago pagos pagar pago cobrar cobro cuota cuotas deuda deben debe plata dinero club atrasado moroso beca valor fee fees payment paid monthly dues owe money mensalidade mensalidades pagamento pagou cobrar divida dinheiro bolsa',
+    a: [['Es para el entrenador principal: en Equipo › Mensualidades pones cuánto se paga al mes y tocas «Pagó» en cada atleta.', 'Toca el nombre de un atleta para anotar un abono, ver su año, ponerle otro valor o marcar que no paga.', 'Es solo un registro: Ímpetu no cobra ni mueve dinero. No lo ven los atletas, los ayudantes ni los otros entrenadores.'],
+      ['It’s for the head coach: in Team › Monthly fees you set the monthly amount and tap “Paid” on each athlete.', 'Tap an athlete’s name to record a part payment, see their year, set another amount or mark that they don’t pay.', 'It’s only a record: Ímpetu doesn’t charge or move money. Athletes, assistants and other coaches can’t see it.'],
+      ['É para o treinador principal: em Equipe › Mensalidades você define o valor por mês e toca em «Pagou» em cada atleta.', 'Toque no nome de um atleta para anotar um pagamento parcial, ver o ano dele, definir outro valor ou marcar que não paga.', 'É só um registro: o Ímpetu não cobra nem movimenta dinheiro. Atletas, auxiliares e outros treinadores não veem.']],
+    go: [['cuotas', ['Abrir Mensualidades', 'Open Monthly fees', 'Abrir Mensalidades']]], rel: ['equipo', 'invitar'] },
+  { id: 'opinion', ic: 'coment', t: ['Avisar de un fallo o dar una sugerencia', 'Report a problem or make a suggestion', 'Avisar de uma falha ou dar uma sugestão'],
+    k: 'opinion opinar sugerencia sugerir idea fallo falla error bug problema no funciona no sirve reportar queja contacto contactar escribir soporte comentario feedback suggestion report problem broken contact support complaint sugestao erro problema nao funciona reclamar contato suporte',
+    a: [['Abajo del todo en cada pantalla está «¿Algo falla o te falta algo aquí?». También en ⚙ › «Dar mi opinión».', 'Es anónimo: llega tu mensaje con la pantalla, la versión de la app y el tipo de teléfono, así que no podrán responderte.'],
+      ['At the very bottom of every screen you’ll find “Is something wrong or missing here?”. It’s also in ⚙ › “Give feedback”.', 'It’s anonymous: your message arrives with the screen, the app version and the type of phone, so they can’t reply to you.'],
+      ['No fim de cada tela está «Algo não funciona ou falta aqui?». Também em ⚙ › «Dar minha opinião».', 'É anônimo: sua mensagem chega com a tela, a versão do app e o tipo de celular, então não poderão responder.']],
+    go: [['opi', ['Dar mi opinión', 'Give feedback', 'Dar minha opinião']]], rel: ['datos'] },
   { id: 'rapidas', ic: 'mas', t: ['Qué hace el botón +', 'What the + button does', 'O que faz o botão +'],
     k: 'boton mas + flotante acciones rapidas atajos button quick actions shortcuts botao atalhos',
     a: [['El botón + abre las acciones rápidas: medir un salto o un sprint, grabar con GPS, el bienestar de hoy, añadir atleta, equipos, Entrenador, calentamiento, Comunidad y este asistente.'],
@@ -304,8 +322,8 @@ const ASIS_SUG = { home: ['hoy', 'disponibilidad', 'salto'], jump: ['grabar', 'm
   prog: ['progreso', 'disponibilidad', 'carga'], cmp: ['tests', 'invitar', 'equipo'], nutri: ['nutricion', 'suplementos', 'ayuno'], lesion: ['lesion', 'vendajes', 'calentamiento'],
   red: ['comunidad', 'compartir', 'bloquear'], entreno: ['entrenador', 'entrenadoria', 'clase'], tools: ['herramientas', 'copia', 'carga'], sci: ['ciencia'] };
 const ASIS_STOP = new Set(('a al como con cual cuales cuando de del donde el en es esta este esto hay hacer hace la las le lo los me mi mis mucho muy no o para pero por puedo puede que se si sin sobre su sus te tengo tu un una y ya necesito ayuda ayudame favor algo usar uso app aplicacion yo quiero saber como se hace funciona sirve ' +
-  'the a an and are can do does how i in is it my of on or the to what where which with why you your me want know ' +
-  'o os as um uma de do da dos das no na em e eu meu minha para por que como onde qual quero posso fazer faz se').split(' '));
+  'the a an and are can do does how i in is it my of on or the to what where which with why you your me want know have ' +
+  'o os as um uma de do da dos das no na em e eu meu minha para por que como onde qual quero tenho posso fazer faz se').split(' '));
 const asisTok = s => nrm(String(s)).replace(/[^a-z0-9ñ+ ]+/g, ' ').split(/\s+/).filter(w => w && !ASIS_STOP.has(w)).map(w => w.length > 4 ? w.replace(/(es|s)$/, '') : w);
 function asisCerca(a, b) {   // misma palabra, prefijo o una letra de diferencia (erratas)
   if (a === b) return 1;
@@ -350,6 +368,8 @@ function asisIr(a) {
   if (k === 'gpsRec') return VACIO_ACC.gps();
   if (k === 'add') return VACIO_ACC.atleta();
   if (k === 'team') return $('#teamBtn').click();
+  if (k === 'cuotas') { vIr('cmp'); return typeof mqAbre === 'function' && mqAbre(); }
+  if (k === 'opi') return typeof opAbre === 'function' && opAbre();
   if (k === 'me') return setTimeout(() => $('#meMenu').showPopover?.(), 50);
   if (k === 'login') return auth() ? setTimeout(() => $('#meMenu').showPopover?.(), 50) : $('#loginDlg').showModal();
   if (k === 't') { if (was !== 'tools') tabHist.push(was); lesTool(a.slice(2)); return scrollTo({ top: 0 }); }
@@ -377,6 +397,7 @@ const ASIS_TX = {
   iaDe: ['Respuesta de la IA: revísala, puede equivocarse.', 'AI answer: check it, it can be wrong.', 'Resposta da IA: confira, ela pode errar.'],
   quedan: ['Te quedan {} usos este mes.', 'You have {} uses left this month.', 'Restam {} usos este mês.'],
   noEra: ['¿No era esto? Preguntar a la IA', 'Not what you meant? Ask the AI', 'Não era isso? Perguntar à IA'],
+  opi: ['Contarle a quien hace Ímpetu que me falta esto', 'Tell the maker of Ímpetu I’m missing this', 'Contar a quem faz o Ímpetu que falta isto'],
   entrar: ['Entrar', 'Sign in', 'Entrar'], preg: ['Preguntar al asistente', 'Ask the assistant', 'Perguntar ao assistente'] };
 const aT = k => aL(ASIS_TX[k]);
 let asisUlt = '';   // última pregunta sin respuesta en la guía (para la IA)
@@ -417,7 +438,7 @@ function asisPregunta(id) {
   const cerca = r.slice(0, 3).filter(x => x.s >= 1.2).map(x => x.d.g.id);
   const ia = !navigator.onLine ? `<p class="mut">${aT('iaOff')}</p>` : !auth() ? `<p class="mut">${aT('iaCta')}</p><div class="asisGo"><button data-ago="login">${aT('entrar')}</button></div>`
     : `<div class="asisGo"><button class="mark set" data-aia="1">${aT('iaB')}</button></div><p class="mut asisNota">${aT('iaN')}</p>`;
-  asisBurbuja('yo', `<p>${aT('no')}</p>${ia}${cerca.length ? `<p class="mut asisRelT">${aT('quizas')}</p>${asisChips(cerca)}` : ''}`);
+  asisBurbuja('yo', `<p>${aT('no')}</p>${ia}${cerca.length ? `<p class="mut asisRelT">${aT('quizas')}</p>${asisChips(cerca)}` : ''}<p class="asisOtra"><button class="asisLnk" data-aopi="${esc(q)}">${aT('opi')}</button></p>`);
 }
 async function asisIA(btn) {
   const q = btn.dataset.q || asisUlt; if (!q) return; btn.disabled = true;
@@ -440,7 +461,8 @@ async function asisIA(btn) {
   $('#asisX').onclick = asisCierra;
   d.addEventListener('click', e => {
     if (e.target === d) return asisCierra();   // tocar fuera cierra
-    const c = e.target.closest('[data-aq],[data-ago],[data-aia]'); if (!c) return;
+    const c = e.target.closest('[data-aq],[data-ago],[data-aia],[data-aopi]'); if (!c) return;
+    if (c.dataset.aopi != null) { asisCierra(); return typeof opAbre === 'function' && opAbre({ tipo: 'falta', texto: c.dataset.aopi }); }
     if (c.dataset.aq) asisPregunta(c.dataset.aq); else if (c.dataset.ago) asisIr(c.dataset.ago); else asisIA(c);
   });
   const bf = $('#asisFab'); if (bf) { bf.setAttribute('aria-label', aT('tit')); bf.title = aT('tit'); bf.onclick = () => asisAbre(); }

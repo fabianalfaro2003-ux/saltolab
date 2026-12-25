@@ -598,7 +598,7 @@ function clAuto(a) {
   if (!a) return null;
   const td = dayKey(Date.now()), base = clForm(), st = clSt(), why = [];
   const pl = d => db.plans.find(x => x.id === planId(d, a.id));
-  const compite = d => pl(d)?.type === 'Partido' || db.events.some(x => x.type === 'Competición' && dayKey(x.date) === d && (x.athlete === a.id || x.athlete === 'equipo'));
+  const compite = d => pl(d)?.type === 'Partido' || db.events.some(x => x.type === 'Competición' && dayKey(x.date) === d && evToca(x, a));
   const nivel0 = st.o?.nivel || { nuevo: 'ini', medio: 'ama', avanzado: 'comp' }[entSt().nivel] || 'ama';
   const edad = a.age ? clCatDeEdad(a.age) : base.edad;
   const ctx = entFaseDe(a, td), p = pl(td);
@@ -689,7 +689,7 @@ function clOpina(para, cuesta) {
     if (faltan.length) V.push(['cal', `Faltaron a las 2 últimas clases: ${noms(faltan)}.`]);
   }
   // competiciones
-  const compD = [...db.events.filter(x => x.type === 'Competición' && (x.athlete === 'equipo' || ids.has(x.athlete))).map(x => dayKey(x.date)),
+  const compD = [...db.events.filter(x => x.type === 'Competición' && A.some(a => evToca(x, a))).map(x => dayKey(x.date)),
     ...db.plans.filter(p => p.type === 'Partido' && ids.has(p.athlete)).map(p => dayKey(p.date))];
   const prox = compD.filter(d => d >= td).sort()[0], ult = compD.filter(d => d < td).sort().pop();
   const dN = prox ? clDias(td, prox) : null, dP = ult ? clDias(ult, td) : null;

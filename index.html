@@ -8,6 +8,7 @@
 <script src="lang.js"></script>
 <!-- rapidez: se piden todos a la vez mientras se lee la página y corren en este orden al terminar de leerla.
      tecnica, guia, clase, asistente, psico, gym y supl se cargan después de mostrar Hoy (modsCarga en app.js). -->
+<script src="mudanza.js" defer></script>
 <script src="app.js" defer></script>
 <script src="lesiones.js" defer></script>
 <script src="red.js" defer></script>
@@ -69,7 +70,7 @@
   .who { display:inline-flex; align-items:center; gap:8px; } .av.sm { width:28px; height:28px; font-size:11px; } .gcb .av.sm, .chk .av.sm { vertical-align:middle; }
   #perfBtn .av { width:20px; height:20px; font-size:9px; border:0; }
   #meBtn { width:42px; height:42px; } #meBtn:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
-  #meMenu { position:fixed; inset:auto; margin:0; width:min(290px, calc(100vw - 24px)); padding:8px; background:var(--card); color:var(--tx); border:1px solid var(--line); border-radius:14px; box-shadow:0 8px 16px rgba(0,0,0,.4); }
+  #meMenu { position:fixed; inset:auto; margin:0; max-height:calc(100dvh - 76px); overflow:auto; overscroll-behavior:contain; width:min(290px, calc(100vw - 24px)); padding:8px; background:var(--card); color:var(--tx); border:1px solid var(--line); border-radius:14px; box-shadow:0 8px 16px rgba(0,0,0,.4); }
   #meMenu .mhead { display:flex; align-items:center; gap:10px; padding:6px 6px 10px; border-bottom:1px solid var(--line); margin-bottom:6px; }
   #meMenu .mhead .av { width:44px; height:44px; } #meMenu .mhead b { display:block; } #meMenu .mhead span { color:var(--mut); font-size:13px; overflow-wrap:anywhere; }
   #meMenu label { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; margin:0; }
@@ -339,6 +340,8 @@
   .recFab2 { width:48px; height:48px; border-radius:50%; padding:0; display:grid; place-items:center; font-weight:700; font-size:15px; background:rgba(12,16,16,.88); border:0; }
   .recFab2[aria-pressed=true] { background:var(--acc); color:var(--onacc); }
   #recMap .maplibregl-ctrl-attrib { font-size:10px; }
+  .compL { list-style:none; margin:0; padding:0; } .compL li { display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--line); } .compL li:first-child { border-top:0; }
+  .compL .ic { flex:none; color:var(--acc); } .compL li > span { flex:1; min-width:0; overflow-wrap:anywhere; } .compL small { display:block; color:var(--mut); font-size:13px; } .compL em { flex:none; font-style:normal; font-weight:600; font-size:13px; }
   .esriTag { position:absolute; left:8px; bottom:34px; z-index:2; font-size:10px; color:#fff; text-shadow:0 0 3px #000, 0 0 2px #000; pointer-events:none; } #recMap .maplibregl-ctrl-bottom-right { bottom:30px; }
   #recMenu { padding:0 12px calc(8px + env(safe-area-inset-bottom)); }
   #recMenu summary { list-style:none; text-align:center; color:var(--mut); font-size:13px; padding:4px 0 8px; cursor:pointer; }
@@ -1704,7 +1707,8 @@
       <button role="menuitem" id="meMPush">Avisos al teléfono</button>
       <button role="menuitem" id="meMSnd">Sonidos: activados</button>
       <button role="menuitem" id="meMRc">Recorridos: activados</button>
-      <button role="menuitem" id="meMMas" translate="no">Brinco: a la vista</button>
+      <button role="menuitemcheckbox" aria-checked="true" id="meMMas" translate="no">Brinco, la mascota</button>
+      <button role="menuitem" id="meMRec" translate="no" class="hide">Mis recordatorios</button>
       <label>Tema <select id="temaSel" style="width:auto"><option value="oscuro">Oscuro</option><option value="claro">Claro</option><option value="auto">Como el teléfono</option></select></label>
       <label>Idioma <select class="langSel" style="width:auto"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option></select></label>
       <button role="menuitem" id="meMBk">Copia de seguridad</button>
@@ -1763,6 +1767,7 @@
 <section id="athMode" class="card hide" style="max-width:520px;margin:16px auto">
   <h2>Hola, <span id="athName">…</span></h2>
   <p class="mut" style="margin-top:0">Tu entrenador recibe lo que envíes aquí. Desde este enlace no se ven los datos del equipo.</p>
+  <div id="athComp"></div>
   <h2 style="margin-top:16px">Bienestar de hoy</h2>
   <p class="mut" style="margin:0 0 4px">Respóndelo al despertar, antes de entrenar. 5 = muy bien.</p>
   <div class="row" style="margin-top:0" id="athW"></div>
@@ -2013,6 +2018,7 @@
     <h2 style="display:flex;align-items:center;gap:10px"><span id="ccLogo" class="av" style="width:32px;height:32px;font-size:12px"></span>De tu entrenador</h2>
     <div id="ccToday"></div>
     <div id="ccNext"></div>
+    <div id="ccComp"></div>
     <div id="ccMsgs"></div>
   </section>
   <section class="card hide" id="wallCard" style="grid-column:1/-1;order:9">
@@ -2301,7 +2307,7 @@
     </section>
 
   <!-- ========== COMPARAR ========== -->
-  <section class="card hide subK" data-show="cmp" id="eqLista" style="grid-column:1/-1"><h2>Tus atletas</h2><div class="vBtns izq" id="eqAcc"><button data-eqa="atleta" class="mark set">Añadir atleta</button><button data-eqa="invitar">Invitar y organizar</button><button data-eqa="ent">Entrenador y clases</button></div><div id="eqRows"></div></section>
+  <section class="card hide subK" data-show="cmp" id="eqLista" style="grid-column:1/-1"><h2>Tus atletas</h2><div class="vBtns izq" id="eqAcc"><button data-eqa="atleta" class="mark set">Añadir atleta</button><button data-eqa="invitar">Invitar y organizar</button><button data-eqa="ent">Entrenador y clases</button><button data-ptabre>Partidos y torneos</button></div><div id="eqRows"></div></section>
   <section class="card hide subS" data-show="cmp" style="grid-column:1/-1">
     <div class="row" style="margin-top:0;align-items:center"><h2 style="flex:1;margin:0">Resumen de la semana</h2>
       <button id="wkPrev" aria-label="Semana anterior">‹</button><b id="wkLbl" style="min-width:120px;text-align:center"></b><button id="wkNext" aria-label="Semana siguiente">›</button></div>
@@ -3078,10 +3084,13 @@
         <label>Nombre<input id="evName" maxlength="40" placeholder="ej. Torneo regional" style="width:160px"></label>
         <label>Desde<input type="date" id="evFrom"></label>
         <label>Hasta (opcional)<input type="date" id="evTo"></label>
+        <label class="hide" id="evParaL">Para<select id="evPara"></select></label>
         <button id="evSave">Guardar</button>
       </div>
       <div style="overflow-x:auto"><table style="margin-top:10px"><thead><tr><th>Fechas</th><th>Tipo</th><th>Nombre</th><th></th></tr></thead><tbody id="evList"></tbody></table></div>
-      <p class="mut" style="margin:8px 0 0">Es para todo el equipo y se comparte con el código del equipo. La fase actual y la próxima competición también aparecen en el planificador.</p>
+      <p class="mut hide" id="evNotaC" style="margin:8px 0 0">Las competiciones les llegan a la app de los atletas que elijas, si ya están unidos a tu equipo. Las fases que pones aquí solo las ven los entrenadores.</p>
+      <p class="mut hide" id="evNotaA" style="margin:8px 0 0">Aquí también salen las competiciones que pone tu entrenador.</p>
+      <p class="mut" style="margin:8px 0 0">La fase actual y la próxima competición también aparecen en el planificador.</p>
     </section>
     <section class="card">
       <h2>Plantillas de rutinas</h2>

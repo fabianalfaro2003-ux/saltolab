@@ -276,6 +276,8 @@ function entObjetivo(para) {
   if (para?.startsWith('g:')) return db.athletes.filter(x => x.grp === para.slice(2));
   const a = db.athletes.find(x => x.id === para?.slice(2)); return a ? [a] : [];
 }
+// este evento ya vale para todos los de «para» (un atleta, un equipo o todos)
+const entEvDe = (e, para) => para?.startsWith('a:') ? evToca(e, entObjetivo(para)[0]) : (!e.athlete || e.athlete === 'equipo') && (!e.grp || 'g:' + e.grp === para);
 const entParaNom = para => para?.startsWith('g:') ? db.groups.find(g => g.id === para.slice(2))?.name ?? '' : '';
 // el macrociclo guardado que cubre a este atleta en esta fecha
 function entMacroDe(a, day) {
@@ -292,7 +294,7 @@ function entFaseDe(a, day) {
   if (G) { const s = G.S.find(x => day >= x.lunes && day <= eMas(x.lunes, 6)); return s && { f: s.f, desc: s.desc, meso: s.meso, sem: s.i + 1, tot: G.S.length, G, bl: s.bl, pd: s.pd }; }
   const pl = a && db.plans.find(x => x.id === planId(day, a.id));   // el plan que mandó el entrenador trae la fase del macrociclo
   if (pl?.f && ENT_FASES[pl.f]) return { f: pl.f, desc: !!pl.ds };
-  const E = db.events.filter(x => dayKey(x.date) <= day && dayKey(x.end ?? x.date) >= day), has = t => E.find(x => x.type === t);
+  const E = db.events.filter(x => dayKey(x.date) <= day && dayKey(x.end ?? x.date) >= day && (!a || evToca(x, a))), has = t => E.find(x => x.type === t);
   const desc = !!has('Semana de descarga'), pre = has('Pretemporada');
   const f = has('Puesta a punto') ? 'T' : has('Transición') ? 'X' : has('Periodo competitivo') ? 'C'
     : pre ? (/general/i.test(pre.name) ? 'G' : /precompet/i.test(pre.name) ? 'P' : 'E') : null;
@@ -307,7 +309,7 @@ async function entAplica(G) {
   // lo que puso el macrociclo anterior de este grupo (y nadie cambió después) se quita
   if (prev?.ids) {
     prev.ids.p.forEach(id => { const i = db.plans.findIndex(x => x.id === id); if (i >= 0 && db.plans[i].u <= prev.apl) { db.plans.splice(i, 1); db.deleted.push({ id, kind: 'plan', u }); } });
-    prev.ids.e.forEach(id => { const i = db.events.findIndex(x => x.id === id); if (i >= 0 && db.events[i].u <= prev.apl) { db.events.splice(i, 1); db.deleted.push({ id, kind: 'event', u }); } });
+    prev.ids.e.forEach(id => { const i = db.events.findIndex(x => x.id === id); if (i >= 0) { db.events.splice(i, 1); db.deleted.push({ id, kind: 'event', u }); } });
   }
   const ses = G.S.flatMap(s => s.ses), choca = A.reduce((n, a) => n + ses.filter(z => db.plans.some(p => p.id === planId(z.d, a.id))).length, 0);
   const pisa = !choca || await pregunta(`Hay ${choca} días que ya tienen algo en el Planificador semanal. ¿Los reemplaza el macrociclo o se quedan como están y el macrociclo rellena el resto?`, { si: 'Reemplazarlos', no: 'Rellenar el resto' });
@@ -324,12 +326,13 @@ async function entAplica(G) {
     if (i >= 0) db.plans[i] = p; else db.plans.push(p);
     db.deleted = db.deleted.filter(x => x.id !== id); ids.p.push(id);
   }));
-  const pre = entParaNom(o.para) ? entParaNom(o.para).slice(0, 14) + ' · ' : '', ev = (type, name, d0, d1) => {
-    const e = { id: uid(), u, athlete: 'equipo', date: new Date(d0 + 'T12:00').toISOString(), end: new Date(d1 + 'T12:00').toISOString(), type, name: (pre + name).slice(0, 40) };
+  // cada fecha queda a nombre de quien le toca: el atleta, el equipo o todos (así cada uno ve solo lo suyo)
+  const de = o.para.startsWith('a:') ? { athlete: o.para.slice(2) } : { athlete: 'equipo', ...(o.para.startsWith('g:') ? { grp: o.para.slice(2) } : {}) }, ev = (type, name, d0, d1) => {
+    const e = { id: uid(), u, ...de, date: new Date(d0 + 'T12:00').toISOString(), end: new Date(d1 + 'T12:00').toISOString(), type, name: name.slice(0, 40) };
     db.events.push(e); ids.e.push(e.id); };
   G.fases.forEach(x => ev(ENT_FASES[x.f].ev, ENT_FASES[x.f].n, x.desde, x.hasta));
   G.S.filter(s => s.desc).forEach(s => ev('Semana de descarga', `Descarga · mesociclo ${s.meso}`, s.lunes, eMas(s.lunes, 6)));
-  G.C.forEach(c => { if (!db.events.some(x => x.type === 'Competición' && dayKey(x.date) === c.d)) ev('Competición', entCompNom(G, c), c.d, c.d); });
+  G.C.forEach(c => { if (!db.events.some(x => x.type === 'Competición' && dayKey(x.date) === c.d && entEvDe(x, o.para))) ev('Competición', entCompNom(G, c), c.d, c.d); });
   st.macros[o.para] = { para: o.para, o, ids, apl: u }; entGuarda(st); ENT_C.clear();
   persist(); refresh();
   return '';
@@ -340,7 +343,7 @@ async function entQuita(para) {
   if (!await pregunta('¿Quitar este macrociclo? Se borran del Planificador y del Calendario las sesiones y fases que puso y que nadie cambió después.')) return;
   const u = Date.now();
   m.ids?.p.forEach(id => { const i = db.plans.findIndex(x => x.id === id); if (i >= 0 && db.plans[i].u <= m.apl) { db.plans.splice(i, 1); db.deleted.push({ id, kind: 'plan', u }); } });
-  m.ids?.e.forEach(id => { const i = db.events.findIndex(x => x.id === id); if (i >= 0 && db.events[i].u <= m.apl) { db.events.splice(i, 1); db.deleted.push({ id, kind: 'event', u }); } });
+  m.ids?.e.forEach(id => { const i = db.events.findIndex(x => x.id === id); if (i >= 0) { db.events.splice(i, 1); db.deleted.push({ id, kind: 'event', u }); } });
   delete st.macros[para]; entGuarda(st); ENT_C.clear(); ENT.prev = null; ENT.f = null; persist(); refresh(); entDibuja();
 }
 
@@ -621,7 +624,7 @@ function entForm() {
   const sport = ENT.f?.sport ?? m?.sport ?? (g?.sport || sportOf(a) || 'general');
   const td = dayKey(Date.now()), lunesSig = eMas(eLunes(td), 7);
   // sin plan guardado: las competencias que ya están en el Calendario de temporada (dentro de un año)
-  const cal = db.events.filter(x => x.type === 'Competición' && dayKey(x.date) > eMas(td, 14) && dayKey(x.date) < eMas(td, 360)).sort((x, y) => x.date < y.date ? -1 : 1)
+  const cal = db.events.filter(x => x.type === 'Competición' && !x.mt && dayKey(x.date) > eMas(td, 14) && dayKey(x.date) < eMas(td, 360) && entEvDe(x, para)).sort((x, y) => x.date < y.date ? -1 : 1)
     .slice(0, ENT_MAXC).map(x => ({ d: dayKey(x.date), n: (x.name || '').slice(0, 30), p: 'A' }));
   const comps = m ? entComps(m) : cal;
   return { para, sport, nivel: m?.nivel ?? st.nivel, ini: m?.ini ?? lunesSig, comps, fin: m?.fin ?? (comps.length ? '' : eMas(lunesSig, 16 * 7 - 1)),
