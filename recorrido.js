@@ -806,7 +806,7 @@ Object.assign(RCT, {
     s: 'Ver la temporada completa y planificar hacia atrás desde cada competencia.',
     u: 'Añade tus competencias al empezar la temporada y las fases de preparación.',
     m: 'La planificación y el pico de forma.',
-    p: [['#evType', 'El tipo de evento.'], ['#evName', 'El nombre.'], ['#evSave', 'Guárdalo.']] },
+    p: [['#evType', 'El tipo de evento.'], ['#evName', 'El nombre.'], ['#evPara', 'Para todos tus atletas o solo para un equipo.'], ['#evSave', 'Guárdalo.']] },
   'h:Plantillas de rutinas': { t: 'Plantillas de rutinas', ic: 'nota',
     q: 'Rutinas con sus ejercicios, series y cargas según el 1RM de cada atleta.',
     s: 'Crear una rutina una vez y usarla con todos tus atletas.',

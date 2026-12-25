@@ -46,7 +46,7 @@ function icaDatos(a) {
   // plan
   const P = [...Array(7).keys()].map(i => { const d = eMas(td, i), p = db.plans.find(x => x.id === planId(d, a.id)); return p && { dia: d, tipo: p.type, min: p.min || undefined, esfuerzo: p.rpe || undefined }; }).filter(Boolean); if (P.length) D.plan_7_dias = P;
   const f = entFaseDe(a, td); if (f) D.fase = ENT_FASES[f.f].n + (f.desc ? ' (semana de descarga)' : '');
-  const cp = db.events.filter(x => x.type === 'Competición' && dayKey(x.end ?? x.date) >= td).sort(por)[0], dd = cp && Math.max(0, Math.round((Date.parse(dayKey(cp.date)) - Date.parse(td)) / 864e5)); if (cp && dd <= 60) D.dias_para_competir = dd;
+  const cp = db.events.filter(x => x.type === 'Competición' && evToca(x, a) && dayKey(x.end ?? x.date) >= td).sort(por)[0], dd = cp && Math.max(0, Math.round((Date.parse(dayKey(cp.date)) - Date.parse(td)) / 864e5)); if (cp && dd <= 60) D.dias_para_competir = dd;
   const F = [!W.some(w => dayKey(w.date) === td) && 'el bienestar de hoy', !J[td] && 'un salto CMJ de hoy', !s14.length && 'las sesiones de las últimas 2 semanas'].filter(Boolean); if (F.length) D.no_registrado = F;
   return D;
 }

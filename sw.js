@@ -1,5 +1,5 @@
 // ponytail: caché primero, todo offline. Al cambiar index.html o app.js, sube la versión para que los teléfonos la actualicen.
-const CACHE = 'saltolab-v248', MODELS = 'saltolab-modelos';   // el detector de postura (~20 MB) no se borra al actualizar
+const CACHE = 'saltolab-v249', MODELS = 'saltolab-modelos';   // el detector de postura (~20 MB) no se borra al actualizar
 // Al instalar solo se baja lo necesario para abrir (código, iconos y la figura de Hoy). Las fotos se guardan al verlas y,
 // con el teléfono quieto unos segundos después de abrir, el resto se baja de a poco (rellena). Otros idiomas y el mapa, al usarlos.
 const FILES = ['./', './index.html', './lang.js', './app.js', './lesiones.js', './red.js', './entreno.js', './tecnica.js', './guia.js', './clase.js', './pizarra.js', './gesto.js', './deporte.js', './reglas.js', './asistente.js', './psico.js', './cuerpo.js', './salud.js', './gym.js', './supl.js', './rm1.js', './velo.js', './iacoach.js', './panel.js', './brinco.js', './brinco-trajes.js', './brinco-voz.js', './mascota.js', './charla.js', './oido.js', './oreja.js', './oido-voz.js', './oido-w.js', './mascota-aviso.png', './recorrido.js', './guia-salto.webp', './manifest.json', './icon-192.png', './icon-512.png', './maskable-512.png', './monochrome-512.png', './apple-touch-icon.png', './favicon.ico', './favicon.svg', './cuerpo.webp', './cuerpo-m.webp', './cuerpo-f.webp', './cuerpo-m.bin', './cuerpo-f.bin', './fuentes/inter.woff2', './fuentes/space-grotesk.woff2'];
@@ -50,7 +50,7 @@ self.addEventListener('fetch', e => {
 // Con la app abierta y a la vista no sale notificación: la app hace sonar el tono de Ímpetu y muestra una franja.
 // Los navegadores no dejan elegir el sonido de una notificación: suena el tono del teléfono, con la vibración propia de Ímpetu.
 const SB = 'https://vropwhnzmdqiigrtiapr.supabase.co', SB_KEY = 'sb_publishable_SSB1Uxgk3yCq_S0HM0PT4Q_zBDUXF7A';
-const IR = { videos: './?go=videos', equipo: './?go=equipo', red: './?go=red', plan: './?go=plan', clase: './?go=clase', sesion: './?go=sesion', cmj: './?go=cmj', maleta: './?go=maleta', bienestar: './?go=bienestar' }, VIBRA = [60, 40, 60, 40, 180];
+const IR = { videos: './?go=videos', equipo: './?go=equipo', red: './?go=red', plan: './?go=plan', clase: './?go=clase', sesion: './?go=sesion', cmj: './?go=cmj', maleta: './?go=maleta', compe: './?go=compe', bienestar: './?go=bienestar' }, VIBRA = [60, 40, 60, 40, 180];
 const avisa = async L => {
   if (!L) try {
     const sub = await self.registration.pushManager.getSubscription();

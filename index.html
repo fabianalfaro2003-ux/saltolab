@@ -339,6 +339,8 @@
   .recFab2 { width:48px; height:48px; border-radius:50%; padding:0; display:grid; place-items:center; font-weight:700; font-size:15px; background:rgba(12,16,16,.88); border:0; }
   .recFab2[aria-pressed=true] { background:var(--acc); color:var(--onacc); }
   #recMap .maplibregl-ctrl-attrib { font-size:10px; }
+  .compL { list-style:none; margin:0; padding:0; } .compL li { display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--line); } .compL li:first-child { border-top:0; }
+  .compL .ic { flex:none; color:var(--acc); } .compL li > span { flex:1; min-width:0; overflow-wrap:anywhere; } .compL small { display:block; color:var(--mut); font-size:13px; } .compL em { flex:none; font-style:normal; font-weight:600; font-size:13px; }
   .esriTag { position:absolute; left:8px; bottom:34px; z-index:2; font-size:10px; color:#fff; text-shadow:0 0 3px #000, 0 0 2px #000; pointer-events:none; } #recMap .maplibregl-ctrl-bottom-right { bottom:30px; }
   #recMenu { padding:0 12px calc(8px + env(safe-area-inset-bottom)); }
   #recMenu summary { list-style:none; text-align:center; color:var(--mut); font-size:13px; padding:4px 0 8px; cursor:pointer; }
@@ -1764,6 +1766,7 @@
 <section id="athMode" class="card hide" style="max-width:520px;margin:16px auto">
   <h2>Hola, <span id="athName">…</span></h2>
   <p class="mut" style="margin-top:0">Tu entrenador recibe lo que envíes aquí. Desde este enlace no se ven los datos del equipo.</p>
+  <div id="athComp"></div>
   <h2 style="margin-top:16px">Bienestar de hoy</h2>
   <p class="mut" style="margin:0 0 4px">Respóndelo al despertar, antes de entrenar. 5 = muy bien.</p>
   <div class="row" style="margin-top:0" id="athW"></div>
@@ -2014,6 +2017,7 @@
     <h2 style="display:flex;align-items:center;gap:10px"><span id="ccLogo" class="av" style="width:32px;height:32px;font-size:12px"></span>De tu entrenador</h2>
     <div id="ccToday"></div>
     <div id="ccNext"></div>
+    <div id="ccComp"></div>
     <div id="ccMsgs"></div>
   </section>
   <section class="card hide" id="wallCard" style="grid-column:1/-1;order:9">
@@ -3079,10 +3083,13 @@
         <label>Nombre<input id="evName" maxlength="40" placeholder="ej. Torneo regional" style="width:160px"></label>
         <label>Desde<input type="date" id="evFrom"></label>
         <label>Hasta (opcional)<input type="date" id="evTo"></label>
+        <label class="hide" id="evParaL">Para<select id="evPara"></select></label>
         <button id="evSave">Guardar</button>
       </div>
       <div style="overflow-x:auto"><table style="margin-top:10px"><thead><tr><th>Fechas</th><th>Tipo</th><th>Nombre</th><th></th></tr></thead><tbody id="evList"></tbody></table></div>
-      <p class="mut" style="margin:8px 0 0">Es para todo el equipo y se comparte con el código del equipo. La fase actual y la próxima competición también aparecen en el planificador.</p>
+      <p class="mut hide" id="evNotaC" style="margin:8px 0 0">Las competiciones les llegan a la app de los atletas que elijas, si ya están unidos a tu equipo. Las fases que pones aquí solo las ven los entrenadores.</p>
+      <p class="mut hide" id="evNotaA" style="margin:8px 0 0">Aquí también salen las competiciones que pone tu entrenador.</p>
+      <p class="mut" style="margin:8px 0 0">La fase actual y la próxima competición también aparecen en el planificador.</p>
     </section>
     <section class="card">
       <h2>Plantillas de rutinas</h2>
