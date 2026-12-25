@@ -1,5 +1,5 @@
 // ponytail: caché primero, todo offline. Al cambiar index.html o app.js, sube la versión para que los teléfonos la actualicen.
-const CACHE = 'saltolab-v244', MODELS = 'saltolab-modelos';   // el detector de postura (~20 MB) no se borra al actualizar
+const CACHE = 'saltolab-v245', MODELS = 'saltolab-modelos';   // el detector de postura (~20 MB) no se borra al actualizar
 // Al instalar solo se baja lo necesario para abrir (código, iconos y la figura de Hoy). Las fotos se guardan al verlas y,
 // con el teléfono quieto unos segundos después de abrir, el resto se baja de a poco (rellena). Otros idiomas y el mapa, al usarlos.
 const FILES = ['./', './index.html', './lang.js', './app.js', './lesiones.js', './red.js', './entreno.js', './tecnica.js', './guia.js', './clase.js', './pizarra.js', './gesto.js', './deporte.js', './reglas.js', './asistente.js', './psico.js', './cuerpo.js', './salud.js', './gym.js', './supl.js', './rm1.js', './velo.js', './iacoach.js', './panel.js', './brinco.js', './brinco-trajes.js', './brinco-voz.js', './mascota.js', './mascota-aviso.png', './recorrido.js', './guia-salto.webp', './manifest.json', './icon-192.png', './icon-512.png', './maskable-512.png', './monochrome-512.png', './apple-touch-icon.png', './favicon.ico', './favicon.svg', './cuerpo.webp', './cuerpo-m.webp', './cuerpo-f.webp', './cuerpo-m.bin', './cuerpo-f.bin', './fuentes/inter.woff2', './fuentes/space-grotesk.woff2'];
@@ -62,10 +62,11 @@ const avisa = async L => {
   if (w) { if (L.length) w.postMessage({ avisos: L }); return; }
   if (!L.length) L = [{ titulo: 'Ímpetu', cuerpo: 'Abre Ímpetu para ver lo nuevo.', tag: 'impetu', ir: 'home' }];
   // los recordatorios los da Brinco (la mascota): su cara, su nombre y un botón para dejarlo para más tarde
-  const mas = a => ['diario', 'mascota'].includes(a.tipo), en = /^es|^pt/i.exec(navigator.language)?.[0].toLowerCase() || 'en', acc = { es: ['Abrir', 'En 1 hora'], pt: ['Abrir', 'Em 1 hora'], en: ['Open', 'In 1 hour'] }[en];
-  const opt = a => ({ body: a.cuerpo, icon: 'icon-192.png', badge: 'monochrome-512.png', tag: a.tag || 'impetu', renotify: true, vibrate: VIBRA, data: { ir: a.ir }, timestamp: Date.now(), ...(mas(a) && { icon: 'mascota-aviso.png', data: { ir: a.ir, texto: a.cuerpo }, actions: [{ action: 'ver', title: acc[0] }, ...(a.tipo === 'mascota' && !a.prueba ? [{ action: 'luego', title: acc[1] }] : [])] }) });
+  // sin mascota (lo guarda masFirma en mascota.js), los mismos avisos con el nombre y el icono de Ímpetu
+  const sin = !!await caches.match('./__sinmas'), mas = a => ['diario', 'mascota'].includes(a.tipo), en = /^es|^pt/i.exec(navigator.language)?.[0].toLowerCase() || 'en', acc = { es: ['Abrir', 'En 1 hora'], pt: ['Abrir', 'Em 1 hora'], en: ['Open', 'In 1 hour'] }[en];
+  const opt = a => ({ body: a.cuerpo, icon: 'icon-192.png', badge: 'monochrome-512.png', tag: a.tag || 'impetu', renotify: true, vibrate: VIBRA, data: { ir: a.ir }, timestamp: Date.now(), ...(mas(a) && { icon: sin ? 'icon-192.png' : 'mascota-aviso.png', data: { ir: a.ir, texto: a.cuerpo }, actions: [{ action: 'ver', title: acc[0] }, ...(a.tipo === 'mascota' && !a.prueba ? [{ action: 'luego', title: acc[1] }] : [])] }) });
   if (L.length > 3) await self.registration.showNotification('Ímpetu', { ...opt({ cuerpo: `Tienes ${L.length} avisos nuevos: ` + L.slice(-3).map(a => a.cuerpo).join(' · '), tag: 'resumen', ir: 'home' }) });
-  else for (const a of L) await self.registration.showNotification(mas(a) ? 'Brinco' : a.titulo || 'Ímpetu', opt(a));
+  else for (const a of L) await self.registration.showNotification(mas(a) ? sin ? 'Ímpetu' : 'Brinco' : a.titulo || 'Ímpetu', opt(a));
 };
 self.addEventListener('push', e => e.waitUntil(avisa()));
 // «Ver un ejemplo»: la misma notificación, a los 8 segundos, para verla con la app cerrada
