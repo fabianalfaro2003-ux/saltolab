@@ -4,10 +4,10 @@
 // el archivo que lleva los datos de una dirección a la otra.
 // Se enciende poniendo la dirección nueva, con https y barra final, en MUD.nueva. Vacía = apagada: la app sigue igual que siempre.
 // Va antes de app.js: solo usa sus funciones al tocar los botones o cuando la página ya cargó.
-const MUD = { nueva: '', github: 'https://fabianalfaro2003-ux.github.io/saltolab/' };
+const MUD = { nueva: location.host === 'raw.githack.com' ? 'https://rawcdn.githack.com/fabianalfaro2003-ux/saltolab/' + (location.pathname.split('/')[3] || '') + '/index.html' : location.origin + location.pathname, github: 'https://fabianalfaro2003-ux.github.io/saltolab/' };
 const mudL = (...a) => a[{ es: 0, en: 1, pt: 2 }[typeof LANG === 'string' ? LANG : 'es'] ?? 0];
 // dirección vieja: GitHub, o la de prueba *.pages.dev si después se pone un dominio propio
-const mudVieja = () => !!MUD.nueva && location.host !== new URL(MUD.nueva).host && /\.(github\.io|pages\.dev)$/.test(location.hostname);
+const mudVieja = () => !!MUD.nueva && location.host !== new URL(MUD.nueva).host && /(^|\.)(github\.io|pages\.dev|raw\.githack\.com)$/.test(location.hostname);
 // dirección para los enlaces que se comparten (invitaciones y enlace del atleta). La app de Android abre los archivos desde
 // https://localhost, que en otro teléfono no lleva a ninguna parte.
 const appUrl = () => mudVieja() || location.hostname === 'localhost' ? MUD.nueva || MUD.github : location.origin + location.pathname;
