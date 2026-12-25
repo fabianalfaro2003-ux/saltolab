@@ -158,7 +158,8 @@ const BVOZ = (() => {
     // grabada: las frases van seguidas, con un respiro entre una y otra, y la boca se abre con el volumen real de cada instante
     if (o.modo === 'christian' && l === 'es') { const K = o.v ?? grabadas(T0); if (K.length) {
       const RES = i => LIGA.test(K[i]) ? .02 : .2; Promise.all(K.map(baja)).then(V => { if (!vivo()) return; const ac = sndCtx(true), g = ac.createGain(); g.gain.value = 1; g.connect(SND.out); let x = ac.currentTime + .03; const S = V.map((v, i) => { const s = ac.createBufferSource(); s.buffer = v.b; s.connect(g); s.start(x); const q = { s, x, d: v.b.duration, E: v.E }; x += v.b.duration + RES(i); return q; });
-        fuente = { stop: () => S.forEach(q => { try { q.s.stop(); } catch {} }) }; S.at(-1).s.onended = acaba; const lat = ac.outputLatency || ac.baseLatency || 0, fin = x + 1, r0 = performance.now(), dura = (x - ac.currentTime) * 1e3 + 1500;
+        fuente = { stop: () => S.forEach(q => { try { q.s.stop(); } catch {} }) }; S.at(-1).s.onended = acaba; const lat = ac.outputLatency || ac.baseLatency || 0, fin = x + 1, r0 = performance.now(), dura = (x - ac.currentTime) * 1e3 + 1500; clearTimeout(espera); espera = setTimeout(acaba, dura);   // si el sistema pausa el audio, el final no llega nunca: que no se quede «hablando»
+       
         o.boca?.(() => { if (!vivo() || ac.currentTime > fin || performance.now() - r0 > dura) return null; const t = ac.currentTime - lat, q = S.find(q => t >= q.x && t < q.x + q.d); return q ? Math.min(.95, (q.E[Math.floor((t - q.x) * 50)] ?? 0) * 1.15) : 0; }); })
         .catch(() => { if (vivo()) espera = setTimeout(acaba, 600 + T.length * 45); });   // sin conexión y sin guardar todavía: queda escrito, con tiempo para leerlo. Nunca la voz del teléfono
       return true; }

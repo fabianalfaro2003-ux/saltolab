@@ -34,5 +34,5 @@ const OREJA = (() => {
   return { lee, banda, hilo, puntua, atento, lista: () => !!R };
 })();
 if (typeof module !== 'undefined') module.exports = OREJA;
-// mensajes: { red: ArrayBuffer } la primera vez, { nuevo: 1 } al empezar a escuchar y Float32Array (1280 muestras) después. Contesta 'lista' y 'oido'
-else if (typeof importScripts === 'function') { let oye = null; onmessage = e => { const d = e.data; if (d instanceof Float32Array) { if (oye?.(d)) postMessage('oido'); } else if (d.red) { OREJA.lee(d.red); postMessage('lista'); } else if (d.nuevo) oye = OREJA.atento(); }; }
+// mensajes: { red: ArrayBuffer } la primera vez, { nuevo: 1, ver } al empezar a escuchar (con ver, contesta también { p }, el parecido) y Float32Array (1280 muestras) después. Contesta 'lista' y 'oido'
+else if (typeof importScripts === 'function') { let oye = null, ver = false, ant; onmessage = e => { const d = e.data; if (d instanceof Float32Array) { if (oye?.(d)) postMessage('oido'); else if (ver && oye?.p !== ant) postMessage({ p: ant = oye.p }); } else if (d.red) { OREJA.lee(d.red); postMessage('lista'); } else if (d.nuevo) { oye = OREJA.atento(); ver = d.ver; } }; }
