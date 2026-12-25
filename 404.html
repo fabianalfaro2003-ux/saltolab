@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ímpetu</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#070b0b;color:#e9f2ee;font:16px/1.5 system-ui,sans-serif;text-align:center}a{color:#73e2a7;font-weight:600}</style>
+</head>
+<body>
+<!-- Sin este archivo, Cloudflare contesta cualquier dirección que no existe con la portada, como si estuviera bien, y la app guardaría esa página en lugar de la foto o el código que pedía. -->
+<main><h1>Esta página no existe</h1><p><a id="a" href="/">Abrir Ímpetu</a></p></main>
+<script>if (location.pathname.startsWith('/saltolab/')) document.getElementById('a').href = '/saltolab/';</script>
+</body>
+</html>

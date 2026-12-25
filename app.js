@@ -7292,7 +7292,7 @@ $('#athLinkMk').onclick = async () => {
   $('#teamErr').textContent = '';
   try { await rpc('sl_athlete_link', { code: db.team, athlete: a.id, name: a.name, token: tok }); }
   catch (e) { return $('#teamErr').textContent = 'Error: ' + e.message; }
-  const url = location.origin + location.pathname + '#atleta=' + tok;
+  const url = appUrl() + '#atleta=' + tok;
   $('#athLinkOut').value = url; $('#athLinkOut').classList.remove('hide'); $('#athLinkOut').select();
   try { await navigator.share({ title: 'Ímpetu', text: `${a.name}: tu enlace para enviar bienestar y RPE`, url }); }
   catch { try { await navigator.clipboard.writeText(url); $('#teamErr').textContent = 'Enlace copiado ✓ (el anterior de este atleta deja de funcionar)'; } catch {} }
@@ -8574,7 +8574,7 @@ $('#grpNew').onclick = async () => { const r = await pedirEquipo(); if (!r) { $(
 const INV_KEY = 'saltolab_inv', invAll = () => JSON.parse(localStorage.getItem(INV_KEY) || '{}');
 let invG = null;
 async function invShow() {
-  const code = invAll()[invG.id], url = location.origin + location.pathname + '#unirse=' + code;
+  const code = invAll()[invG.id], url = appUrl() + '#unirse=' + code;
   $('#invName').textContent = 'Invitar a ' + invG.name; $('#invCode').textContent = code;
   $('#invQr').innerHTML = '<span class="mut">Cargando QR…</span>';
   try { const qrcode = (await import('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/+esm')).default, q = qrcode(0, 'M');
@@ -8602,7 +8602,7 @@ $('#invOff').onclick = async () => {
   const all = invAll(); delete all[invG.id]; localStorage.setItem(INV_KEY, JSON.stringify(all)); $('#invDlg').close();
 };
 $('#invShare').onclick = async () => {
-  const code = invAll()[invG.id], url = location.origin + location.pathname + '#unirse=' + code;
+  const code = invAll()[invG.id], url = appUrl() + '#unirse=' + code;
   try { await navigator.share({ title: 'Ímpetu', text: `Únete al equipo ${invG.name} en Ímpetu (código ${code})`, url }); }
   catch { try { await navigator.clipboard.writeText(url); $('#invMsg').textContent = 'Enlace copiado ✓'; } catch {} }
 };
@@ -8668,7 +8668,7 @@ function pedirCoach(c = {}, edita = false) {
 function coCodigo(name, code) {
   const run = () => new Promise(res => {
     const d = $('#msgDlg'); if (!d) return res();
-    const url = location.origin + location.pathname + '#entrenador=' + code;
+    const url = appUrl() + '#entrenador=' + code;
     d.innerHTML = `<h2 class="msgTit">Invitación para <span translate="no">${esc(name)}</span></h2>
       <p class="mut" style="margin:0">Pásale este código. Lo escribe en Ímpetu, en Mis atletas › Mis teléfonos y enlaces, o abre el enlace. Sirve una sola vez y vence en 7 días.</p>
       <p class="coCode" translate="no">${esc(code)}</p><p class="msgErr" id="coErr"></p>
