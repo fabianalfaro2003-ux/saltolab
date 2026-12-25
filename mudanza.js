@@ -105,9 +105,11 @@ function mudEntra() {
 }
 addEventListener('load', () => {
   if (!MUD.nueva) return;
-  if (mudVieja()) { const b = document.createElement('div'); b.className = 'nuevaV'; b.id = 'mudV'; b.setAttribute('translate', 'no'); b.setAttribute('role', 'status');
-    b.innerHTML = `<span>${mudL('Ímpetu cambió de dirección', 'Ímpetu has a new address', 'O Ímpetu mudou de endereço')}</span><button type="button">${mudL('Pasar mis datos', 'Bring my data', 'Levar meus dados')}</button>`;
-    b.querySelector('button').onclick = mudSale; document.body.append(b); return; }
+  if (mudVieja()) { const b = document.createElement('div'); b.id = 'mudV';
+    // arriba y sin flotar: abajo la tapan Brinco y el botón +
+    b.style.cssText = 'display:flex;align-items:center;gap:10px;justify-content:space-between;margin:10px;padding:10px 12px 10px 16px;border-radius:14px;background:var(--card);border:1px solid var(--acc);font-size:15px'; b.setAttribute('translate', 'no'); b.setAttribute('role', 'status');
+    b.innerHTML = `<span>${mudL('Ímpetu cambió de dirección', 'Ímpetu has a new address', 'O Ímpetu mudou de endereço')}</span><button type="button" class="mark set" style="flex:none">${mudL('Pasar mis datos', 'Bring my data', 'Levar meus dados')}</button>`;
+    b.querySelector('button').onclick = mudSale; $('header').insertAdjacentElement('afterend', b); return; }
   // en la nueva: la opción queda en la pantalla de entrada y en Copia de seguridad
   const bt = () => Object.assign(document.createElement('button'), { type: 'button', textContent: mudL('Traer mis datos de la dirección anterior', 'Bring my data from the previous address', 'Trazer meus dados do endereço anterior'), onclick: mudEntra });
   for (const s of ['#accSkip', '#bkMsg']) { const b = bt(); b.style.cssText = 'width:100%;margin-top:8px'; b.setAttribute('translate', 'no'); $(s)?.insertAdjacentElement('afterend', b); }
