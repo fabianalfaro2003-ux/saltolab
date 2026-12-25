@@ -195,15 +195,16 @@ function chaDice(r, q) {
 }
 function chaSug() {
   const L = masEnt() ? [mL('¿Qué hay para hoy?', 'What’s on today?', 'O que há para hoje?'), mL('¿Cuándo es el próximo partido?', 'When is the next game?', 'Quando é o próximo jogo?'), mL('Recuérdame llevar los conos mañana a las 4', 'Remind me to bring the cones tomorrow at 4', 'Lembre-me de levar os cones amanhã às 16')] : [mL('¿Qué me toca hoy?', 'What’s on today?', 'O que tenho hoje?'), mL('¿Cómo van mis saltos?', 'How are my jumps going?', 'Como vão meus saltos?'), mL('Recuérdame estirar a las 8 de la noche', 'Remind me to stretch at 8 pm', 'Lembre-me de alongar às 20')];
-  const ll = typeof LLAMA === 'object' && LLAMA.puede() && !LLAMA.modelo();   // aún no sabe responder a su nombre: se lo puede enseñar desde aquí
-  $('#chaSug').innerHTML = L.map(t => `<button type="button">${esc(t)}</button>`).join('') + (ll ? `<button type="button" id="chaLla">${masIco('mic')}${mL('Que respondas sin tocarte', 'Answer without a tap', 'Responder sem tocar')}</button>` : ''); $('#chaSug').querySelectorAll('button:not(#chaLla)').forEach(b => b.onclick = () => chaOyo(b.textContent)); if (ll) $('#chaLla').onclick = () => { CHA.dlg.close(); masAbre('oido'); };
+  const ll = typeof LLAMA === 'object' && LLAMA.puede() && MAS.cfg.oye !== true;   // todavía no responde a su nombre: se enciende desde aquí
+  $('#chaSug').innerHTML = L.map(t => `<button type="button">${esc(t)}</button>`).join('') + (ll ? `<button type="button" id="chaLla">${masIco('mic')}${mL('Que respondas sin tocarte', 'Answer without a tap', 'Responder sem tocar')}</button>` : ''); $('#chaSug').querySelectorAll('button:not(#chaLla)').forEach(b => b.onclick = () => chaOyo(b.textContent)); if (ll) $('#chaLla').onclick = () => { CHA.dlg.close(); llaEnciende(); };
 }
 // llamado: lo despertaron diciendo su nombre
 function chaAbre({ llamado = false } = {}) {
   if (!MAS.cfg.on) return; const d = chaCrea(), pri = !MAS.cfg.charla; $('#masGlobo')?.remove(); CHA.llamado = llamado; CHA.voz = true; CHA.vac = 0; CHA.H = []; CHA.ult = null; CHA.pide = null; if (typeof LLAMA === 'object') LLAMA.suelta();
   if (!d.open) d.showModal(); masGesto(chaYo(), 'saluda'); $('#chaTu').textContent = ''; $('#chaB').innerHTML = ''; chaSug(); d.querySelector('.chaYo').focus({ preventScroll: true });
   if (pri) { masGuarda({ charla: 1 }); return chaDice({ t: mL('Ahora puedes hablar conmigo. Pregúntame lo que quieras, te escucho.', 'You can talk to me now. Ask me anything, I’m listening.', 'Agora você pode falar comigo. Pergunte o que quiser, estou ouvindo.'), p: 'saluda' }); }
-  chaPon(llamado ? mL('¿Sí? Dime.', 'Yes? Go ahead.', 'Sim? Diga.') : mL('¿Qué quieres saber?', 'What would you like to know?', 'O que você quer saber?')); chaOye();
+  if (llamado) return chaDice({ t: mL('¿Sí? Dime.', 'Yes? Go ahead.', 'Sim? Diga.'), p: 'saluda' });   // su señal: contesta y escucha
+  chaPon(mL('¿Qué quieres saber?', 'What would you like to know?', 'O que você quer saber?')); chaOye();
 }
 const CHA_CSS = `#chaDlg { padding:0 !important; border:0; width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; border-radius:0 !important; background:radial-gradient(90% 55% at 50% 34%, color-mix(in srgb, var(--acc) 17%, var(--bg)), var(--bg) 72%); color:var(--tx); overflow:hidden; }
 #chaDlg[open] { display:flex; flex-direction:column; align-items:center; }

@@ -208,6 +208,8 @@ function masSaluda() {
   if (typeof BVOZ === 'object' && MAS.cfg.bienV && masModo() === 'christian') BVOZ.prepara(t);
   const voz = P && dia && !primera && ['escudo', 'curita', 'alerta'].includes(P[0]) ? t.replace(P[1].replace(/[.!?]?$/, '.') + ' ', '') : t;   // salud y lesiones: escritas, nunca en voz alta sin que lo pidan (puede haber gente cerca)
   const ops = [P ? [P[0], P[2], P[3]] : ['cal', mL('Lo de hoy', 'What’s on today', 'O de hoje'), () => masAbre()], ['sube', mL('Medir un salto', 'Measure a jump', 'Medir um salto'), VACIO_ACC.cmj], ['campana', mL('Recuérdame algo', 'Remind me', 'Lembre-me'), () => masAbre('rec')], ['mic', mL('Hablar contigo', 'Talk to you', 'Falar com você'), () => typeof chaAbre === 'function' ? chaAbre() : asisAbre()]];
+  // una sola vez, cuando ya se conocen: ¿quiere que responda a su nombre? (oido.js)
+  if (!primera && typeof llaFalta === 'function' && llaFalta() && (MAS.cfg.charla || n > 1)) { const Q = LLA_Q(); masGuarda({ oyeP: (MAS.cfg.oyeP ?? 0) + 1 }); if (MAS.cfg.oyeP > 3) masGuarda({ oye: false }); else return masDi({ t: `${dia ? s + masNombre() + '.' : mL('¡Hola', 'Hi', 'Oi') + masNombre() + '!'} ${Q}`, p: 'saluda', ya: 1, ops: llaOps(() => masDi({ t: q, p: 'saluda', ya: 1, ops })) }); }
   // la primera vez pregunta si lo quieren; sin respuesta se queda, y se puede quitar cuando sea
   masDi(primera ? { t, p: 'saluda', ya: 1, ops: [['ok', mL('Sí, quédate', 'Yes, stay', 'Sim, fique'), () => masDi({ t: `${mL('¡Qué bien! Aquí me quedo.', 'Great! I’m staying.', 'Que bom! Eu fico.')} ${q}`, p: 'celebra', ya: 1, ops })], ['no', mL('No, gracias', 'No, thanks', 'Não, obrigado'), () => masTiene(false)]] } : { t, voz, p: 'saluda', ya: 1, ops });
 }
@@ -390,7 +392,7 @@ function masCrea() {
 const masYoEl = () => MAS.dlg.querySelector('.masYo'), masPon = (t, p, mas = '') => { $('#masTx').textContent = t; masMudo(); masCalla(); masGesto(masYoEl(), p, masTarda(t)); masVoz(mas ? t + ' ' + mas : t, masYoEl); };
 const masMudo = () => { const b = $('#masMudo'), on = MAS.cfg.voz !== 'no'; if (!b) return; b.innerHTML = masIco(on ? 'voz' : 'mudo'); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? mL('Quitarle la voz', 'Mute him', 'Tirar a voz') : mL('Darle voz', 'Unmute him', 'Dar voz')); };
 function masAbre(v = 'hoy') { const d = masCrea(); if (!MAS.cfg.on) v = 'rec'; d.classList.toggle('sin', !MAS.cfg.on); $('#masTit').textContent = MAS.cfg.on ? MAS_N : mL('Mis recordatorios', 'My reminders', 'Meus lembretes'); $('#masGlobo')?.remove(); if (!d.open) { d.showModal(); if (typeof sonido === 'function') sonido('fabAbre'); } masVe(v); d.querySelector(MAS.cfg.on ? '.masYo' : '.masGx').focus({ preventScroll: true }); }
-function masVe(v) { masCrea(); if (!MAS.dlg.open) MAS.dlg.showModal(); MAS.sale?.(); MAS.sale = null; MAS.v = v; MAS.dlg.classList.toggle('arm', v === 'arm'); ({ hoy: masHoyV, rec: masRecV, op: masOpV, arm: masArmV, oido: llaVista })[v](); $('#masCue').scrollTop = 0; }
+function masVe(v) { masCrea(); if (!MAS.dlg.open) MAS.dlg.showModal(); MAS.sale?.(); MAS.sale = null; MAS.v = v; MAS.dlg.classList.toggle('arm', v === 'arm'); ({ hoy: masHoyV, rec: masRecV, op: masOpV, arm: masArmV })[v](); $('#masCue').scrollTop = 0; }
 const masSale = f => () => { MAS.dlg.close(); f?.(); };
 const masVolver = () => `<button type="button" class="asisLnk" id="masAtras">‹ ${mL('Volver', 'Back', 'Voltar')}</button>`;
 
