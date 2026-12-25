@@ -522,7 +522,8 @@ function masTiene(on) {
   if (on) { masMenu(); MAS.dlg?.classList.remove('sin'); masDi({ t: mL('¡Volví! ¿Me extrañaste?', 'I’m back! Did you miss me?', 'Voltei! Sentiu minha falta?'), p: 'voltereta', ya: 1 }); return; }
   MAS.cola = []; if (masFl.v && document.pictureInPictureElement === masFl.v) document.exitPictureInPicture().catch(() => {});
   if (MAS.dlg?.open) MAS.dlg.close(); masMenu();
-  avisoLlega([{ titulo: mL(`Ímpetu, sin ${MAS_N}`, `Ímpetu, without ${MAS_N}`, `Ímpetu, sem o ${MAS_N}`), cuerpo: mL('Tus recordatorios siguen. Si lo quieres de vuelta, está en ⚙.', 'Your reminders stay on. If you want him back, he’s in ⚙.', 'Seus lembretes continuam. Se quiser ele de volta, está em ⚙.'), ir: 'home' }]);
+  avisoLlega([{ titulo: mL(`Ímpetu, sin ${MAS_N}`, `Ímpetu, without ${MAS_N}`, `Ímpetu, sem o ${MAS_N}`), cuerpo: mL('Tus recordatorios siguen. Toca aquí para traerlo de vuelta, o búscalo luego en ⚙.', 'Your reminders stay on. Tap here to bring him back, or find him later in ⚙.', 'Seus lembretes continuam. Toque aqui para trazer ele de volta, ou procure depois em ⚙.'), ir: 'home' }]);
+  const f = $('.avisoT'); if (f) f.onclick = () => { f.remove(); masTiene(true); };
 }
 const masMenu = () => { try { meClose(); } catch {} };   // si estaba abierto
 const masFirma = () => { try { caches.open('saltolab-modelos').then(c => MAS.cfg.on ? c.delete('./__sinmas') : c.put('./__sinmas', new Response('1'))).catch(() => {}); } catch {} };   // lo lee sw.js: con la app cerrada no puede ver los ajustes

@@ -69,7 +69,7 @@
   .who { display:inline-flex; align-items:center; gap:8px; } .av.sm { width:28px; height:28px; font-size:11px; } .gcb .av.sm, .chk .av.sm { vertical-align:middle; }
   #perfBtn .av { width:20px; height:20px; font-size:9px; border:0; }
   #meBtn { width:42px; height:42px; } #meBtn:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
-  #meMenu { position:fixed; inset:auto; margin:0; width:min(290px, calc(100vw - 24px)); padding:8px; background:var(--card); color:var(--tx); border:1px solid var(--line); border-radius:14px; box-shadow:0 8px 16px rgba(0,0,0,.4); }
+  #meMenu { position:fixed; inset:auto; margin:0; max-height:calc(100dvh - 76px); overflow:auto; overscroll-behavior:contain; width:min(290px, calc(100vw - 24px)); padding:8px; background:var(--card); color:var(--tx); border:1px solid var(--line); border-radius:14px; box-shadow:0 8px 16px rgba(0,0,0,.4); }
   #meMenu .mhead { display:flex; align-items:center; gap:10px; padding:6px 6px 10px; border-bottom:1px solid var(--line); margin-bottom:6px; }
   #meMenu .mhead .av { width:44px; height:44px; } #meMenu .mhead b { display:block; } #meMenu .mhead span { color:var(--mut); font-size:13px; overflow-wrap:anywhere; }
   #meMenu label { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; margin:0; }
