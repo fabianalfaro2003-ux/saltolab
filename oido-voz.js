@@ -43,6 +43,7 @@ const OREJAV = (() => {
 // ---------- enseñarle la voz: 5 veces «Brinco» y una frase ----------
 const LLA_FR = () => mL('Mañana tengo partido, así que hoy entreno suave, tomo mucha agua y me acuesto temprano.', 'I have a game tomorrow, so today I’ll train easy, drink plenty of water and go to bed early.', 'Amanhã tenho jogo, então hoje treino leve, bebo muita água e vou dormir cedo.');
 function llaVista() {
+  LLAMA.suelta();
   const c = $('#masCue'); let cierra = null, viva = true; const sale = () => { viva = false; cierra?.(); cierra = null; }; MAS.dlg.addEventListener('close', sale, { once: true }); MAS.sale = sale;
   masPon(mL('Enséñame tu voz y te contesto cuando digas mi nombre.', 'Teach me your voice and I’ll answer when you say my name.', 'Ensine sua voz e eu respondo quando você disser meu nome.'), 'saluda');
   const T = [], pasos = 6, pon = (t, s, n) => { $('#llaT').textContent = t; $('#llaS').textContent = s; $('#llaP').innerHTML = [...Array(pasos)].map((_, i) => `<i class="${i < n ? 'ya' : i === n ? 'va' : ''}"></i>`).join(''); };
