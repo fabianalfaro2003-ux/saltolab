@@ -3749,6 +3749,14 @@ function wmFoto(f, cl = '') {
   return `<figure class="wmFoto${cl ? ' ' + cl : ''}"><img data-wm src="https://upload.wikimedia.org/wikipedia/commons/thumb/${d}/${encodeURIComponent(n)}/500px-${encodeURIComponent(n)}" alt="${esc(tr(al))}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
     + `<figcaption><span>${esc(al)}</span>. ${wmCred('Foto:', n, au, lic)}</figcaption></figure>`;
 }
+// recetas sin foto real libre: imagen hecha con IA (Gemini), guardada en recetas/<id>.webp y marcada como generada
+const REC_GEN = new Set(['avena-platano', 'batido-whey', 'avena-soya', 'arepa-aguacate', 'batido-vegetal', 'bowl-pollo', 'cerdo-yuca', 'garbanzos-guiso', 'calentado',
+  'arepa-frijoles', 'avena-colombiana', 'maduro-queso', 'jugo-mora', 'sudado-pollo', 'bistec-caballo', 'frijoles-maduro']);
+function genFoto(src, alt, cl = '') {
+  return `<figure class="wmFoto genFoto${cl ? ' ' + cl : ''}"><img src="${src}" alt="${esc(typeof T === 'function' ? T(alt) : alt)}" width="800" height="600" loading="lazy" decoding="async">`
+    + `<figcaption><span>Imagen generada con IA (Gemini), no es una foto real.</span></figcaption></figure>`;
+}
+const recFoto = r => REC_FOTO[r.id] ? wmFoto(REC_FOTO[r.id], 'recFoto') : REC_GEN.has(r.id) ? genFoto(`recetas/${r.id}.webp`, r.n, 'recFoto') : '';
 function wmVideo(v, titulo) {
   if (!v) return ''; const i = WM_VID.push([v, titulo]) - 1;
   return `<button type="button" class="wmVidB" data-wmv="${i}"><span aria-hidden="true">▶</span> <span>Ver video real</span></button>`;
@@ -3833,7 +3841,7 @@ function renderPlanN() {
   $('#npOut').innerHTML = `<div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div>Calorías<b>${fx(all.kcal, 0)}<small> / ${fx(T.kcal, 0)}</small></b></div><div>Proteína<b>${fx(all.p, 0)}<small> / ${fx(T.prot, 0)} g</small></b></div>
       <div>Carbohidratos<b>${fx(all.c, 0)}<small> / ${fx(T.cho, 0)} g</small></b></div><div>Grasas<b>${fx(all.f, 0)}<small> / ${fx(T.fatG, 0)} g</small></b></div></div>
     <div class="nplan">${MEALS.map(m => { const s = planTot(nPlan[m]), r = REC_BY.get(rec[m]), canR = RECIPES.some(x => recOk(x, m, new Set()));
-      return `<div><h3>${m}<small>${fx(s.kcal, 0)} kcal · P ${fx(s.p, 0)} g</small></h3>${r ? `<p class="rtit">${esc(r.n)}</p>${wmFoto(REC_FOTO[r.id], 'recFoto')}` : ''}${nPlan[m].map(([n, g]) => { const f = FOOD_BY.get(n), u = g / f[5];
+      return `<div><h3>${m}<small>${fx(s.kcal, 0)} kcal · P ${fx(s.p, 0)} g</small></h3>${r ? `<p class="rtit">${esc(r.n)}</p>${recFoto(r)}` : ''}${nPlan[m].map(([n, g]) => { const f = FOOD_BY.get(n), u = g / f[5];
         return `<p>${esc(n)}${nBad(n) ? WARN : ''} <small>· ${g} g${Math.abs(u - Math.round(u)) < 0.05 && !/^[\d]|^media/.test(f[6]) ? ` (${Math.round(u)} ${esc(Math.round(u) > 1 ? f[6].replace(/^(\S+?)(ón)?(?=\s|$)/, (w, a, on) => on ? a + 'ones' : /[dlnr]$/.test(a) ? a + 'es' : a + 's') : f[6])})` : ''} · ${fx(f[1] * g / 100, 0)} kcal</small></p>`; }).join('')}
         ${r ? `<details><summary>Preparación · ${r.t} min</summary><ol>${r.s.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>` : ''}
         <div class="row"><button data-npr="${m}">Otra opción</button>${r || canR ? `<button data-npt="${m}">${r ? 'Sin receta' : 'Con receta'}</button>` : ''}<button data-npa="${m}">Añadir al diario</button></div></div>`; }).join('')}</div>`;

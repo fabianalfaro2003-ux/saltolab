@@ -30,8 +30,13 @@ const SUP_FOTO = {
   om3: ['2/2c', 'Omega_3_Fish_oil_softgel_capsules.jpg', 'Gpkp', 'CC BY-SA 4.0', 'Cápsulas blandas de aceite de pescado (omega-3)'],
   cer: ['c/c5', 'Rosales_-_Prunus_cerasus_4.jpg', 'DenesFeri', 'CC BY-SA 4.0', 'Cerezas ácidas en el árbol'],
   fe: ['6/63', 'Ferromia.jpg', 'Hanabishi', 'CC0', 'Tabletas de hierro en su blíster'] };
+// sin foto real libre: imagen hecha con IA (Gemini) en suplementos/<k>.webp, marcada como generada
+const SUP_GEN = { col: 'Gelatina disuelta en agua con una naranja', aa: 'Bote de aminoácidos en polvo con un medidor y cápsulas', vitd: 'Cápsulas blandas de vitamina D y un frasco' };
 function supFoto(k) {
-  const f = SUP_FOTO[k]; if (!f) return '';
+  const f = SUP_FOTO[k];
+  if (!f && SUP_GEN[k]) return `<figure class="supFoto"><img src="suplementos/${k}.webp" alt="${esc(typeof T === 'function' ? T(SUP_GEN[k]) : SUP_GEN[k])}" width="800" height="600" loading="lazy" decoding="async">`
+    + `<figcaption><span>Imagen generada con IA (Gemini), no es una foto real.</span></figcaption></figure>`;
+  if (!f) return '';
   const [d, n, au, lic, al] = f, tr = x => typeof T === 'function' ? T(x) : x;
   return `<figure class="supFoto"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/${d}/${n}/500px-${n}" alt="${esc(tr(al))}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
     + `<figcaption><span>${esc(al)}</span>. <span>Foto:</span> <a translate="no" href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(n)}" target="_blank" rel="noopener">${esc(au)}</a>, <span>${esc(lic)}</span>, <span translate="no">Wikimedia Commons</span>.</figcaption></figure>`;

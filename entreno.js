@@ -432,7 +432,9 @@ const EJ_FOTO = { 'Sentadilla trasera': 'e1', 'Sentadilla': 'e1', 'Sentadilla go
   'Sentadilla frontal': 'e46', 'Prensa de piernas': 'e47', 'Subida al cajón': 'e48', 'Zancada caminando': 'e49', 'Sentadilla isométrica en pared': 'e50',
   'Peso muerto': 'e51', 'Hip thrust con barra': 'e52', 'Peso muerto a una pierna': 'e53', 'Swing con pesa rusa': 'e54',
   'Press de banca con mancuernas': 'e55', 'Press inclinado con mancuernas': 'e56', 'Press militar con barra': 'e57', 'Push press': 'e58', 'Fondos en paralelas': 'e59',
-  'Fondos en banco': 'e60', 'Flexiones con pies elevados': 'e61', 'Jalón al pecho': 'e62', 'Remo con barra': 'e63' };
+  'Fondos en banco': 'e60', 'Flexiones con pies elevados': 'e61', 'Jalón al pecho': 'e62', 'Remo con barra': 'e63',
+  'Face pull': 'e65', 'Extensión de tríceps por encima de la cabeza': 'e67', 'Press Pallof': 'e68', 'Dead bug': 'e69', 'Rueda abdominal': 'e71', 'Elevación de piernas colgado': 'e72',
+  'Conducción libre': 'e73', 'Bote libre': 'e74', 'Pases en movimiento': 'e75', 'Juego del pañuelo': 'e76', 'Relevos con balón': 'e77', 'Juego de animales': 'e78', 'Carrera con cambios de dirección': 'e79' };
 // fotos reales de Wikimedia Commons para ejercicios sin foto propia: [carpeta, archivo, autor, licencia, qué se ve]
 const EJ_REAL = {
   'Bird dog': ['8/82', 'Bird_dog_exercise.jpg', 'PTPioneer', 'CC BY 2.0', 'Bird dog: brazo y pierna contrarios estirados'],
