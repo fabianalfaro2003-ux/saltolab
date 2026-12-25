@@ -17,7 +17,7 @@
     ['ana', 'luis'].forEach(a => mete('plan', { id: 'pl_' + a, u, athlete: a, date: dia(1), type: 'Fuerza', min: 60, rpe: 7 }));
     guarda({ it, av: { ana: [], luis: [] } }); }
   if (!localStorage.getItem('saltolab_perfil')) { const L = localStorage, c = rol === 'coach', parq = a => ({ id: 'pq' + a, u, athlete: a, date: dia(-1), test: 'parq', ok: true });
-    L.setItem('saltolab_perfil', c ? 'coach' : 'atleta'); L.setItem('saltolab_obj', JSON.stringify({ goals: ['sport'], sport: 'futbol', focus: {} })); L.setItem('saltolab_noacc', '1'); L.setItem('saltolab_rcOff', '1'); L.setItem('saltolab_ctaNo', String(hoy)); L.setItem('saltolab_masc', JSON.stringify({ on: false }));
+    L.setItem('saltolab_perfil', c ? 'coach' : 'atleta'); L.setItem('saltolab_obj', JSON.stringify({ goals: ['sport'], sport: 'futbol', focus: {} })); L.setItem('saltolab_noacc', '1'); L.setItem('saltolab_rcOff', '1'); L.setItem('saltolab_lang', 'es'); L.setItem('saltolab_ctaNo', String(hoy)); L.setItem('saltolab_masc', JSON.stringify({ on: false }));
     if (c) L.setItem('saltolab', JSON.stringify({ athletes: Object.values(ATH), jumps: [], deleted: [], groups: [], team: 'DEMO-DEMO-DEMO', pushedAt: hoy, pulledAt: null }));
     else { L.setItem('saltolab', JSON.stringify({ athletes: [{ ...ATH[rol], grp: undefined }], jumps: saltos(rol), tests: [parq(rol)], deleted: [] })); L.setItem('saltolab_self', rol); L.setItem('saltolab_coach', JSON.stringify({ tok: rol, name: 'Mi club', aid: rol, pushedAt: hoy })); } }
   const toca = (s, d, a) => d.athlete === a || d.athlete === 'equipo' && (!d.grp || s.it[a]?.data?.grp === d.grp);
