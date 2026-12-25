@@ -108,8 +108,8 @@ function ptTabla(t) {
 
 // ---------- pantallas ----------
 function ptShow() {   // la llama setMode en cada cambio de pestaña
-  ptPildora();
-  if (mode !== 'partidos') { clearInterval(PT.t); PT.t = null; ptLuz(false); return; }
+  ptPildora(); document.body.classList.toggle('ptOn', mode === 'partidos');
+  if (mode !== 'partidos') { document.body.classList.remove('ptFoco'); clearInterval(PT.t); PT.t = null; ptLuz(false); return; }
   if (PT.v === 'vivo' && !PT.vivo) { PT.v = 'ini'; PT.pila = []; }
   ptDibuja();
 }
@@ -126,7 +126,7 @@ const PT_VISTA = { ini: ptIniH, nuevo: ptNuevoH, conv: ptConvH, vivo: ptVivoH, e
 function ptDibuja() {
   const c = $('#ptApp'); if (!c || mode !== 'partidos') return;
   c.innerHTML = PT_VISTA[PT.v](PT.o);
-  c.classList.toggle('ptJuego', PT.v === 'vivo');
+  c.classList.toggle('ptJuego', PT.v === 'vivo'); document.body.classList.toggle('ptFoco', ['nuevo', 'conv', 'vivo', 'edita', 'ntorneo'].includes(PT.v));
   clearInterval(PT.t); PT.t = PT.v === 'vivo' ? setInterval(ptTic, 500) : null;
   ptLuz(PT.v === 'vivo' && !!PT.vivo?.clk.t0); if (PT.v !== 'ini') ptPildora();
 }
@@ -248,7 +248,7 @@ function ptPonEv(o) {   // guarda el partido en el calendario (nuevo o el mismo)
 const ptPlantel = grp => ptEsC() ? db.athletes.filter(a => a.id !== selfId() && (!grp || a.grp === grp)) : [ptYo()];
 // a quién se convoca: titular, suplente o no va
 function ptConvH(o) {
-  const f = PT.f, A = ptPlantel(f.grp), S = PT.sq ??= ptSqIni(A), n = v => A.filter(a => S[a.id] === v).length, ult = ptUltSq(f);
+  const f = PT.f, A = ptPlantel(f.grp), S = PT.sq ??= ptSqIni(A, ptUltSq(f)), n = v => A.filter(a => S[a.id] === v).length, ult = ptUltSq(f);
   if (!A.length) return ptCab('Quién juega') + `<p class="sinDatos ptVacio">Este equipo no tiene atletas todavía. Añádelos en la pestaña Equipo y vuelve.</p>`;
   return ptCab('Quién juega', `<span>${o.ya ? 'Marca quién empezó y quién estaba en el banquillo.' : 'Marca quién empieza y quién espera en el banquillo.'}</span>`)
     + `<div class="ptCuenta" aria-live="polite"><b class="${n(2) === f.en ? 'ok' : ''}">${n(2)}</b> <span>de</span> <b>${f.en}</b> <span>titulares</span> · <b>${n(1)}</b> <span>suplentes</span></div>`
@@ -257,7 +257,7 @@ function ptConvH(o) {
       return `<div class="ptSqR"><span class="av sm">${avHtml(a.foto, a.name)}</span><span><b translate="no">${esc(a.name)}</b><small>${les ? `<span class="aw">Lesión activa</span>` : a.pos ? `<span>${esc(a.pos)}</span>` : ''}</small></span><span class="ptSeg" role="group" aria-label="${esc(a.name)}">${[[2, 'Titular'], [1, 'Suplente'], [0, 'No va']].map(([k, t]) => `<button data-ptsq="${esc(a.id)}|${k}" aria-pressed="${v === k}">${t}</button>`).join('')}</span></div>`; }).join('')}</div>`
     + `<div class="ptBtns ptPie"><button class="mark set" data-pt="${o.ya ? 'sqya' : 'sqvivo'}">${ptI(o.ya ? 'nota' : 'play')}<span>${o.ya ? 'Anotar las cifras' : 'Ir al partido'}</span></button></div>`;
 }
-const ptSqIni = A => Object.fromEntries(A.map(a => [a.id, A.length === 1 ? 2 : 1]));
+const ptSqIni = (A, U) => Object.fromEntries(A.map(a => { const r = U?.find(x => x.athlete === a.id); return [a.id, A.length === 1 ? 2 : r ? r.tit ? 2 : 1 : U ? 0 : 1]; }));   // empieza con la convocatoria del último partido
 function ptUltSq(f) {   // la convocatoria del último partido de ese equipo
   const e = db.events.filter(x => x.mt?.fin && x.mt.sp === f.sp && (x.grp ?? '') === (f.grp ?? '')).sort(SORT_DESC)[0], R = e && ptFilas(e.id); return R?.length ? R : null;
 }
@@ -573,6 +573,7 @@ document.addEventListener('click', e => { const b = e.target.closest?.('[data-pt
 
 (() => {
   const st = document.createElement('style'); st.textContent = `
+  body.ptOn .athrow, body.ptFoco #fab, body.ptFoco #asisFab, body.ptFoco #masFab { display:none !important; }
   .ptHero { display:flex; gap:14px; align-items:center; padding:16px 14px; border-radius:14px; background:radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--gold) 20%, transparent), transparent 60%), var(--raise); border:1px solid var(--line); }
   .ptHero small { font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:var(--mut); } #ptApp .ptHero h2 { margin:2px 0; font-size:22px; text-transform:none; letter-spacing:-.01em; color:var(--tx); } .ptHero p { margin:0; color:var(--mut); font-size:13.5px; }
   .ptOrb { flex:none; display:grid; place-items:center; width:52px; height:52px; border-radius:16px; background:color-mix(in srgb, var(--gold) 18%, transparent); color:var(--gold); } .ptOrb .ic { width:28px; height:28px; }
@@ -588,7 +589,7 @@ document.addEventListener('click', e => { const b = e.target.closest?.('[data-pt
   .ptBtns { display:grid; gap:8px; margin-top:16px; } .ptBtns button { display:flex; align-items:center; justify-content:center; gap:8px; min-height:48px; } #ptApp .ptTira { background:transparent; border-color:transparent; color:var(--hot); } .ptNota { font-size:13px; margin:10px 0 0; } .ptNota .ic { margin-right:6px; }
   .ptFil { margin:0 0 10px; } .ptCuenta { font-size:15px; margin-bottom:10px; } .ptCuenta b { font-family:var(--num); font-size:20px; } .ptCuenta b.ok { color:var(--acc); }
   .ptSq { display:grid; gap:6px; } .ptSqR { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:12px; background:var(--raise); flex-wrap:wrap; } .ptSqR > span:nth-child(2) { flex:1 1 90px; min-width:0; overflow-wrap:anywhere; } .ptSqR small { display:block; color:var(--mut); font-size:12.5px; } .ptSqR .aw { color:var(--warn); }
-  .ptSeg { display:flex; border:1px solid var(--line2); border-radius:10px; overflow:hidden; } .ptSeg button { border:0; border-radius:0; padding:8px 9px; font-size:13px; min-height:44px; background:transparent; color:var(--mut); } .ptSeg button[aria-pressed=true] { background:var(--acc); color:var(--onacc); font-weight:700; } .ptSeg button:last-child[aria-pressed=true] { background:var(--line2); color:var(--tx); }
+  .ptSeg { display:flex; border:1px solid var(--line2); border-radius:10px; overflow:hidden; } .ptSeg button { border:0; border-radius:0; padding:8px 9px; font-size:13px; min-height:44px; background:transparent; color:var(--mut); } .ptSeg button[aria-pressed=true] { background:var(--acc); color:var(--onacc); font-weight:700; } .ptSeg button:nth-child(2)[aria-pressed=true] { background:color-mix(in srgb, var(--gold) 30%, var(--card)); color:var(--tx); } .ptSeg button:last-child[aria-pressed=true] { background:var(--line2); color:var(--tx); }
   .ptMarc { position:sticky; top:var(--ptTop, 0px); z-index:5; margin:-4px -4px 0; padding:10px; border-radius:16px; background:var(--raise); border:1px solid var(--line2); box-shadow:0 10px 24px rgba(0,0,0,.35); }
   .ptMarcA { display:flex; align-items:center; justify-content:space-between; gap:8px; font-weight:600; } .ptMarcA button { min-height:44px; padding:4px 12px; } .ptX { width:44px; padding:0 !important; }
   .ptMarcB { display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:stretch; margin:8px 0; } .ptMarcB > button { position:relative; display:grid; justify-items:center; align-content:center; padding:6px 4px; min-width:0; background:var(--card); border-radius:12px; } .ptMarcB > button small { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; color:var(--mut); } .ptMarcB > button b { font-family:var(--num); font-size:44px; line-height:1.05; } .ptMarcB > button i { position:absolute; right:8px; bottom:4px; font-style:normal; color:var(--acc); font-size:18px; }
