@@ -124,7 +124,7 @@ function mqCss() {
   if ($('#mqCss')) return; const s = document.createElement('style'); s.id = 'mqCss';
   s.textContent = `
 #mqBox[hidden] { display:none !important; } #mqBox .mqFi { display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center; width:100%; text-align:left; padding:12px 14px; min-height:64px; }
-#mqBox .mqFi b { display:block; font-size:16px; } #mqBox .mqFi small { display:block; margin-top:2px; font-size:13.5px; color:var(--mut); } #mqBox .chev { transform:rotate(-90deg); color:var(--mut); } #mqBox .mqBar { grid-column:1/-1; }
+#mqBox .mqFi b { display:block; font-size:16px; } #mqBox .mqFi small { display:block; margin-top:2px; font-size:13.5px; color:var(--mut); } #mqBox .mqFi > .ic { width:20px; height:20px; transform:rotate(-90deg); color:var(--mut); } #mqBox .mqBar { grid-column:1/-1; }
 .mqMal { color:var(--bad); font-weight:600; } .mqPen { color:var(--warn); font-weight:600; } .mqBien { color:var(--acc); font-weight:600; }
 .mqBar { display:block; height:8px; border-radius:99px; background:var(--line); overflow:hidden; } .mqBar i { display:block; height:100%; border-radius:99px; background:var(--acc); transition:width .35s var(--ease, ease); }
 #mqDlg { width:min(600px, 100vw); max-width:none; height:min(880px, calc(100dvh - 24px)); max-height:none; padding:0; overflow:hidden; } #mqDlg[open] { display:flex; flex-direction:column; }
