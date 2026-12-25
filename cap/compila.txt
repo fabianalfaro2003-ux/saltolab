@@ -1,0 +1,201 @@
+
+added 99 packages, and audited 100 packages in 4s
+
+11 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+
+added 1 package, and audited 101 packages in 2s
+
+11 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+✔ Adding native android project in android in 54.72ms
+✔ add in 55.19ms
+✔ Copying web assets from www to android/app/src/main/assets/public in 77.38ms
+✔ Creating capacitor.config.json in android/app/src/main/assets in 467.88μs
+✔ copy android in 86.24ms
+✔ Updating Android plugins in 1.23ms
+[info] Found 7 Capacitor plugins for android:
+       @capacitor-community/background-geolocation@1.3.2
+       @capacitor-community/bluetooth-le@8.4.0
+       @capacitor-community/speech-recognition@7.0.1
+       @capacitor-community/text-to-speech@8.0.2
+       @capacitor/app@8.1.3
+       @capacitor/local-notifications@8.3.2
+       brinco-suelto@1.0.0
+✔ update android in 37.48ms
+✔ Syncing Gradle in 197.94μs
+[success] android platform added!
+Follow the Developer Workflow guide to get building:
+https://capacitorjs.com/docs/basics/workflow
+✔ Copying web assets from www to android/app/src/main/assets/public in 122.95ms
+✔ Creating capacitor.config.json in android/app/src/main/assets in 657.42μs
+✔ copy android in 132.90ms
+✔ Updating Android plugins in 1.17ms
+[info] Found 7 Capacitor plugins for android:
+       @capacitor-community/background-geolocation@1.3.2
+       @capacitor-community/bluetooth-le@8.4.0
+       @capacitor-community/speech-recognition@7.0.1
+       @capacitor-community/text-to-speech@8.0.2
+       @capacitor/app@8.1.3
+       @capacitor/local-notifications@8.3.2
+       brinco-suelto@1.0.0
+✔ update android in 41.12ms
+[info] Sync finished in 0.194s
+#0C1010 <?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Base application theme. -->
+    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
+        <!-- Customize your theme here. -->
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
+    </style>
+
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/ic_launcher_background</item>
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:background">@null</item>
+    </style>
+
+
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="android:background">@drawable/splash</item>
+    </style>
+</resources>
+✔ Copying web assets from www to android/app/src/main/assets/public in 110.75ms
+✔ Creating capacitor.config.json in android/app/src/main/assets in 934.39μs
+✔ copy android in 128.01ms
+Note: Some input files use unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+Note: /home/runner/work/saltolab/saltolab/app/node_modules/brinco-suelto/android/src/main/java/co/impetu/suelto/Flota.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+3 warnings
+Note: /home/runner/work/saltolab/saltolab/app/node_modules/@capacitor-community/text-to-speech/android/src/main/java/com/getcapacitor/community/tts/TextToSpeech.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: /home/runner/work/saltolab/saltolab/app/node_modules/@capacitor-community/text-to-speech/android/src/main/java/com/getcapacitor/community/tts/TextToSpeech.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+-rw-r--r-- 1 runner runner 26576659 Dec 25 23:11 ../../app.apk
+package: name='co.impetu.app.prueba' versionCode='5' versionName='0.255' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'24'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.CAMERA'
+uses-permission: name='android.permission.RECORD_AUDIO'
+uses-permission: name='android.permission.MODIFY_AUDIO_SETTINGS'
+uses-permission: name='android.permission.ACCESS_COARSE_LOCATION'
+uses-permission: name='android.permission.ACCESS_FINE_LOCATION'
+uses-permission: name='android.permission.VIBRATE'
+uses-permission: name='android.permission.FOREGROUND_SERVICE'
+uses-permission: name='android.permission.FOREGROUND_SERVICE_LOCATION'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+uses-permission: name='android.permission.BLUETOOTH' maxSdkVersion='30'
+uses-permission: name='android.permission.BLUETOOTH_ADMIN' maxSdkVersion='30'
+uses-permission: name='android.permission.BLUETOOTH_SCAN'
+uses-permission: name='android.permission.BLUETOOTH_CONNECT'
+uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'
+uses-permission: name='android.permission.WAKE_LOCK'
+uses-permission: name='android.permission.SCHEDULE_EXACT_ALARM'
+uses-permission: name='android.permission.SYSTEM_ALERT_WINDOW'
+uses-permission: name='android.permission.FOREGROUND_SERVICE_SPECIAL_USE'
+uses-permission: name='co.impetu.app.prueba.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+application-label:'Ímpetu (prueba)'
+application-label-af:'Ímpetu (prueba)'
+application-label-am:'Ímpetu (prueba)'
+application-label-ar:'Ímpetu (prueba)'
+application-label-as:'Ímpetu (prueba)'
+application-label-az:'Ímpetu (prueba)'
+application-label-be:'Ímpetu (prueba)'
+application-label-bg:'Ímpetu (prueba)'
+application-label-bn:'Ímpetu (prueba)'
+application-label-bs:'Ímpetu (prueba)'
+application-label-ca:'Ímpetu (prueba)'
+application-label-cs:'Ímpetu (prueba)'
+application-label-da:'Ímpetu (prueba)'
+application-label-de:'Ímpetu (prueba)'
+application-label-el:'Ímpetu (prueba)'
+application-label-en-AU:'Ímpetu (prueba)'
+application-label-en-CA:'Ímpetu (prueba)'
+application-label-en-GB:'Ímpetu (prueba)'
+application-label-en-IN:'Ímpetu (prueba)'
+application-label-en-XC:'Ímpetu (prueba)'
+application-label-es:'Ímpetu (prueba)'
+application-label-es-US:'Ímpetu (prueba)'
+application-label-et:'Ímpetu (prueba)'
+application-label-eu:'Ímpetu (prueba)'
+application-label-fa:'Ímpetu (prueba)'
+application-label-fi:'Ímpetu (prueba)'
+application-label-fr:'Ímpetu (prueba)'
+application-label-fr-CA:'Ímpetu (prueba)'
+application-label-gl:'Ímpetu (prueba)'
+application-label-gu:'Ímpetu (prueba)'
+application-label-hi:'Ímpetu (prueba)'
+application-label-hr:'Ímpetu (prueba)'
+application-label-hu:'Ímpetu (prueba)'
+application-label-hy:'Ímpetu (prueba)'
+application-label-in:'Ímpetu (prueba)'
+application-label-is:'Ímpetu (prueba)'
+application-label-it:'Ímpetu (prueba)'
+application-label-iw:'Ímpetu (prueba)'
+application-label-ja:'Ímpetu (prueba)'
+application-label-ka:'Ímpetu (prueba)'
+application-label-kk:'Ímpetu (prueba)'
+application-label-km:'Ímpetu (prueba)'
+application-label-kn:'Ímpetu (prueba)'
+application-label-ko:'Ímpetu (prueba)'
+application-label-ky:'Ímpetu (prueba)'
+application-label-lo:'Ímpetu (prueba)'
+application-label-lt:'Ímpetu (prueba)'
+application-label-lv:'Ímpetu (prueba)'
+application-label-mk:'Ímpetu (prueba)'
+application-label-ml:'Ímpetu (prueba)'
+application-label-mn:'Ímpetu (prueba)'
+application-label-mr:'Ímpetu (prueba)'
+application-label-ms:'Ímpetu (prueba)'
+application-label-my:'Ímpetu (prueba)'
+application-label-nb:'Ímpetu (prueba)'
+application-label-ne:'Ímpetu (prueba)'
+application-label-nl:'Ímpetu (prueba)'
+application-label-or:'Ímpetu (prueba)'
+application-label-pa:'Ímpetu (prueba)'
+application-label-pl:'Ímpetu (prueba)'
+application-label-pt:'Ímpetu (prueba)'
+application-label-pt-BR:'Ímpetu (prueba)'
+application-label-pt-PT:'Ímpetu (prueba)'
+application-label-ro:'Ímpetu (prueba)'
+application-label-ru:'Ímpetu (prueba)'
+application-label-si:'Ímpetu (prueba)'
+application-label-sk:'Ímpetu (prueba)'
+application-label-sl:'Ímpetu (prueba)'
+application-label-sq:'Ímpetu (prueba)'
+application-label-sr:'Ímpetu (prueba)'
+application-label-sr-Latn:'Ímpetu (prueba)'
+application-label-sv:'Ímpetu (prueba)'
+application-label-sw:'Ímpetu (prueba)'
+application-label-ta:'Ímpetu (prueba)'
+application-label-te:'Ímpetu (prueba)'
+application-label-th:'Ímpetu (prueba)'
+application-label-tl:'Ímpetu (prueba)'
+application-label-tr:'Ímpetu (prueba)'
+application-label-uk:'Ímpetu (prueba)'
+application-label-ur:'Ímpetu (prueba)'
+application-label-uz:'Ímpetu (prueba)'
+application-label-vi:'Ímpetu (prueba)'
+application-label-zh-CN:'Ímpetu (prueba)'
+application-label-zh-HK:'Ímpetu (prueba)'
+application-label-zh-TW:'Ímpetu (prueba)'
+application-label-zu:'Ímpetu (prueba)'
+application: label='Ímpetu (prueba)' icon='res/mipmap-anydpi-v26/ic_launcher.xml'
+launchable-activity: name='co.impetu.app.prueba.MainActivity'  label='Ímpetu (prueba)' icon=''
+feature-group: label=''
+  uses-implied-feature: name='android.hardware.bluetooth' reason='requested android.permission.BLUETOOTH permission, requested android.permission.BLUETOOTH_ADMIN permission, and targetSdkVersion > 4'

@@ -1,0 +1,80 @@
+/tmp/wv: 1 file pushed, 0 skipped. 0.6 MB/s (53 bytes in 0.000s)
+OK
+    versionName=133.0.6943.137
+reconocedor: com.google.android.tts/com.google.android.apps.speech.tts.googletts.service.GoogleTTSRecognitionService
+Performing Streamed Install
+Success
+9333
+"datos"
+
+--- 1. quien ya tenía la app anterior abre la nueva
+9333
+"{\"consulta\":\"prompt\",\"mstp\":\"function\",\"ua\":\"Chrome/133.0.6943.137\"}"
+
+"espía"
+
+"{\"hay\":true,\"nat\":true,\"puede\":true,\"oye\":\"sin preguntar\",\"falta\":true,\"toca\":false,\"on\":false,\"est\":\"\",\"yendo\":false,\"ac\":\"-\",\"son\":15546,\"ult\":15546,\"marca\":\"ninguna\",\"globo\":\"Buenas noches, Alex. ¿Quieres que te conteste cuando digas mi nombre?\",\"charla\":false,\"st\":\"\",\"act\":true,\"habla\":false,\"LOG\":[]}"
+
+--- 2. «Sí, contéstame» y permiso del teléfono
+"Sí, contéstame"
+
+permiso en 540 1233
+"{\"consulta\":\"prompt\",\"mstp\":\"function\",\"ua\":\"Chrome/133.0.6943.137\"}"
+
+"[\"Di «Brinco»\",\"Con tu voz de siempre, a un brazo del teléfono\",\"\",null,[\"17 pide micro\",\"26 micro abierto\",\"28 pide micro\",\"30 micro abierto\"]]"
+
+sin sonido:
+"[\"No me llega ningún sonido.\",\"Puede que otra app esté usando el micrófono. Ciérrala y vuelve a entrar aquí.\",\"\",null,[\"17 pide micro\",\"26 micro abierto\",\"28 pide micro\",\"30 micro abierto\"]]"
+
+"0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000"
+
+--- 3. con la grabación en lugar del micrófono: la prueba al encenderlo
+"va"
+
+"[\"Di «Brinco»\",\"Con tu voz de siempre, a un brazo del teléfono\",\"\",null,[\"28 pide micro\",\"30 micro abierto\",\"50 pide micro\",\"53 micro abierto\",\"64 pide micro\",\"66 micro abierto\"]]"
+
+"[\"¡Te oí!\",\"\",null,\"Entendido\",[\"28 pide micro\",\"30 micro abierto\",\"50 pide micro\",\"53 micro abierto\",\"64 pide micro\",\"66 micro abierto\"]]"
+
+"[\"¡Te oí!\",\"\",null,\"Entendido\",[\"28 pide micro\",\"30 micro abierto\",\"50 pide micro\",\"53 micro abierto\",\"64 pide micro\",\"66 micro abierto\"]]"
+
+--- 4. cierra la ventana: queda escuchando y lo oye
+{"id":1,"result":{"result":{"type":"undefined"}}}
+
+"{\"hay\":true,\"nat\":true,\"puede\":true,\"oye\":true,\"falta\":false,\"toca\":true,\"on\":true,\"est\":\"\",\"yendo\":false,\"ac\":\"running\",\"son\":2383,\"ult\":50,\"marca\":\"masOidoP si\",\"globo\":\"-\",\"charla\":false,\"st\":\"\",\"act\":true,\"habla\":false,\"LOG\":[\"17 pide micro\",\"26 micro abierto\",\"28 pide micro\",\"30 micro abierto\",\"50 pide micro\",\"53 micro abierto\",\"64 pide micro\",\"66 micro abierto\",\"78 pide micro\",\"79 micro abierto\"]}"
+
+"{\"hay\":true,\"nat\":true,\"puede\":true,\"oye\":true,\"falta\":false,\"toca\":false,\"on\":false,\"est\":\"\",\"yendo\":false,\"ac\":\"-\",\"son\":2156,\"ult\":2156,\"marca\":\"ninguna\",\"globo\":\"-\",\"charla\":true,\"st\":\"habla\",\"act\":true,\"habla\":true,\"LOG\":[\"17 pide micro\",\"26 micro abierto\",\"28 pide micro\",\"30 micro abierto\",\"50 pide micro\",\"53 micro abierto\",\"64 pide micro\",\"66 micro abierto\",\"78 pide micro\",\"79 micro abierto\",\"81 OYÓ\"]}"
+
+"{\"hay\":true,\"nat\":true,\"puede\":true,\"oye\":true,\"falta\":false,\"toca\":false,\"on\":false,\"est\":\"\",\"yendo\":false,\"ac\":\"-\",\"son\":5753,\"ult\":5753,\"marca\":\"ninguna\",\"globo\":\"-\",\"charla\":true,\"st\":\"oye\",\"act\":true,\"habla\":false,\"LOG\":[\"17 pide micro\",\"26 micro abierto\",\"28 pide micro\",\"30 micro abierto\",\"50 pide micro\",\"53 micro abierto\",\"64 pide micro\",\"66 micro abierto\",\"78 pide micro\",\"79 micro abierto\",\"81 OYÓ\"]}"
+
+"{\"hay\":true,\"nat\":true,\"puede\":true,\"oye\":true,\"falta\":false,\"toca\":false,\"on\":false,\"est\":\"\",\"yendo\":false,\"ac\":\"-\",\"son\":9203,\"ult\":9203,\"marca\":\"ninguna\",\"globo\":\"-\",\"charla\":true,\"st\":\"oye\",\"act\":true,\"habla\":false,\"LOG\":[\"17 pide micro\",\"26 micro abierto\",\"28 pide micro\",\"30 micro abierto\",\"50 pide micro\",\"53 micro abierto\",\"64 pide micro\",\"66 micro abierto\",\"78 pide micro\",\"79 micro abierto\",\"81 OYÓ\"]}"
+
+"{\"hay\":true,\"nat\":true,\"puede\":true,\"oye\":true,\"falta\":false,\"toca\":false,\"on\":false,\"est\":\"\",\"yendo\":false,\"ac\":\"-\",\"son\":12734,\"ult\":12734,\"marca\":\"ninguna\",\"globo\":\"-\",\"charla\":true,\"st\":\"oye\",\"act\":true,\"habla\":false,\"LOG\":[\"17 pide micro\",\"26 micro abierto\",\"28 pide micro\",\"30 micro abierto\",\"50 pide micro\",\"53 micro abierto\",\"64 pide micro\",\"66 micro abierto\",\"78 pide micro\",\"79 micro abierto\",\"81 OYÓ\"]}"
+
+nadie pregunta nada:
+"{\"hay\":true,\"nat\":true,\"puede\":true,\"oye\":true,\"falta\":false,\"toca\":true,\"on\":true,\"est\":\"\",\"yendo\":false,\"ac\":\"running\",\"son\":57,\"ult\":57,\"marca\":\"masOidoP si\",\"globo\":\"-\",\"charla\":false,\"st\":\"oye\",\"act\":true,\"habla\":false,\"LOG\":[\"17 pide micro\",\"26 micro abierto\",\"28 pide micro\",\"30 micro abierto\",\"50 pide micro\",\"53 micro abierto\",\"64 pide micro\",\"66 micro abierto\",\"78 pide micro\",\"79 micro abierto\",\"81 OYÓ\",\"95 falla nada\",\"99 falla nada\",\"100 pide micro\",\"101 micro abierto\"]}"
+
+"{\"hay\":true,\"nat\":true,\"puede\":true,\"oye\":true,\"falta\":false,\"toca\":false,\"on\":false,\"est\":\"\",\"yendo\":false,\"ac\":\"-\",\"son\":11485,\"ult\":11485,\"marca\":\"ninguna\",\"globo\":\"-\",\"charla\":true,\"st\":\"oye\",\"act\":true,\"habla\":false,\"LOG\":[\"17 pide micro\",\"26 micro abierto\",\"28 pide micro\",\"30 micro abierto\",\"50 pide micro\",\"53 micro abierto\",\"64 pide micro\",\"66 micro abierto\",\"78 pide micro\",\"79 micro abierto\",\"81 OYÓ\",\"95 falla nada\",\"99 falla nada\",\"100 pide micro\",\"101 micro abierto\",\"104 OYÓ\",\"115 falla nada\"]}"
+
+--- 5. cierra y vuelve a abrir, sin tocar
+9333
+"espía"
+
+"{\"hay\":true,\"nat\":true,\"puede\":true,\"oye\":true,\"falta\":false,\"toca\":true,\"on\":true,\"est\":\"\",\"yendo\":false,\"ac\":\"running\",\"son\":5047,\"ult\":61,\"marca\":\"masOidoP si\",\"globo\":\"¡Qué alegría que llegaste, Alex! Dime, ¿qué hacemos?\",\"charla\":false,\"st\":\"\",\"act\":true,\"habla\":false,\"LOG\":[]}"
+
+--- 6. rapidez
+1
+
+"10 s de sonido en 2690 ms"
+
+12-25 23:16:27.992  3400  3400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: -1, pluginId: SpeechRecognition, methodName: removeListener
+12-25 23:16:27.992  3400  3400 V Capacitor: callback: -1, pluginId: SpeechRecognition, methodName: removeListener, methodData: {"callbackId":"22786896","eventName":"listeningState"}
+12-25 23:16:27.992  3400  3400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 22786903, pluginId: SpeechRecognition, methodName: stop
+12-25 23:16:27.992  3400  3400 V Capacitor: callback: 22786903, pluginId: SpeechRecognition, methodName: stop, methodData: {}
+12-25 23:16:27.992  3400  3400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 22786904, pluginId: SpeechRecognition, methodName: checkPermissions
+12-25 23:16:27.992  3400  3400 V Capacitor: callback: 22786904, pluginId: SpeechRecognition, methodName: checkPermissions, methodData: {}
+12-25 23:16:28.482  3400  3400 I Capacitor/Console: File:  - Line 323 - Msg: {"speechRecognition":"granted"}
+12-25 23:16:30.330  5048  5048 D Capacitor: Registering plugin instance: SpeechRecognition
+12-25 23:16:31.183  5048  5048 I Capacitor/SpeechRecognition: Instantiated SpeechRecognizer in load()
+12-25 23:16:35.920  5048  5048 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 99214915, pluginId: SpeechRecognition, methodName: checkPermissions
+12-25 23:16:35.920  5048  5048 V Capacitor: callback: 99214915, pluginId: SpeechRecognition, methodName: checkPermissions, methodData: {}
+12-25 23:16:36.152  5048  5048 I Capacitor/Console: File:  - Line 323 - Msg: {"speechRecognition":"granted"}
