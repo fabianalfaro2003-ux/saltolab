@@ -42,8 +42,9 @@ const LLAMA = { m: null, w: null, st: null, on: false, yendo: false, est: '', lu
   },
   // abre el micrófono con los dos oídos: el que reconoce cualquier voz y, si se la enseñó, el que aprendió la suya. Avisa con oyo() el primero que lo oiga
   async atiende(oyo, sigue = () => true, nivel) {
-    const M = LLAMA.modelo(), w = await LLAMA.red().catch(e => { if (!M) throw e; }); if (M) await LLAMA.redV(); w?.postMessage({ nuevo: 1, ver: !!nivel }); LLAMA.oye = () => { if (sigue()) oyo(); }; LLAMA.ult = LLAMA.son = performance.now();
-    let da = null; return LLAMA.mic((x, sr) => { LLAMA.ult = performance.now(); let mx = 0; for (let i = 0; i < x.length; i += 7) mx = Math.max(mx, Math.abs(x[i])); if (mx > 1e-6) LLAMA.son = LLAMA.ult; nivel?.(mx); if (!sigue()) return;
+    const yo = LLAMA.gen = (LLAMA.gen ?? 0) + 1, vale = () => yo === LLAMA.gen;   // manda el último que se puso a escuchar: el oído es uno solo
+    const M = LLAMA.modelo(), w = await LLAMA.red().catch(e => { if (!M) throw e; }); if (M) await LLAMA.redV(); if (!vale()) throw Object.assign(new Error('otro'), { name: 'AbortError' }); w?.postMessage({ nuevo: 1, ver: !!nivel }); LLAMA.oye = () => { if (sigue()) oyo(); }; LLAMA.ult = LLAMA.son = performance.now();
+    let da = null; return LLAMA.mic((x, sr) => { if (!vale()) return; LLAMA.ult = performance.now(); let mx = 0; for (let i = 0; i < x.length; i += 7) mx = Math.max(mx, Math.abs(x[i])); if (mx > 1e-6) LLAMA.son = LLAMA.ult; nivel?.(mx); if (!sigue()) return;
       if (!da) { const a = oidoCambia(sr, 16000), ta = oidoTrozos(1280, z => w?.postMessage(z)), v = M && OREJAV.atento(M), b = M && oidoCambia(sr, 44100), tb = M && oidoTrozos(1024, z => { if (sigue() && v(OREJAV.columna(z))) oyo(); }); da = y => { ta(a(y)); tb?.(b(y)); }; } da(x); });
   },
   // la voz de la clase va primero; en algunos Android el sistema dice que sigue hablando para siempre, así que se le cree un minuto
@@ -55,8 +56,8 @@ const LLAMA = { m: null, w: null, st: null, on: false, yendo: false, est: '', lu
     if (LLAMA.yendo || Date.now() < LLAMA.luego || LLAMA.est === 'permiso') return; LLAMA.yendo = true;
     try { const P = await LLAMA.permiso();
       if (P && P.state !== 'granted') { P.onchange = () => { if (P.state === 'granted') { LLAMA.est = ''; LLAMA.mira(); } }; LLAMA.nota('permiso'); }
-      else { const c = await LLAMA.atiende(() => LLAMA.oyo(), () => LLAMA.on && !BVOZ.habla); if (!LLAMA.toca()) c(); else if (!c.vivo()) { c(); LLAMA.nota('toque'); } else { LLAMA.st = c; LLAMA.on = true; LLAMA.est = ''; LLAMA.abrio = performance.now(); LLAMA.pinta(); } } }
-    catch (e) { LLAMA.nota(/NotAllowed|Security/.test(e?.name) ? 'permiso' : 'micro'); }
+      else if (LLAMA.toca()) { const c = await LLAMA.atiende(() => LLAMA.oyo(), () => LLAMA.on && !BVOZ.habla); if (!LLAMA.toca()) c(); else if (!c.vivo()) { c(); LLAMA.nota('toque'); } else { LLAMA.st = c; LLAMA.on = true; LLAMA.est = ''; LLAMA.abrio = performance.now(); LLAMA.pinta(); } } }
+    catch (e) { if (e?.name !== 'AbortError') LLAMA.nota(/NotAllowed|Security/.test(e?.name) ? 'permiso' : 'micro'); }
     LLAMA.yendo = false;
   },
   // no se pudo: queda a la vista sobre Brinco y se vuelve a intentar cuando tiene sentido
