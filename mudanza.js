@@ -16,6 +16,7 @@ const appUrl = () => mudVieja() || location.hostname === 'localhost' ? MUD.nueva
 const mudUsada = () => Object.keys(localStorage).some(k => /^saltolab/.test(k) && !/^saltolab_(lang|tema|err|logros|dev|rcOff|rcVisto|ctaNo|masSig|tourI)$/.test(k));
 if (mudVieja() && !mudUsada() && !/access_token|error_description/.test(location.hash))
   location.replace(MUD.nueva + location.search + location.hash);
+if (/[?&]coach/.test(location.search)) { localStorage.setItem('saltolab_perfil', 'coach'); localStorage.setItem('saltolab_rcOff', '1'); }   // SOLO vista previa
 const mudPide = /[?&]go=mudanza\b/.test(location.search);
 
 // ---------- el archivo con todo lo de este teléfono ----------
