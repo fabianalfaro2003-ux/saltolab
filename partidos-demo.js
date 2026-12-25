@@ -1,7 +1,7 @@
 // SOLO VISTA PREVIA, nunca publicar: datos inventados y un servidor de mentira dentro del navegador (nada sale de aquí).
 (() => {
   const P = Storage.prototype, G = P.getItem, S = P.setItem, R = P.removeItem, raw = k => G.call(localStorage, k), pon = (k, v) => S.call(localStorage, k, v);
-  const V = 'pd1_', rol = raw(V + 'rol') || 'coach', pre = V + rol + '_', dl = new URLSearchParams(location.search).get('lang');
+  const V = 'pd2_', rol = raw(V + 'rol') || 'coach', pre = V + rol + '_', dl = new URLSearchParams(location.search).get('lang');
   P.getItem = function (k) { return G.call(this, this === localStorage ? pre + k : k); }; P.setItem = function (k, v) { return S.call(this, this === localStorage ? pre + k : k, v); }; P.removeItem = function (k) { return R.call(this, this === localStorage ? pre + k : k); };
   const borra = () => Object.keys(localStorage).filter(k => k.startsWith('pd')).forEach(k => R.call(localStorage, k));
   const hoy = Date.now(), dia = n => new Date(new Date(hoy + n * 864e5).toLocaleDateString('sv') + 'T12:00').toISOString(), u = hoy - 9e6;
