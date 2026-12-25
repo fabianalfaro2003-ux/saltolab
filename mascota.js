@@ -392,7 +392,7 @@ function masCrea() {
 const masYoEl = () => MAS.dlg.querySelector('.masYo'), masPon = (t, p, mas = '') => { $('#masTx').textContent = t; masMudo(); masCalla(); masGesto(masYoEl(), p, masTarda(t)); masVoz(mas ? t + ' ' + mas : t, masYoEl); };
 const masMudo = () => { const b = $('#masMudo'), on = MAS.cfg.voz !== 'no'; if (!b) return; b.innerHTML = masIco(on ? 'voz' : 'mudo'); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? mL('Quitarle la voz', 'Mute him', 'Tirar a voz') : mL('Darle voz', 'Unmute him', 'Dar voz')); };
 function masAbre(v = 'hoy') { const d = masCrea(); if (!MAS.cfg.on) v = 'rec'; d.classList.toggle('sin', !MAS.cfg.on); $('#masTit').textContent = MAS.cfg.on ? MAS_N : mL('Mis recordatorios', 'My reminders', 'Meus lembretes'); $('#masGlobo')?.remove(); if (!d.open) { d.showModal(); if (typeof sonido === 'function') sonido('fabAbre'); } masVe(v); d.querySelector(MAS.cfg.on ? '.masYo' : '.masGx').focus({ preventScroll: true }); }
-function masVe(v) { masCrea(); if (!MAS.dlg.open) MAS.dlg.showModal(); MAS.sale?.(); MAS.sale = null; MAS.v = v; MAS.dlg.classList.toggle('arm', v === 'arm'); ({ hoy: masHoyV, rec: masRecV, op: masOpV, arm: masArmV, oido: llaVista })[v](); $('#masCue').scrollTop = 0; }
+function masVe(v) { masCrea(); if (!MAS.dlg.open) MAS.dlg.showModal(); MAS.sale?.(); MAS.sale = null; MAS.v = v; MAS.dlg.classList.toggle('arm', v === 'arm'); ({ hoy: masHoyV, rec: masRecV, op: masOpV, arm: masArmV, oido: llaVista, oirme: llaPrueba })[v](); $('#masCue').scrollTop = 0; }
 const masSale = f => () => { MAS.dlg.close(); f?.(); };
 const masVolver = () => `<button type="button" class="asisLnk" id="masAtras">‹ ${mL('Volver', 'Back', 'Voltar')}</button>`;
 

@@ -53,7 +53,7 @@ function llaVista() {
     const b = $('#llaB'); b.disabled = true; masCalla(); let R = [], frase = [], fondo = [], fase = 'fondo', piso = 0, ini = -1, quieto = 0, n = 0;
     const pideN = () => pon(T.length ? mL('Otra vez: «Brinco»', 'Again: “Brinco”', 'De novo: «Brinco»') : mL('Di «Brinco»', 'Say “Brinco”', 'Diga «Brinco»'), mL(`${T.length + 1} de 5`, `${T.length + 1} of 5`, `${T.length + 1} de 5`), T.length);
     const fin = async () => { cierra?.(); cierra = null; pon(mL('Aprendiendo…', 'Learning…', 'Aprendendo…'), '', pasos); await new Promise(r => setTimeout(r, 60)); if (!viva) return;
-      const M = OREJAV.aprende(T, frase, fondo); localStorage.setItem('saltolab_masoido', JSON.stringify(M)); LLAMA.m = M; LLAMA.falla = false; masGuarda({ oye: true }); masVe('op'); masPon(mL('Listo, ya conozco tu voz. Cierra esto, di «Brinco», espera mi señal y pregúntame.', 'Done, I know your voice now. Close this, say “Brinco”, wait for my signal and ask me.', 'Pronto, já conheço sua voz. Feche isto, diga «Brinco», espere meu sinal e pergunte.'), 'feliz'); };
+      const M = OREJAV.aprende(T, frase, fondo); localStorage.setItem('saltolab_masoido', JSON.stringify(M)); LLAMA.m = M; LLAMA.est = ''; LLAMA.luego = 0; masGuarda({ oye: true }); masVe('op'); masPon(mL('Listo, ya conozco tu voz. Cierra esto, di «Brinco», espera mi señal y pregúntame.', 'Done, I know your voice now. Close this, say “Brinco”, wait for my signal and ask me.', 'Pronto, já conheço sua voz. Feche isto, diga «Brinco», espere meu sinal e pergunte.'), 'feliz'); };
     pon(mL('Un momento de silencio…', 'A moment of silence…', 'Um momento de silêncio…'), '', 0);
     try { await LLAMA.redV(); if (!viva) return;
       cierra = await LLAMA.micV(c => { if (!viva || fase === 'fin') return; const e = OREJAV.energia(c); $('#llaN i').style.width = Math.max(3, Math.min(100, (e - piso) * 4)) + '%';
@@ -63,7 +63,7 @@ function llaVista() {
           if (dura < 7 || dura > 55) { R = []; return pon(mL('No te oí bien. Di solo «Brinco»', 'I didn’t catch that. Just say “Brinco”', 'Não ouvi bem. Diga só «Brinco»'), mL('Un poco más cerca del teléfono', 'A little closer to the phone', 'Um pouco mais perto do celular'), T.length); }
           T.push(R.slice(-110)); R = []; navigator.vibrate?.(30); masGesto(masYoEl(), 'toque'); if (T.length < 5) return pideN(); fase = 'frase'; n = 0; pon('«' + LLA_FR() + '»', mL('Ahora lee esto en voz alta', 'Now read this out loud', 'Agora leia isto em voz alta'), 5); return; }
         frase.push(c); if (e > piso + 6) { n++; quieto = 0; } else quieto++; if (n > 90 && quieto > 35 || frase.length > 430) { if (n < 45) { frase = []; n = 0; return; } fase = 'fin'; fin(); } });
-      if (cierra.ac.state !== 'running') throw new Error('audio'); if (!viva) sale();
+      if (!cierra.vivo()) throw new Error('audio'); if (!viva) sale();
     } catch (e) { sale(); if (!$('#llaT')) return; pon(/NotAllowed|Security/.test(e?.name) ? mL('No tengo permiso para usar el micrófono.', 'I don’t have permission to use the microphone.', 'Não tenho permissão para usar o microfone.') : mL('No pude abrir el micrófono.', 'I couldn’t open the microphone.', 'Não consegui abrir o microfone.'), mL('Actívalo en los ajustes del teléfono o del navegador y vuelve a intentarlo.', 'Turn it on in your phone or browser settings and try again.', 'Ative nas configurações do celular ou do navegador e tente de novo.'), -1); const b2 = $('#llaB'); b2.disabled = false; b2.onclick = () => masVe('oido'); }
   };
 }
