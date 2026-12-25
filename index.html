@@ -5,6 +5,7 @@
 <!-- Protección CSP: lista de los únicos sitios desde los que la app puede cargar código y datos.
      Si agregas un servicio nuevo (otra API, otro CDN, otro mapa), añade su dirección aquí o el navegador lo bloqueará. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org https://upload.wikimedia.org https://thumb.wikimedia.org; media-src 'self' data: blob: https://upload.wikimedia.org; connect-src 'self' data: blob: https://vropwhnzmdqiigrtiapr.supabase.co https://world.openfoodfacts.org https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://storage.googleapis.com https://tiles.openfreemap.org https://ibasemaps-api.arcgis.com https://s3.amazonaws.com; frame-src https://www.youtube-nocookie.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<script src="competencias-demo.js"></script>
 <script src="lang.js"></script>
 <!-- rapidez: se piden todos a la vez mientras se lee la página y corren en este orden al terminar de leerla.
      tecnica, guia, clase, asistente, psico, gym y supl se cargan después de mostrar Hoy (modsCarga en app.js). -->
