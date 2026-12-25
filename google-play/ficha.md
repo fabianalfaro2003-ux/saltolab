@@ -85,6 +85,7 @@ Recomendado: **13 años o más** (13–15, 16–17 y 18+). Si incluyes menores d
 | Salud y fitness → Información de salud | Sí (peso, composición corporal, lesiones, bienestar) | Funcionalidad | Opcional |
 | Salud y fitness → Información de fitness | Sí (saltos, sprints, sesiones, distancia, ritmo, pulso) | Funcionalidad | Opcional |
 | Fotos y videos → Fotos | Sí (foto del atleta, si la pones) | Funcionalidad | Opcional |
+| Mensajes y diagnóstico de la app (opiniones) | Sí, solo si el usuario envía una opinión: el mensaje, la pantalla, la versión, el tipo de teléfono y el último error; sin cuenta ni nombre | Mejorar la app | Opcional |
 | IA (Claude, de Anthropic) | Sí, solo si el usuario la usa y acepta: foto del plato o de la lesión, y datos de entrenamiento y bienestar sin nombre; Anthropic los guarda 30 días como proveedor | Funcionalidad | Opcional |
 | Ubicación precisa | **No**: la ruta GPS se queda en el teléfono; solo se guardan la distancia, los tiempos y el ritmo | — | — |
 | Videos | **No**: se analizan en el teléfono | — | — |
