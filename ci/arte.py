@@ -13,7 +13,7 @@ s = R / 'res/values/styles.xml'; t = s.read_text(); t = re.sub(r'(<style name="A
 P = R / 'AndroidManifest.xml'; t = P.read_text(); per = ['CAMERA', 'RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS', 'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'VIBRATE']
 t = t.replace('</manifest>', ''.join(f'    <uses-permission android:name="android.permission.{x}" />\n' for x in per) + ''.join(f'    <uses-feature android:name="android.hardware.{x}" android:required="false" />\n' for x in ('camera', 'microphone', 'location.gps')) + '</manifest>'); P.write_text(t)
 (R / 'res/raw').mkdir(exist_ok=True); (R / 'res/raw/impetu_aviso.wav').write_bytes(Path('sonidos/impetu_aviso.wav').read_bytes())
-g = Path('app/android/app/build.gradle'); t = g.read_text(); g.write_text(re.sub(r'versionCode \d+', 'versionCode 4', re.sub(r'versionName "[^"]*"', 'versionName "0.254"', t)))
+g = Path('app/android/app/build.gradle'); t = g.read_text(); g.write_text(re.sub(r'versionCode \d+', 'versionCode 5', re.sub(r'versionName "[^"]*"', 'versionName "0.255"', t)))
 # Google no vuelve a la app después de entrar (abre el navegador): dentro de la app se entra con el código del correo
 for p in (Path('app/www/index.html'), R / 'assets/public/index.html'):
     h = p.read_text(); assert h.count('</head>') == 1; p.write_text(h.replace('</head>', '<style>#accGoogleRow{display:none!important}</style></head>'))

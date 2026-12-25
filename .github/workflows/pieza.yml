@@ -20,14 +20,15 @@ jobs:
         run: |
           mkdir -p ci/cap; exec > >(tee ci/cap/compila.txt) 2>&1
           mkdir app && cd app && cp ../ci/capacitor.config.json . && mkdir www && (cd .. && git ls-files | grep -v '^ci/\|^.github\|^google-play\|^supabase\|^sonidos' | tar cf - -T -) | tar xf - -C www
-          cp ../ci/arreglo/* www/; cp ../ci/voz/brinco.wav www/ci_brinco.wav   # 34: lo publicado; 35: con el arreglo
+          true   # 34: lo publicado; 35: con el arreglo
           npm init -y > /dev/null; npm install @capacitor/core@8 @capacitor/android@8 @capacitor/cli@8 @capacitor/app@8 @capacitor/local-notifications@8 @capacitor-community/text-to-speech@8 @capacitor-community/bluetooth-le@8 @capacitor-community/speech-recognition@7 @capacitor-community/background-geolocation@1
           npm install https://github.com/${{ github.repository }}/archive/refs/heads/brinco-pieza.tar.gz
           npx cap add android; npx cap sync android; cd ..; pip install -q pillow; python3 ci/arte.py
           # la de verdad, sin firmar
-          cd app/android; true; cd ../..
+          cd app/android; [ ${{ matrix.api }} = 34 ] && ./gradlew -q assembleRelease && cp app/build/outputs/apk/release/app-release-unsigned.apk ../../impetu-sin-firma.apk; cd ../..
           # la del simulador: no tiene tarjeta gráfica y se cae, así que dibuja por software, sin 3D ni desenfoques
           echo '#intro{display:none!important}*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;animation-duration:.01s!important}' > app/www/ci.css; sed -i 's#</head>#<link rel=stylesheet href=./ci.css></head>#' app/www/index.html
+          cp ci/voz/brinco.wav app/www/ci_brinco.wav
           sed -i 's/<application/<application android:hardwareAccelerated="false"/' app/android/app/src/main/AndroidManifest.xml
           cd app; npx cap copy android; cd android; ./gradlew -q assembleDebug; cp app/build/outputs/apk/debug/app-debug.apk ../../app.apk; ls -l ../../*.apk
           $(ls -d $ANDROID_HOME/build-tools/3* | sort -V | tail -1)/aapt2 dump badging ../../app.apk | grep -i "package:\|permission\|sdk\|label"
