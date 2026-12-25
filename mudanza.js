@@ -12,7 +12,9 @@ const mudVieja = () => !!MUD.nueva && location.host !== new URL(MUD.nueva).host 
 // https://localhost, que en otro teléfono no lleva a ninguna parte.
 const appUrl = () => mudVieja() || location.hostname === 'localhost' ? MUD.nueva || MUD.github : location.origin + location.pathname;
 // quien llega a la dirección vieja sin nada guardado pasa directo a la nueva, con su invitación. Las llaves de una sesión nunca se reenvían.
-if (mudVieja() && !localStorage.getItem('saltolab') && !localStorage.getItem('saltolab_auth') && !/access_token|error_description/.test(location.hash))
+// «Sin nada» es de verdad nada: hay datos (psicología, Mi cuerpo, cuestionario de salud…) que se guardan aparte de los atletas.
+const mudUsada = () => Object.keys(localStorage).some(k => /^saltolab/.test(k) && !/^saltolab_(lang|tema|err|logros|dev|rcOff|rcVisto|ctaNo|masSig|tourI)$/.test(k));
+if (mudVieja() && !mudUsada() && !/access_token|error_description/.test(location.hash))
   location.replace(MUD.nueva + location.search + location.hash);
 const mudPide = /[?&]go=mudanza\b/.test(location.search);
 
