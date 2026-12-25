@@ -48,7 +48,7 @@ const LLAMA = { m: null, ac: null, st: null, on: false, yendo: false, falla: fal
   async red() { if (OREJA.lista()) return; const r = await fetch('./oido.bin'); if (!r.ok) throw new Error(r.status); OREJA.lee(await r.arrayBuffer()); },
   // abre el micrófono y va dando columnas. Devuelve cómo cerrarlo
   async mic(cb) {
-    const st = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }); let ac;
+    const st = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true }, video: false }); let ac;   // sin cancelar eco: en Android pondría el teléfono en modo llamada y bajaría la música
     const cierra = () => { st.getTracks().forEach(t => t.stop()); ac?.close().catch(() => {}); };
     try { ac = new AudioContext({ sampleRate: 44100 }); await ac.audioWorklet.addModule('./oido-w.js'); const f = ac.createMediaStreamSource(st), w = new AudioWorkletNode(ac, 'oido', { numberOfInputs: 1, numberOfOutputs: 0 }); w.port.onmessage = e => cb(OREJA.columna(e.data)); f.connect(w); if (ac.state !== 'running') await Promise.race([ac.resume().catch(() => {}), new Promise(ok => setTimeout(ok, 500))]); cierra.ac = ac; } catch (e) { cierra(); throw e; }
     return cierra;
