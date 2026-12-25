@@ -292,6 +292,12 @@ const ASIS_GUIA = [
       ['More › Science gathers the studies behind each calculation, with a search box.', 'To know how far off the camera is with your athletes, use “Camera validation”: you compare with a contact mat or another reference.'],
       ['Mais › Ciência reúne os estudos em que cada cálculo se baseia, com uma busca.', 'Para saber quanto a câmera erra com seus atletas, use «Validação da câmera»: você compara com uma plataforma ou outra referência.']],
     go: [['m:sci', ['Abrir Ciencia', 'Open Science', 'Abrir Ciência']], ['t:Validación de la cámara', ['Validar la cámara', 'Validate the camera', 'Validar a câmera']]], rel: ['herramientas'] },
+  { id: 'mensualidades', ic: 'ok', t: ['Anotar quién pagó la mensualidad', 'Note who paid the monthly fee', 'Anotar quem pagou a mensalidade'],
+    k: 'mensualidad mensualidades pago pagos pagar pago cobrar cobro cuota cuotas deuda deben debe plata dinero club atrasado moroso beca valor fee fees payment paid monthly dues owe money mensalidade mensalidades pagamento pagou cobrar divida dinheiro bolsa',
+    a: [['Es para el entrenador principal: en Equipo › Mensualidades pones cuánto se paga al mes y tocas «Pagó» en cada atleta.', 'Toca el nombre de un atleta para anotar un abono, ver su año, ponerle otro valor o marcar que no paga.', 'Es solo un registro: Ímpetu no cobra ni mueve dinero. No lo ven los atletas, los ayudantes ni los otros entrenadores.'],
+      ['It’s for the head coach: in Team › Monthly fees you set the monthly amount and tap “Paid” on each athlete.', 'Tap an athlete’s name to record a part payment, see their year, set another amount or mark that they don’t pay.', 'It’s only a record: Ímpetu doesn’t charge or move money. Athletes, assistants and other coaches can’t see it.'],
+      ['É para o treinador principal: em Equipe › Mensalidades você define o valor por mês e toca em «Pagou» em cada atleta.', 'Toque no nome de um atleta para anotar um pagamento parcial, ver o ano dele, definir outro valor ou marcar que não paga.', 'É só um registro: o Ímpetu não cobra nem movimenta dinheiro. Atletas, auxiliares e outros treinadores não veem.']],
+    go: [['cuotas', ['Abrir Mensualidades', 'Open Monthly fees', 'Abrir Mensalidades']]], rel: ['equipo', 'invitar'] },
   { id: 'opinion', ic: 'coment', t: ['Avisar de un fallo o dar una sugerencia', 'Report a problem or make a suggestion', 'Avisar de uma falha ou dar uma sugestão'],
     k: 'opinion opinar sugerencia sugerir idea fallo falla error bug problema no funciona no sirve reportar queja contacto contactar escribir soporte comentario feedback suggestion report problem broken contact support complaint sugestao erro problema nao funciona reclamar contato suporte',
     a: [['Abajo del todo en cada pantalla está «¿Algo falla o te falta algo aquí?». También en ⚙ › «Dar mi opinión».', 'Es anónimo: llega tu mensaje con la pantalla, la versión de la app y el tipo de teléfono, así que no podrán responderte.'],
@@ -356,6 +362,7 @@ function asisIr(a) {
   if (k === 'gpsRec') return VACIO_ACC.gps();
   if (k === 'add') return VACIO_ACC.atleta();
   if (k === 'team') return $('#teamBtn').click();
+  if (k === 'cuotas') { vIr('cmp'); return typeof mqAbre === 'function' && mqAbre(); }
   if (k === 'opi') return typeof opAbre === 'function' && opAbre();
   if (k === 'me') return setTimeout(() => $('#meMenu').showPopover?.(), 50);
   if (k === 'login') return auth() ? setTimeout(() => $('#meMenu').showPopover?.(), 50) : $('#loginDlg').showModal();

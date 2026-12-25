@@ -440,7 +440,7 @@ $('#athPic').onclick = async () => {
 let mode = 'jump', subSel = null;   // subSel: pantalla abierta de Progreso, Todo el equipo o Nutrición (null = menú)
 // ---------- rapidez: Entrenador (clases, técnica, gimnasio, guías), asistente, psicología y suplementos se cargan después de mostrar Hoy ----------
 // Así la app abre sin leer unos 570 KB de código que la primera pantalla no usa. Si se toca una de esas pantallas antes, se espera a que lleguen.
-const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'asistente', 'psico', 'gym', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'brinco', 'brinco-trajes', 'brinco-voz', 'mascota', 'charla', 'oido', 'oido-voz', 'opinion', 'recorrido'] };
+const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'asistente', 'psico', 'gym', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'brinco', 'brinco-trajes', 'brinco-voz', 'mascota', 'charla', 'oido', 'oido-voz', 'opinion', 'cuotas', 'recorrido'] };
 MODS.p = new Promise(ok => MODS.ok = ok);
 function modsCarga() {
   if (MODS.ini) return MODS.p; MODS.ini = 1; let n = MODS.L.length;
@@ -4537,6 +4537,7 @@ function renderEqLista() {
     return `<div class="eqRw"><button class="eqR" data-eqid="${esc(a.id)}"><span class="av sm">${avHtml(a.foto, a.name)}</span><span><b translate="no">${esc(a.name)}</b><small><span>${d == null ? 'Sin datos todavía' : d === 0 ? 'Último registro: hoy' : d === 1 ? 'Último registro: ayer' : `Último registro: hace ${d} días`}</span>${bi ? ' · <span>bienestar de hoy ✓</span>' : ''}</small></span>${al.length ? `<em>${esc(al[0][1])}</em>` : ''}<svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button><button class="eqPn" data-panel="${esc(a.id)}" aria-label="Panel del atleta" title="Panel del atleta"><svg class="ic" aria-hidden="true"><use href="#i-prog"/></svg><span>Panel</span></button></div>`; };
   box.innerHTML = !C.length ? '<p class="mut">Todavía no hay atletas. Añádelos o invítalos para empezar.</p>'
     : C.slice(0, 8).map(fila).join('') + (C.length > 8 ? `<details><summary>Ver los ${C.length}</summary>${C.slice(8).map(fila).join('')}</details>` : '');
+  if (typeof mqTarjeta === 'function') mqTarjeta();   // mensualidades del club (cuotas.js)
   box.querySelectorAll('[data-eqid]').forEach(b => b.onclick = () => { $('#athlete').value = b.dataset.eqid; refresh(); setMode('home'); scrollTo({ top: 0 }); });
 }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-eqa]'); if (!b) return; const k = b.dataset.eqa;
@@ -4574,6 +4575,7 @@ function renderEquipoHoy(on, AL) {
       const comp = db.events.filter(e => e.type === 'Competición' && dayKey(e.date) >= td && A.some(x => evToca(e, x))).sort((x, y) => x.date < y.date ? -1 : 1)[0];
       if (comp) { const dd = Math.round((Date.parse(dayKey(comp.date) + 'T12:00') - Date.parse(td + 'T12:00')) / 864e5);
         L.push(`<li>${ic('trofeo')}<span><span>Próxima competición:</span> ${comp.name ? `<b translate="no">${esc(comp.name)}</b>` : '<b>Competición</b>'} <span>${dd === 0 ? 'hoy' : dd === 1 ? 'mañana' : `en ${dd} días`}</span></span></li>`); }
+      if (typeof mqHoy === 'function') L.push(mqHoy(A));   // cuántos pagaron la mensualidad (solo el entrenador principal)
       const nombre = g ? `<b translate="no">${esc(g.name)}</b>` : `<b>${nm}</b>`, aviso = al.length ? `<em class="hEqAl">${al.length} ${al.length === 1 ? 'alerta' : 'alertas'}</em>` : '';
       return `<details class="hEqT" data-heqg="${esc(id)}"${HEQ_OPEN.has(id) ? ' open' : ''}><summary><span class="av sm">${g ? avHtml(g.foto, g.name) : ic('equipo')}</span>${nombre}<span class="mut">${k} ${k === 1 ? 'atleta' : 'atletas'}</span>${aviso}<svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>`
         + `<ul>${L.join('')}</ul><div class="row"><button data-heq="eq" data-heqv="${esc(id)}" class="mark set">Ver el equipo</button><button data-heq="clase">Clase de hoy</button></div></details>`;
@@ -4954,6 +4956,7 @@ async function sync() {
     syncState(db.ro ? 'Solo lectura' : rej.length ? 'Sincronizado · hay cambios que solo hace el entrenador principal' : 'Sincronizado');
     if (rej.length) cAvisoNo();
     if (coach()) await coachSync();
+    if (typeof mqSync === 'function') mqSync();   // mensualidades: aparte, solo con el código del entrenador principal
     accSave().catch(() => {}); pushSave().catch(() => {});
   } catch (e) {
     syncState('Error'); $('#teamErr').textContent = 'No se pudo sincronizar: ' + e.message;
@@ -7203,7 +7206,7 @@ const bkInfo = () => { const t = +localStorage.getItem('saltolab_bk'); $('#bkMsg
 $('#bkSave').onclick = () => {
   cfgScan();   // el macrociclo, las clases guardadas y la rutina de gimnasio también van en la copia
   const data = Object.fromEntries(Object.entries(LISTS).map(([k, g]) => [k, g()]));
-  const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'Ímpetu', v: 1, date: new Date().toISOString(), data, deleted: db.deleted })], { type: 'application/json' }));
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'Ímpetu', v: 1, date: new Date().toISOString(), data, deleted: db.deleted, cuotas: typeof mqCopia === 'function' ? mqCopia() : undefined })], { type: 'application/json' }));
   Object.assign(document.createElement('a'), { href: url, download: `saltolab-copia-${dayKey(Date.now())}.json` }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
   localStorage.setItem('saltolab_bk', Date.now()); bkInfo();
 };
@@ -7215,7 +7218,7 @@ $('#bkFile').onchange = async e => {
     if (!['Ímpetu', 'SaltoLab'].includes(j?.app) || !j.data || typeof j.data !== 'object') throw new Error('el archivo no es una copia de Ímpetu');
     const rows = Object.keys(LISTS).flatMap(k => (Array.isArray(j.data[k]) ? j.data[k] : []).map(x => ({ id: x?.id, kind: k, data: x, u: +x?.u || 1 })))
       .concat((Array.isArray(j.deleted) ? j.deleted : []).filter(d => LISTS[d?.kind]).map(d => ({ id: d.id, kind: d.kind, deleted: true, u: +d.u || 1 })));
-    merge(rows); db.pushedAt = 0; persist(); renderAthletes(); refresh();
+    merge(rows); db.pushedAt = 0; persist(); renderAthletes(); refresh(); if (typeof mqRestaura === 'function') mqRestaura(j.cuotas);
     $('#bkMsg').textContent = `Copia restaurada ✓ · ${rows.length} registros en el archivo; ahora tienes ${Object.values(LISTS).reduce((n, g) => n + g().length, 0)} en total.`;
   } catch (err) { $('#bkMsg').textContent = 'No se pudo restaurar: ' + err.message; }
 };
@@ -8686,10 +8689,11 @@ async function coEditar(c) {
 async function coMando(c) {
   if (!await pregunta(`${c.name} pasará a ser el entrenador principal y tú quedarás como ayudante de todos los equipos. El código de sincronización cambiará: tus otros teléfonos con el código actual dejarán de sincronizar. Las invitaciones de atletas y el código de solo lectura siguen sirviendo. ¿Continuar?`, { si: 'Pasar el mando', peligro: true })) return;
   await sync();
+  if (typeof mqSync === 'function') { await mqSync(); await mqSync(); if (MQ.err && MQ.L.length) throw new Error(MQ.err); }   // las mensualidades pasan al nuevo principal: antes tienen que estar subidas
   const nc = newCode(), tok = cClave(), nom = cMiNombre() || 'Entrenador';
   const id = await rpc('sl_coach_transfer', { code: db.team, id: c.id, newcode: nc, mytoken: tok, myname: nom });
   Object.assign(db, { team: tok, rol: 'ayudante', cid: id, chead: c.name, cgrps: null, cname: nom, ro: false, pushedAt: Date.now(), pulledAt: null });
-  localStorage.removeItem(CO_INV); persistLocal(); cCuerpo(); showTeam(); renderGroups();
+  localStorage.removeItem(CO_INV); persistLocal(); if (typeof mqOlvida === 'function') mqOlvida(); cCuerpo(); showTeam(); renderGroups();
   await aviso(`Listo: ${c.name} es ahora el entrenador principal. Recibirá el nuevo código la próxima vez que abra Ímpetu.`);
 }
 $('#coSalir').onclick = async () => {
