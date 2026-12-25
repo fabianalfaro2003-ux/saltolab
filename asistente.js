@@ -292,6 +292,12 @@ const ASIS_GUIA = [
       ['More › Science gathers the studies behind each calculation, with a search box.', 'To know how far off the camera is with your athletes, use “Camera validation”: you compare with a contact mat or another reference.'],
       ['Mais › Ciência reúne os estudos em que cada cálculo se baseia, com uma busca.', 'Para saber quanto a câmera erra com seus atletas, use «Validação da câmera»: você compara com uma plataforma ou outra referência.']],
     go: [['m:sci', ['Abrir Ciencia', 'Open Science', 'Abrir Ciência']], ['t:Validación de la cámara', ['Validar la cámara', 'Validate the camera', 'Validar a câmera']]], rel: ['herramientas'] },
+  { id: 'opinion', ic: 'coment', t: ['Avisar de un fallo o dar una sugerencia', 'Report a problem or make a suggestion', 'Avisar de uma falha ou dar uma sugestão'],
+    k: 'opinion opinar sugerencia sugerir idea fallo falla error bug problema no funciona no sirve reportar queja contacto contactar escribir soporte comentario feedback suggestion report problem broken contact support complaint sugestao erro problema nao funciona reclamar contato suporte',
+    a: [['Abajo del todo en cada pantalla está «¿Algo falla o te falta algo aquí?». También en ⚙ › «Dar mi opinión».', 'Es anónimo: llega tu mensaje con la pantalla, la versión de la app y el tipo de teléfono, así que no podrán responderte.'],
+      ['At the very bottom of every screen you’ll find “Is something wrong or missing here?”. It’s also in ⚙ › “Give feedback”.', 'It’s anonymous: your message arrives with the screen, the app version and the type of phone, so they can’t reply to you.'],
+      ['No fim de cada tela está «Algo não funciona ou falta aqui?». Também em ⚙ › «Dar minha opinião».', 'É anônimo: sua mensagem chega com a tela, a versão do app e o tipo de celular, então não poderão responder.']],
+    go: [['opi', ['Dar mi opinión', 'Give feedback', 'Dar minha opinião']]], rel: ['datos'] },
   { id: 'rapidas', ic: 'mas', t: ['Qué hace el botón +', 'What the + button does', 'O que faz o botão +'],
     k: 'boton mas + flotante acciones rapidas atajos button quick actions shortcuts botao atalhos',
     a: [['El botón + abre las acciones rápidas: medir un salto o un sprint, grabar con GPS, el bienestar de hoy, añadir atleta, equipos, Entrenador, calentamiento, Comunidad y este asistente.'],
@@ -304,8 +310,8 @@ const ASIS_SUG = { home: ['hoy', 'disponibilidad', 'salto'], jump: ['grabar', 'm
   prog: ['progreso', 'disponibilidad', 'carga'], cmp: ['tests', 'invitar', 'equipo'], nutri: ['nutricion', 'suplementos', 'ayuno'], lesion: ['lesion', 'vendajes', 'calentamiento'],
   red: ['comunidad', 'compartir', 'bloquear'], entreno: ['entrenador', 'entrenadoria', 'clase'], tools: ['herramientas', 'copia', 'carga'], sci: ['ciencia'] };
 const ASIS_STOP = new Set(('a al como con cual cuales cuando de del donde el en es esta este esto hay hacer hace la las le lo los me mi mis mucho muy no o para pero por puedo puede que se si sin sobre su sus te tengo tu un una y ya necesito ayuda ayudame favor algo usar uso app aplicacion yo quiero saber como se hace funciona sirve ' +
-  'the a an and are can do does how i in is it my of on or the to what where which with why you your me want know ' +
-  'o os as um uma de do da dos das no na em e eu meu minha para por que como onde qual quero posso fazer faz se').split(' '));
+  'the a an and are can do does how i in is it my of on or the to what where which with why you your me want know have ' +
+  'o os as um uma de do da dos das no na em e eu meu minha para por que como onde qual quero tenho posso fazer faz se').split(' '));
 const asisTok = s => nrm(String(s)).replace(/[^a-z0-9ñ+ ]+/g, ' ').split(/\s+/).filter(w => w && !ASIS_STOP.has(w)).map(w => w.length > 4 ? w.replace(/(es|s)$/, '') : w);
 function asisCerca(a, b) {   // misma palabra, prefijo o una letra de diferencia (erratas)
   if (a === b) return 1;
@@ -350,6 +356,7 @@ function asisIr(a) {
   if (k === 'gpsRec') return VACIO_ACC.gps();
   if (k === 'add') return VACIO_ACC.atleta();
   if (k === 'team') return $('#teamBtn').click();
+  if (k === 'opi') return typeof opAbre === 'function' && opAbre();
   if (k === 'me') return setTimeout(() => $('#meMenu').showPopover?.(), 50);
   if (k === 'login') return auth() ? setTimeout(() => $('#meMenu').showPopover?.(), 50) : $('#loginDlg').showModal();
   if (k === 't') { if (was !== 'tools') tabHist.push(was); lesTool(a.slice(2)); return scrollTo({ top: 0 }); }
@@ -377,6 +384,7 @@ const ASIS_TX = {
   iaDe: ['Respuesta de la IA: revísala, puede equivocarse.', 'AI answer: check it, it can be wrong.', 'Resposta da IA: confira, ela pode errar.'],
   quedan: ['Te quedan {} usos este mes.', 'You have {} uses left this month.', 'Restam {} usos este mês.'],
   noEra: ['¿No era esto? Preguntar a la IA', 'Not what you meant? Ask the AI', 'Não era isso? Perguntar à IA'],
+  opi: ['Contarle a quien hace Ímpetu que me falta esto', 'Tell the maker of Ímpetu I’m missing this', 'Contar a quem faz o Ímpetu que falta isto'],
   entrar: ['Entrar', 'Sign in', 'Entrar'], preg: ['Preguntar al asistente', 'Ask the assistant', 'Perguntar ao assistente'] };
 const aT = k => aL(ASIS_TX[k]);
 let asisUlt = '';   // última pregunta sin respuesta en la guía (para la IA)
@@ -417,7 +425,7 @@ function asisPregunta(id) {
   const cerca = r.slice(0, 3).filter(x => x.s >= 1.2).map(x => x.d.g.id);
   const ia = !navigator.onLine ? `<p class="mut">${aT('iaOff')}</p>` : !auth() ? `<p class="mut">${aT('iaCta')}</p><div class="asisGo"><button data-ago="login">${aT('entrar')}</button></div>`
     : `<div class="asisGo"><button class="mark set" data-aia="1">${aT('iaB')}</button></div><p class="mut asisNota">${aT('iaN')}</p>`;
-  asisBurbuja('yo', `<p>${aT('no')}</p>${ia}${cerca.length ? `<p class="mut asisRelT">${aT('quizas')}</p>${asisChips(cerca)}` : ''}`);
+  asisBurbuja('yo', `<p>${aT('no')}</p>${ia}${cerca.length ? `<p class="mut asisRelT">${aT('quizas')}</p>${asisChips(cerca)}` : ''}<p class="asisOtra"><button class="asisLnk" data-aopi="${esc(q)}">${aT('opi')}</button></p>`);
 }
 async function asisIA(btn) {
   const q = btn.dataset.q || asisUlt; if (!q) return; btn.disabled = true;
@@ -440,7 +448,8 @@ async function asisIA(btn) {
   $('#asisX').onclick = asisCierra;
   d.addEventListener('click', e => {
     if (e.target === d) return asisCierra();   // tocar fuera cierra
-    const c = e.target.closest('[data-aq],[data-ago],[data-aia]'); if (!c) return;
+    const c = e.target.closest('[data-aq],[data-ago],[data-aia],[data-aopi]'); if (!c) return;
+    if (c.dataset.aopi != null) { asisCierra(); return typeof opAbre === 'function' && opAbre({ tipo: 'falta', texto: c.dataset.aopi }); }
     if (c.dataset.aq) asisPregunta(c.dataset.aq); else if (c.dataset.ago) asisIr(c.dataset.ago); else asisIA(c);
   });
   const bf = $('#asisFab'); if (bf) { bf.setAttribute('aria-label', aT('tit')); bf.title = aT('tit'); bf.onclick = () => asisAbre(); }
