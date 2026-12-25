@@ -39,9 +39,10 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           I="system-images;android-${{ matrix.api }};google_apis;x86_64"; SM=$(ls -d $ANDROID_HOME/cmdline-tools/*/bin | sort -V | tail -1); yes | $SM/sdkmanager "emulator" "platform-tools" "$I" > /dev/null
           export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME; echo no | $SM/avdmanager create avd -n t -k "$I" -d pixel_6 > /dev/null
-          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 3 -no-audio > emu.log 2>&1 &
+          sudo apt-get install -y -q pulseaudio pulseaudio-utils > /dev/null; pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink sink_name=micro; pactl load-module module-null-sink sink_name=salida; pactl set-default-sink salida; pactl set-default-source micro.monitor; pactl info | tail -4
+          export QEMU_AUDIO_DRV=pa; nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 3 -allow-host-audio > emu.log 2>&1 &
           timeout 100 $ANDROID_HOME/platform-tools/adb wait-for-device || { tail -40 emu.log; exit 1; }; for i in $(seq 60); do [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; echo "arranque: $SECONDS s"
-          timeout 330 bash ci/prueba.sh > ci/cap/pasos.txt 2>&1 || true
+          timeout 420 bash ci/oido.sh > ci/cap/pasos.txt 2>&1 || true
           $ANDROID_HOME/platform-tools/adb emu kill || true
       - name: Deja la salida en su rama
         if: always()
