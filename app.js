@@ -10399,7 +10399,7 @@ function hechoTras() {   // la llama persist(): solo cuenta si se guardó justo 
 
 // Aceptar la política de privacidad antes de usar la app: lo piden las condiciones de YouTube para incrustar sus videos.
 // Vale para todos, con cuenta o sin ella. La casilla empieza sin marcar. Si la política cambia en algo importante, sube PRIV_V y se vuelve a pedir.
-const PRIV_V = '2026-12-26c';   // al subirla, cambia también la línea #privCambio de index.html (qué cambió)
+const PRIV_V = '2026-12-26d';   // al subirla, cambia también la línea #privCambio de index.html (qué cambió)
 let privSes = false;   // si el teléfono no deja guardar (modo privado, almacenamiento lleno), vale al menos para esta sesión
 const privOk = () => { if (privSes) return true; try { return JSON.parse(localStorage.getItem('saltolab_priv') || 'null')?.v === PRIV_V; } catch { return false; } };
 (() => {

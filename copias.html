@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src https://vropwhnzmdqiigrtiapr.supabase.co; base-uri 'none'; form-action 'none'">
+<title>Copias de seguridad · Ímpetu</title>
+<link rel="icon" href="favicon.svg">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#070b0b;color:#e9f2ee;font:16px/1.55 system-ui,sans-serif}
+main{max-width:34rem;margin:0 auto;padding:1.5rem 1rem 4rem}
+h1{font-size:1.5rem;margin:0 0 .25rem}h2{font-size:1.15rem;margin:0 0 .5rem}p{margin:.5rem 0}.s{color:#a9bbb4}
+section{background:#101817;border:1px solid #1f2d2a;border-radius:16px;padding:1.1rem;margin:1.25rem 0}
+label{display:block;margin:.9rem 0 .3rem;font-weight:600}
+input,output{display:block;width:100%;min-height:48px;padding:.75rem;border-radius:10px;border:1px solid #38504a;background:#0a1110;color:inherit;font:inherit;overflow-wrap:anywhere}
+#clave,#publica,#llave,#prueba{font-family:ui-monospace,monospace;font-size:.85rem}
+button{min-height:48px;padding:.6rem 1.1rem;border-radius:10px;border:0;background:#73e2a7;color:#04150d;font:inherit;font-weight:700;margin:.6rem .4rem 0 0}
+button.g{background:transparent;color:#73e2a7;border:1px solid #38504a}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid #73e2a7;outline-offset:2px}
+.bien{color:#73e2a7}.mal{color:#ffb4a8}ol{padding-left:1.3rem}table{width:100%;border-collapse:collapse}td{padding:.45rem 0;border-top:1px solid #1f2d2a}td+td{text-align:right;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>Copias de seguridad</h1>
+<p class="s">Solo la usa quien hace Ímpetu. La clave y los datos se quedan en este teléfono hasta que tú envíes una copia para recuperarla.</p>
+
+<section>
+  <h2>Crear mi clave</h2>
+  <p>Se hace una sola vez. Sin ella nadie puede abrir las copias, tampoco tú.</p>
+  <button id="crear">Crear la clave</button>
+  <div id="paso2" hidden>
+    <label for="clave">Tu clave secreta</label>
+    <input id="clave" readonly>
+    <p>Guárdala en dos sitios. Si Chrome te ofrece guardarla, acepta. No se la mandes a nadie, tampoco a Claude.</p>
+    <button id="cClave" class="g">Copiar</button><button id="bClave" class="g">Descargar</button>
+    <label for="prueba">Pégala aquí desde donde la guardaste</label>
+    <input id="prueba" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p id="dPrueba" role="status" hidden></p>
+  </div>
+  <div id="paso3" hidden>
+    <label for="publica">Esta parte sí es para Claude</label>
+    <output id="publica"></output>
+    <p>Sirve para cerrar las copias, no para abrirlas.</p>
+    <button id="cPublica">Copiar para Claude</button>
+  </div>
+</section>
+
+<section>
+  <h2>Comprobar o recuperar una copia</h2>
+  <form id="abrir">
+    <label for="archivo">Archivo de la copia (termina en .age)</label>
+    <input id="archivo" type="file">
+    <input type="text" autocomplete="username" value="Copias de seguridad de Ímpetu" hidden>
+    <label for="llave">Tu clave secreta</label>
+    <input id="llave" type="password" autocomplete="current-password" spellcheck="false">
+    <button id="bAbrir">Abrir la copia aquí</button>
+    <p id="dAbre" role="status" hidden></p>
+  </form>
+  <table id="tabla"></table>
+  <div id="envio" hidden>
+    <p class="s">Si solo querías comprobarla, ya terminaste.</p>
+    <label for="codigo">Código para recuperar (te lo da Claude ese día)</label>
+    <input id="codigo" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button id="bEnviar">Enviar para recuperar</button>
+    <p id="dEnvia" role="status" hidden></p>
+  </div>
+</section>
+</main>
+<script src="copias.js" defer></script>
+</body>
+</html>

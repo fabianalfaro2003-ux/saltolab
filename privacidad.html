@@ -20,7 +20,7 @@
   <h1>Política de privacidad de Ímpetu</h1>
   <p class="mut">Última actualización: 26 de diciembre de 2026</p>
   <p>La primera vez que abres Ímpetu te pedimos que aceptes esta política. Si cambia en algo importante, te lo pediremos de nuevo. Está en español, inglés y portugués: si hay alguna diferencia entre las tres versiones, vale la que está en español.</p>
-  <p><b>Qué cambió en esta versión:</b> añadimos el apartado de Comunidad, la búsqueda de alimentos y los demás servicios que usa la app, y explicamos mejor quién ve los datos de un equipo y qué queda al borrar la cuenta. Eso ya funcionaba así y faltaba contarlo. Hay dos cosas nuevas: puedes <a href="#ia">hablar con Brinco de cualquier tema con inteligencia artificial</a>, si lo aceptas, y el código de solo lectura para la familia ahora enseña solo a su atleta, no a todo el equipo.</p>
+  <p><b>Qué cambió en esta versión:</b> cada día se hace una copia de seguridad cifrada de los datos en la nube. Contamos <a href="#copias">qué lleva, dónde se guarda y cuánto dura</a>, y qué pasa con ella si borras tu cuenta.</p>
 
   <p>Ímpetu es una app (web y Android) para medir saltos y sprints con el video del teléfono, grabar actividades con GPS y llevar el seguimiento de atletas. Esta página explica qué datos usa, dónde se guardan y cómo borrarlos.</p>
 
@@ -85,6 +85,7 @@
 
   <h2>Dónde se guardan</h2>
   <p>Los datos quedan en tu teléfono y, cuando tienes cuenta o compartes un equipo, una copia se guarda en <a href="https://supabase.com/privacy">Supabase</a>, el servicio de base de datos que usa Ímpetu, en servidores de São Paulo, Brasil. Pueden verla tu cuenta y las personas a las que tú das acceso (por ejemplo, el entrenador al que te unes con su invitación, y con él las personas que nombra esta página). Lo que pones en Comunidad lo ve quien dice <a href="#comunidad">ese apartado</a>. Quien hace Ímpetu administra la base de datos y por eso técnicamente puede entrar en ella. Supabase recibe además la dirección IP de quien usa la app y, mientras tengas la sesión abierta, guarda con ella la IP y el tipo de navegador o de teléfono. Para frenar abusos, la base de datos cuenta cuánto envía cada conexión: guarda alrededor de un día un código hecho a partir de la IP, no la IP misma. Las páginas y los archivos de la app los entrega <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>, que como cualquier alojamiento recibe la dirección IP de quien la abre.</p>
+  <p id="copias"><b>Copias de seguridad:</b> para poder recuperar los datos si algo falla, cada día se hace una copia de lo que hay en la nube: cuentas, equipos, registros (también lesiones y otros datos de salud, y los de menores) y Comunidad. Las fotos de Comunidad se copian una vez por semana. Los vídeos para tu entrenador no se copian. La copia sale de Supabase ya cifrada y se guarda en un espacio privado de <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>, que puede estar en Estados Unidos. GitHub no puede leerla: la clave para abrirla la tiene solo quien hace Ímpetu. Cada copia se borra sola a los 30 días.</p>
 
   <h2>Para qué los usamos</h2>
   <p>Solo para que la app funcione: mostrar tus resultados, guardar una copia para recuperarlos en otro teléfono, sincronizar entre entrenador y atletas, mostrar tu perfil de Comunidad si lo creas y enviar los avisos que activaste.</p>
@@ -97,6 +98,7 @@
     <li><b>Los vídeos que le enviaste:</b> hasta que se borren, como se explica arriba. Si quieres que no queden, bórralos antes que la cuenta.</li>
     <li><b>Un equipo que comparte su código:</b> si otra cuenta usa el mismo código de equipo, los datos del equipo siguen ahí.</li>
     <li><b>Tus otros teléfonos:</b> lo guardado en ellos sigue, y pueden seguir recibiendo avisos. Quita los avisos y borra los datos de la app también ahí.</li>
+    <li><b>Las copias de seguridad:</b> lo que borres puede seguir hasta 30 días dentro de las copias cifradas, hasta que se borran solas. Si en ese tiempo hay que recuperar una, tu cuenta no vuelve: para eso guardamos unos 40 días el número interno de la cuenta, el equipo, el perfil, las fotos y los comentarios borrados, sin tu nombre ni tu correo.</li>
     <li><b>Denuncias y opiniones:</b> quedan sin tu nombre ni tu cuenta.</li>
   </ul>
   <p>Si no puedes entrar a la app, escribe al correo de asistencia que aparece en la pantalla de Google al entrar, o abre una solicitud en <a href="https://github.com/fabianalfaro2003-ux/saltolab/issues">la página del proyecto</a>. Los borramos en un plazo máximo de 30 días.</p>

@@ -20,7 +20,7 @@
   <h1>Ímpetu privacy policy</h1>
   <p class="mut">Last updated: December 26, 2026</p>
   <p>The first time you open Ímpetu we ask you to accept this policy. If it changes in something important, we will ask you again. It is available in Spanish, English and Portuguese: if there is any difference between the three versions, the Spanish one prevails.</p>
-  <p><b>What changed in this version:</b> we added the Community section, the food search and the other services the app uses, and we explain better who sees a team's data and what remains when you delete your account. That already worked this way and we had not explained it. Two things are new: you can <a href="#ia">talk to Brinco about anything with artificial intelligence</a>, if you accept it, and the read-only code for the family now shows only their athlete, not the whole team.</p>
+  <p><b>What changed in this version:</b> an encrypted backup of the data in the cloud is now made every day. We explain <a href="#copias">what it holds, where it is stored and how long it lasts</a>, and what happens to it if you delete your account.</p>
 
   <p>Ímpetu is an app (web and Android) for measuring jumps and sprints with your phone's video, recording activities with GPS and keeping track of athletes. This page explains what data it uses, where it is stored and how to delete it.</p>
 
@@ -85,6 +85,7 @@
 
   <h2>Where it is stored</h2>
   <p>The data stays on your phone and, when you have an account or share a team, a copy is stored on <a href="https://supabase.com/privacy">Supabase</a>, the database service Ímpetu uses, on servers in São Paulo, Brazil. It can be seen by your account and the people you give access to (for example, the coach you join through their invitation, and with them the people named on this page). What you put in Community is seen by the people described in <a href="#comunidad">that section</a>. The people who make Ímpetu manage the database, so technically they can get into it. Supabase also receives the IP address of whoever uses the app and, while you are signed in, stores with your session the IP address and the type of browser or phone. To stop abuse, the database counts how much each connection sends: for about a day it keeps a code made from the IP address, not the address itself. The app's pages and files are delivered by <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>, which like any hosting service receives the IP address of whoever opens it.</p>
+  <p id="copias"><b>Backups:</b> so that data can be recovered if something fails, a copy of what is in the cloud is made every day: accounts, teams, records (including injuries and other health data, and those of minors) and Community. Community photos are copied once a week. Videos for your coach are not copied. The copy leaves Supabase already encrypted and is stored in a private space on <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>, which may be in the United States. GitHub cannot read it: only the people who make Ímpetu have the key that opens it. Each copy is deleted automatically after 30 days.</p>
 
   <h2>What we use it for</h2>
   <p>Only to make the app work: to show your results, keep a copy so you can recover them on another phone, sync between coach and athletes, show your Community profile if you create one and send the notifications you turned on.</p>
@@ -97,6 +98,7 @@
     <li><b>The videos you sent them:</b> until they are deleted, as explained above. If you do not want them to remain, delete them before the account.</li>
     <li><b>A team that shares its code:</b> if another account uses the same team code, the team's data stays there.</li>
     <li><b>Your other phones:</b> what is stored on them stays, and they may keep receiving notifications. Turn off notifications and delete the app's data there too.</li>
+    <li><b>Backups:</b> what you delete may stay for up to 30 days inside the encrypted copies, until they are deleted automatically. If one has to be recovered in that time, your account does not come back: for that we keep, for about 40 days, the internal number of the deleted account, team, profile, photos and comments, without your name or your email.</li>
     <li><b>Reports and feedback:</b> they remain without your name or your account.</li>
   </ul>
   <p>If you cannot get into the app, write to the support email address shown on the Google screen when you sign in, or open a request on <a href="https://github.com/fabianalfaro2003-ux/saltolab/issues">the project page</a>. We delete it within a maximum of 30 days.</p>
