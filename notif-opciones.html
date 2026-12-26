@@ -1,0 +1,107 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=460"><meta name="robots" content="noindex"><title>Ímpetu: opciones para las notificaciones (vista previa)</title>
+<style>
+@font-face{font-family:Inter;font-weight:400 700;src:url(fuentes/inter.woff2) format('woff2')}
+@font-face{font-family:'Space Grotesk';font-weight:500 700;src:url(fuentes/space-grotesk.woff2) format('woff2')}
+*{box-sizing:border-box}body{margin:0;background:#dfe7e3;font:14px/1.35 Inter,system-ui,sans-serif;color:#0d1b17;-webkit-font-smoothing:antialiased}
+.hoja{width:460px;margin:0 auto 24px;background:#0c1010;color:#f3f7f5;padding:26px 20px 22px}
+.hoja>header{display:flex;gap:14px;align-items:center;margin:0 4px 6px}
+.num{flex:none;width:46px;height:46px;border-radius:14px;background:#73e2a7;color:#06231a;display:grid;place-items:center;font:700 26px 'Space Grotesk'}
+h1{font:700 27px/1.1 'Space Grotesk';margin:0}.sub{margin:4px 4px 0;color:#b4c6be;font-size:15px;line-height:1.4}
+h2{font:600 15px 'Space Grotesk';margin:22px 4px 9px;color:#73e2a7;display:flex;align-items:center;gap:8px}
+.fondo{position:relative;padding:30px 12px 14px;border-radius:22px;display:grid;gap:8px;overflow:hidden}
+.fondo+.fondo{margin-top:10px}
+.fondo.c{background:linear-gradient(160deg,#cfe0ea,#e9dfe6 60%,#d5e6dc)}.fondo.o{background:linear-gradient(160deg,#1c2a35,#12161c 60%,#1c2620)}
+.fondo::before{content:attr(data-h);position:absolute;left:18px;top:8px;font:600 12.500px Inter;color:#22302c}.fondo.o::before{color:#e3ebe8}
+.fondo::after{content:attr(data-m);position:absolute;right:18px;top:8px;font:600 11.500px Inter;color:#3c4d47}.fondo.o::after{color:#a9b8b2}
+/* notificación de Android */
+.n{border-radius:24px;padding:13px 14px;display:grid;grid-template-columns:36px 1fr auto;gap:2px 12px;background:#fbfdfc;color:#1a1f1d}
+.o .n{background:#23292c;color:#edf1ef}
+.n .chi{width:34px;height:34px;border-radius:50%;background:#4b5b55;display:grid;place-items:center;grid-row:span 2}.o .n .chi{background:#5b6d66}
+.n .chi svg{width:19px;height:19px}
+.n .tx{min-width:0}.n b{font-size:14.500px;font-weight:600}.n .h{color:#6a7772;font-size:12.500px;font-weight:400}.o .n .h{color:#a2afa9}
+.n p{margin:1px 0 0;font-size:14px;color:#46524d}.o .n p{color:#c3cdc8}
+.n .gr{width:46px;height:46px;align-self:start;border-radius:10px;overflow:hidden}.n .gr.r{border-radius:50%}.n .gr svg,.n .gr img{width:100%;height:100%;display:block}
+.n .ac{grid-column:2/-1;display:flex;gap:24px;margin-top:9px;font-weight:600;font-size:13.500px;color:#2f5f4b}.o .n .ac{color:#a6d9c0}
+.n .big{grid-column:1/-1;margin-top:10px;border-radius:16px;overflow:hidden}.n .big svg{display:block;width:100%}
+/* dentro de la app */
+.app{position:relative;border-radius:22px;overflow:hidden;height:var(--al,190px);border:1px solid var(--line);background:var(--bg);color:var(--tx)}
+.app+.app{margin-top:10px}
+.app.o{--bg:#070b0b;--card:#0f1615;--raise:#16201e;--line:#22302c;--tx:#f3f7f5;--mut:#8fa39a;--acc:#73e2a7;--onacc:#06231a;--cyan:#67d4f0;--gold:#ffd166;--hot:#ff8a5c;--bad:#ff6b6b}
+.app.c{--bg:#eef3f1;--card:#fff;--raise:#f2f6f4;--line:#d9e3de;--tx:#0d1b17;--mut:#56685f;--acc:#0f8a55;--onacc:#fff;--cyan:#0b84a5;--gold:#9c7400;--hot:#c4521d;--bad:#cf3434}
+.app .falso{position:absolute;inset:0;padding:16px;opacity:.5;display:grid;align-content:start;gap:12px}
+.app .falso .l{display:flex;justify-content:space-between;align-items:center}.app .falso .l svg{height:24px}
+.app .falso i{display:block;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.capa{position:absolute;left:12px;right:12px;top:12px;display:grid;gap:9px}
+.app .m{position:absolute;right:14px;bottom:9px;font-size:11.500px;font-weight:600;color:var(--mut);z-index:3}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* hoy */
+.avisoT{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);background:color-mix(in srgb,var(--card) 92%,var(--acc));box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:13px}
+.avisoT .ic{color:var(--acc);width:22px;height:22px;stroke-width:1.7}.avisoT b{display:block;font-size:14px}
+/* 1 fichas */
+.f1{--k:var(--acc);position:relative;display:grid;grid-template-columns:46px 1fr auto;gap:12px;align-items:center;padding:11px 12px 13px 11px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 12px 28px rgba(0,0,0,.28);overflow:hidden}
+.c .f1{box-shadow:0 10px 26px rgba(16,40,32,.16)}
+.f1::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:62%;background:var(--k);border-radius:0 3px 0 0}
+.f1 .t{width:46px;height:46px;border-radius:13px;overflow:hidden}.f1 .t svg{width:100%;height:100%;display:block}
+.f1 b{display:block;font:600 15.500px/1.2 'Space Grotesk';margin-bottom:2px}.f1 p{margin:0;font-size:13.500px;color:var(--mut)}
+.bt{border-radius:11px;padding:9px 13px;font-weight:600;font-size:13.500px;background:color-mix(in srgb,var(--k,var(--acc)) 17%,transparent);color:var(--k,var(--acc));white-space:nowrap}
+/* 2 brinco */
+.f2{position:relative;margin-left:74px;padding:12px 14px 13px 16px;border-radius:20px 20px 20px 5px;background:var(--card);border:1.500px solid color-mix(in srgb,var(--k,var(--acc)) 55%,transparent);box-shadow:0 12px 28px rgba(0,0,0,.26)}
+.c .f2{box-shadow:0 10px 26px rgba(16,40,32,.16)}
+.f2 .br{position:absolute;left:-88px;bottom:-14px;width:92px}.f2 .br svg{width:100%;display:block;overflow:visible}
+.f2 b{display:block;font:600 16.500px/1.2 'Space Grotesk';margin-bottom:3px}.f2 p{margin:0;font-size:14px;color:var(--mut)}.f2 .bs{display:flex;gap:8px;margin-top:10px}
+.lleno{background:var(--k,var(--acc));color:var(--onacc)}
+/* 3 cartel */
+.f3{border-radius:20px;overflow:hidden;background:var(--card);border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.34)}.c .f3{box-shadow:0 12px 28px rgba(16,40,32,.2)}
+.f3>svg{display:block;width:100%}.f3 .pie{display:flex;align-items:center;gap:10px;padding:11px 12px 12px 15px}.f3 p{margin:0;flex:1;font-size:13.500px;color:var(--tx)}
+.nota{margin:16px 4px 0;font-size:13px;line-height:1.45;color:#b4c6be}.nota b{color:#f3f7f5}
+</style>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+<symbol id="campana" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.300 21a1.940 1.940 0 0 0 3.400 0"/></symbol>
+<symbol id="trofeo" viewBox="0 0 24 24"><path d="M6 9H4.500a2.500 2.500 0 0 1 0-5H6M18 9h1.500a2.500 2.500 0 0 0 0-5H18M4 22h16M10 14.660V17c0 .55-.47.98-.97 1.210C7.850 18.750 7 20.240 7 22M14 14.660V17c0 .55.47.98.97 1.210C16.150 18.750 17 20.240 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"/></symbol>
+<symbol id="coment" viewBox="0 0 24 24"><path d="M7.900 20A9 9 0 1 0 4 16.100L2 22Z"/></symbol>
+<symbol id="pesa" viewBox="0 0 24 24"><path d="M6.500 6.500v11M17.500 6.500v11M3.500 9v6M20.500 9v6M6.500 12h11"/></symbol>
+<symbol id="medalla" viewBox="0 0 24 24"><path d="M7.210 15 2.660 7.140a2 2 0 0 1 .13-2.200L4.400 2.800A2 2 0 0 1 6 2h12a2 2 0 0 1 1.600.8l1.600 2.140a2 2 0 0 1 .14 2.200L16.790 15M11 12 5.120 2.200M13 12l5.880-9.800M8 7h8"/><circle cx="12" cy="17" r="5"/></symbol>
+<symbol id="logo3" viewBox="0 0 256 256"><rect x="30" y="112" width="48" height="112" rx="24"/><rect x="104" y="32" width="48" height="112" rx="24"/><rect x="178" y="112" width="48" height="112" rx="24"/></symbol>
+<symbol id="logo5" viewBox="0 0 220 180"><rect x="0" y="85" width="26" height="88" rx="13"/><rect x="44" y="27" width="26" height="88" rx="13"/><rect x="88" y="8" width="26" height="88" rx="13"/><rect x="132" y="27" width="26" height="88" rx="13"/><rect x="176" y="85" width="26" height="88" rx="13"/></symbol>
+</defs></svg><main id="m"></main>
+<script src="brinco.js"></script><script src="brinco-trajes.js"></script><script>
+const K={men:['#8df0bd','#3fbf83','#06231a'],cie:['#8fe3fa','#36a9cf','#04222c'],oro:['#ffe08f','#f2b02e','#2e1f00'],nar:['#ffb08d','#f0703c','#341000']};
+let N=0;const use=(i,x='')=>`<svg class="ic" ${x}><use href="#${i}"/></svg>`;
+const fic=(i,k)=>{const c=K[k],g='g'+ ++N;return `<svg viewBox="0 0 96 96"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient></defs><rect width="96" height="96" rx="22" fill="url(#${g})"/><svg x="21" y="21" width="54" height="54" fill="none" stroke="${c[2]}" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><use href="#${i}"/></svg></svg>`};
+const S=(p,t)=>BRINCO.foto(p,t??BRINCO.ACC[p].f);
+const bri=(p,vb,at='',t)=>BRINCO.pinta(S(p,t),at,vb);
+const cara=(p,k,vb='14 6 172 172',t)=>{const c=K[k],g='d'+ ++N;return `<svg viewBox="0 0 96 96"><defs><radialGradient id="${g}" cx=".4" cy=".25" r=".95"><stop stop-color="${c[1]}"/><stop offset="1" stop-color="${{men:'#0f5c3b',cie:'#0d4f66',oro:'#7a4d00',nar:'#7c2c0d'}[k]}"/></radialGradient><clipPath id="${g}c"><circle cx="48" cy="48" r="48"/></clipPath></defs><circle cx="48" cy="48" r="48" fill="url(#${g})"/><g clip-path="url(#${g}c)">${bri(p,vb,'x="0" y="0" width="96" height="96"',t)}</g></svg>`};
+const logo='<svg viewBox="0 0 96 96"><rect width="96" height="96" fill="#0c1010"/><svg x="14" y="12" width="68" height="68" fill="#73e2a7"><use href="#logo3"/></svg></svg>';
+const n=(t,p,g,o={})=>`<div class="n"><span class="chi"><svg fill="#fff"><use href="#logo3"/></svg></span><div class="tx"><b>${t}</b> <span class="h">· ${o.h||'ahora'}</span><p>${p}</p></div>${g?`<span class="gr ${o.r?'r':''}">${g}</span>`:'<i></i>'}${o.big?`<div class="big">${o.big}</div>`:''}${o.ac?`<div class="ac">${o.ac.map(x=>`<span>${x}</span>`).join('')}</div>`:''}</div>`;
+const fondo=(m,x)=>`<div class="fondo ${m}" data-h="${m=='c'?'4:30':'18:05'}" data-m="${m=='c'?'Teléfono en claro':'Teléfono en oscuro'}">${x}</div>`;
+const app=(m,al,x)=>`<div class="app ${m}" style="--al:${al}px"><div class="falso"><div class="l"><svg viewBox="0 0 202 180" fill="var(--acc)"><use href="#logo5" width="220" height="180"/></svg><i style="width:90px;height:34px"></i></div><i style="height:52px"></i><i style="height:160px"></i></div><div class="capa">${x}</div><span class="m">${m=='c'?'Ímpetu en claro':'Ímpetu en oscuro'}</span></div>`;
+const f1=(i,k,t,p,b)=>`<div class="f1" style="--k:${{men:'var(--acc)',cie:'var(--cyan)',oro:'var(--gold)',nar:'var(--hot)'}[k]}"><span class="t">${typeof i=='string'&&i[0]!='<'?fic(i,k):i}</span><div><b>${t}</b><p>${p}</p></div>${b?`<span class="bt">${b}</span>`:''}</div>`;
+const f2=(pose,k,t,p,b,b2,t0)=>`<div class="f2" style="--k:${{men:'var(--acc)',cie:'var(--cyan)',oro:'var(--gold)',nar:'var(--hot)'}[k]}"><span class="br">${bri(pose,'-6 -6 212 220','',t0)}</span><b>${t}</b><p>${p}</p><div class="bs"><span class="bt lleno">${b}</span>${b2?`<span class="bt">${b2}</span>`:''}</div></div>`;
+// carteles 2:1
+const cartelComp=()=>{const g='c'+ ++N;return `<svg viewBox="0 0 400 200" font-family="Space Grotesk"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffd96b"/><stop offset="1" stop-color="#ef8f2f"/></linearGradient></defs><rect width="400" height="200" fill="url(#${g})"/><g fill="#2a1a00" opacity=".13" transform="translate(196 22) scale(1.050)"><use href="#logo5" width="220" height="180"/></g><g fill="#2a1a00"><text x="24" y="42" font-size="15" font-weight="600">SÁBADO</text><text x="20" y="128" font-size="98" font-weight="700" letter-spacing="-5">16</text><text x="134" y="128" font-size="36" font-weight="700">ENE</text><text x="24" y="172" font-size="28" font-weight="700">Copa Bogotá</text></g><g transform="translate(272 24)"><rect width="104" height="32" rx="16" fill="#2a1a00"/><text x="52" y="21.500" text-anchor="middle" font-size="14.500" font-weight="600" fill="#ffd96b">Faltan 21 días</text></g></svg>`};
+const cartelPlan=()=>{const g='p'+ ++N;return `<svg viewBox="0 0 400 200" font-family="Space Grotesk"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0f5f43"/><stop offset="1" stop-color="#06201a"/></linearGradient></defs><rect width="400" height="200" fill="url(#${g})"/><svg x="236" y="18" width="164" height="164" viewBox="0 0 24 24" fill="none" stroke="#73e2a7" stroke-opacity=".28" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><use href="#pesa"/></svg><text x="24" y="44" font-size="15" font-weight="600" fill="#73e2a7">HOY TOCA</text><text x="21" y="106" font-size="62" font-weight="700" letter-spacing="-2" fill="#f3f7f5">Fuerza</text><g font-size="16.500" font-weight="600" fill="#f3f7f5"><text x="24" y="146">60 min</text><text x="96" y="146">Esfuerzo 7 de 10</text></g>${Array.from({length:10},(_,i)=>`<rect x="${24+i*21}" y="162" width="16" height="9" rx="4.500" fill="${i<7?'#73e2a7':'#2b5a49'}"/>`).join('')}</svg>`};
+const cartelMeta=()=>{const g='m'+ ++N;return `<svg viewBox="0 0 400 178" font-family="Space Grotesk"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#123f52"/><stop offset="1" stop-color="#071a22"/></linearGradient></defs><rect width="400" height="178" fill="url(#${g})"/><path d="M190 158C225 158 238 34 290 34S352 158 392 158" fill="none" stroke="#67d4f0" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 13"/><circle cx="290" cy="34" r="10" fill="#ffd166"/><text x="24" y="42" font-size="15" font-weight="600" fill="#67d4f0">OBJETIVO CUMPLIDO</text><text x="20" y="112" font-size="72" font-weight="700" letter-spacing="-3" fill="#fff">38,0</text><text x="172" y="112" font-size="26" font-weight="600" fill="#b9dbe6">cm</text><text x="24" y="148" font-size="18" font-weight="600" fill="#fff">Salto CMJ</text></svg>`};
+const mini=(s)=>s.replace('viewBox="0 0 400 200"','viewBox="0 0 200 200" preserveAspectRatio="xMinYMid slice"');
+const h=(id,num,t,s,a,b,nota)=>`<section class="hoja" id="${id}"><header>${num?`<span class="num">${num}</span>`:''}<h1>${t}</h1></header><p class="sub">${s}</p><h2>Con la app cerrada</h2>${a}<h2>Con la app abierta</h2>${b}${nota?`<p class="nota">${nota}</p>`:''}</section>`;
+const av=(t,p)=>`<div class="avisoT">${use('campana')}<span><b>${t}</b>${p}</span></div>`;
+const brAv='<img src="mascota-aviso.png" alt="">';
+document.getElementById('m').innerHTML=
+h('hoy','','Así salen hoy','Todas llevan el mismo logo y la misma campana. Hay que leerlas para saber qué pasó.',
+ fondo('c',n('Tu plan','Tu entrenador cambió la sesión de hoy: Fuerza.',logo)+n('Brinco','Hoy toca Fuerza, 60 min. ¿Empezamos?',brAv,{r:1,ac:['Abrir','En 1 hora']}))+
+ fondo('o',n('Competición nueva','Copa Bogotá el 16/01/2027.',logo)+n('Comunidad','Valentina comentó tu foto: ¡Qué salto!',logo,{h:'5 min'})),
+ app('c',132,av('Tu plan','Tu entrenador cambió la sesión de hoy: Fuerza.'))+app('o',132,av('Competición nueva','Copa Bogotá el 16/01/2027.')))+
+h('op1',1,'Fichas de color','Cada tipo de aviso tiene su dibujo y su color. El título ya dice qué pasó, y hay un botón para ir directo.',
+ fondo('c',n('Cambió tu sesión de hoy','Ahora toca Fuerza: 60 min, esfuerzo 7 de 10.',fic('pesa','men'),{ac:['Ver sesión']})+n('Hora de entrenar','Hoy toca Fuerza, 60 min. ¿Empezamos?',cara('recuerda','men','10 -2 196 196'),{r:1,ac:['Empezar','En 1 hora']}))+
+ fondo('o',n('Copa Bogotá, sábado 16 de enero','Tu entrenador la puso en tu calendario. Faltan 21 días.',fic('trofeo','oro'),{ac:['Ver competencia']})+n('Valentina comentó tu foto','«¡Qué salto!»',fic('coment','cie'),{h:'5 min',ac:['Responder']})),
+ app('c',204,f1('pesa','men','Cambió tu sesión de hoy','Ahora toca Fuerza, 60 min.','Ver')+f1('coment','cie','Valentina comentó tu foto','«¡Qué salto!»','Ver'))+app('o',204,f1('trofeo','oro','Copa Bogotá, 16 de enero','Faltan 21 días.','Ver')+f1('medalla','nar','¡Objetivo cumplido!','Salto CMJ: 38,0 cm','')))+
+h('op2',2,'Brinco te avisa','Brinco da todos los avisos, con un gesto distinto para cada cosa. Con la mascota apagada salen como en la opción 1.',
+ fondo('c',n('¡Cambio de planes!','Tu entrenador puso Fuerza para hoy: 60 min.',cara('fuerza','men','-4 -10 208 208'),{r:1,ac:['Ver sesión']})+n('¿Entrenamos?','Hoy toca Fuerza, 60 min.',cara('recuerda','cie','10 -2 196 196'),{r:1,ac:['Empezar','En 1 hora']}))+
+ fondo('o',n('¡Copa Bogotá a la vista!','Es el sábado 16 de enero. Faltan 21 días.',cara('trofeo','oro','6 -22 200 200'),{r:1,ac:['Ver competencia']})+n('A Valentina le gustó tu salto','Comentó tu foto: «¡Qué salto!»',cara('corazon','nar','4 -4 192 192'),{r:1,h:'5 min',ac:['Responder']})),
+ app('c',172,f2('fuerza','men','¡Cambio de planes!','Tu entrenador puso Fuerza para hoy: 60 min.','Ver sesión','Luego'))+app('o',172,f2('trofeo','oro','¡Lo lograste!','Salto CMJ de 38,0 cm. Era tu objetivo.','Ver mi progreso')))+
+h('op3',3,'Carteles','Lo importante llega como un cartel con el dato en grande. Los avisos pequeños siguen siendo sencillos.',
+ fondo('c',n('Copa Bogotá','Tu entrenador la puso en tu calendario.','',{big:cartelComp(),ac:['Ver competencia']}))+
+ fondo('o',n('Cambió tu sesión de hoy','Tu entrenador puso Fuerza.','',{big:cartelPlan(),ac:['Ver sesión']})+n('Valentina comentó tu foto','«¡Qué salto!»',logo,{h:'5 min'})),
+ app('c',290,`<div class="f3" style="--k:var(--acc)">${cartelPlan()}<div class="pie"><p>Tu entrenador cambió la sesión.</p><span class="bt lleno">Ver</span></div></div>`)+app('o',270,`<div class="f3">${cartelMeta()}<div class="pie"><p>Era tu objetivo de este mes.</p><span class="bt lleno">Compartir</span></div></div>`),
+ 'El cartel se ve al abrir la notificación. Cerrada, solo salen el título y el texto.');
+</script></html>
