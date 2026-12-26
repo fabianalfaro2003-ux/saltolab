@@ -10014,7 +10014,7 @@ function hechoTras() {   // la llama persist(): solo cuenta si se guardó justo 
 
 // Aceptar la política de privacidad antes de usar la app: lo piden las condiciones de YouTube para incrustar sus videos.
 // Vale para todos, con cuenta o sin ella. La casilla empieza sin marcar. Si la política cambia en algo importante, sube PRIV_V y se vuelve a pedir.
-const PRIV_V = '2026-12-26';
+const PRIV_V = '2026-12-26b';   // al subirla, cambia también la línea #privCambio de index.html (qué cambió)
 let privSes = false;   // si el teléfono no deja guardar (modo privado, almacenamiento lleno), vale al menos para esta sesión
 const privOk = () => { if (privSes) return true; try { return JSON.parse(localStorage.getItem('saltolab_priv') || 'null')?.v === PRIV_V; } catch { return false; } };
 (() => {
@@ -10022,6 +10022,8 @@ const privOk = () => { if (privSes) return true; try { return JSON.parse(localSt
   if (typeof mudVieja === 'function' && mudVieja()) return;   // la dirección vieja solo pasa los datos y desvía a la nueva, donde se pide
   const ck = $('#privCk'), bt = $('#privOk'), ln = d.querySelector('a[href^="privacidad"]');
   if (ln && window.Capacitor?.isNativePlatform?.()) ln.href = 'https://impetuapp.com/' + PRIV_F;   // en la app de Android se abre en el navegador y «atrás» vuelve
+  // quien ya aceptó una versión anterior ve qué cambió, en una línea
+  try { if (JSON.parse(localStorage.getItem('saltolab_priv') || 'null')?.v) { $('#privT1').classList.add('hide'); $('#privT2').classList.remove('hide'); $('#privCambio').classList.remove('hide'); } } catch {}
   ck.checked = false; bt.disabled = true;
   ck.onchange = () => { bt.disabled = !ck.checked; };
   d.addEventListener('cancel', e => e.preventDefault());   // no se cierra con Escape ni con el botón atrás
