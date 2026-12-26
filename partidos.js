@@ -407,7 +407,7 @@ function ptOjo(E) {   // solo avisa: puede haber goles en contra o puntos por er
 function ptSetsE(m) { m.gf = (m.per ?? []).filter(x => x[0] > x[1]).length; m.gc = (m.per ?? []).filter(x => x[0] < x[1]).length; }
 function ptGuarda() {
   const E = PT.ed, m = E.mt, D = ptD(m.sp), u = Date.now(), co = ptEsC(), ord = db.events.find(e => e.id === E.id);
-  if (D.st) { m.per = m.per.filter(x => x[0] || x[1]); if (!m.per.length) { m.per = [[0, 0]]; return aviso('Escribe el resultado de cada set.'); } ptSetsE(m); }
+  if (D.st) { const P = (m.per ?? []).filter(x => x[0] || x[1]); if (!P.length) return aviso('Escribe el resultado de cada set.'); m.per = P; ptSetsE(m); }
   else if (m.per && (m.per.reduce((t, x) => t + x[0], 0) !== m.gf || m.per.reduce((t, x) => t + x[1], 0) !== m.gc)) delete m.per;   // el marcador se corrigió: los parciales ya no valen
   if (!Object.keys(E.pl).length) return aviso('Añade al menos un jugador.');
   // un ayudante no puede cambiar un partido que creó otro entrenador: guarda el suyo y el original deja de salir
@@ -473,7 +473,7 @@ function ptTorneoH(o) {
   return h;
 }
 function ptNTorneoH(o) {
-  const e = o.id ? db.events.find(x => x.id === o.id) : null, f = PT.f ?? ptFNuevo(), sp = e?.to?.sp ?? db.events.find(x => x.mt?.tor === e?.id)?.mt.sp ?? f.sp, P = e?.to?.pts ?? ptD(sp).pts ?? [3, 1, 0], g = e ? e.grp ?? '' : f.grp;
+  const e = o.id ? db.events.find(x => x.id === o.id) : null, f = PT.f ?? ptFNuevo(), sp = e?.to?.sp ?? (e && db.events.find(x => x.mt?.tor === e.id)?.mt.sp) ?? f.sp, P = e?.to?.pts ?? ptD(sp).pts ?? [3, 1, 0], g = e ? e.grp ?? '' : f.grp;
   return ptCab(e ? 'Cambiar el torneo' : 'Nuevo torneo o liga') + `<div class="ptForm"><label class="ptA2">Nombre<input id="ptTn" maxlength="40" value="${esc(e?.name ?? '')}" placeholder="Copa, liga o torneo" autocomplete="off"></label>
     <label>Empieza<input type="date" id="ptTi" value="${dayKey(e?.date ?? Date.now())}"></label><label>Termina (opcional)<input type="date" id="ptTf" value="${e?.to?.fin ?? (e && dayKey(e.end) !== dayKey(e.date) ? dayKey(e.end) : '')}"></label>
     ${db.groups.length && !e ? `<label>Equipo<select id="ptTg">${db.rol && db.cgrps ? '' : '<option value="">Todos los atletas</option>'}${db.groups.map(x => `<option value="${esc(x.id)}" translate="no"${x.id === g ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
