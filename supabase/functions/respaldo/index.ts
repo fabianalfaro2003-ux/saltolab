@@ -1,12 +1,11 @@
 // Copia de seguridad de Ímpetu. La pide cada día un flujo de GitHub de un repositorio privado y sale de aquí YA CIFRADA (formato age).
 // Quien la pide no necesita ninguna clave: GitHub firma quién es (OIDC) y aquí se comprueba.
-// Aquí solo está la clave PÚBLICA, que sirve para cifrar y no para abrir. La que abre las copias la tiene solo el dueño.
+// La clave PÚBLICA (age1…) está en la descripción de la tabla public.copias: sirve para cifrar y no para abrir. La que abre las copias la tiene solo el dueño.
 import pg from "npm:pg@8.23.1";
 import { to as copia_a } from "npm:pg-copy-streams@7.0.0";
 import { Encrypter } from "npm:age-encryption@0.3.1";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@6.2.19";
 
-const CLAVE_PUBLICA = Deno.env.get("COPIAS_CLAVE") ?? "PENDIENTE";               // age1…
 const REPO = Deno.env.get("COPIAS_REPO") ?? "1513044113";                         // id numérico del repositorio privado (no cambia aunque cambie de nombre)
 const EMISOR = Deno.env.get("COPIAS_EMISOR") ?? "https://token.actions.githubusercontent.com";
 const LLAVES = createRemoteJWKSet(new URL(EMISOR + "/.well-known/jwks"));
@@ -155,9 +154,9 @@ async function* fotos(filas: Record<string, number>, lista: { n: string; b: numb
   yield new Uint8Array(1024);
 }
 
-async function manda(tipo: string, gen: (f: Record<string, number>) => AsyncGenerator<Uint8Array>) {
+async function manda(tipo: string, clave: string, gen: (f: Record<string, number>) => AsyncGenerator<Uint8Array>) {
   const copia = crypto.randomUUID(), filas: Record<string, number> = {}; let bytes = 0;
-  const e = new Encrypter(); e.addRecipient(CLAVE_PUBLICA);
+  const e = new Encrypter(); e.addRecipient(clave);
   const it = gen(filas);
   const claro = new ReadableStream<Uint8Array>({ async pull(c) { try { const { value, done } = await it.next(); done ? c.close() : c.enqueue(value); } catch (x) { console.error("copia", tipo, String((x as Error)?.message ?? x)); c.error(x); } }, async cancel() { await it.return(undefined); } });
   const cifrado = await e.encrypt(tipo === "datos" ? claro.pipeThrough(new CompressionStream("gzip") as unknown as TransformStream<Uint8Array, Uint8Array>) : claro);
@@ -168,15 +167,19 @@ async function manda(tipo: string, gen: (f: Record<string, number>) => AsyncGene
 
 Deno.serve(async (req) => {
   if (req.method !== "POST" || !await esGithub(req)) return res({ error: "no autorizado" }, 401);
-  if (!CLAVE_PUBLICA.startsWith("age1")) return res({ error: "falta la clave pública" }, 500);
   const { op, id: copia, bytes } = await req.json().catch(() => ({}));
   try {
-    if (op === "datos") return await manda("datos", datos);
+    let clave = "";
+    if (op === "datos" || op === "fotos") {
+      clave = (await conBase((c) => pide(c, "select obj_description('public.copias'::regclass) c")))[0].c ?? "";
+      if (!/^age1[a-z0-9]{58}$/.test(clave)) return res({ error: "falta la clave pública" }, 500);
+    }
+    if (op === "datos") return await manda("datos", clave, datos);
     if (op === "fotos") {
       const lista = await conBase((c) => pide(c, "select name n, coalesce((metadata->>'size')::bigint, 0)::int b from storage.objects where bucket_id = 'red' order by name")) as { n: string; b: number }[];
       const total = lista.reduce((a, x) => a + x.b, 0);
       if (total > TOPE_FOTOS) return res({ error: `Las fotos ya pesan ${Math.round(total / 1e6)} MB y no caben en el espacio gratis` }, 507);
-      return await manda("fotos", (f) => fotos(f, lista));
+      return await manda("fotos", clave, (f) => fotos(f, lista));
     }
     if (op === "guardada") return await conBase(async (b) => {
       const [c] = await pide(b, "update public.copias set guardada = now() where id = $1 and bytes = $2 and guardada is null returning tipo, filas", [String(copia), Number(bytes) || 0]);
