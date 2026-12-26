@@ -3764,12 +3764,13 @@ function wmVideo(v, titulo) {
 const WM_VID = [];
 document.addEventListener('click', e => {
   const b = e.target.closest?.('[data-wmv]'); if (!b) return;
-  const [[d, n, au, lic], tit] = WM_VID[+b.dataset.wmv] || [[]]; if (!n) return;
+  const [[d, n, au, lic, pag], tit] = WM_VID[+b.dataset.wmv] || [[]]; if (!n) return;
+  const px = d === 'px';   // Pexels: su licencia permite uso comercial; se muestra igual el autor
   const fig = document.createElement('figure'); fig.className = 'wmVid';
-  const cap = `<figcaption><span>${esc(tit || '')}</span>. ${wmCred('Video:', n, au, lic)}</figcaption>`;
+  const cap = `<figcaption><span>${esc(tit || '')}</span>. ${px ? `<span>Video:</span> <a translate="no" href="https://www.pexels.com/video/${pag}/" target="_blank" rel="noopener">${esc(au)}</a>, <span translate="no">${esc(lic)}</span>, <span translate="no">Pexels</span>.` : wmCred('Video:', n, au, lic)}</figcaption>`;
   if (!navigator.onLine) { fig.innerHTML = `<p class="mut">Necesitas internet para ver el video.</p>${cap}`; b.replaceWith(fig); return; }
-  fig.innerHTML = `<video controls autoplay muted loop playsinline preload="auto" src="${WM_URL(d, n)}"></video>${cap}`;
-  fig.querySelector('video').onerror = () => { const p = document.createElement('p'); p.className = 'mut'; p.textContent = 'No se pudo cargar el video. Revisa tu conexión o ábrelo en Wikimedia Commons.'; fig.querySelector('video').replaceWith(p); };
+  fig.innerHTML = `<video controls autoplay muted loop playsinline preload="auto" src="${px ? 'https://videos.pexels.com/video-files/' + n : WM_URL(d, n)}"></video>${cap}`;
+  fig.querySelector('video').onerror = () => { const p = document.createElement('p'); p.className = 'mut'; p.textContent = px ? 'No se pudo cargar el video. Revisa tu conexión.' : 'No se pudo cargar el video. Revisa tu conexión o ábrelo en Wikimedia Commons.'; fig.querySelector('video').replaceWith(p); };
   b.replaceWith(fig);
 });
 // Wikimedia a veces falla la primera vez que crea la miniatura: un reintento; si sigue fallando (sin conexión), sin foto

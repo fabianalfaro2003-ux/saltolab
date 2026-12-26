@@ -446,7 +446,12 @@ const EJ_REAL = {
 const EJ_VID_FS = (d, n) => [d, n + '_-_exercise_demonstration_video.webm', 'FitnessScape', 'CC BY 3.0'];
 const EJ_VID = { 'Sentadilla trasera': EJ_VID_FS('5/5c', 'Squat'), 'Sentadilla': EJ_VID_FS('5/5c', 'Squat'), 'Peso muerto': EJ_VID_FS('6/62', 'Deadlift'),
   'Press de banca': EJ_VID_FS('d/df', 'Bench_press'), 'Press militar con barra': EJ_VID_FS('6/69', 'Shoulder_press'), 'Remo con barra': EJ_VID_FS('b/b2', 'Bent-over_row'),
-  'Dominadas': EJ_VID_FS('1/15', 'Pull-ups'), 'Elevación de piernas colgado': EJ_VID_FS('b/bf', 'Leg_raises') };
+  'Dominadas': EJ_VID_FS('1/15', 'Pull-ups'), 'Elevación de piernas colgado': EJ_VID_FS('b/bf', 'Leg_raises'),
+  // Pexels (licencia gratuita que permite uso comercial; se muestra el autor y se abre su página)
+  'Puente de glúteos': ['px', '6525487/6525487-sd_960_540_25fps.mp4', 'Polina Tankilevitch', 'Pexels License', 'woman-doing-glute-bridge-exercise-6525487'],
+  'Zancada hacia atrás': ['px', '6525491/6525491-hd_1280_720_25fps.mp4', 'Polina Tankilevitch', 'Pexels License', '6525491'],
+  'Saltos a la comba': ['px', '4159115/4159115-sd_540_960_24fps.mp4', 'Michelangelo Buonarroti', 'Pexels License', 'a-woman-doing-jump-ropes-4159115'],
+  'Saltos al cajón': ['px', '9033213/9033213-sd_540_960_25fps.mp4', 'Max Bonda', 'Pexels License', '9033213'] };
 const ejVideo = ex => EJ_VID[ex] && typeof wmVideo === 'function' ? wmVideo(EJ_VID[ex], typeof T === 'function' ? T(ex) : ex) : '';
 const ejFotoSrc = ex => { const k = EJ_FOTO[ex]; return k ? `${k[0] === 'e' ? 'ejercicios' : 'calentamiento'}/${k.slice(1)}.webp` : ''; };
 const ejFoto = (ex, cl = '') => { const s = ejFotoSrc(ex); if (!s && EJ_REAL[ex] && typeof wmFoto === 'function') return wmFoto(EJ_REAL[ex], 'ejReal' + (cl ? ' ' + cl : '')); return s ? `<img class="ejFoto${cl ? ' ' + cl : ''}" src="${s}" alt="${esc(typeof T === 'function' ? T(ex) : ex)}" width="800" height="600" loading="lazy" decoding="async">` : ''; };
