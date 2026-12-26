@@ -1447,6 +1447,7 @@
   .wmFoto { margin:8px 0 4px; max-width:420px; } .wmFoto img { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:12px; background:var(--raise); }
   .wmFoto figcaption, .wmVid figcaption { font-size:12px; color:var(--mut); margin-top:4px; line-height:1.4; } .wmFoto figcaption a, .wmVid figcaption a { color:inherit; text-decoration:underline; }
   .recFoto { max-width:320px; } .clMedia .wmFoto { margin:0; } .wmFoto.ejSig { max-width:200px; opacity:.85; }
+  #privOk:disabled { opacity:.45; cursor:not-allowed; }
   .wmVidB { display:inline-flex; align-items:center; gap:6px; margin:6px 0 4px; padding:6px 12px; font-size:14px; }
   .wmVid { margin:8px 0 4px; max-width:420px; } .wmVid video { display:block; width:100%; aspect-ratio:16/9; border-radius:12px; background:#000; }
   .supFoto { margin:4px 0 8px; } .supFoto img { display:block; width:100%; max-width:420px; aspect-ratio:4/3; object-fit:cover; border-radius:12px; background:var(--raise); }
@@ -3449,7 +3450,7 @@
   <p style="margin:0 0 8px">En la política de privacidad explicamos qué datos usamos, para qué y cómo borrarlos.</p>
   <p style="margin:0 0 10px"><a href="privacidad.html" target="_blank" rel="noopener">Leer la política de privacidad</a></p>
   <p class="mut" style="margin:0 0 10px">Si eres menor de edad, léela con tu madre, tu padre o tu acudiente antes de aceptar.</p>
-  <label style="display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;font-size:15px"><input type="checkbox" id="privCk" style="margin-top:3px;flex:0 0 auto"> <span>He leído la política de privacidad y la acepto.</span></label>
+  <label style="display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;font-size:15px"><input type="checkbox" id="privCk" style="width:22px;height:22px;min-width:22px;flex:0 0 22px;margin:1px 0 0;padding:0;appearance:auto;-webkit-appearance:checkbox"> <span style="flex:1;min-width:0">He leído la política de privacidad y la acepto.</span></label>
   <button id="privOk" class="mark set" style="width:100%" disabled>Aceptar y continuar</button>
   <p class="mut" style="margin:8px 0 0;font-size:13px">Para usar Ímpetu hace falta aceptarla.</p>
 </dialog>
