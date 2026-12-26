@@ -1258,7 +1258,7 @@ function depEjDe(sp, l, cat) {
   return { solo, eq };
 }
 // lecciones sin figura animada: foto hecha con Gemini (deporte/<deporte>-<id>.webp) o foto real de Wikimedia Commons con autor y licencia
-const DEP_FOTO = { 'baloncesto:gancho': 1, 'raqueta:resto': 1, 'raqueta:dejada': 1, 'raqueta:salidapared': 1, 'raqueta:despeje': 1,
+const DEP_FOTO = { 'baloncesto:gancho': 1, 'saltos:pertigabasica': 1, 'lanzamiento:pesogiro': 1, 'lanzamiento:martillo': 1, 'pesas:pesomuertosumo': 1, 'combate:proyeccion': 1, 'gimnasia:ruedalateral': 1, 'gimnasia:paradarol': 1, 'beisbol:toque': 1, 'patinaje:curvacruce': 1, 'patinaje:dobleempuje': 1, 'patinaje:irarueda': 1, 'bmx:manual': 1, 'bmx:bunnyhop': 1, 'raqueta:resto': 1, 'raqueta:dejada': 1, 'raqueta:salidapared': 1, 'raqueta:despeje': 1,
   'velocidad:repartovuelta': ['e/ea', '400m_SF_1968_Olympics.jpg', 'Mario De Biasi (Mondadori)', 'Dominio público', 'Semifinal de 400 m en una pista de atletismo'],
   'triatlon:rodearboya': ['1/1b', 'Quantico_Triathlon_150822-M-PO745-026.jpg', 'Lance Cpl. Jacqueline Garcia', 'Dominio público', 'Nadador de triatlón junto a una boya'],
   'ciclismo:relevos': ['a/ad', 'Japan_Cup_Cycle_Road_Race_2019_PA200848.jpg', 'Fukumoto', 'CC BY-SA 4.0', 'Pelotón de ciclistas rodando a rueda'],
