@@ -6,7 +6,7 @@
 .hoja{width:460px;margin:0 auto 24px;background:#0c1010;color:#f3f7f5;padding:26px 20px 22px}
 .hoja>header{display:flex;gap:14px;align-items:center;margin:0 4px 6px}
 .num{flex:none;width:46px;height:46px;border-radius:14px;background:#73e2a7;color:#06231a;display:grid;place-items:center;font:700 26px 'Space Grotesk'}
-h1{font:700 27px/1.1 'Space Grotesk';margin:0}.sub{margin:4px 4px 0;color:#b4c6be;font-size:15px;line-height:1.4}
+h1{font:700 27px/1.1 'Space Grotesk';margin:0}.hoja{margin-bottom:0;padding-bottom:0}.hoja.dos{margin-bottom:24px;padding:0 20px 22px;border-top:1px solid #0c1010}.sub{margin:4px 4px 0;color:#b4c6be;font-size:15px;line-height:1.4}
 h2{font:600 15px 'Space Grotesk';margin:22px 4px 9px;color:#73e2a7;display:flex;align-items:center;gap:8px}
 .fondo{position:relative;padding:30px 12px 14px;border-radius:22px;display:grid;gap:8px;overflow:hidden}
 .fondo+.fondo{margin-top:10px}
@@ -18,11 +18,14 @@ h2{font:600 15px 'Space Grotesk';margin:22px 4px 9px;color:#73e2a7;display:flex;
 .o .n{background:#23292c;color:#edf1ef}
 .n .chi{width:34px;height:34px;border-radius:50%;background:#4b5b55;display:grid;place-items:center;grid-row:span 2}.o .n .chi{background:#5b6d66}
 .n .chi svg{width:19px;height:19px}
-.n .tx{min-width:0}.n b{font-size:14.500px;font-weight:600}.n .h{color:#6a7772;font-size:12.500px;font-weight:400}.o .n .h{color:#a2afa9}
+.n .tx{min-width:0}.n b{font-size:14.500px;font-weight:600}.n .h{white-space:nowrap;color:#6a7772;font-size:12.500px;font-weight:400}.o .n .h{white-space:nowrap;color:#a2afa9}
 .n p{margin:1px 0 0;font-size:14px;color:#46524d}.o .n p{color:#c3cdc8}
 .n .gr{width:46px;height:46px;align-self:start;border-radius:10px;overflow:hidden}.n .gr.r{border-radius:50%}.n .gr svg,.n .gr img{width:100%;height:100%;display:block}
 .n .ac{grid-column:2/-1;display:flex;gap:24px;margin-top:9px;font-weight:600;font-size:13.500px;color:#2f5f4b}.o .n .ac{color:#a6d9c0}
 .n .big{grid-column:1/-1;margin-top:10px;border-radius:16px;overflow:hidden}.n .big svg{display:block;width:100%}
+.ip{display:grid;grid-template-columns:40px 1fr auto;gap:11px;align-items:center;padding:12px 14px;border-radius:22px;background:rgba(255,255,255,.72);color:#111}
+.ip .gi{width:40px;height:40px;border-radius:10px;overflow:hidden}.ip b{display:block;font-size:14.500px}.ip p{margin:1px 0 0;font-size:14px}.ip small{align-self:start;color:#5b6663;font-size:12px}
+.fondo.i{background:linear-gradient(160deg,#b9cfe0,#cfc6de);margin-top:10px}
 /* dentro de la app */
 .app{position:relative;border-radius:22px;overflow:hidden;height:var(--al,190px);border:1px solid var(--line);background:var(--bg);color:var(--tx)}
 .app+.app{margin-top:10px}
@@ -75,6 +78,7 @@ const cara=(p,k,vb='14 6 172 172',t)=>{const c=K[k],g='d'+ ++N;return `<svg view
 const logo='<svg viewBox="0 0 96 96"><rect width="96" height="96" fill="#0c1010"/><svg x="14" y="12" width="68" height="68" fill="#73e2a7"><use href="#logo3"/></svg></svg>';
 const n=(t,p,g,o={})=>`<div class="n"><span class="chi"><svg fill="#fff"><use href="#logo3"/></svg></span><div class="tx"><b>${t}</b> <span class="h">· ${o.h||'ahora'}</span><p>${p}</p></div>${g?`<span class="gr ${o.r?'r':''}">${g}</span>`:'<i></i>'}${o.big?`<div class="big">${o.big}</div>`:''}${o.ac?`<div class="ac">${o.ac.map(x=>`<span>${x}</span>`).join('')}</div>`:''}</div>`;
 const fondo=(m,x)=>`<div class="fondo ${m}" data-h="${m=='c'?'4:30':'18:05'}" data-m="${m=='c'?'Teléfono en claro':'Teléfono en oscuro'}">${x}</div>`;
+const ip=(t,p)=>`<div class="fondo i" data-h="4:30" data-m="En iPhone: solo cambia el texto"><div class="ip"><span class="gi">${logo}</span><div><b>${t}</b><p>${p}</p></div><small>ahora</small></div></div>`;
 const app=(m,al,x)=>`<div class="app ${m}" style="--al:${al}px"><div class="falso"><div class="l"><svg viewBox="0 0 202 180" fill="var(--acc)"><use href="#logo5" width="220" height="180"/></svg><i style="width:90px;height:34px"></i></div><i style="height:52px"></i><i style="height:160px"></i></div><div class="capa">${x}</div><span class="m">${m=='c'?'Ímpetu en claro':'Ímpetu en oscuro'}</span></div>`;
 const f1=(i,k,t,p,b)=>`<div class="f1" style="--k:${{men:'var(--acc)',cie:'var(--cyan)',oro:'var(--gold)',nar:'var(--hot)'}[k]}"><span class="t">${typeof i=='string'&&i[0]!='<'?fic(i,k):i}</span><div><b>${t}</b><p>${p}</p></div>${b?`<span class="bt">${b}</span>`:''}</div>`;
 const f2=(pose,k,t,p,b,b2,t0)=>`<div class="f2" style="--k:${{men:'var(--acc)',cie:'var(--cyan)',oro:'var(--gold)',nar:'var(--hot)'}[k]}"><span class="br">${bri(pose,'-6 -6 212 220','',t0)}</span><b>${t}</b><p>${p}</p><div class="bs"><span class="bt lleno">${b}</span>${b2?`<span class="bt">${b2}</span>`:''}</div></div>`;
@@ -83,25 +87,25 @@ const cartelComp=()=>{const g='c'+ ++N;return `<svg viewBox="0 0 400 200" font-f
 const cartelPlan=()=>{const g='p'+ ++N;return `<svg viewBox="0 0 400 200" font-family="Space Grotesk"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0f5f43"/><stop offset="1" stop-color="#06201a"/></linearGradient></defs><rect width="400" height="200" fill="url(#${g})"/><svg x="236" y="18" width="164" height="164" viewBox="0 0 24 24" fill="none" stroke="#73e2a7" stroke-opacity=".28" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><use href="#pesa"/></svg><text x="24" y="44" font-size="15" font-weight="600" fill="#73e2a7">HOY TOCA</text><text x="21" y="106" font-size="62" font-weight="700" letter-spacing="-2" fill="#f3f7f5">Fuerza</text><g font-size="16.500" font-weight="600" fill="#f3f7f5"><text x="24" y="146">60 min</text><text x="96" y="146">Esfuerzo 7 de 10</text></g>${Array.from({length:10},(_,i)=>`<rect x="${24+i*21}" y="162" width="16" height="9" rx="4.500" fill="${i<7?'#73e2a7':'#2b5a49'}"/>`).join('')}</svg>`};
 const cartelMeta=()=>{const g='m'+ ++N;return `<svg viewBox="0 0 400 178" font-family="Space Grotesk"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#123f52"/><stop offset="1" stop-color="#071a22"/></linearGradient></defs><rect width="400" height="178" fill="url(#${g})"/><path d="M190 158C225 158 238 34 290 34S352 158 392 158" fill="none" stroke="#67d4f0" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 13"/><circle cx="290" cy="34" r="10" fill="#ffd166"/><text x="24" y="42" font-size="15" font-weight="600" fill="#67d4f0">OBJETIVO CUMPLIDO</text><text x="20" y="112" font-size="72" font-weight="700" letter-spacing="-3" fill="#fff">38,0</text><text x="172" y="112" font-size="26" font-weight="600" fill="#b9dbe6">cm</text><text x="24" y="148" font-size="18" font-weight="600" fill="#fff">Salto CMJ</text></svg>`};
 const mini=(s)=>s.replace('viewBox="0 0 400 200"','viewBox="0 0 200 200" preserveAspectRatio="xMinYMid slice"');
-const h=(id,num,t,s,a,b,nota)=>`<section class="hoja" id="${id}"><header>${num?`<span class="num">${num}</span>`:''}<h1>${t}</h1></header><p class="sub">${s}</p><h2>Con la app cerrada</h2>${a}<h2>Con la app abierta</h2>${b}${nota?`<p class="nota">${nota}</p>`:''}</section>`;
+const h=(id,num,t,s,a,b,nota)=>`<section class="hoja" id="${id}"><header>${num?`<span class="num">${num}</span>`:''}<h1>${t}</h1></header><p class="sub">${s}</p><h2>Con la app cerrada</h2>${a}</section><section class="hoja dos" id="${id}b"><h2>Con la app abierta</h2>${b}${nota?`<p class="nota">${nota}</p>`:''}</section>`;
 const av=(t,p)=>`<div class="avisoT">${use('campana')}<span><b>${t}</b>${p}</span></div>`;
 const brAv='<img src="mascota-aviso.png" alt="">';
 document.getElementById('m').innerHTML=
-h('hoy','','Así salen hoy','Todas llevan el mismo logo y la misma campana. Hay que leerlas para saber qué pasó.',
+h('hoy','','Así salen hoy','Casi todas llevan el mismo logo, y dentro de la app la misma campana. Hay que leerlas para saber qué pasó.',
  fondo('c',n('Tu plan','Tu entrenador cambió la sesión de hoy: Fuerza.',logo)+n('Brinco','Hoy toca Fuerza, 60 min. ¿Empezamos?',brAv,{r:1,ac:['Abrir','En 1 hora']}))+
- fondo('o',n('Competición nueva','Copa Bogotá el 16/01/2027.',logo)+n('Comunidad','Valentina comentó tu foto: ¡Qué salto!',logo,{h:'5 min'})),
+ fondo('o',n('Competición nueva','Copa Bogotá el 16/01/2027.',logo)+n('Comunidad','Valentina comentó tu foto: ¡Qué salto!',logo,{h:'5 min'}))+ip('Tu plan','Tu entrenador cambió la sesión de hoy: Fuerza.'),
  app('c',132,av('Tu plan','Tu entrenador cambió la sesión de hoy: Fuerza.'))+app('o',132,av('Competición nueva','Copa Bogotá el 16/01/2027.')))+
 h('op1',1,'Fichas de color','Cada tipo de aviso tiene su dibujo y su color. El título ya dice qué pasó, y hay un botón para ir directo.',
- fondo('c',n('Cambió tu sesión de hoy','Ahora toca Fuerza: 60 min, esfuerzo 7 de 10.',fic('pesa','men'),{ac:['Ver sesión']})+n('Hora de entrenar','Hoy toca Fuerza, 60 min. ¿Empezamos?',cara('recuerda','men','10 -2 196 196'),{r:1,ac:['Empezar','En 1 hora']}))+
- fondo('o',n('Copa Bogotá, sábado 16 de enero','Tu entrenador la puso en tu calendario. Faltan 21 días.',fic('trofeo','oro'),{ac:['Ver competencia']})+n('Valentina comentó tu foto','«¡Qué salto!»',fic('coment','cie'),{h:'5 min',ac:['Responder']})),
+ fondo('c',n('Cambió tu sesión de hoy','Ahora toca Fuerza: 60 min, esfuerzo 7.',fic('pesa','men'),{ac:['Ver sesión']})+n('Hora de entrenar','Hoy toca Fuerza, 60 min. ¿Empezamos?',cara('recuerda','men','10 -2 196 196'),{r:1,ac:['Empezar','En 1 hora']}))+
+ fondo('o',n('Copa Bogotá, 16 de enero','Es un sábado. Faltan 21 días.',fic('trofeo','oro'),{ac:['Ver competencia']})+n('Valentina comentó tu foto','«¡Qué salto!»',fic('coment','cie'),{h:'5 min',ac:['Ver comentario']}))+ip('Cambió tu sesión de hoy','Ahora toca Fuerza: 60 min, esfuerzo 7.'),
  app('c',204,f1('pesa','men','Cambió tu sesión de hoy','Ahora toca Fuerza, 60 min.','Ver')+f1('coment','cie','Valentina comentó tu foto','«¡Qué salto!»','Ver'))+app('o',204,f1('trofeo','oro','Copa Bogotá, 16 de enero','Faltan 21 días.','Ver')+f1('medalla','nar','¡Objetivo cumplido!','Salto CMJ: 38,0 cm','')))+
 h('op2',2,'Brinco te avisa','Brinco da todos los avisos, con un gesto distinto para cada cosa. Con la mascota apagada salen como en la opción 1.',
- fondo('c',n('¡Cambio de planes!','Tu entrenador puso Fuerza para hoy: 60 min.',cara('fuerza','men','-4 -10 208 208'),{r:1,ac:['Ver sesión']})+n('¿Entrenamos?','Hoy toca Fuerza, 60 min.',cara('recuerda','cie','10 -2 196 196'),{r:1,ac:['Empezar','En 1 hora']}))+
- fondo('o',n('¡Copa Bogotá a la vista!','Es el sábado 16 de enero. Faltan 21 días.',cara('trofeo','oro','6 -22 200 200'),{r:1,ac:['Ver competencia']})+n('A Valentina le gustó tu salto','Comentó tu foto: «¡Qué salto!»',cara('corazon','nar','4 -4 192 192'),{r:1,h:'5 min',ac:['Responder']})),
- app('c',172,f2('fuerza','men','¡Cambio de planes!','Tu entrenador puso Fuerza para hoy: 60 min.','Ver sesión','Luego'))+app('o',172,f2('trofeo','oro','¡Lo lograste!','Salto CMJ de 38,0 cm. Era tu objetivo.','Ver mi progreso')))+
+ fondo('c',n('¡Cambio de planes!','Tu entrenador puso Fuerza para hoy.',cara('fuerza','men','-12 -18 224 224',4),{r:1,ac:['Ver sesión']})+n('¿Entrenamos?','Hoy toca Fuerza, 60 min.',cara('recuerda','cie','10 -2 196 196'),{r:1,ac:['Empezar','En 1 hora']}))+
+ fondo('o',n('¡Copa Bogotá a la vista!','El sábado 16 de enero, en 21 días.',cara('trofeo','oro','6 -22 200 200'),{r:1,ac:['Ver competencia']})+n('¡Te escribió Valentina!','Comentó tu foto: «¡Qué salto!»',cara('corazon','nar','4 -4 192 192'),{r:1,h:'5 min',ac:['Ver comentario']}))+ip('¡Cambio de planes!','Tu entrenador puso Fuerza para hoy.'),
+ app('c',172,f2('fuerza','men','¡Cambio de planes!','Tu entrenador puso Fuerza para hoy.','Ver sesión','Luego',4))+app('o',172,f2('trofeo','oro','¡Lo lograste!','Salto CMJ de 38,0 cm. Era tu objetivo.','Ver mi progreso')))+
 h('op3',3,'Carteles','Lo importante llega como un cartel con el dato en grande. Los avisos pequeños siguen siendo sencillos.',
  fondo('c',n('Copa Bogotá','Tu entrenador la puso en tu calendario.','',{big:cartelComp(),ac:['Ver competencia']}))+
- fondo('o',n('Cambió tu sesión de hoy','Tu entrenador puso Fuerza.','',{big:cartelPlan(),ac:['Ver sesión']})+n('Valentina comentó tu foto','«¡Qué salto!»',logo,{h:'5 min'})),
+ fondo('o',n('Cambió tu sesión de hoy','Tu entrenador puso Fuerza.','',{big:cartelPlan(),ac:['Ver sesión']})+n('Valentina comentó tu foto','«¡Qué salto!»',logo,{h:'5 min'}))+ip('Copa Bogotá','Tu entrenador la puso en tu calendario.'),
  app('c',290,`<div class="f3" style="--k:var(--acc)">${cartelPlan()}<div class="pie"><p>Tu entrenador cambió la sesión.</p><span class="bt lleno">Ver</span></div></div>`)+app('o',270,`<div class="f3">${cartelMeta()}<div class="pie"><p>Era tu objetivo de este mes.</p><span class="bt lleno">Compartir</span></div></div>`),
- 'El cartel se ve al abrir la notificación. Cerrada, solo salen el título y el texto.');
+ 'En el teléfono, el cartel se ve al desplegar la notificación. Antes salen solo el título y el texto.');
 </script></html>
