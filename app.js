@@ -4680,7 +4680,7 @@ function renderHome() {
   $('#hFirst').onclick = () => { setMode('jump'); $('#type').value = 'CMJ'; $('#type').onchange(); $('#liveBtn').click(); };
   $('#hToday').innerHTML = (first ? '' : blkTxt(a) + todaySug(a)) + (typeof entBoton === 'function' ? entBoton() : '');
   // sin cuenta y ya con datos: recordar que solo están en este teléfono (se puede posponer 30 días)
-  const sinCta = noAcc() && !auth() && !document.body.classList.contains('ath') && (db.jumps.length + db.sprints.length + db.tests.length + db.sessions.length > 0)
+  const sinCta = noAcc() && !auth() && !roFam() && !document.body.classList.contains('ath') && (db.jumps.length + db.sprints.length + db.tests.length + db.sessions.length > 0)
     && !(Date.now() - +(localStorage.getItem('saltolab_ctaNo') || 0) < 30 * 864e5);
   if (sinCta) {
     $('#hToday').insertAdjacentHTML('afterbegin', `<div class="hCuenta" role="note"><svg class="ic" aria-hidden="true"><use href="#i-candado"/></svg><div><b>Tus datos solo están en este teléfono</b><span>Crea tu cuenta gratis y no los pierdes si cambias de teléfono o se borra la app.</span>`
@@ -4701,7 +4701,7 @@ function renderHome() {
   const AL = localStorage.getItem('saltolab_perfil') === 'coach' || crew().length > 1 ? crew().map(x => ({ x, al: athAlerts(x).filter(([c]) => c === 'lv0') })).filter(r => r.al.length) : [];
   $('#hAlert').innerHTML = AL.length ? `<svg class="ic t aw" aria-hidden="true"><use href="#i-alerta"/></svg><b>${AL.length === 1 ? '1 atleta necesita' : AL.length + ' atletas necesitan'} atención hoy:</b> ${AL.map(r => `${esc(r.x.name)} (${r.al.map(z => z[1].toLowerCase()).join(', ')})`).join(' · ')}` : '';
   const cEq = esCoach(); $('#hAlert').classList.toggle('hide', !AL.length || cEq); $('#hAlert').onclick = () => { setMode('cmp'); scrollTo({ top: 0 }); };
-  renderEquipoHoy(cEq, AL);
+  renderEquipoHoy(cEq && !roFam(), AL);   // la familia con código de solo lectura no lleva un equipo
   $('#hFirst').innerHTML = `<svg class="ic"><use href="#i-atleta"/></svg>` + (cEq ? `<span>Medir el salto de </span><span translate="no">${esc(a.name)}</span>` : '<span>Mide tu salto en 1 minuto con la cámara</span>');
   // forma de la figura: músculo del somatotipo; delgadez por el peso y la estatura de hoy;
   // grasa por el % de grasa si es más reciente que el somatotipo (~4,5 puntos de % grasa por unidad de endomorfia; base atlética 9 % en hombres, 17 % en mujeres)
