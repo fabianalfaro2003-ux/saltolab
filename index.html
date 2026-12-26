@@ -9,6 +9,7 @@
 <!-- rapidez: se piden todos a la vez mientras se lee la página y corren en este orden al terminar de leerla.
      tecnica, guia, clase, asistente, psico, gym y supl se cargan después de mostrar Hoy (modsCarga en app.js). -->
 <script src="mudanza.js" defer></script>
+<script src="avisos.js" defer></script>
 <script src="app.js" defer></script>
 <script src="lesiones.js" defer></script>
 <script src="red.js" defer></script>
@@ -1080,12 +1081,6 @@
   #anaC { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; display:none; }
   body.analiza #anaC { display:block; }
   .celebra { position:fixed; inset:0; z-index:95; pointer-events:none; display:grid; place-items:center; }
-  .celTxt { position:relative; display:grid; justify-items:center; gap:3px; max-width:80vw; padding:16px 24px; text-align:center; border-radius:18px;
-    background:rgba(5,11,12,.88); border:1px solid color-mix(in srgb, var(--gold) 55%, transparent); box-shadow:0 0 44px color-mix(in srgb, var(--gold) 32%, transparent);
-    -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
-  .celTxt svg { width:36px; height:36px; color:var(--gold); filter:drop-shadow(0 0 10px var(--gold)); }
-  .celTxt small { color:var(--gold); font-weight:600; font-size:13px; letter-spacing:.06em; text-transform:uppercase; }
-  .celTxt strong { font:600 20px/1.25 'Space Grotesk', system-ui, sans-serif; color:var(--tx); }
   .celebra i, .celebra b { position:absolute; left:50%; top:46%; opacity:0; }
   @media (prefers-reduced-motion:no-preference) {
     .hFig.escanea .hEscaneo { animation:escaneo 1.45s cubic-bezier(.45,.05,.35,1) both; }
@@ -1093,7 +1088,6 @@
     .hFig.escanea #hLines line { animation:revelaL .45s var(--sd, 0s) both; }
     #anaHud circle.s { opacity:.9; animation:gira 1.1s linear infinite; transform-origin:50% 50%; }
     .celebra { animation:celFin 3.2s forwards; }
-    .celTxt { animation:celIn .55s cubic-bezier(.2,1.5,.4,1) both; }
     .celebra i { width:90px; height:90px; margin:-45px; border-radius:50%; border:3px solid var(--gold); animation:onda 1.4s ease-out both; }
     .celebra i:nth-child(2) { border-color:var(--acc); animation-delay:.18s; } .celebra i:nth-child(3) { border-color:var(--cyan); animation-delay:.36s; }
     .celebra b { width:6px; height:13px; margin:-6px -3px; border-radius:3px; background:var(--c); box-shadow:0 0 9px var(--c); animation:lluvia var(--t) cubic-bezier(.12,.7,.3,1) .08s forwards; }
@@ -1196,14 +1190,28 @@
     #fabMenu:popover-open .fabGrid .ico { animation:fabIcono .6s cubic-bezier(.2,1.8,.4,1) backwards; animation-delay:calc(160ms + var(--i, 0) * 38ms); }
   }
   /* aviso que llega con la app abierta: franja arriba */
-  .avisoT { position:fixed; z-index:9998; left:50%; top:calc(env(safe-area-inset-top) + 10px); translate:-50% 0; width:min(92vw, 440px); display:flex; gap:10px; align-items:flex-start; text-align:left;
-    padding:12px 14px; border-radius:16px; border:1px solid color-mix(in srgb, var(--acc) 45%, transparent); background:color-mix(in srgb, var(--card) 92%, var(--acc)); color:var(--tx);
-    box-shadow:0 10px 30px rgba(0,0,0,.35); animation:avisoEntra .38s cubic-bezier(.2,.9,.3,1.25) both; transition:opacity .4s, translate .4s; font:inherit; }
-  .avisoT .ic { flex:none; width:22px; height:22px; color:var(--acc); margin-top:1px; animation:avisoCampana .7s ease .15s; transform-origin:50% 10%; }
-  .avisoT b { display:block; font-size:14px; } .avisoT span { font-size:13px; line-height:1.35; } .avisoT i { color:var(--mut); font-style:normal; }
-  .avisoT.fuera { opacity:0; translate:-50% -20px; }
-  @keyframes avisoEntra { from { opacity:0; translate:-50% -24px; scale:.96; } }
-  @keyframes avisoCampana { 20% { rotate:16deg; } 45% { rotate:-12deg; } 70% { rotate:6deg; } }
+  /* los avisos con la app abierta (avMuestra): cartel para lo importante, tarjeta pequeña para lo demás, lista si llegan varios */
+  .avN { position:fixed; z-index:9998; left:50%; top:calc(env(safe-area-inset-top) + 10px); translate:-50% 0; width:min(calc(100vw - 24px), 440px); background:var(--card); color:var(--tx); border:1px solid var(--line2); border-radius:20px; box-shadow:0 14px 36px rgba(0,0,0,.42); font-size:14px; line-height:1.35; text-align:left; touch-action:none; transition:opacity .25s, translate .25s; }
+  .avN.fuera { opacity:0; translate:-50% -24px; pointer-events:none; } html[data-tema="claro"] .avN { box-shadow:0 12px 30px rgba(16,40,32,.2); }
+  .avN p { margin:0; } .avN button { font:inherit; min-height:0; box-shadow:none; }
+  .avN .avX { flex:none; width:44px; height:44px; padding:0; margin:-6px -8px -6px -4px; display:grid; place-items:center; background:none; border:0; color:var(--mut); } .avN .avX .ic { width:17px; height:17px; stroke-width:2.2; }
+  .avN .avVer { flex:none; min-height:40px; padding:8px 14px; border:0; border-radius:12px; font-weight:600; font-size:14px; background:color-mix(in srgb, var(--acc) 18%, transparent); color:var(--acc); }
+  .avChi { display:flex; align-items:center; gap:10px; padding:10px 12px; cursor:pointer; } .avFi { flex:none; width:46px; height:46px; } .avFi .mas { width:64px; height:auto; display:block; margin:-12px 0 0 -10px; overflow:visible; }
+  .avTx { flex:1; min-width:0; } .avTx b { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font:600 15px/1.25 var(--num); overflow-wrap:anywhere; } .avTx p { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; margin-top:2px; font-size:13.5px; color:var(--mut); overflow-wrap:anywhere; }
+  .avF { flex:none; display:grid; place-items:center; width:46px; height:46px; border-radius:13px; color:#06231a; background:linear-gradient(135deg, #8df0bd, #3fbf83); } .avF .ic { width:25px; height:25px; stroke-width:2; }
+  .avF.cie { color:#04222c; background:linear-gradient(135deg, #8fe3fa, #36a9cf); } .avF.oro { color:#2e1f00; background:linear-gradient(135deg, #ffe08f, #f2b02e); } .avF.nar { color:#341000; background:linear-gradient(135deg, #ffb08d, #f0703c); } .avF.azu { color:#071a33; background:linear-gradient(135deg, #a9ceff, #4a86d8); } .avF.gri { color:#13201b; background:linear-gradient(135deg, #d3dfda, #8aa39a); }
+  .avVar { padding:10px 12px 12px; } .avVt { display:flex; align-items:center; gap:10px; margin-bottom:6px; } .avVt b { flex:1; font:600 16px/1.2 var(--num); }
+  .avN .avLi { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:5px 6px; border:0; border-top:1px solid var(--line); border-radius:0; background:none; color:var(--tx); text-align:left; font-weight:500; } .avLi > span:last-child { flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; } .avLi .avF { width:32px; height:32px; border-radius:9px; } .avLi .avF .ic { width:18px; height:18px; } .avVar > small { display:block; padding:6px 6px 0; color:var(--mut); }
+  .avCar { overflow:hidden; cursor:pointer; } .avCab { position:relative; min-height:168px; padding:16px 18px 16px; color:var(--k3); background:linear-gradient(135deg, var(--k0), var(--k1)); --k0:#11664a; --k1:#06201a; --k2:#7fecb4; --k3:#f3f7f5; }
+  .av-des .avCab { --k0:#264a80; --k1:#0b1526; --k2:#a9ceff; } .av-comp .avCab { --k0:#ffda6e; --k1:#f09232; --k2:#5a3500; --k3:#2a1a00; } .av-meta .avCab { --k0:#15506a; --k1:#071a22; --k2:#7fdcf4; --k3:#fff; }
+  .avLogo { position:absolute; right:14px; bottom:-26px; width:190px; fill:var(--k2); opacity:.11; } .avB3 { position:absolute; right:4px; bottom:0; width:152px; } .avB3 .mas { display:block; width:100%; height:auto; overflow:visible; }
+  .avCab .avX { position:absolute; right:2px; top:2px; margin:0; color:var(--k3); opacity:.75; } .avDat { position:relative; display:grid; align-content:start; justify-items:start; max-width:calc(100% - 40px); } .avBr .avDat { max-width:calc(100% - 142px); }
+  .avDat small { color:var(--k2); font:600 12.5px/1.25 var(--num); letter-spacing:.03em; text-transform:uppercase; } .avDat strong { margin:3px 0 5px -2px; font-family:var(--num); font-weight:700; line-height:1.02; letter-spacing:-.03em; overflow-wrap:anywhere; } .avDat strong > i { margin-left:.12em; font-style:normal; font-size:.42em; letter-spacing:0; }
+  .avDat > span { font:600 15px/1.25 var(--num); overflow-wrap:anywhere; } .avDat > .avNom { font-size:18px; line-height:1.2; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; } .avDat em { display:flex; gap:4px; margin-top:10px; } .avDat em i { width:14px; height:7px; border-radius:4px; background:var(--k2); opacity:.24; } .avDat em i.s { opacity:1; }
+  .avPie { display:flex; align-items:center; gap:10px; padding:10px 12px 11px 18px; } .avPie p { flex:1; min-width:0; font-size:14px; } .avN .avPie .avVer { background:var(--acc); color:var(--onacc); }
+  @media (max-width:350px) { .avB3 { width:122px; } .avBr .avDat { max-width:calc(100% - 114px); } }
+  @media (prefers-reduced-motion:no-preference) { .avN { animation:avisoEntra .42s cubic-bezier(.2,.9,.3,1.2) backwards; } .avFi .mas, .avB3 .mas { animation:avAsoma .5s cubic-bezier(.2,1.4,.4,1) .12s backwards; transform-origin:50% 100%; } }
+  @keyframes avisoEntra { from { opacity:0; translate:-50% -28px; scale:.96; } } @keyframes avAsoma { from { opacity:0; transform:translateY(24px) scale(.8); } }
   .avChk { margin:7px 0; font-size:14px; line-height:1.3; } .avChk input[type=checkbox] { width:20px; height:20px; min-height:0; flex:none; }
   .avDiario { flex-wrap:wrap; } .avDiario input[type=time] { width:auto; min-height:38px; margin:0 0 0 2px; padding:4px 8px; }
   /* entrada: el logo sale en menos de un segundo al abrir la app (no tapa nada: no recibe toques) */
