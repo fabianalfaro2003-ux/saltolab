@@ -9244,6 +9244,17 @@ async function accEnter(j) {
   if (!db.team) await enterTeam(newCode(), true);   // cuenta nueva: se activa la copia en la nube
   await accSave(); showAcc(); $('#accMsg').textContent = 'Listo: tus datos se guardan en tu cuenta.';
 }
+// entrada por enlace (Google o correo): pasa directa solo si este teléfono la pidió hace poco; si no, se pregunta con qué cuenta
+const accPide = (q, mail = '') => localStorage.setItem('saltolab_pide', JSON.stringify({ q, mail: mail.toLowerCase(), t: Date.now() }));
+async function accVuelta(j) {
+  let p, mail; try { p = JSON.parse(localStorage.getItem('saltolab_pide')); } catch {} localStorage.removeItem('saltolab_pide');
+  // el correo lo dice el servidor, no el enlace: se cambia la llave del enlace por una sesión nueva y se usa solo esa
+  try { j = await authPost('token?grant_type=refresh_token', { refresh_token: j.refresh_token }); mail = String(j.user?.email || ''); if (!mail) throw 0; } catch { return alert('No se pudo entrar. Vuelve a intentarlo.'); }
+  if (auth()?.email?.toLowerCase() === mail.toLowerCase()) return setAuth(j), showAcc();
+  const min = p ? (Date.now() - p.t) / 6e4 : Infinity, mia = p?.q === 'google' ? min < 10 : p?.q === 'mail' && min < 65 && p.mail === mail.toLowerCase();
+  if (!mia && !await pregunta(`Vas a entrar con la cuenta ${mail}. Los datos de este teléfono se guardarán en ella.\n\nSi no es tu cuenta o no pediste entrar, toca «Cancelar».`, { si: 'Es mi cuenta' })) return;
+  accEnter(j).catch(e => alert('No se pudo entrar: ' + e.message));
+}
 function showAcc() {
   const a = auth(), g = $('#loginDlg'); $('#accOff').classList.toggle('hide', !!a); $('#accOn').classList.toggle('hide', !a);
   if (!a && !noAcc() && !g.open && !document.body.classList.contains('ath')) { $('#perfDlg').close(); $('#obDlg').close(); g.showModal(); }
@@ -9254,6 +9265,7 @@ $('#accSend').onclick = async () => {
   const email = $('#accMail').value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return $('#accMsg').textContent = 'Escribe un correo válido.';
   $('#accSend').disabled = true; $('#accMsg').textContent = 'Enviando…';
   try {
+    accPide('mail', email);
     await authPost('otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { email, create_user: true });
     $('#accCodeRow').classList.remove('hide'); $('#accCode').focus();
     $('#accMsg').textContent = `Te enviamos un código a ${email}. Escríbelo aquí (o toca el enlace del correo en este teléfono). Si no llega en un par de minutos, mira en spam.`;
@@ -9263,7 +9275,7 @@ $('#accSend').onclick = async () => {
 $('#loginDlg').addEventListener('cancel', e => { if (!noAcc()) e.preventDefault(); });   // la primera vez hay que elegir: cuenta o sin cuenta
 $('#accSkip').onclick = () => { localStorage.setItem('saltolab_noacc', '1'); $('#accMsg').textContent = ''; $('#loginDlg').close(); if (!perf) startOb(); };
 fetch(`${SB_URL}/auth/v1/settings`, { headers: { apikey: SB_KEY } }).then(r => r.json()).then(j => $('#accGoogleRow').classList.toggle('hide', !j.external?.google)).catch(() => {});
-$('#accGoogle').onclick = () => { $('#accMsg').textContent = 'Abriendo Google…';
+$('#accGoogle').onclick = () => { accPide('google'); $('#accMsg').textContent = 'Abriendo Google…';
   location.href = `${SB_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin + location.pathname)}`; };
 $('#accOk').onclick = async () => {
   const token = $('#accCode').value.replace(/\D/g, ''); if (token.length < 6) return $('#accMsg').textContent = 'Escribe el código que te llegó al correo.';
@@ -9365,8 +9377,8 @@ $('#perfBtn').addEventListener('click', showAcc);
 { const go = new URLSearchParams(location.search).get('go');   // atajos del ícono de la app
   if (go) { history.replaceState(null, '', location.pathname); setTimeout(() => go === 'cmj' ? firstCmj() : go === 'lista' ? (setMode('cmp'), subOpen(subCards('cmp').findIndex(c => c.contains($('#atSave'))))) : ['videos', 'equipo', 'red', 'plan', 'clase', 'sesion', 'maleta', 'bienestar', 'compe', 'opiniones'].includes(go) ? modsCarga().then(() => avisoIr(go)) : setMode('home'), 400); } }   // también los avisos: ?go=videos…
 { const h = new URLSearchParams(location.hash.slice(1));
-  if (h.get('access_token')) { history.replaceState(null, '', location.pathname); accEnter(Object.fromEntries(h)).catch(e => alert('No se pudo entrar: ' + e.message)); }
-  else if (h.get('error_description')) { history.replaceState(null, '', location.pathname); alert('No se pudo entrar: ' + h.get('error_description').replace(/\+/g, ' ')); } }
+  if (h.get('access_token')) { history.replaceState(null, '', location.pathname); accVuelta(Object.fromEntries(h)); }
+  else if (h.get('error_description')) { history.replaceState(null, '', location.pathname); alert('No se pudo entrar. Vuelve a intentarlo.'); } }
 showAcc();
 
 // ---------- avisos al teléfono con la app cerrada ----------
