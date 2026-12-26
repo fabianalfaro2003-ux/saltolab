@@ -10010,7 +10010,7 @@ const privOk = () => { if (privSes) return true; try { return JSON.parse(localSt
   ck.onchange = () => { bt.disabled = !ck.checked; };
   d.addEventListener('cancel', e => e.preventDefault());   // no se cierra con Escape ni con el botón atrás
   const arriba = () => { if (privOk()) return; if (d.open) d.close(); d.showModal(); };   // siempre por encima de las otras ventanas del primer uso
-  d.addEventListener('close', () => { if (!privOk()) setTimeout(arriba, 0); });   // si el navegador la cierra igual (atrás dos veces), vuelve a salir
+  d.addEventListener('close', () => { if (!privOk() && !d.open) setTimeout(() => { if (!privOk() && !d.open) d.showModal(); }, 0); });   // si el navegador la cierra igual (atrás dos veces), vuelve a salir
   const obs = new MutationObserver(m => { if (privOk()) return obs.disconnect(); if (m.some(r => r.target !== d && r.target.open)) arriba(); });
   bt.onclick = () => { if (!ck.checked) return; privSes = true; try { localStorage.setItem('saltolab_priv', JSON.stringify({ v: PRIV_V, t: Date.now() })); } catch {} obs.disconnect(); d.close(); };
   obs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
