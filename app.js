@@ -9995,3 +9995,20 @@ function hechoTras() {   // la llama persist(): solo cuenta si se guardó justo 
   b.classList.remove('hecho'); void b.offsetWidth; b.classList.add('hecho');
   clearTimeout(b._ok); b._ok = setTimeout(() => { b.classList.remove('hecho'); b.querySelector('.okMorph')?.remove(); }, 1100);
 }
+
+// Aceptar la política de privacidad antes de usar la app: lo piden las condiciones de YouTube para incrustar sus videos.
+// Vale para todos, con cuenta o sin ella. La casilla empieza sin marcar. Si la política cambia en algo importante, sube PRIV_V y se vuelve a pedir.
+const PRIV_V = '2026-12-26';
+const privOk = () => { try { return JSON.parse(localStorage.getItem('saltolab_priv') || 'null')?.v === PRIV_V; } catch { return false; } };
+(() => {
+  const d = $('#privDlg'); if (!d || privOk()) return;
+  const ck = $('#privCk'), bt = $('#privOk');
+  ck.checked = false; bt.disabled = true;
+  ck.onchange = () => { bt.disabled = !ck.checked; };
+  d.addEventListener('cancel', e => e.preventDefault());   // no se cierra con Escape ni con el botón atrás
+  const arriba = () => { if (privOk()) return; if (d.open) d.close(); d.showModal(); };   // siempre por encima de las otras ventanas del primer uso
+  const obs = new MutationObserver(m => { if (privOk()) return obs.disconnect(); if (m.some(r => r.target !== d && r.target.open)) arriba(); });
+  bt.onclick = () => { if (!ck.checked) return; localStorage.setItem('saltolab_priv', JSON.stringify({ v: PRIV_V, t: Date.now() })); obs.disconnect(); d.close(); };
+  obs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+  arriba();
+})();
