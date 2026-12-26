@@ -98,6 +98,9 @@ function trNode(n) {
   if (n.tagName !== 'TEXTAREA') n.childNodes.forEach(trNode);
 }
 document.documentElement.lang = LANG;
+// la política de privacidad, en el idioma elegido: privacidad.html, privacidad-en.html y privacidad-pt.html. Las tres dicen lo mismo: si cambia una, cambian todas
+const PRIV_F = `privacidad${LANG === 'es' ? '' : '-' + LANG}.html`;
+$$('a[href="privacidad.html"]').forEach(x => { x.href = PRIV_F; });
 $$('.langSel').forEach(x => { x.value = LANG; x.onchange = e => { localStorage.setItem('saltolab_lang', e.target.value); location.reload(); }; });
 if (LANG !== 'es') {
   for (const f of ['alert', 'confirm', 'prompt']) { const o = window[f].bind(window); window[f] = (m, ...a) => o(tLines(m ?? ''), ...a); }
@@ -9055,7 +9058,7 @@ async function obDone() {
   accSave().catch(() => {}); renderToolHub();
   const fn = o.goals.flatMap(g => obArr(o.focus[g]).map(f => OB_FOCUS[g].find(([v]) => v === f)?.[1])).filter(Boolean), ts = obTools().filter(n => TOOLS.some(x => x.t.startsWith(n))).slice(0, 5);
   const at = o.role === 'atleta', salMal = at && obA.salR?.some(v => v);
-  $('#obBox').innerHTML = `<h2 style="margin-top:4px">¡Listo!</h2><p>Ímpetu quedó ajustada para ${fn.map(x => `«${esc(x)}»`).join(', ')}.${ts.length ? ` En Más verás primero: ${ts.map(esc).join(', ')}.` : ''}</p>`
+  $('#obBox').innerHTML = `<h2 style="margin-top:4px">¡Listo!</h2><p>Ímpetu quedó ajustada para ${fn.map(x => `«${esc(T(x))}»`).join(', ')}.${ts.length ? ` En Más verás primero: ${ts.map(x => esc(T(x))).join(', ')}.` : ''}</p>`
     + (salMal ? `<p class="obSalMal"><b>Antes de entrenar fuerte, consulta a un médico.</b> <span>Respondiste «Sí» en el cuestionario de salud. Mientras tanto, solo actividad suave. Lo ves en Más → Salud antes de entrenar.</span></p>` : '')
     + `<p class="mut">Puedes cambiar estas respuestas cuando quieras en «Mi perfil» → «Cambiar mis objetivos».</p>
     <button id="obEnd" style="width:100%;background:var(--acc);color:#0c1010;border-color:var(--acc)">${at ? 'Medir mi primer salto' : 'Añadir mi primer atleta'}</button>
@@ -10014,8 +10017,8 @@ const privOk = () => { if (privSes) return true; try { return JSON.parse(localSt
 (() => {
   const d = $('#privDlg'); if (!d || privOk()) return;
   if (typeof mudVieja === 'function' && mudVieja()) return;   // la dirección vieja solo pasa los datos y desvía a la nueva, donde se pide
-  const ck = $('#privCk'), bt = $('#privOk'), ln = d.querySelector('a[href="privacidad.html"]');
-  if (ln && window.Capacitor?.isNativePlatform?.()) ln.href = 'https://impetuapp.com/privacidad.html';   // en la app de Android se abre en el navegador y «atrás» vuelve
+  const ck = $('#privCk'), bt = $('#privOk'), ln = d.querySelector('a[href^="privacidad"]');
+  if (ln && window.Capacitor?.isNativePlatform?.()) ln.href = 'https://impetuapp.com/' + PRIV_F;   // en la app de Android se abre en el navegador y «atrás» vuelve
   ck.checked = false; bt.disabled = true;
   ck.onchange = () => { bt.disabled = !ck.checked; };
   d.addEventListener('cancel', e => e.preventDefault());   // no se cierra con Escape ni con el botón atrás

@@ -78,7 +78,7 @@ function icaPideHtml(a) {
     + '<ul><li>Edad, sexo, deporte y posición.</li><li>Saltos, otras marcas, sesiones, plan y días para competir.</li><li>Sueño, bienestar y si la VFC está en su rango.</li><li>Molestias, lesiones, enfermedades y el resultado del cuestionario de salud.</li></ul>'
     + '<p>Anthropic lo guarda 30 días. Ímpetu no guarda ni la pregunta ni la respuesta en la nube.</p>'
     + (men ? `<label class="chk"><input type="checkbox" id="icaMen"> <span>${yo ? 'Mi madre, mi padre o mi tutor saben que uso esta IA con mis datos y están de acuerdo.' : 'Tengo permiso de su madre, su padre o su tutor para usar esta IA con sus datos.'}</span></label>` : '')
-    + `<div class="asisGo"><button class="mark set" id="icaSi"${men ? ' disabled' : ''}>Aceptar y seguir</button><button data-icax>Ahora no</button></div><p class="mut icaPeq"><a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a></p></div>`;
+    + `<div class="asisGo"><button class="mark set" id="icaSi"${men ? ' disabled' : ''}>Aceptar y seguir</button><button data-icax>Ahora no</button></div><p class="mut icaPeq"><a href="${PRIV_F}" target="_blank" rel="noopener">Política de privacidad</a></p></div>`;
 }
 
 // ---------- ventana ----------
