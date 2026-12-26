@@ -4792,6 +4792,9 @@ function evTo(d) {
   return { sp: okSport(d.sp) ?? 'general', pts: P.length === 3 ? P : [3, 1, 0], ...(/^\d{4}-\d{2}-\d{2}$/.test(d.fin) ? { fin: d.fin } : {}),
     o: Array.isArray(d.o) ? d.o.slice(0, 120).filter(x => Array.isArray(x) && x[0] && x[1]).map(x => [evS(x[0], 40), evS(x[1], 40), evInt(x[2], 999) ?? 0, evInt(x[3], 999) ?? 0]) : [] };
 }
+// la planificación viaja como texto JSON y se pinta en varias pantallas: nada de lo que traiga puede llevar marcas de HTML
+const cfgTxt = s => s.replace(/[<>"`]/g, c => ({ '<': '‹', '>': '›', '"': '”', '`': '’' })[c]);
+const cfgLimpia = x => typeof x === 'string' ? cfgTxt(x) : Array.isArray(x) ? x.map(cfgLimpia) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [cfgTxt(k), cfgLimpia(v)])) : x;
 function clean(kind, d, id, u) {
   if (!d || typeof d !== 'object' || !okId(id)) return null;
   const o = { id, u };
@@ -4817,7 +4820,7 @@ function clean(kind, d, id, u) {
   if (kind === 'kudo' || kind === 'cmt') { o.act = okId(d.act); o.dev = okId(d.dev); o.by = String(d.by ?? '').slice(0, 40) || 'Alguien'; o.date = okDate(d.date);
     if (kind === 'cmt') o.txt = String(d.txt ?? '').slice(0, 280).trim(); return o.act && o.date && (kind === 'kudo' || o.txt) ? o : null; }
   if (kind === 'chal') { o.name = String(d.name ?? '').slice(0, 40); o.m = CH_M[d.m] ? d.m : 'km'; o.type = AC_T.includes(d.type) ? d.type : ''; o.from = okDate(d.from); o.to = okDate(d.to); return o.name && o.from && o.to ? o : null; }
-  if (kind === 'cfg') { const k = CFG_KEYS[String(id).replace(/^cfg_/, '').replace(/^mis_[\w-]+$/, 'mis')]; if (!k || d.k !== k || typeof d.v !== 'string' || d.v.length > 400000) return null; try { JSON.parse(d.v); } catch { return null; } o.k = k; o.v = d.v; return o; }
+  if (kind === 'cfg') { const k = CFG_KEYS[String(id).replace(/^cfg_/, '').replace(/^mis_[\w-]+$/, 'mis')]; if (!k || d.k !== k || typeof d.v !== 'string' || d.v.length > 400000) return null; try { o.v = JSON.stringify(cfgLimpia(JSON.parse(d.v))); } catch { return null; } o.k = k; return o; }
   if (kind === 'group') { o.name = String(d.name ?? '').slice(0, 40); if (okSport(d.sport)) o.sport = d.sport; if (okFoto(d.foto)) o.foto = d.foto; return o.name ? o : null; }
   o.athlete = okId(d.athlete); o.date = okDate(d.date);
   if (!o.athlete || !o.date) return null;
@@ -7383,7 +7386,11 @@ $('#athSess').onclick = async () => {
 };
 $('#athExit').onclick = () => { localStorage.removeItem('saltolab_ath'); document.body.classList.remove('ath'); };
 { const m = location.hash.match(/^#atleta=([A-Za-z0-9]{20,64})$/);
-  if (m) { localStorage.setItem('saltolab_ath', m[1]); history.replaceState(null, '', location.pathname + location.search); }
+  if (m) history.replaceState(null, '', location.pathname + location.search);
+  // si este teléfono ya se usa con la app, no se cambia de modo sin preguntar: el enlace pudo mandarlo cualquiera
+  const usado = () => Object.values(LISTS).some(g => g() !== db.athletes && g().length) || db.athletes.length > 1 || !!localStorage.getItem('saltolab_auth');
+  if (m && m[1] !== athTok() && usado()) setTimeout(async () => { if (await pregunta('Este enlace es para enviar tu bienestar y tus sesiones al entrenador que te lo mandó. Ábrelo solo si lo conoces.', { si: 'Es de mi entrenador' })) { localStorage.setItem('saltolab_ath', m[1]); athStart(); } }, 0);
+  else if (m) localStorage.setItem('saltolab_ath', m[1]);
   if (athTok()) athStart(); }
 
 // ======================= aterrizaje, vuelta al deporte, video automático, grupo y análisis =======================
@@ -8702,7 +8709,11 @@ async function invOpen(g) {
     await enterTeam(newCode(), true); if (!db.team) return alert($('#teamErr').textContent || 'No se pudo activar la sincronización.');
   }
   invG = g; $('#invMsg').textContent = ''; $('#invDlg').showModal();
-  invAll()[g.id] ? invShow() : invMake();
+  const c = invAll()[g.id]; if (!c) return invMake();
+  invShow();
+  // vale 30 días desde la última vez que se abre aquí. Si ya venció o la quitaron desde otro teléfono, se hace una nueva
+  try { await rpc('sl_invite_info', { invite: c }); await rpc('sl_invite_set', { code: db.team, grp: g.id, gname: g.name, token: c }); }
+  catch (e) { if (/no válida/.test(e.message) && invG === g) invMake(); }
 }
 $('#invNew').onclick = async () => await pregunta('La invitación anterior dejará de funcionar (los atletas que ya se unieron siguen en el equipo). ¿Crear una nueva?') && invMake();
 $('#invOff').onclick = async () => {
@@ -9283,6 +9294,9 @@ $('#accOk').onclick = async () => {
   catch (e) { $('#accMsg').textContent = /expired|invalid/i.test(e.message) ? 'El código no es válido o caducó. Pide otro.' : 'Error: ' + e.message; }
 };
 $('#accOut').onclick = async () => { if (!await pregunta('¿Salir de la cuenta? Los datos siguen en este teléfono y en la nube.')) return;
+  // la llave de este teléfono también deja de valer en el servidor (los otros teléfonos siguen dentro); sin internet se sale igual
+  const a = auth(); if (a) (a.exp > Date.now() ? Promise.resolve(a.at) : authPost('token?grant_type=refresh_token', { refresh_token: a.rt }).then(j => j.access_token))
+    .then(t => fetch(`${SB_URL}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + t } })).catch(() => {});
   localStorage.removeItem('saltolab_auth'); localStorage.removeItem('saltolab_acck'); $('#accMsg').textContent = ''; showAcc(); };
 $('#perfClose').onclick = () => $('#perfDlg').close();
 function me() { try { return JSON.parse(localStorage.getItem('saltolab_me')) || {}; } catch { return {}; } }

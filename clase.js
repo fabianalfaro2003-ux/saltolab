@@ -896,7 +896,7 @@ const clEqUsa = (f, R) => clEqDe(R).some(a => clPorAtleta(f, a) != null);
 
 // ---------- mis clases: guardadas en este teléfono para repetirlas o cambiarlas ----------
 const CL_MIS = 'saltolab_misclases';
-const clMis = () => { try { return JSON.parse(localStorage.getItem(CL_MIS) || '[]'); } catch { return []; } };
+const clMis = () => { try { return JSON.parse(localStorage.getItem(CL_MIS) || '[]').filter(c => c && c.id && c.R && c.R.o && Array.isArray(c.R.B)); } catch { return []; } };   // una clase dañada no puede tumbar la pantalla
 const clMisSet = L => localStorage.setItem(CL_MIS, JSON.stringify(L));
 function clGuarda(R, nombre) {
   const L = clMis(), x = { ...R, o: { ...R.o, a: undefined }, D: undefined, auto: undefined, mid: undefined, mn: undefined, edit: undefined };
@@ -906,11 +906,12 @@ function clGuarda(R, nombre) {
   const i = L.findIndex(c => c.id === id), e = { id, n: nombre || R.mn, u: Date.now(), R: JSON.parse(JSON.stringify(x)), ...(yo ? { by: yo } : L[i]?.by ? { by: L[i].by } : {}) };
   if (i >= 0) L[i] = e; else L.unshift(e); clMisSet(L); R.mid = id; R.mn = e.n; return e;
 }
-function clAbre(id) { const c = clMis().find(x => x.id === id); if (!c) return null; const R = JSON.parse(JSON.stringify(c.R)); R.mid = c.id; R.mn = c.n; R.D = {}; return R; }
+function clAbre(id) { const c = clMis().find(x => x.id === id); if (!c) return null; const R = JSON.parse(JSON.stringify(c.R));
+  if (!CL_OBJ[R.o.obj] || !CL_NIV[R.o.nivel] || !Array.isArray(R.E) || !Array.isArray(R.avisos) || !R.B.every(b => b && Array.isArray(b.f))) return null; R.mid = c.id; R.mn = c.n; R.D = {}; return R; }
 function clMisHtml() {
   const L = clMis(); if (!L.length) return '';
-  return `<h3 class="entH3">${entIco('nota')}Mis clases <small class="mut">· ${L.length}</small></h3><div class="clMis">${L.map(c => `<div class="clMisF"><div><b translate="no">${esc(c.n)}</b><small class="mut">${esc(CL_OBJ[c.R.o.obj]?.[0] || '')} · ${c.R.dur} min · ${esc(SPORTS[c.R.o.sport]?.n || '')}</small></div>`
-    + `<button data-clabre="${c.id}">Abrir</button><button class="clX" data-clborra="${c.id}" aria-label="Borrar ${esc(c.n)}">${entIco('no')}</button></div>`).join('')}</div>`;
+  return `<h3 class="entH3">${entIco('nota')}Mis clases <small class="mut">· ${L.length}</small></h3><div class="clMis">${L.map(c => `<div class="clMisF"><div><b translate="no">${esc(c.n)}</b><small class="mut">${esc(CL_OBJ[c.R.o.obj]?.[0] || '')} · ${+c.R.dur || 0} min · ${esc(SPORTS[c.R.o.sport]?.n || '')}</small></div>`
+    + `<button data-clabre="${esc(c.id)}">Abrir</button><button class="clX" data-clborra="${esc(c.id)}" aria-label="Borrar ${esc(c.n)}">${entIco('no')}</button></div>`).join('')}</div>`;
 }
 
 // ---------- editar la clase: series, repeticiones, descansos, orden y ejercicios ----------
@@ -1123,7 +1124,7 @@ function clEnlaza(c) {
     if (!R.mid) { n = await pedir(T('Nombre de la clase'), `${T(CL_OBJ[R.o.obj][0])} · ${T(SPORTS[R.o.sport]?.n || '')}`); if (n == null) return; n = n.trim().slice(0, 50) || T(CL_OBJ[R.o.obj][0]); }
     const nueva = !R.mid; clGuarda(R, n); CL.msg = nueva ? (db.team ? `Guardada en Mis clases como «${n}». También llega a tus otros teléfonos y a tu cuenta.` : `Guardada en Mis clases como «${n}». Queda en este teléfono; con tu cuenta o la sincronización activada también se guarda en internet.`) : 'Cambios guardados en Mis clases.';
     if (typeof sonido === 'function') sonido('ok'); entDibuja(); });
-  c.querySelectorAll('[data-clabre]').forEach(x => x.onclick = () => { const r = clAbre(x.dataset.clabre); if (!r) return; CL.r = r; CL.ed = false; CL.msg = ''; entDibuja(); $('.clVista')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  c.querySelectorAll('[data-clabre]').forEach(x => x.onclick = () => { const r = clAbre(x.dataset.clabre); if (!r) return alert('Esta clase guardada está dañada y no se puede abrir.'); CL.r = r; CL.ed = false; CL.msg = ''; entDibuja(); $('.clVista')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   c.querySelectorAll('[data-clborra]').forEach(x => x.onclick = async () => { const L = clMis(), k = L.find(z => z.id === x.dataset.clborra); if (!k) return;
     if (!await pregunta(T('¿Borrar «{}» de Mis clases?').replace('{}', () => k.n))) return; cfgBorra('mis', k.id); clMisSet(L.filter(z => z.id !== k.id)); if (CL.r?.mid === k.id) { delete CL.r.mid; delete CL.r.mn; } entDibuja(); });
   on('#clComp', async () => { const t = clTexto(CL.r); try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); CL.msg = 'Clase copiada: pégala donde quieras.'; entDibuja(); } } catch {} });

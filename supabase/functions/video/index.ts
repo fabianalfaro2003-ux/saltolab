@@ -2,13 +2,17 @@
 // El depósito «videos» es privado y no tiene políticas para la app: esta función, con la clave de servicio, comprueba quién
 // pide (atleta, entrenador principal, ayudante o enlace de solo ver) con la base de datos (sl_video_acc) y devuelve un
 // enlace firmado para subir (solo el atleta) o para ver (10 minutos). También borra y limpia los de más de 30 días.
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+// solo la app puede leer las respuestas desde un navegador: la dirección nueva, la vieja (puente) y la app de Android
+const ORIGENES = ["https://impetuapp.com", "https://fabianalfaro2003-ux.github.io", "https://localhost"];
+const conOrigen = (req: Request, r: Response) => { const o = req.headers.get("Origin") ?? ""; r.headers.set("Access-Control-Allow-Origin", ORIGENES.includes(o) ? o : ORIGENES[0]); r.headers.set("Vary", "Origin"); return r; };
+const CORS = { "Access-Control-Allow-Origin": ORIGENES[0], "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const out = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const MAX = 15 * 1024 * 1024, CUPO = 300 * 1024 * 1024;
 
-Deno.serve(async (req) => {
+Deno.serve(async (req) => conOrigen(req, await atiende(req)));
+async function atiende(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST") return out({ error: "método no permitido" }, 405);
   const b = await req.json().catch(() => null);
@@ -44,4 +48,4 @@ Deno.serve(async (req) => {
   if (!acc.del) return out({ error: "solo el atleta o el entrenador principal lo borran" }, 403);
   await box.remove([ruta]);
   return out({ ok: true });
-});
+}
