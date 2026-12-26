@@ -115,12 +115,12 @@ const masNat = { P: NATIVE ? Capacitor.Plugins?.LocalNotifications ?? null : nul
   async pide() { let p = await masNat.P.checkPermissions(); if (p.display !== 'granted') p = await masNat.P.requestPermissions(); if (p.display !== 'granted') throw new Error('no diste permiso para notificaciones. Puedes activarlo en Ajustes → Apps → Ímpetu → Notificaciones');
     await masNat.P.createChannel({ id: 'impetu_brinco', name: 'Recordatorios de ' + MAS_N, importance: 4, sound: 'impetu_aviso.wav', vibration: true, lights: true, lightColor: '#73E2A7' }); localStorage.setItem('saltolab_masnat', '1'); },
   async pon(L) { const V = (await masNat.P.getPending()).notifications.filter(n => n.extra?.mas); if (V.length) await masNat.P.cancel({ notifications: V.map(n => ({ id: n.id })) });
-    if (L.length) await masNat.P.schedule({ notifications: L.map(x => ({ id: masHash(x.tag) >>> 1, title: MAS.cfg.on ? MAS_N : 'Ímpetu', body: x.texto, channelId: 'impetu_brinco', schedule: { at: new Date(x.at), allowWhileIdle: true }, extra: { mas: 1, ir: x.ir } })) }); } };
+    if (L.length) await masNat.P.schedule({ notifications: L.map(x => ({ id: masHash(x.tag) >>> 1, title: AVI.titRec(x, LANG), body: x.texto, channelId: 'impetu_brinco', schedule: { at: new Date(x.at), allowWhileIdle: true }, extra: { mas: 1, ir: x.ir } })) }); } };
 // manda la lista a quien la entrega con la app cerrada; solo si cambió
 let masEnv = null;   // de a uno: dos envíos a la vez chocaban en el servidor y uno se perdía
 const masEnvia = () => masEnv = (masEnv ?? Promise.resolve()).catch(() => {}).then(masEnviaYa);
 async function masEnviaYa() {
-  const L = masRecs(), c = pushCfg(), nat = masNat.on(), s = String(masHash(JSON.stringify([L, c?.ep, nat && (MAS.cfg.on ? 1 : 2)]))); if (s === localStorage.getItem('saltolab_masSig')) return;
+  const L = masRecs(), c = pushCfg(), nat = masNat.on(), s = String(masHash(JSON.stringify([L, c?.ep, nat && 3]))); if (s === localStorage.getItem('saltolab_masSig')) return;
   if (nat) await masNat.pon(L); else if (!c || !navigator.onLine) return; else await rpc('sl_rec_set', { endpoint: c.ep, rows: L });
   localStorage.setItem('saltolab_masSig', s);
 }
@@ -155,7 +155,7 @@ async function masPrueba() {
 
 // ---------- hablar: un globo encima de él ----------
 // nunca encima de una ventana, de un vídeo a pantalla completa ni mientras alguien escribe
-const masLibre = () => !document.hidden && !$('dialog[open]') && !$('#intro') && !$('#splash') && !$('.celebra') && !document.querySelector(':popover-open') && !document.body.classList.contains('vFull') && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '');
+const masLibre = () => !document.hidden && !$('dialog[open]') && !$('.avN') && !$('#intro') && !$('#splash') && !$('.celebra') && !document.querySelector(':popover-open') && !document.body.classList.contains('vFull') && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '');
 function masDi(m) { if (!MAS.cfg.on) return; if (m.ya) MAS.cola.unshift(m); else if (MAS.cola.length < 3) MAS.cola.push(m); m.hasta = Date.now() + (m.ya || m.b ? 3e5 : 4e4); masHabla(); }
 function masHabla() {
   clearTimeout(MAS.th); MAS.cola = MAS.cola.filter(m => m.hasta > Date.now()); if (!MAS.cola.length) return;
@@ -337,6 +337,7 @@ function masFrase() {
 const MAS_DIAS = [1, 2, 3, 4, 5, 6, 0], masDiaL = d => new Date(2024, 0, 7 + d).toLocaleDateString(LOC, { weekday: 'narrow' }), masDiaN = d => new Date(2024, 0, 7 + d).toLocaleDateString(LOC, { weekday: 'long' });
 const masIco = (k, c = '') => `<svg class="ic${c ? ' ' + c : ''}" aria-hidden="true"><use href="#i-${k}"/></svg>`;
 const MAS_CSS = `#masFab { position:fixed; left:calc(14px + env(safe-area-inset-left)); bottom:calc(14px + env(safe-area-inset-bottom)); z-index:60; width:84px; height:81px; min-height:0; padding:0; border:0 !important; background:none !important; box-shadow:none !important; transform-origin:50% 100%; transition:translate .3s var(--ease), rotate .3s var(--ease), opacity .2s; -webkit-tap-highlight-color:transparent; }
+body:has(.avN.avBr) #masFab { opacity:0; pointer-events:none; }   /* está arriba, dando el aviso */
 #masFab .mas { width:100%; height:100%; display:block; overflow:visible; pointer-events:none; }
 #masFab:focus-visible { outline:2px solid var(--acc); outline-offset:2px; border-radius:18px; }
 body.vFull #masFab, body.vFull #masGlobo { display:none; }
@@ -527,8 +528,7 @@ function masTiene(on) {
   if (on) { masMenu(); MAS.dlg?.classList.remove('sin'); masDi({ t: mL('¡Volví! ¿Me extrañaste?', 'I’m back! Did you miss me?', 'Voltei! Sentiu minha falta?'), p: 'voltereta', ya: 1 }); return; }
   MAS.cola = []; if (masFl.v && document.pictureInPictureElement === masFl.v) document.exitPictureInPicture().catch(() => {});
   if (MAS.dlg?.open) MAS.dlg.close(); masMenu();
-  avisoLlega([{ titulo: mL(`Ímpetu, sin ${MAS_N}`, `Ímpetu, without ${MAS_N}`, `Ímpetu, sem o ${MAS_N}`), cuerpo: mL('Tus recordatorios siguen. Toca aquí para traerlo de vuelta, o búscalo luego en ⚙.', 'Your reminders stay on. Tap here to bring him back, or find him later in ⚙.', 'Seus lembretes continuam. Toque aqui para trazer ele de volta, ou procure depois em ⚙.'), ir: 'home' }]);
-  const f = $('.avisoT'); if (f) f.onclick = () => { f.remove(); masTiene(true); };
+  avisoLlega([{ titulo: mL(`Ímpetu, sin ${MAS_N}`, `Ímpetu, without ${MAS_N}`, `Ímpetu, sem o ${MAS_N}`), cuerpo: mL('Tus recordatorios siguen. Toca aquí para traerlo de vuelta, o búscalo luego en ⚙.', 'Your reminders stay on. Tap here to bring him back, or find him later in ⚙.', 'Seus lembretes continuam. Toque aqui para trazer ele de volta, ou procure depois em ⚙.'), ir: 'home', fn: () => masTiene(true) }]);
 }
 const masMenu = () => { try { meClose(); } catch {} };   // si estaba abierto
 const masFirma = () => { try { caches.open('saltolab-modelos').then(c => MAS.cfg.on ? c.delete('./__sinmas') : c.put('./__sinmas', new Response('1'))).catch(() => {}); } catch {} };   // lo lee sw.js: con la app cerrada no puede ver los ajustes

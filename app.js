@@ -9403,21 +9403,66 @@ $('#avPrueba').onclick = async () => {
   catch (e) { msg(T('No se pudo enviar:') + ' ' + T(e.message)); }
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden) pushSave().catch(() => {}); });   // al cerrar la app se envían los textos al día
-// un aviso que llega con la app abierta y a la vista: suena el tono de Ímpetu y sale una franja arriba (tocarla lleva a lo avisado)
+// un aviso que llega con la app abierta y a la vista: suena el tono de Ímpetu y sale arriba. Lo que dice y si es cartel o pequeño lo decide avisos.js.
+// Sale de a uno; si llegan varios juntos, una sola tarjeta con los títulos. Mientras la persona mide, graba, escribe, juega un partido o tiene una ventana abierta, espera su turno.
+const AVQ = { cola: [], t: 0, sale: 0 };
+const avBrinco = () => typeof MAS === 'object' && MAS.cfg.on && typeof BRINCO === 'object';
+function avOcupado() {
+  const foco = document.activeElement;
+  return document.hidden || !!$('dialog[open], #intro, #splash, #masGlobo') || !!document.querySelector(':popover-open') || document.body.classList.contains('vFull') || !!(LIVE.on || REC.on || GS || GC.t0 || TM.running) || !$('#cam').classList.contains('hide')
+    || (typeof r1Ocupado === 'function' && r1Ocupado()) || (mode === 'partidos' && typeof PT === 'object' && !!PT.vivo) || (mode === 'cuerpo' && typeof CU === 'object' && CU.v === 'cam') || !!(v.src && v.offsetParent)
+    || [...$$('video')].some(x => x.srcObject || !x.paused && !x.muted) || !!foco?.matches('textarea, input:not([type=checkbox], [type=radio], [type=range], [type=button], [type=file])');
+}
 function avisoLlega(L) {
   if (typeof masAviso === 'function') L = (L || []).filter(a => !masAviso(a));   // los recordatorios los dice la mascota en su globo
-  if (!L?.length) return;
-  sonido('aviso'); navigator.vibrate?.(AV_VIBRA);
-  const a = L[L.length - 1], b = document.createElement('button'); b.type = 'button'; b.className = 'avisoT'; b.setAttribute('role', 'status');
-  b.innerHTML = `<svg class="ic t" aria-hidden="true"><use href="#i-campana"/></svg><span><b>${esc(a.titulo || 'Ímpetu')}</b>${esc(a.cuerpo || '')}${L.length > 1 ? ` <i>${esc(T('y {} más').replace('{}', L.length - 1))}</i>` : ''}</span>`;
-  b.onclick = () => { b.remove(); avisoIr(a.ir); };
-  $$('.avisoT').forEach(x => x.remove()); document.body.append(b); setTimeout(() => b.classList.add('fuera'), 6000); setTimeout(() => b.remove(), 6500);
-  if (mode === 'red' || a.ir === 'red') typeof redMiraAvisos === 'function' && redMiraAvisos();
+  if (L?.length) avPon(L.map(a => ({ a, v: { ...AVI.ve(a, LANG), ...a.v } })));
 }
+function avPon(X) { AVQ.cola = AVQ.cola.filter(x => !X.some(y => y.a.tag && y.a.tag === x.a.tag)).concat(X); avSale(); }
+function avSale() {
+  clearTimeout(AVQ.t); if (!AVQ.cola.length || AVQ.sale) return;
+  if (avOcupado()) { AVQ.t = setTimeout(avSale, 1200); return; }
+  const X = AVQ.cola.splice(0), logro = X.find(x => x.v.k === 'meta');
+  if (logro && X.length > 1) AVQ.cola = X.filter(x => x !== logro);   // lo que acaba de lograr va primero y solo
+  avMuestra(logro ? [logro] : X); sonido(logro ? 'logro' : 'aviso'); navigator.vibrate?.(logro ? [60, 60, 60, 60, 220] : AV_VIBRA); if (logro) avLluvia();
+  if (X.some(x => x.a.ir === 'red') || mode === 'red') typeof redMiraAvisos === 'function' && redMiraAvisos();
+}
+const avFig = (x, g = x.g) => avBrinco() ? BRINCO.svg(g) : `<span class="avF ${AVI.K[x.k][1]}"><svg class="ic" aria-hidden="true"><use href="#i-${x.ico}"/></svg></span>`;
+function avMuestra(X) {
+  const d = document.createElement('div'), x = X[0].v, uno = X.length === 1, cart = uno && x.car, br = avBrinco(), cerrar = T('Cerrar'), xb = `<button type="button" class="avX" aria-label="${esc(cerrar)}"><svg class="ic" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
+  d.className = `avN ${cart ? 'avCar av-' + x.k : uno ? 'avChi' : 'avVar'}${br ? ' avBr' : ''}`; d.setAttribute('role', 'status'); d.setAttribute('translate', 'no');
+  if (cart) { const n = x.dato.length, fs = x.uni && n < 5 ? 74 : Math.max(24, Math.min(56, Math.round((br ? 372 : 520) / n)));
+    d.innerHTML = `<div class="avCab"><svg class="avLogo" viewBox="0 0 404 386" aria-hidden="true"><rect x="0" y="186" width="52" height="200" rx="26"/><rect x="88" y="46" width="52" height="200" rx="26"/><rect x="176" y="0" width="52" height="200" rx="26"/><rect x="264" y="46" width="52" height="200" rx="26"/><rect x="352" y="186" width="52" height="200" rx="26"/></svg>
+      ${br ? `<span class="avB3">${BRINCO.svg(x.g)}</span>` : ''}<div class="avDat"><small>${esc(x.sup)}</small><strong style="font-size:${fs}px">${esc(x.dato)}${x.uni ? `<i>${esc(x.uni)}</i>` : ''}</strong>${x.det ? `<span class="${x.uni ? 'avNom' : ''}">${esc(x.det)}</span>` : ''}${x.niv ? `<em aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i${i < x.niv ? ' class="s"' : ''}></i>`).join('')}</em>` : ''}</div>${xb}</div><div class="avPie"><p>${esc(x.p || x.c)}</p><button type="button" class="avVer">${esc(x.b)}</button></div>`;
+  } else if (uno) d.innerHTML = `<span class="avFi">${avFig(x)}</span><div class="avTx"><b>${esc(x.t)}</b>${x.c ? `<p>${esc(x.c)}</p>` : ''}</div><button type="button" class="avVer" aria-label="${esc(x.b)}">${LANG === 'en' ? 'View' : 'Ver'}</button>${xb}`;
+  else { const j = AVI.junta(X.map(y => y.v), LANG), R = X.slice().reverse().sort((p, q) => q.v.car - p.v.car).slice(0, 3);
+    d.innerHTML = `<div class="avVt"><span class="avFi">${avFig({ k: 'app', ico: 'campana', g: 'saluda' })}</span><b>${esc(j.t)}</b>${xb}</div>${R.map((y, i) => `<button type="button" class="avLi" data-av="${i}"><span class="avF ${AVI.K[y.v.k][1]}"><svg class="ic" aria-hidden="true"><use href="#i-${y.v.ico}"/></svg></span><span>${esc(y.v.t)}</span></button>`).join('')}${X.length > 3 ? `<small>${esc({ es: `y ${X.length - 3} más`, en: `and ${X.length - 3} more`, pt: `e mais ${X.length - 3}` }[LANG])}</small>` : ''}`;
+    d.querySelectorAll('.avLi').forEach(b => b.onclick = () => ve(R[+b.dataset.av])); }
+  let t, fin = false; const dura = cart ? 9000 : uno ? 6500 : 10000;
+  const quita = () => { if (fin) return; fin = true; clearTimeout(t); d.classList.add('fuera'); setTimeout(() => { d.remove(); AVQ.sale = 0; AVQ.t = setTimeout(avSale, 500); }, 260); };
+  const ve = y => { if (fin) return; quita(); if (y.a.fn) y.a.fn(); else avisoIr(y.a.ir); };
+  const cuenta = () => { clearTimeout(t); if (!fin) t = setTimeout(quita, dura); };
+  d.querySelector('.avX').onclick = e => { e.stopPropagation(); quita(); };
+  if (uno) d.onclick = () => ve(X[0]);   // toda la tarjeta lleva a lo avisado
+  let y0 = null; d.addEventListener('pointerdown', e => { y0 = e.clientY; clearTimeout(t); }); d.addEventListener('pointermove', e => { if (y0 != null && y0 - e.clientY > 28) quita(); });   // deslizar hacia arriba la quita
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave', 'focusout']) d.addEventListener(ev, () => { y0 = null; cuenta(); }); d.addEventListener('focusin', () => clearTimeout(t));
+  AVQ.sale = 1; $$('.avN').forEach(n => n.remove()); document.body.append(d); cuenta();
+}
+function avLluvia() {   // lluvia de luz detrás del cartel de un logro
+  $('.celebra')?.remove(); if (sinMov()) return;
+  const d = document.createElement('div'), C = ['var(--acc)', 'var(--cyan)', 'var(--gold)', '#fff']; d.className = 'celebra'; d.setAttribute('aria-hidden', 'true');
+  d.innerHTML = '<i></i><i></i><i></i>' + Array.from({ length: 40 }, (_, i) => `<b style="--a:${i * 9 + Math.round(Math.random() * 8)}deg;--r:${120 + Math.round(Math.random() * 140)}px;--t:${(1 + Math.random() * .8).toFixed(2)}s;--c:${C[i % 4]}"></b>`).join('');
+  document.body.append(d); setTimeout(() => d.remove(), 3200);
+}
+// si la persona deja la app con avisos esperando, salen como notificación del teléfono (los logros no: ya los ve al volver)
+document.addEventListener('visibilitychange', () => { if (!document.hidden) return avSale();
+  const L = AVQ.cola.filter(x => x.v.k !== 'meta' && !x.a.fn).map(x => x.a); if (!L.length || !pushCfg() || NATIVE || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+  const sw = navigator.serviceWorker?.controller; if (sw) { AVQ.cola = AVQ.cola.filter(x => !L.includes(x.a)); sw.postMessage({ avPend: L }); } });
+try { caches.open('saltolab-modelos').then(c => c.put('./__lang', new Response(LANG))).catch(() => {}); } catch {}   // sw.js no puede ver el idioma elegido
 function avisoIr(k) {
   if (k === 'videos') vidIr();
   else if (k === 'equipo') { setMode(localStorage.getItem('saltolab_perfil') === 'coach' ? 'cmp' : 'home'); scrollTo({ top: 0 }); }
   else if (k === 'red') setMode('red');
+  else if (k === 'prog') { setMode('prog'); scrollTo({ top: 0 }); }
   else if (k === 'compe') { setMode('home'); const x = $('#ccComp'); x?.firstChild ? x.scrollIntoView({ block: 'center' }) : scrollTo({ top: 0 }); }   // competición nueva
   else if (k === 'opiniones') modsCarga().then(() => typeof opRecibidas === 'function' && opRecibidas());
   else if (typeof masDond === 'object' && !['home', 'plan'].includes(k) && masDond[k]) { setMode('home'); masIr(k); }
@@ -9532,25 +9577,17 @@ function escanea() {   // una línea de luz sube por la figura y los datos apare
   f.classList.remove('escanea'); void f.offsetWidth; f.classList.add('escanea');
   clearTimeout(escanea.t); escanea.t = setTimeout(() => f.classList.remove('escanea'), 2200);
 }
-function celebra(tit, partes) {   // lluvia de luz y una tarjeta con el logro; con «reducir movimiento» solo la tarjeta
-  $('.celebra')?.remove();
-  const d = document.createElement('div'), q = sinMov(), C = ['var(--acc)', 'var(--cyan)', 'var(--gold)', '#fff'];
-  d.className = 'celebra'; d.setAttribute('role', 'status');
-  d.innerHTML = (q ? '' : '<i></i><i></i><i></i>' + Array.from({ length: 40 }, (_, i) => `<b style="--a:${i * 9 + Math.round(Math.random() * 8)}deg;--r:${120 + Math.round(Math.random() * 140)}px;--t:${(1 + Math.random() * .8).toFixed(2)}s;--c:${C[i % 4]}"></b>`).join(''))
-    + `<div class="celTxt"><svg class="ic" aria-hidden="true"><use href="#i-trofeo"/></svg><small>${esc(tit)}</small><strong>${partes.map(x => `<span>${esc(x)}</span>`).join(' ')}</strong></div>`;
-  document.body.append(d); navigator.vibrate?.([60, 60, 60, 60, 220]); sonido('logro');
-  setTimeout(() => d.remove(), 3200);
-}
+const celebra = (tit, d) => avPon([{ a: { ir: 'prog', tag: 'logro:' + tit + d.det }, v: AVI.meta(T(tit), { p: { es: 'Era lo que te habías propuesto.', en: 'That’s what you set out to do.', pt: 'Era o que você tinha se proposto.' }[LANG], b: { es: 'Ver mi progreso', en: 'View my progress', pt: 'Ver meu progresso' }[LANG], ...d }) }]);   // un cartel con el logro
 function logros() {   // compara los retos y objetivos cumplidos con los ya celebrados (por atleta, en este teléfono)
   const a = athlete(); if (!a || db.ro) return;
   const mine = r => r.athlete === a.id, wk = t => Math.floor((Date.parse(t) / 864e5 + 3) / 7), w0 = wk(new Date().toISOString()), got = [];
   const plN = db.plans.filter(x => mine(x) && wk(x.date) === w0 && x.type !== 'Descanso').length, goalS = plN || 3;
-  if (new Set(db.sessions.filter(x => mine(x) && wk(x.date) === w0).map(x => dayKey(x.date))).size >= goalS) got.push(['s' + w0, '¡Reto cumplido!', [`${goalS} sesiones esta semana`]]);
+  if (new Set(db.sessions.filter(x => mine(x) && wk(x.date) === w0).map(x => dayKey(x.date))).size >= goalS) got.push(['s' + w0, '¡Reto cumplido!', { dato: String(goalS), det: { es: goalS === 1 ? 'sesión esta semana' : 'sesiones esta semana', en: goalS === 1 ? 'session this week' : 'sessions this week', pt: goalS === 1 ? 'sessão esta semana' : 'sessões esta semana' }[LANG] }]);
   const cj = db.jumps.filter(j => mine(j) && j.type === 'CMJ' && !(j.load > 0)), p4 = cj.filter(j => wk(j.date) < w0 && wk(j.date) >= w0 - 4).map(j => j.h), nw = cj.filter(j => wk(j.date) === w0).map(j => j.h);
-  if (p4.length && nw.length && Math.max(...nw) >= Math.max(...p4) + 1) got.push(['c' + w0, '¡Reto cumplido!', [`CMJ de ${fx(Math.max(...p4) + 1, 1, 'cm')}`]]);
+  if (p4.length && nw.length && Math.max(...nw) >= Math.max(...p4) + 1) got.push(['c' + w0, '¡Reto cumplido!', { dato: fx(Math.max(...p4) + 1, 1), uni: 'cm', det: T('Salto CMJ') }]);
   const gs = db.goals.filter(mine).sort((x, y) => y.u - x.u).filter((g, i, L) => L.findIndex(h => h.metric === g.metric) === i);
   if (gs.length) { const MS = metrics(a.id);
-    gs.forEach(g => { const m = MS.find(x => x.label === g.metric); if (m && goalStatus(g, m, a.id).reached) got.push(['g' + g.id, '¡Objetivo cumplido!', [g.metric, fx(g.target, m.dec, m.unit)]]); }); }
+    gs.forEach(g => { const m = MS.find(x => x.label === g.metric); if (m && goalStatus(g, m, a.id).reached) got.push(['g' + g.id, '¡Objetivo cumplido!', { dato: fx(g.target, m.dec), uni: m.unit, det: T(g.metric) }]); }); }
   let S; try { S = JSON.parse(localStorage.getItem('saltolab_logros') || '{}'); } catch { S = {}; }
   const seen = S[a.id], nuevo = seen ? got.filter(x => !seen.includes(x[0])) : [];   // la primera vez solo se anota, sin celebrar lo de antes
   if (seen && !nuevo.length) return;
