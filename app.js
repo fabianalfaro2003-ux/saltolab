@@ -9235,6 +9235,9 @@ $('#meMSport').onclick = () => { meClose(); editSport(sportTarget()); };
 $('#meMEdit').onclick = () => { meClose(); $('#perfBtn').click(); };
 $('#meMRole').onclick = e => { meClose(); pickPerf(e.target.dataset.to); };
 $('#meMOut').onclick = () => { meClose(); if (auth()) $('#accOut').click(); else $('#loginDlg').showModal(); };
+// todo lo de este teléfono: atletas y registros («saltolab»), ajustes («saltolab_…»), rutas GPS y fotos. Solo queda el idioma
+const borraLs = () => Object.keys(localStorage).filter(k => /^saltolab(_|$)/.test(k) && k !== 'saltolab_lang').forEach(k => localStorage.removeItem(k));
+const borraTel = async () => { borraLs(); if (window.indexedDB) for (const n of Object.keys(MUD_BD)) try { await mudBd(n, 'readwrite', s => [s.clear()]); } catch (e) { logErr('borrar ' + n + ': ' + e.message); } };
 $('#meMDel').onclick = async () => { meClose();
   const c = coach();
   const t = 'Se borrarán tu cuenta y tus datos en la nube y en este teléfono: atletas, registros, perfil y avisos. No se puede deshacer.'
@@ -9245,8 +9248,8 @@ $('#meMDel').onclick = async () => { meClose();
     await rpc('sl_account_delete', {}, await authTok());
     const pc = pushCfg(); if (pc) try { await rpc('sl_push_del', { endpoint: pc.ep }); } catch {}
     try { await (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription())?.unsubscribe(); } catch {}
-    Object.keys(localStorage).filter(k => k.startsWith('saltolab_') && k !== 'saltolab_lang').forEach(k => localStorage.removeItem(k));
-    await aviso('Tu cuenta y tus datos se borraron.'); location.reload();
+    await borraTel();
+    await aviso('Tu cuenta y tus datos se borraron.'); borraLs(); location.reload();   // otra vez: algo pudo guardarse mientras el aviso estaba abierto
   } catch (e) { alert('No se pudo borrar la cuenta: ' + e.message + '. Revisa la conexión e inténtalo de nuevo.'); }
 };
 const meTool = (name, el) => { meClose(); setMode('tools'); toolOpen(TOOLS.find(x => x.t.startsWith(name))); if (el) $(el).scrollIntoView({ block: 'center' }); };
