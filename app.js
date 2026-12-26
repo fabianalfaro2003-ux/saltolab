@@ -4743,6 +4743,7 @@ navigator.storage?.persist?.();
 // El servidor solo se usa con el código del equipo; las tablas no son accesibles directamente.
 const SB_URL = 'https://vropwhnzmdqiigrtiapr.supabase.co', SB_KEY = 'sb_publishable_SSB1Uxgk3yCq_S0HM0PT4Q_zBDUXF7A';
 async function rpc(fn, args, tok) {
+  return demoRpc(fn, args);
   const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
     method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(args) });
   const body = await r.json().catch(() => null);
