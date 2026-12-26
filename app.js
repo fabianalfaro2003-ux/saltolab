@@ -7880,11 +7880,11 @@ async function roLista() {   // los códigos que hay, con un botón para quitar 
 }
 const roDe = () => db.athletes.filter(a => a.id !== selfId() && a.name !== 'Atleta 1');
 function roElige() {   // de quién será el código
-  const A = roDe().sort((x, y) => x.name.localeCompare(y.name)), yo = athlete()?.id;
+  const A = roDe().sort((x, y) => x.name.localeCompare(y.name));   // ninguno viene marcado: así no se comparte otro sin querer
   const run = () => new Promise(res => {
     const d = $('#msgDlg'); if (!d) return res(null);
     d.innerHTML = `<h2 class="msgTit">¿A quién verá la familia?</h2><p class="mut" style="margin:0">Elige un atleta. Si son hermanos, puedes marcar hasta 4.</p>
-      <div class="coChk roChk">${A.map(a => `<label class="chk"><input type="checkbox" value="${esc(a.id)}"${a.id === yo ? ' checked' : ''}> <span translate="no">${esc(a.name)}</span></label>`).join('')}</div><p class="msgErr" id="roErr"></p>
+      <div class="coChk roChk">${A.map(a => `<label class="chk"><input type="checkbox" value="${esc(a.id)}"> <span translate="no">${esc(a.name)}</span></label>`).join('')}</div><p class="msgErr" id="roErr"></p>
       <div class="msgBtns"><button type="button" id="msgNo">Cancelar</button><button type="button" id="msgSi" class="mark set">Crear código</button></div>`;
     let hecho = false; const fin = v => { if (hecho) return; hecho = true; d.onclose = null; if (d.open) d.close(); res(v); };
     d.querySelector('#msgSi').onclick = () => { const v = [...d.querySelectorAll('.roChk input:checked')].map(x => x.value);
