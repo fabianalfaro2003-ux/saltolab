@@ -9999,16 +9999,20 @@ function hechoTras() {   // la llama persist(): solo cuenta si se guardó justo 
 // Aceptar la política de privacidad antes de usar la app: lo piden las condiciones de YouTube para incrustar sus videos.
 // Vale para todos, con cuenta o sin ella. La casilla empieza sin marcar. Si la política cambia en algo importante, sube PRIV_V y se vuelve a pedir.
 const PRIV_V = '2026-12-26';
-const privOk = () => { try { return JSON.parse(localStorage.getItem('saltolab_priv') || 'null')?.v === PRIV_V; } catch { return false; } };
+let privSes = false;   // si el teléfono no deja guardar (modo privado, almacenamiento lleno), vale al menos para esta sesión
+const privOk = () => { if (privSes) return true; try { return JSON.parse(localStorage.getItem('saltolab_priv') || 'null')?.v === PRIV_V; } catch { return false; } };
 (() => {
   const d = $('#privDlg'); if (!d || privOk()) return;
-  const ck = $('#privCk'), bt = $('#privOk');
+  if (typeof mudVieja === 'function' && mudVieja()) return;   // la dirección vieja solo pasa los datos y desvía a la nueva, donde se pide
+  const ck = $('#privCk'), bt = $('#privOk'), ln = d.querySelector('a[href="privacidad.html"]');
+  if (ln && window.Capacitor?.isNativePlatform?.()) ln.href = 'https://impetuapp.com/privacidad.html';   // en la app de Android se abre en el navegador y «atrás» vuelve
   ck.checked = false; bt.disabled = true;
   ck.onchange = () => { bt.disabled = !ck.checked; };
   d.addEventListener('cancel', e => e.preventDefault());   // no se cierra con Escape ni con el botón atrás
   const arriba = () => { if (privOk()) return; if (d.open) d.close(); d.showModal(); };   // siempre por encima de las otras ventanas del primer uso
+  d.addEventListener('close', () => { if (!privOk()) setTimeout(arriba, 0); });   // si el navegador la cierra igual (atrás dos veces), vuelve a salir
   const obs = new MutationObserver(m => { if (privOk()) return obs.disconnect(); if (m.some(r => r.target !== d && r.target.open)) arriba(); });
-  bt.onclick = () => { if (!ck.checked) return; localStorage.setItem('saltolab_priv', JSON.stringify({ v: PRIV_V, t: Date.now() })); obs.disconnect(); d.close(); };
+  bt.onclick = () => { if (!ck.checked) return; privSes = true; try { localStorage.setItem('saltolab_priv', JSON.stringify({ v: PRIV_V, t: Date.now() })); } catch {} obs.disconnect(); d.close(); };
   obs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
   arriba();
 })();
