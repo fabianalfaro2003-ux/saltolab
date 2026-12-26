@@ -5003,7 +5003,9 @@ async function sync() {
     // 2) bajar lo que cambió en el servidor (el servidor repite los últimos 5 min por seguridad)
     const since0 = db.pulledAt ?? '1970-01-01T00:00:00Z', ORD = 'updated_at.asc,id.asc', got = await (db.rol ? rpcTodo('sl_c_pull', { token: db.team, since: since0 }, ORD) : db.ro ? rpcTodo('sl_ro_pull', { token: db.team, since: since0 }, ORD) : rpcTodo('sl_pull', { code: db.team, since: since0 }, ORD));
     if (got.length) db.pulledAt = got.reduce((m, x) => x.updated_at > m ? x.updated_at : m, '');
+    const grpDe = () => db.athletes.map(a => a.grp).join(), g0 = grpDe();
     changed = merge(got) || changed;
+    if (roFam() && since0 > '2001' && grpDe() !== g0) { db.pulledAt = null; syncAgain = true; }   // cambió de equipo: se baja todo otra vez, con las competiciones de su equipo nuevo
     db.syncedAt = Date.now(); persistLocal();
     if (changed) { renderAthletes(); refresh(); }
     syncState(db.ro ? 'Solo lectura' : rej.length ? 'Sincronizado · hay cambios que solo hace el entrenador principal' : 'Sincronizado');
@@ -5012,7 +5014,9 @@ async function sync() {
     if (typeof mqSync === 'function') mqSync();   // mensualidades: aparte, solo con el código del entrenador principal
     accSave().catch(() => {}); pushSave().catch(() => {});
   } catch (e) {
-    syncState('Error'); $('#teamErr').textContent = 'No se pudo sincronizar: ' + e.message;
+    const fin = roFam() && /retirado|no encontrado/.test(e.message);   // el entrenador quitó este código
+    syncState('Error'); $('#teamErr').textContent = fin ? RO_FIN : 'No se pudo sincronizar: ' + e.message;
+    if (fin && roAvisado !== db.team) { roAvisado = db.team; aviso(RO_FIN); }
   } finally {
     syncing = false;
     if (syncAgain) { syncAgain = false; sync(); }
@@ -5090,7 +5094,7 @@ function showTeam() {
   $('#teamOff').classList.toggle('hide', !!db.team); $('#teamOn').classList.toggle('hide', !db.team);
   $('#teamShow').textContent = db.team ?? ''; syncState($('#syncState').textContent);
   $('#athLinkName').textContent = athlete().name; $('#athLinkOut').classList.add('hide');
-  $('#teamEdit').classList.toggle('hide', !!db.ro || !!db.rol); $('#roNote').classList.toggle('hide', !db.ro || !!db.rol); $('#roShow').classList.add('hide');
+  $('#teamEdit').classList.toggle('hide', !!db.ro || !!db.rol); $('#roNote').classList.toggle('hide', !db.ro || !!db.rol); roLista();
   // entrenador invitado: entra con su propia clave, que no se muestra ni se comparte
   $('#teamCodeBox').classList.toggle('hide', !!db.rol); $('#teamCopy').classList.toggle('hide', !!db.rol); $('#teamRolNote').classList.toggle('hide', !db.rol);
   if (db.rol) $('#teamRolNote').textContent = T(db.rol === 'lector' ? 'Entras para ver los datos con tu propia clave: no necesitas código.' : 'Entras como ayudante con tu propia clave: no necesitas código.') + (db.chead ? ' ' + T(`Entrenador principal: ${db.chead}.`) : '');
@@ -5105,19 +5109,34 @@ function dropUntouchedDefault() {
   const a = db.athletes;
   if (a.length === 1 && a[0].name === 'Atleta 1' && !db.jumps.length && !db.sprints.length) db.athletes = [];
 }
-async function enterTeam(code, create) {
+// código de solo lectura: este teléfono solo mira al atleta de ese código. Al dejarlo o cambiarlo se quita lo que bajó, y lo que ya era de este teléfono se queda (db.roMio)
+function roFam() { return !!db.ro && !db.rol; }   // función: el muro la usa al arrancar
+const RO_FIN = 'Este código de solo lectura ya no sirve. Pide uno nuevo al entrenador.';
+let roAvisado = '';
+function roLimpia() {
+  if (!db.roMio) return; const M = new Set(db.roMio);
+  for (const get of Object.values(LISTS)) { const L = get(), q = L.filter(x => M.has(x.id)); if (q.length !== L.length) L.splice(0, L.length, ...q); }
+  db.deleted = db.deleted.filter(d => M.has(d.id)); delete db.roMio;
+}
+async function enterTeam(code, create, soloRo) {
   $('#teamErr').textContent = ''; let ro = false;
   try {
+    if (soloRo) throw new Error('no encontrado');
     if (create) await rpc('sl_create_team', { code });
     else await rpc('sl_pull', { code, since: new Date().toISOString() });   // comprueba que el código existe
   } catch (e) {
-    if (!create && /no encontrado/.test(e.message)) try { await rpc('sl_ro_pull', { token: code, since: new Date().toISOString() }); ro = true; } catch {}
+    if (!create && /no encontrado/.test(e.message)) try { await rpc('sl_ro_pull', { token: code, since: new Date().toISOString() }); ro = true; }
+      catch (x) { if (soloRo || /retirado/.test(x.message)) { $('#teamErr').textContent = /retirado|no encontrado/.test(x.message) ? RO_FIN : 'Error: ' + x.message; return; } }
     if (!ro) { $('#teamErr').textContent = /no encontrado/.test(e.message) ? 'Ese código de equipo no existe.' : 'Error: ' + e.message; return; }
   }
+  if (roFam()) roLimpia();
   if (!create) dropUntouchedDefault();
+  if (ro) db.roMio = Object.values(LISTS).flatMap(get => get().map(x => x.id)).concat(db.deleted.map(d => d.id));
   ['rol', 'cid', 'chead', 'cgrps', 'cname'].forEach(k => delete db[k]);
   Object.assign(db, { team: code, ro, pushedAt: 0, pulledAt: null }); persistLocal(); cCuerpo();
-  showTeam(); await sync(); renderAthletes(); refresh();
+  if (create) showTeam();
+  await sync(); renderAthletes(); refresh();   // al unirse, la ventana se pinta después de bajar los datos: antes creaba un «Atleta 1» vacío
+  showTeam();
 }
 $('#teamBtn').onclick = () => { $('#teamErr').textContent = ''; showTeam(); showCoach(); renderGroups(); $('#teamDlg').showModal(); };
 $('#teamClose').onclick = () => $('#teamDlg').close();
@@ -5132,8 +5151,11 @@ $('#teamCopy').onclick = () => navigator.clipboard?.writeText(db.team).then(() =
 $('#teamSync').onclick = sync;
 $('#teamLeave').onclick = async () => {
   if (db.rol) return $('#coSalir').onclick();
-  if (!await pregunta('Este teléfono dejará de sincronizar. Los datos que ya tiene se quedan aquí. ¿Continuar?')) return;
+  const fam = roFam() && !!db.roMio;
+  if (!await pregunta(fam ? 'Este teléfono dejará de ver estos datos y se quitarán de aquí. ¿Continuar?' : 'Este teléfono dejará de sincronizar. Los datos que ya tiene se quedan aquí. ¿Continuar?')) return;
+  if (fam) roLimpia();
   Object.assign(db, { team: null, ro: false, pushedAt: null, pulledAt: null, syncedAt: null }); persistLocal(); showTeam(); syncState('Sin sincronizar');
+  if (fam) { renderAthletes(); refresh(); }
 };
 // ======================= herramientas del entrenador =======================
 const SORT_DESC = (x, y) => x.date < y.date ? 1 : -1;
@@ -5710,7 +5732,7 @@ async function loadTW() {
   } catch {}
 }
 function renderWall() {
-  const on = mode === 'home' && !!(db.team || coach()); $('#wallCard').classList.toggle('hide', !on); if (!on) return;
+  const on = mode === 'home' && !!(db.team && !roFam() || coach()); $('#wallCard').classList.toggle('hide', !on); if (!on) return;
   const W = db.team ? db : TW; if (!W) return $('#wList').innerHTML = '<p class="mut">Cargando…</p>';
   const boss = localStorage.getItem('saltolab_perfil') === 'coach', P = [...W.posts].sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 30);
   $('#wList').innerHTML = P.map(p => { const K = W.kudos.filter(k => k.act === p.id), C = W.cmts.filter(c => c.act === p.id).sort((x, y) => x.date < y.date ? -1 : 1), mine = K.some(k => k.dev === devId());
@@ -7841,18 +7863,70 @@ function renderLoadPerf() {
 $('#lpMetric').onchange = renderLoadPerf;
 $('#sugRpe').oninput = calcLoad;
 
-// --- código de solo lectura (ayudantes, padres) ---
+// --- código de solo lectura para la familia: cada uno enseña solo al atleta (o a los hermanos, hasta 4) que elige el entrenador ---
+const roNoms = ids => ids.map(id => db.athletes.find(a => a.id === id)?.name).filter(Boolean).join(', ');
+var roN = 0;   // var: showTeam puede correr antes de esta línea al arrancar
+async function roLista() {   // los códigos que hay, con un botón para quitar cada uno (el código en sí no se guarda, así que no se puede volver a ver)
+  const box = $('#roList'), n = ++roN; if (TEAMV !== 'tel' || !db.team || db.ro || db.rol || !navigator.onLine) return box.innerHTML = '';
+  let L; try { L = await rpc('sl_ro_list', { code: db.team }); } catch { if (n === roN) box.innerHTML = ''; return; }
+  if (n !== roN) return;
+  box.innerHTML = L.map(c => { const N = roNoms(c.aths || []);
+    return `<div class="coF"><span class="av">${avHtml(db.athletes.find(a => a.id === c.aths?.[0])?.foto, N || '?')}</span><span>${N ? `<b translate="no">${esc(N)}</b>` : '<b>Código que ya no sirve</b>'}<small>${esc(T('Creado el'))} ${new Date(c.creado).toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' })}</small></span><button data-roq="${esc(c.id)}">Quitar</button></div>`; }).join('');
+  $$('[data-roq]').forEach(b => b.onclick = async () => { const c = L.find(x => x.id === b.dataset.roq), N = roNoms(c.aths || []);
+    if (N && !await pregunta(`¿Quitar el código de ${N}? Quien lo tenga dejará de ver sus datos.`, { si: 'Quitar', peligro: true })) return;
+    $('#teamErr').textContent = ''; try { await rpc('sl_ro_del', { code: db.team, id: c.id }); } catch (e) { $('#teamErr').textContent = 'Error: ' + e.message; }
+    roLista(); });
+}
+const roDe = () => db.athletes.filter(a => a.id !== selfId() && a.name !== 'Atleta 1');
+function roElige() {   // de quién será el código
+  const A = roDe().sort((x, y) => x.name.localeCompare(y.name)), yo = athlete()?.id;
+  const run = () => new Promise(res => {
+    const d = $('#msgDlg'); if (!d) return res(null);
+    d.innerHTML = `<h2 class="msgTit">¿A quién verá la familia?</h2><p class="mut" style="margin:0">Elige un atleta. Si son hermanos, puedes marcar hasta 4.</p>
+      <div class="coChk roChk">${A.map(a => `<label class="chk"><input type="checkbox" value="${esc(a.id)}"${a.id === yo ? ' checked' : ''}> <span translate="no">${esc(a.name)}</span></label>`).join('')}</div><p class="msgErr" id="roErr"></p>
+      <div class="msgBtns"><button type="button" id="msgNo">Cancelar</button><button type="button" id="msgSi" class="mark set">Crear código</button></div>`;
+    let hecho = false; const fin = v => { if (hecho) return; hecho = true; d.onclose = null; if (d.open) d.close(); res(v); };
+    d.querySelector('#msgSi').onclick = () => { const v = [...d.querySelectorAll('.roChk input:checked')].map(x => x.value);
+      if (!v.length || v.length > 4) return d.querySelector('#roErr').textContent = msgTxt(v.length ? 'Marca 4 como mucho.' : 'Marca un atleta.'); fin(v); };
+    d.querySelector('#msgNo').onclick = () => fin(null); d.onclose = () => fin(null); d.showModal();
+  });
+  return MSG.q = MSG.q.then(run, run);
+}
+function roCodigo(N, code) {
+  const run = () => new Promise(res => {
+    const d = $('#msgDlg'); if (!d) return res(); const url = appUrl() + '#ver=' + code;
+    d.innerHTML = `<h2 class="msgTit">Código para la familia de <span translate="no">${esc(N)}</span></h2>
+      <p class="mut" style="margin:0">Comparte el enlace: al abrirlo verán solo sus datos, sin poder cambiar nada. Guárdalo ahora, porque no se vuelve a mostrar.</p>
+      <p class="coCode" translate="no">${esc(code)}</p><p class="msgErr" id="roErr"></p>
+      <div class="msgBtns"><button type="button" id="msgNo">Cerrar</button><button type="button" id="msgSi" class="mark set">Compartir</button></div>`;
+    let hecho = false; const fin = () => { if (hecho) return; hecho = true; d.onclose = null; if (d.open) d.close(); res(); };
+    d.querySelector('#msgSi').onclick = async () => {
+      try { await navigator.share({ title: 'Ímpetu', text: `Mira en Ímpetu el entrenamiento de ${N}`, url }); }
+      catch (e) { if (e.name !== 'AbortError') try { await navigator.clipboard.writeText(url); d.querySelector('#roErr').textContent = msgTxt('Enlace copiado ✓'); } catch {} } };
+    d.querySelector('#msgNo').onclick = fin; d.onclose = fin; d.showModal();
+  });
+  return MSG.q = MSG.q.then(run, run);
+}
 $('#roMk').onclick = async () => {
-  const code = newCode(); $('#teamErr').textContent = '';
-  try { await rpc('sl_ro_set', { code: db.team, token: code }); } catch (e) { return $('#teamErr').textContent = 'Error: ' + e.message; }
-  $('#roShow').textContent = code; $('#roShow').classList.remove('hide');
-  const note = 'Anótalo: no se vuelve a mostrar. El código anterior de solo lectura deja de funcionar.';
-  try { await navigator.clipboard.writeText(code); $('#teamErr').textContent = 'Código copiado ✓ ' + note; } catch { $('#teamErr').textContent = note; }
+  $('#teamErr').textContent = '';
+  if (!roDe().length) return $('#teamErr').textContent = 'Añade primero un atleta.';
+  const aths = await roElige(); if (!aths) return; const code = newCode();
+  await sync();   // que el atleta ya esté en el servidor
+  try { await rpc('sl_ro_mk', { code: db.team, token: code, aths }); } catch (e) { return $('#teamErr').textContent = 'Error: ' + e.message; }
+  await roCodigo(roNoms(aths), code); roLista();
 };
-$('#roOff').onclick = async () => {
-  try { await rpc('sl_ro_set', { code: db.team, token: null }); $('#roShow').classList.add('hide'); $('#teamErr').textContent = 'Código de solo lectura revocado ✓'; }
-  catch (e) { $('#teamErr').textContent = 'Error: ' + e.message; }
-};
+// la familia abre el enlace: solo mira. No necesita cuenta ni pasa por las preguntas del primer uso
+async function roEntra(code) {
+  if (db.team && !roFam() && !await pregunta('Este teléfono ya sincroniza otros datos. Si sigues, dejará de sincronizarlos (no se borran). ¿Continuar?')) return;
+  if (!await pregunta('Vas a ver los datos de un atleta en modo solo lectura: puedes mirar, pero no cambiar nada.', { si: 'Ver los datos' })) return;
+  await enterTeam(code, false, true);
+  if (db.team !== code) return aviso($('#teamErr').textContent);
+  if (!perf) localStorage.setItem('saltolab_perfil', 'coach');
+  if (!localStorage.getItem('saltolab_auth')) localStorage.setItem('saltolab_noacc', '1');
+  location.reload();
+}
+{ const m = location.hash.match(/^#ver=([A-Za-z0-9-]{12,14})$/);
+  if (m) { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => roEntra(m[1].toUpperCase()), 300); } }
 
 renderAthletes();
 buildSprintMarks();
@@ -9162,6 +9236,7 @@ async function accEnter(j) {
     if (k.me) localStorage.setItem('saltolab_me', JSON.stringify(k.me));
     if (k.coach) setCoach({ ...k.coach, pushedAt: 0, from: [], seen: 0 });
     if (k.team && k.team !== db.team) { dropUntouchedDefault(); ['rol', 'cid', 'chead', 'cgrps', 'cname'].forEach(x => delete db[x]);
+      if (k.ro && !k.rol) db.roMio = Object.values(LISTS).flatMap(get => get().map(x => x.id));
       Object.assign(db, { team: k.team, ro: !!k.ro, pushedAt: 0, pulledAt: null, ...(k.rol ? { rol: k.rol, cid: k.cid, chead: k.chead, cgrps: k.cgrps ?? null } : {}) }); persistLocal(); }
     localStorage.setItem('saltolab_acck', JSON.stringify(k));
     await sync(); location.reload(); return;
