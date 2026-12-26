@@ -1257,10 +1257,21 @@ function depEjDe(sp, l, cat) {
   const eq = l.a && typeof clAspEj === 'function' ? clAspEj(sp, l.a, cat).filter(x => !solo.some(y => y[0] === x[0])).slice(0, 2) : [];
   return { solo, eq };
 }
+// lecciones sin figura animada: foto hecha con Gemini (deporte/<deporte>-<id>.webp) o foto real de Wikimedia Commons con autor y licencia
+const DEP_FOTO = { 'baloncesto:gancho': 1, 'raqueta:resto': 1, 'raqueta:dejada': 1, 'raqueta:salidapared': 1, 'raqueta:despeje': 1,
+  'velocidad:repartovuelta': ['e/ea', '400m_SF_1968_Olympics.jpg', 'Mario De Biasi (Mondadori)', 'Dominio público', 'Semifinal de 400 m en una pista de atletismo'],
+  'triatlon:rodearboya': ['1/1b', 'Quantico_Triathlon_150822-M-PO745-026.jpg', 'Lance Cpl. Jacqueline Garcia', 'Dominio público', 'Nadador de triatlón junto a una boya'],
+  'ciclismo:relevos': ['a/ad', 'Japan_Cup_Cycle_Road_Race_2019_PA200848.jpg', 'Fukumoto', 'CC BY-SA 4.0', 'Pelotón de ciclistas rodando a rueda'],
+  'bmx:saltorampa': ['f/fe', 'BMX_racing_action_photo.jpg', 'Fabrizio Tarizzo', 'CC BY-SA 3.0', 'Carrera de BMX pasando los saltos de la pista'] };
+function depFoto(sp, l) {
+  const f = DEP_FOTO[sp + ':' + l.id]; if (!f) return '';
+  if (Array.isArray(f)) return typeof wmFoto === 'function' ? wmFoto(f, 'depFig') : '';
+  return `<img class="ejFoto depFig" src="deporte/${sp}-${l.id}.webp" alt="${esc(depT(l.n))}" width="800" height="600" loading="lazy" decoding="async">`;
+}
 function depLecHtml(sp, l, n, a, clave) {
   const cat = a?.age ? clCatDeEdad(a.age) : 'adu', li = A => A.map(s => `<li>${esc(s)}</li>`).join('');
   const { solo, eq } = depEjDe(sp, l, cat), joven = l.min && a?.age && a.age < l.min;
-  const fig = l.fig && EJ_ANIM_DE['dep:' + l.fig] ? ejAnim('dep:' + l.fig, 'depFig') : '';
+  const fig = l.fig && EJ_ANIM_DE['dep:' + l.fig] ? ejAnim('dep:' + l.fig, 'depFig') : depFoto(sp, l);
   const nota = a ? depNotas(a.id, sp, l.id).at(-1) : null, niv = a ? depNivel(a.id, sp, l.id) : 0;
   return `<details class="depLec" data-dl="${esc(l.id)}"${DEPV.abierta === sp + ':' + l.id ? ' open' : ''}><summary><span class="depN">${n}</span><span><b>${esc(l.n)}</b><small>${esc(l.para)}</small>`
     + (clave || nota ? `<span class="depChips">${clave ? `<em class="depClave">${esc(depT('Clave para ti'))}</em>` : ''}${nota ? `<em class="depNotaC">${depNivHtml(niv)}</em>` : ''}</span>` : '')
@@ -1274,7 +1285,7 @@ function depLecHtml(sp, l, n, a, clave) {
     + (eq.length ? `<p class="ejGt">${esc(depT('Para practicarlo con el equipo'))}</p>${depEjHtml(eq, sp, cat)}` : '')
     + depNotaHtml(sp, l, a)
     + `<div class="vBtns izq">${a ? `<button class="mark set" data-dses="${esc(sp + ':' + l.id)}"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>${esc(depT('Hacer una sesión de esto hoy'))}</button>` : ''}`
-    + (a && fig ? `<button data-dcam="${esc(sp + ':' + l.id)}"><svg class="ic" aria-hidden="true"><use href="#i-camara"/></svg>${esc(depT('Compárate con la figura'))}</button>` : '')
+    + (a && l.fig && EJ_ANIM_DE['dep:' + l.fig] ? `<button data-dcam="${esc(sp + ':' + l.id)}"><svg class="ic" aria-hidden="true"><use href="#i-camara"/></svg>${esc(depT('Compárate con la figura'))}</button>` : '')
     + (a && depEsCoach() && depEq().length ? `<button data-dasig="${esc(sp + ':' + l.id)}"><svg class="ic" aria-hidden="true"><use href="#i-equipo"/></svg>${esc(depT('Asignar al equipo'))}</button>` : '')
     + `<button data-dgo="t:Vídeos para el entrenador"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>${esc(depT('Grábate y envíalo a tu entrenador'))}</button></div>`
     + `</div></details>`;
@@ -1442,7 +1453,7 @@ function depSesPasos(dl, a) {
   depAnimIni();
   const cat = a?.age ? clCatDeEdad(a.age) : 'adu', { solo, eq } = depEjDe(sp, l, cat), pon = depPon(sp, cat), li = A => A.map(s => `<li>${esc(s)}</li>`).join('');
   const E = perf === 'atleta' || !eq.length ? (solo.length ? solo : eq) : eq;
-  const fig = l.fig && EJ_ANIM_DE['dep:' + l.fig] ? ejAnim('dep:' + l.fig, 'depFig') : '';
+  const fig = l.fig && EJ_ANIM_DE['dep:' + l.fig] ? ejAnim('dep:' + l.fig, 'depFig') : depFoto(sp, l);
   const S = [[depT('Calentamiento'), esc(depT('10 min: trote suave, movilidad de tobillos, cadera y hombros, y el gesto sin balón o sin carga, primero despacio y cada vez más rápido.')), 600],
     [depT('Repasa el gesto') + ': ' + l.n, fig + `<ol class="ejPasosL">${li(l.p)}</ol><p class="ejGt">${esc(depT('Puntos clave'))}</p><ul class="ejOk">${li(l.k)}</ul>`, 0]];
   if (E.length) E.forEach(x => S.push([pon(x[0]), esc(pon(x[1])), 480]));
