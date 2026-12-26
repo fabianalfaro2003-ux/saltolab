@@ -114,7 +114,7 @@ addEventListener('load', () => {
     b.querySelector('button').onclick = mudSale; $('header').insertAdjacentElement('afterend', b); return; }
   // en la nueva: la opción queda en la pantalla de entrada y en Copia de seguridad
   const bt = () => Object.assign(document.createElement('button'), { type: 'button', textContent: mudL('Traer mis datos de la dirección anterior', 'Bring my data from the previous address', 'Trazer meus dados do endereço anterior'), onclick: mudEntra });
-  for (const s of ['#accSkip', '#bkMsg']) { const b = bt(); b.style.cssText = 'width:100%;margin-top:8px'; b.setAttribute('translate', 'no'); $(s)?.insertAdjacentElement('afterend', b); }
+  for (const s of ['.accSin > p', '#bkMsg']) { const b = bt(); if (s === '.accSin > p') b.className = 'mudBt'; else b.style.cssText = 'width:100%;margin-top:8px'; b.setAttribute('translate', 'no'); $(s)?.insertAdjacentElement('afterend', b); }
   let r = null; try { r = JSON.parse(sessionStorage.getItem('mudListo')); sessionStorage.removeItem('mudListo'); } catch {}
   if (r) aviso(mudL(`Listo: llegaron ${r.regs} registros${r.fotos ? ` y ${r.fotos} rutas o grupos de fotos` : ''}.`, `Done: ${r.regs} records${r.fotos ? ` and ${r.fotos} routes or photo sets` : ''} arrived.`, `Pronto: chegaram ${r.regs} registros${r.fotos ? ` e ${r.fotos} rotas ou grupos de fotos` : ''}.`)
     + (r.faltan ? ' ' + mudL(`${r.faltan} no se pudieron leer: no borres la app anterior y escríbenos.`, `${r.faltan} couldn’t be read: keep the previous app and write to us.`, `${r.faltan} não puderam ser lidos: não apague o app anterior e escreva para nós.`) : '')

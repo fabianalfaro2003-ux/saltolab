@@ -825,7 +825,7 @@ function entGuiada(a) {
     if (cd && GS.end) { const left = (GS.end - Date.now()) / 1000; cd.textContent = mmss(Math.max(0, left)); if (left <= 0) { GS.end = 0; navigator.vibrate?.([300, 100, 300]); say('Tiempo', true); } } }, 500);
 }
 // botón en la pantalla Hoy y en la tarjeta del entrenador
-function entBoton() { return `<div style="margin-top:6px"><button data-ent style="padding:4px 10px">${entIco('brujula')}${perf === 'coach' || esCoach() ? 'Entrenador: qué toca hoy y cómo darlo' : 'Tu entrenador: qué toca y cómo hacerlo'}</button> <button data-ica style="margin-top:6px;padding:4px 10px">${entIco('rayo')}Pregunta al entrenador (IA)</button></div>`; }
+function entBoton() { return `<div class="entB"><button data-ent>${entIco('brujula')}${perf === 'coach' || esCoach() ? 'Entrenador: qué toca hoy y cómo darlo' : 'Tu entrenador: qué toca y cómo hacerlo'}</button><button data-ica>${entIco('rayo')}Pregunta al entrenador (IA)</button></div>`; }
 document.addEventListener('click', e => { if (e.target.closest?.('[data-ent]')) { ENT.v = 'hoy'; vIr('entreno'); } });
 if (mode === 'home') renderHome();   // el botón del Entrenador aparece en Hoy (antes refresh() rehacía también Medir y Progreso)
 

@@ -15,6 +15,7 @@ const RC_DLG = { pnDlg: 'panel', asisDlg: 'asistente', teamDlg: 'equipos', gcDlg
 function rcClave(manual) {
   const ds = [...document.querySelectorAll('dialog[open]')].filter(d => d.id !== 'rcDlg');
   if (ds.length) return RC_DLG[ds.at(-1).id] ?? null;
+  if (!manual && !document.querySelector('#live')?.classList.contains('hide')) return null;   // con la cámara abierta no se tapa nada
   if (!manual && (document.querySelector('#intro') || document.body.classList.contains('vFull') || document.querySelector(':popover-open'))) return null;
   if (typeof mode === 'undefined') return null;
   const m = mode;
@@ -199,10 +200,10 @@ Object.assign(RCT, {
     u: 'Mide 2 o 3 saltos al empezar la semana. Si el CMJ cae más de un 5 a 10 % frente a tu media, estás cansado: baja la carga ese día.',
     m: 'La potencia y la fuerza explosiva, y ver si tu plan de fuerza está funcionando.',
     p: [['#type', 'Elige el tipo de salto: CMJ con contramovimiento, SJ desde sentadilla, Drop Jump y otros.'],
-      ['#howRec', 'Cómo poner la cámara: de lado, quieta y con todo el cuerpo a la vista.'],
       ['#liveBtn', 'Medir en vivo: la app detecta el salto sola, lo revisa cuadro por cuadro y te da la altura con su margen. Haz tres y verás el promedio.'],
       ['#camOpen', 'O graba un vídeo con la cámara del teléfono…'],
       ['#upBtn', '…o sube uno que ya tengas.'],
+      ['#howRec', 'Cómo poner la cámara: de lado, quieta y con todo el cuerpo a la vista.'],
       ['#cfgMore', 'Ajustes extra: fotogramas por segundo, cámara lenta y carga extra si saltas con peso.']] },
   sprint: { t: 'Medir el sprint', ic: 'correr',
     q: 'Mide tus sprints y sus parciales con un vídeo, sin células fotoeléctricas.',
@@ -233,7 +234,7 @@ Object.assign(RCT, {
       ['#ffChart', 'Forma, fatiga y frescura: si estás acumulando cansancio o llegas fresco.']] },
 
   prog: { t: 'Progreso', ic: 'prog',
-    q: 'Muestra cómo evoluciona el atleta con el tiempo.',
+    q: 'Muestra cómo cambian las marcas con el tiempo.',
     s: 'Ver si el entrenamiento funciona, con datos y no a ojo.',
     u: 'Revísalo cada semana o después de cada bloque de tests. Si una marca se estanca 3 o 4 semanas, cambia algo del plan.',
     m: 'Tus decisiones: qué mantener y qué cambiar del plan.',

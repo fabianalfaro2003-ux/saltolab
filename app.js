@@ -34,7 +34,7 @@ const SPORTS = {
 const CHO = { pot: [3, 5, 5, 7, 'de fuerza, potencia o técnica'], eq: [5, 7, 6, 10, 'intermitente'], res: [6, 10, 8, 12, 'de resistencia'] };
 const okSport = x => typeof x === 'string' && Object.hasOwn(SPORTS, x) ? x : null;
 const grpSport = a => db.groups.find(g => g.id === a?.grp)?.sport;
-const sportOf = a => okSport(a?.sport) || okSport(grpSport(a));
+const sportOf = a => okSport(a?.sport) || okSport(grpSport(a)) || (localStorage.getItem('saltolab_perfil') === 'coach' && a?.id !== selfId() ? okSport(obGet()?.sport) : null);   // el entrenador ya dijo qué deporte entrena
 let hubSport;
 function applySport() {   // al cambiar de atleta o de deporte: pruebas y distancias por defecto de ese deporte
   const a = athlete(), k = sportOf(a), s = SPORTS[k], tag = (a?.id ?? '') + ':' + (k ?? '');
@@ -381,6 +381,8 @@ const persist = () => {   // en modo solo lectura no se guarda nada: se recarga 
   hechoTras(); };   // el botón «Guardar…» que se acaba de tocar se vuelve un check
 // nunca queda sin atleta: si la lista está vacía (datos borrados o recién sincronizados) se crea «Atleta 1»
 const athDefault = () => { if (!db.athletes.length) db.athletes.push({ id: uid(), name: 'Atleta 1', kg: 75, cm: 175, u: Date.now() }); return db.athletes[0]; };
+// el «Atleta 1» de ejemplo que trae la app nueva, mientras nadie lo toque: no cuenta como atleta del entrenador
+const athEj = x => x?.name === 'Atleta 1' && x.kg === 75 && x.cm === 175 && x.id !== selfId() && !Object.values(LISTS).some(L => L().some(r => r.athlete === x.id));
 const athlete = () => db.athletes.find(a => a.id === $('#athlete').value) ?? athDefault();
 const selfId = () => localStorage.getItem('saltolab_self'), selfAth = () => db.athletes.find(a => a.id === selfId());
 
@@ -406,7 +408,7 @@ $('#addAthlete').onclick = async () => {
   const id = uid();
   db.athletes.push({ ...a, id, u: Date.now() });
   // el «Atleta 1» de ejemplo que trae la app nueva se quita al añadir el primero de verdad (solo si nadie lo tocó)
-  const ej = db.athletes.find(x => x.name === 'Atleta 1' && x.kg === 75 && x.cm === 175 && x.id !== selfId() && !Object.values(LISTS).some(L => L().some(r => r.athlete === x.id)));
+  const ej = db.athletes.find(athEj);
   if (ej) { db.athletes.splice(db.athletes.indexOf(ej), 1); db.deleted.push({ id: ej.id, kind: 'athlete', u: Date.now() }); }
   persist(); renderAthletes();
   $('#athlete').value = id; refresh();
@@ -1443,10 +1445,28 @@ async function liveCam() {
   if ('requestVideoFrameCallback' in V) V.requestVideoFrameCallback(liveFrame);
   else { const tick = () => { if (LIVE.on) { liveFrame(performance.now(), {}); requestAnimationFrame(tick); } }; requestAnimationFrame(tick); }
 }
+// por qué no abre la cámara, en palabras y con lo que se puede hacer (el detalle técnico va al registro de errores)
+function liveErr(e, reint) {
+  logErr('cámara en vivo: ' + e?.name + ' ' + e?.message);
+  const [t, d] = e?.name === 'NotAllowedError' || e?.name === 'SecurityError' ? ['La cámara no tiene permiso', 'Actívalo en los permisos de esta página o de la app y vuelve a intentarlo.']
+    : e?.name === 'NotFoundError' || e?.name === 'OverconstrainedError' ? ['No se encontró una cámara', 'Prueba en un teléfono o sube un vídeo.']
+    : e?.name === 'NotReadableError' || e?.name === 'AbortError' ? ['Otra app está usando la cámara', 'Ciérrala y vuelve a intentarlo.']
+    : ['No se pudo preparar la medición', 'La primera vez hace falta internet para descargar el detector. Revisa la conexión y vuelve a intentarlo.'];
+  liveMsg(`${t}<span class="lvErr">${d}</span><button type="button" id="lvRe" class="mark set">Reintentar</button>`);
+  $('#lvRe').onclick = () => { liveMsg(LV_PREP); reint().catch(x => liveErr(x, reint)); };
+}
+const LV_PREP = 'Preparando la cámara. La primera vez tarda un poco más…';
+// quien nunca ha medido ve primero cómo poner el teléfono (una sola vez)
+function prepCam() {
+  const d = $('#prepDlg'); if (localStorage.getItem('saltolab_prep') || db.jumps.length || db.sprints.length) return Promise.resolve(true);
+  return new Promise(ok => { let si = false; $('#prepSi').onclick = () => { si = true; localStorage.setItem('saltolab_prep', '1'); d.close(); }; $('#prepNo').onclick = () => d.close();
+    d.addEventListener('close', () => ok(si), { once: true }); d.showModal(); d.scrollTop = 0; });
+}
 $('#liveBtn').onclick = async () => {
   const a = athlete(), Hcm = vbHcm(a);
-  if (!(Hcm > 100)) return alert('Falta la estatura del atleta: la app la usa para pasar de píxeles a centímetros. Escríbela en su perfil.');
+  if (!(Hcm > 100)) return alert(perf === 'atleta' ? 'Falta tu estatura: la cámara la usa para pasar de píxeles a centímetros. Escríbela en tu perfil.' : 'Falta la estatura del atleta: la app la usa para pasar de píxeles a centímetros. Escríbela en su perfil.');
   if (!navigator.mediaDevices?.getUserMedia) return alert('Este navegador no deja usar la cámara.');
+  if (mode === 'jump' && !LIVE.want && !await prepCam()) return;
   const jt = $('#type').value, st = sTest();
   $('#liveType').value = LIVE.want ?? (mode === 'sprint' ? (st === 'vbt' || st === 'vbtset' ? 'SQ' : st === '505' ? 'A505' : 'SPR') : jt === 'BOSCO' ? 'RJ' : ['ATQ', 'BLQ', 'CMJ', 'DJ'].includes(jt) ? jt : 'CMJ'); LIVE.want = null;   // want: una herramienta pide su prueba (Velocidad sin peso)
   Object.assign(LIVE, { on: true, B: [], ph: 'reach', air: null, pend: null, Scal: null, spCal: null, Hcm, floor: null, reach: null, reachY: null, lt: 0, msg: '', saved: [], cones: null, ldWait: 0, t0: null, swap: false, dt: null, F: [] });
@@ -1455,9 +1475,9 @@ $('#liveBtn').onclick = async () => {
   liveSync(); liveWho();
   $('#liveTape').value = a.reachT ?? '';
   $('#live').classList.remove('hide'); $('#liveRes').classList.add('hide'); liveList();
-  liveMsg('Preparando la cámara y el detector de postura (la primera vez se descargan unos MB)…');
-  try { LIVE.lm = await liveLm(LIVE.lite); await liveCam(); LIVE.wake = await navigator.wakeLock?.request('screen').catch(() => null); }
-  catch (e) { liveMsg('No se pudo abrir la cámara o el detector: ' + esc(e.message) + '. Revisa el permiso de cámara y la conexión.'); }
+  liveMsg(LV_PREP);
+  const abre = async () => { LIVE.lm = await liveLm(LIVE.lite); if (!LIVE.on) return; await liveCam(); if (!LIVE.on) { LIVE.s?.getTracks().forEach(t => t.stop()); LIVE.s = null; return; } LIVE.wake = await navigator.wakeLock?.request('screen').catch(() => null); };
+  await abre().catch(e => LIVE.on && liveErr(e, abre));
 };
 // movimiento del teléfono (sin gravedad), suavizado: si pasa de ~0,8 m/s² el suelo y la escala no valen
 const liveMot = e => { const a = e.acceleration; if (a?.x != null) LIVE.mot = (LIVE.mot ?? 0) * 0.9 + Math.hypot(a.x, a.y, a.z) * 0.1; };
@@ -1472,11 +1492,11 @@ function liveClose() {
 $('#liveClose').onclick = liveClose;
 const liveRecal = () => { grbCorta(); Object.assign(LIVE, { ph: 'reach', B: [], air: null, pend: null, Scal: null, floor: null, reachY: null }); $('#liveRes').classList.add('hide'); };
 $('#liveTape').onchange = () => { const a = athlete(), x = nv('#liveTape'); if (x > 100) a.reach = a.reachT = x; else delete a.reachT; a.u = Date.now(); persist(); liveRecal(); };
-$('#liveFlip').onclick = async () => { grbCorta(); grbPara(); LIVE.face = LIVE.face === 'user' ? 'environment' : 'user'; liveRecal(); try { await liveCam(); } catch (e) { liveMsg('No se pudo cambiar de cámara: ' + esc(e.message)); } };
+$('#liveFlip').onclick = async () => { grbCorta(); grbPara(); LIVE.face = LIVE.face === 'user' ? 'environment' : 'user'; liveRecal(); try { await liveCam(); } catch (e) { liveErr(e, liveCam); } };
 $('#liveReach').onclick = liveRecal;
 // cámara rápida: menos resolución a cambio de más fotogramas (si el teléfono y el navegador lo permiten; la app muestra los fps reales)
 $('#liveFast').checked = LIVE.fast;
-$('#liveFast').onchange = async () => { grbCorta(); grbPara(); LIVE.fast = $('#liveFast').checked; localStorage.setItem('saltolab_fast', LIVE.fast ? '1' : '0'); liveRecal(); try { await liveCam(); } catch (e) { liveMsg('No se pudo cambiar la cámara: ' + esc(e.message)); } };
+$('#liveFast').onchange = async () => { grbCorta(); grbPara(); LIVE.fast = $('#liveFast').checked; localStorage.setItem('saltolab_fast', LIVE.fast ? '1' : '0'); liveRecal(); try { await liveCam(); } catch (e) { liveErr(e, liveCam); } };
 // calibrar la escala con un objeto de largo conocido, de pie junto al atleta y a su misma distancia de la cámara
 $('#liveObj').onclick = async () => {
   const L = parseFloat(String(await pedir('Largo del objeto en cm (por ejemplo, una regla o un palo de 100 cm). Ponlo vertical junto al atleta, a su misma distancia de la cámara; luego toca sus dos extremos en la imagen.', '100') ?? '').replace(',', '.'));
@@ -1624,6 +1644,7 @@ function liveStep(t, P, vis, vh) {
 }
 const liveRes = h => { $('#liveRes').innerHTML = h; $('#liveRes').classList.remove('hide'); say(h, true); };
 const liveTip = () => ({ LAND: 'Pon el teléfono fijo, <b>de frente</b>, a 3–4 m y a la altura de la rodilla. Que se vea todo el cuerpo y el cajón.',
+  ...Object.fromEntries(['CMJ', 'CMJ1', 'ABK', 'DJ'].map(k => [k, 'Pon el teléfono fijo, <b>de lado</b>, a la altura de la cadera y a 3–4 m. Que se vea todo el cuerpo.'])),   // sin carrera: el texto del remate no les sirve
   SQ: 'Pon el teléfono fijo, <b>de lado</b>, a la altura de la cadera y a 3–4 m. Que se vea todo el cuerpo.',
   SPR: 'Pon el teléfono fijo, <b>de lado a la carrera</b>, a 8–10 m, de forma que se vean los dos conos. Luego <b>toca la imagen sobre cada cono</b>.',
   RJ: 'Pon el teléfono fijo, <b>de lado</b>, a la altura de la cadera y a 3–4 m. Que se vea todo el cuerpo.',
@@ -2498,7 +2519,8 @@ function renderHist() {
       <span class="jBar"><i style="--w:${ancho(j).toFixed(1)}%"></i></span></span>
       <span class="jCm"><b>${fx(j.h, 1)}</b><small>cm</small>${jErr(j) ? `<small class="jEr">± ${fx(jErr(j), 1)}</small>` : ''}</span>
       <span class="jAcc">${cmBtn(j.id)}</span></div></div>`; }).join('')
-    || '<p class="jVacio">Sin saltos guardados</p>';
+    || '<p class="jVacio">Tus saltos medidos aparecen aquí, con el mejor de cada tipo marcado.</p>';
+  H.parentElement.querySelector('.csv')?.classList.toggle('hide', !jumps.length);
   H.dataset.a = a.id; H.dataset.n = jumps.length;
   if (jumps.length && !H.nextElementSibling?.classList.contains('jPista')) H.insertAdjacentHTML('afterend', '<p class="jPista">Desliza un salto a la izquierda para borrarlo.</p>');
   H.nextElementSibling?.classList.contains('jPista') && H.nextElementSibling.classList.toggle('hide', !jumps.length);
@@ -4834,7 +4856,7 @@ function renderHome() {
   const dec = v => Number.isInteger(v) ? 0 : 1;
   const V = { cm: [b?.cm ?? a.cm, 0, 'cm'], kg: [b?.kg ?? a.kg, dec(b?.kg ?? a.kg), 'kg'], fat: [fatB?.fat, 1, '%'], cmj: [cmj, 1, 'cm'], spr: [st, 2, 's'] };
   const sp0 = SPORTS[sportOf(a)]?.n;
-  $('#hName').textContent = a.name; renderWho();
+  $('#hName').textContent = esCoach() && athEj(a) ? 'Ficha de ejemplo' : a.name; renderWho();
   const [src, P] = AVATAR[a.sex] || AVATAR.N; if (!$('#hImg').src.endsWith(src)) $('#hImg').src = src; $('#hImg').classList.toggle('n', src === AVATAR.N[0]);
   $('#hLines').innerHTML = HOME.map(h => `<line x1="${h.s === 'L' ? 31 : 69}" y1="${h.y}" x2="${P[h.k][0]}" y2="${P[h.k][1]}"/>`).join('');
   $('#hTags').innerHTML = HOME.map(h => { const [v, dd, u] = V[h.k], ok = isFinite(v), n = h.k === 'spr' && d ? `Sprint ${d} m` : h.n;
@@ -4848,8 +4870,9 @@ function renderHome() {
     : '<span><small>Somatotipo</small><b>¿Ectomorfo, mesomorfo o endomorfo?</b></span><em>Medir</em>';
   $('#hSoma').setAttribute('aria-label', so ? `Somatotipo: ${somaClass(so.soma)}` : 'Somatotipo: sin medir');
   $('#hSoma').onclick = () => { setMode('tools'); toolOpen(TOOLS.find(t => t.t.startsWith('Somatotipo'))); };
+  const TS = db.tests.filter(x => x.test !== 'parq' && x.test !== 'psico');   // los cuestionarios no son entrenar ni medir
   // racha: semanas seguidas (lunes a domingo) con algún registro; marcas personales de los últimos 14 días
-  const wk = t => Math.floor((Date.parse(t) / 864e5 + 3) / 7), WK = new Set([db.jumps, db.sprints, db.tests, db.sessions, db.wellness].flatMap(L => L.filter(mine).map(x => wk(x.date))));
+  const wk = t => Math.floor((Date.parse(t) / 864e5 + 3) / 7), WK = new Set([db.jumps, db.sprints, TS, db.sessions, db.wellness].flatMap(L => L.filter(mine).map(x => wk(x.date))));
   let streak = 0, w = wk(new Date().toISOString()); if (!WK.has(w)) w--; while (WK.has(w)) streak++, w--;
   const MS = metrics(a.id).filter(m => !m.last && m.up != null), SH = [];
   const prs = MS.map(m => { const p = dailyBest(m), vs = p.map(x => x.v), best = m.up ? Math.max(...vs) : Math.min(...vs), i = vs.indexOf(best);
@@ -4869,7 +4892,7 @@ function renderHome() {
   if (p4.length) { const tg = Math.max(...p4) + 1, bw = nw.length ? Math.max(...nw) : -1, b0 = Math.max(...p4) - 4; RT.push(`<span class="hReto${bw >= tg ? ' listo' : ''}">${bw >= tg ? '<svg class="ic t au" aria-hidden="true"><use href="#i-medalla"/></svg>' : rAn('rc', bw > 0 ? (bw - b0) / (tg - b0) * 100 : 0)} Reto: CMJ de <b>${fx(tg, 1, 'cm')}</b>${bw > 0 ? ` (llevas ${fx(bw, 1, 'cm')})` : ''}</span>`); }
   const won = [...Array(12).keys()].filter(i => daysIn(w0 - 1 - i) >= 3).length; if (won) RT.push(`<span><svg class="ic t au" aria-hidden="true"><use href="#i-medalla"/></svg><b>${won}</b> de las últimas 12 semanas con 3 sesiones o más</span>`);
   const mo = dayKey(Date.now()).slice(0, 7), inM = x => dayKey(x.date).slice(0, 7) === mo;
-  const moN = new Set([db.sessions, db.jumps, db.sprints, db.tests].flatMap(L => L.filter(x => mine(x) && inM(x)).map(x => dayKey(x.date)))).size;
+  const moN = new Set([db.sessions, db.jumps, db.sprints, TS].flatMap(L => L.filter(x => mine(x) && inM(x)).map(x => dayKey(x.date)))).size;
   if (moN) RT.push('<button data-hmo><svg class="ic t" aria-hidden="true"><use href="#i-cal"/></svg>Resumen del mes</button>');
   if (/^\d+$/.test(localStorage.getItem('saltolab_tourI') ?? '')) RT.unshift('<button data-tour><svg class="ic t" aria-hidden="true"><use href="#i-brujula"/></svg>Seguir el recorrido de inicio</button>');
   if (localStorage.getItem('saltolab_perfil') === 'atleta') RT.push('<button data-myqr><svg class="ic t" aria-hidden="true"><use href="#i-qr"/></svg>Mi código de asistencia</button>');
@@ -4882,11 +4905,11 @@ function renderHome() {
     shareMark({ t: `Mi mes · ${new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}`, v: `${moN} días`, s: ['activos', ...B, streak ? `${streak} semanas seguidas` : ''].filter(Boolean).join(' · ') });
   });
   // primer uso: sin saltos, directo a medir un CMJ con la cámara
-  const first = !db.jumps.some(mine); $('#hFirst').classList.toggle('hide', !first);
+  const first = !db.jumps.some(mine); $('#hFirst').classList.toggle('hide', !first || esCoach() && athEj(a));   // sin atletas, lo primero es añadir uno
   $('#hFirst').onclick = () => { setMode('jump'); $('#type').value = 'CMJ'; $('#type').onchange(); $('#liveBtn').click(); };
   $('#hToday').innerHTML = (first ? '' : blkTxt(a) + todaySug(a)) + (typeof entBoton === 'function' ? entBoton() : '');
   // sin cuenta y ya con datos: recordar que solo están en este teléfono (se puede posponer 30 días)
-  const sinCta = noAcc() && !auth() && !roFam() && !document.body.classList.contains('ath') && (db.jumps.length + db.sprints.length + db.tests.length + db.sessions.length > 0)
+  const sinCta = noAcc() && !auth() && !roFam() && !document.body.classList.contains('ath') && (db.jumps.length + db.sprints.length + TS.length + db.sessions.length > 0)
     && !(Date.now() - +(localStorage.getItem('saltolab_ctaNo') || 0) < 30 * 864e5);
   if (sinCta) {
     $('#hToday').insertAdjacentHTML('afterbegin', `<div class="hCuenta" role="note"><svg class="ic" aria-hidden="true"><use href="#i-candado"/></svg><div><b>Tus datos solo están en este teléfono</b><span>Crea tu cuenta gratis y no los pierdes si cambias de teléfono o se borra la app.</span>`
@@ -4908,7 +4931,7 @@ function renderHome() {
   $('#hAlert').innerHTML = AL.length ? `<svg class="ic t aw" aria-hidden="true"><use href="#i-alerta"/></svg><b>${AL.length === 1 ? '1 atleta necesita' : AL.length + ' atletas necesitan'} atención hoy:</b> ${AL.map(r => `${esc(r.x.name)} (${r.al.map(z => z[1].toLowerCase()).join(', ')})`).join(' · ')}` : '';
   const cEq = esCoach(); $('#hAlert').classList.toggle('hide', !AL.length || cEq); $('#hAlert').onclick = () => { setMode('cmp'); scrollTo({ top: 0 }); };
   renderEquipoHoy(cEq && !roFam(), AL);   // la familia con código de solo lectura no lleva un equipo
-  $('#hFirst').innerHTML = `<svg class="ic"><use href="#i-atleta"/></svg>` + (cEq ? `<span>Medir el salto de </span><span translate="no">${esc(a.name)}</span>` : '<span>Mide tu salto en 1 minuto con la cámara</span>');
+  $('#hFirst').innerHTML = `<svg class="ic"><use href="#i-atleta"/></svg>` + (cEq ? `<span>Medir el salto de </span><span translate="no">${esc(a.name)}</span>` : '<span>Mide tu salto en 1 minuto</span>');
   // forma de la figura: músculo del somatotipo; delgadez por el peso y la estatura de hoy;
   // grasa por el % de grasa si es más reciente que el somatotipo (~4,5 puntos de % grasa por unidad de endomorfia; base atlética 9 % en hombres, 17 % en mujeres)
   // sin somatotipo ni % de grasa medidos, la endomorfia estimada con fotos (Evaluación con fotos, si el atleta lo eligió)
@@ -8773,13 +8796,13 @@ const SUB = {
   ['ok', 'Pasa lista y guarda quién vino a cada sesión.']] },
   prog: { n: 'Progreso', d: [
     ['prog', 'Cada marca a lo largo del tiempo, con objetivos e informes en PDF.'],
-    ['coment', 'Mensajes para el atleta; le llegan a su app.'],
+    ['coment', 'Mensajes entre entrenador y atleta.'],
     ['pesa', 'Carga semanal frente a la mejor marca de cada semana.']] },
   nutri: { n: 'Nutrición', d: [
     ['diana', 'Calorías y macros de hoy, agua, peso y meta.'],
     ['buscar', 'Escríbelo, díctalo, búscalo o escanea su código.'],
     ['nota', 'Menú del día o de la semana, alergias y lista de la compra.'],
-    ['cal', 'Lo que comió hoy y los últimos 7 días.'],
+    ['cal', 'Las comidas de hoy y los últimos 7 días.'],
     ['reloj', 'Ventana de ayuno con temporizador y avisos para deportistas.'],
     ['matraz', 'Qué tomar, cuánto según tu peso, qué días y qué no sirve.']] },
   lesion: { n: 'Lesiones', d: [
@@ -8834,7 +8857,7 @@ $('#sciQ').addEventListener('input', () => { const q = nrm($('#sciQ').value.trim
 
 // ---------- equipos del entrenador ----------
 const GRP_KEY = 'saltolab_grp';
-function crew() { const g = localStorage.getItem('saltolab_grp'), s = selfId(); return (g && db.groups.some(x => x.id === g) ? db.athletes.filter(a => a.grp === g) : db.athletes).filter(a => a.id !== s); }
+function crew() { const g = localStorage.getItem('saltolab_grp'), s = selfId(); return (g && db.groups.some(x => x.id === g) ? db.athletes.filter(a => a.grp === g) : db.athletes).filter(a => a.id !== s && !athEj(a)); }
 const shortCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(10))].map(x => A[x % 32]).join('').replace(/(.{5})(?=.)/, '$1-'); };
 function renderGroups() {
   const g = localStorage.getItem(GRP_KEY), gs = db.groups;
@@ -9071,7 +9094,7 @@ function showCoach() {
   $('#teamAth').classList.toggle('hide', !ath); if (ath) { $('#teamOff').classList.add('hide'); $('#teamOn').classList.add('hide'); }
   // entrenador: primero sus atletas y equipos; los teléfonos, ayudantes y enlaces van aparte
   const tel = perf !== 'atleta' && TEAMV === 'tel';
-  $('#grpBox').classList.toggle('hide', perf !== 'coach' || tel); $('#teamTel').classList.toggle('hide', ath || perf === 'coach' && !tel); $('#teamTelBack').classList.toggle('hide', !tel);
+  $('#grpBox').classList.toggle('hide', perf !== 'coach' || tel); $('#teamTel').classList.toggle('hide', perf === 'coach' && !tel); $('#teamTelBack').classList.toggle('hide', !tel);
   $('#teamTitle').textContent = perf === 'atleta' ? 'Mi equipo' : tel ? 'Mis teléfonos y enlaces' : 'Mis atletas y equipos';
   $('#syncLine').classList.toggle('hide', ath);
   $('#cOff').classList.toggle('hide', !!c); $('#cOn').classList.toggle('hide', !c);
@@ -9193,6 +9216,8 @@ const PERF = {
     tabs: ['home', 'prog', 'measure', 'cmp', 'tools'], cats: [] },
   atleta: { n: 'Atleta', d: 'Mide tus saltos y sprints, sigue tu progreso, tu recuperación y tu alimentación.', ic: 'i-atleta',
     tabs: ['home', 'prog', 'measure', 'nutri', 'tools'], cats: ['Durante la sesión', 'Fuerza y potencia', 'Velocidad y resistencia', 'Atleta y salud'] } };
+// el modo sencillo se ponía solo a los atletas nuevos y les escondía Nutrición y Más sin decirlo: se quita una vez y queda para quien lo elija
+if (!localStorage.getItem('saltolab_simple2')) { localStorage.setItem('saltolab_simple2', '1'); if (localStorage.getItem('saltolab_simple') === '1') localStorage.setItem('saltolab_simple', '0'); }
 let perf = PERF[localStorage.getItem('saltolab_perfil')] ? localStorage.getItem('saltolab_perfil') : null;
 const catOrder = () => { const gs = obGet()?.goals || [], c = gs.length ? [...new Set(gs.flatMap(g => OB_CATS[g] || PERF.atleta.cats))] : PERF[perf]?.cats || []; return [...c, ...TOOL_CATS.map(([x]) => x).filter(x => !c.includes(x))]; };
 function applyPerf(k) {
@@ -9248,10 +9273,10 @@ const obSteps = a => { const G = a.goals.length ? a.goals : ['sport'], at = (a.r
 function obQ(k, a) {
   const co = a.role === 'coach';
   if (k === 'goal') return [co ? '¿Con qué trabajas con tus atletas?' : '¿Para qué quieres usar Ímpetu?', 'Puedes elegir una o varias. Así te mostramos primero lo que más te sirve; todas las herramientas siguen disponibles cuando las necesites.', [
-    ['sport', 'Rendimiento deportivo', 'Saltar más alto, correr más rápido y rendir mejor en tu deporte.'],
-    ['gym', 'Gimnasio y fuerza', 'Ganar músculo o fuerza con rutinas, cargas y tu 1RM.'],
-    ['fit', 'Fitness y forma física', 'Mejorar tu condición, perder grasa o mantenerte en forma.'],
-    ['health', 'Salud y bienestar', 'Moverte más, descansar mejor y cuidar tu cuerpo.']]];
+    ['sport', 'Rendimiento deportivo', co ? 'Que salten más alto, corran más rápido y compitan mejor.' : 'Saltar más alto, correr más rápido y rendir mejor en tu deporte.'],
+    ['gym', 'Gimnasio y fuerza', co ? 'Fuerza o músculo con rutinas, cargas y el 1RM de cada uno.' : 'Ganar músculo o fuerza con rutinas, cargas y tu 1RM.'],
+    ['fit', 'Fitness y forma física', co ? 'Mejorar su condición, perder grasa o mantenerse en forma.' : 'Mejorar tu condición, perder grasa o mantenerte en forma.'],
+    ['health', 'Salud y bienestar', co ? 'Que se muevan más, descansen mejor y cuiden su cuerpo.' : 'Moverte más, descansar mejor y cuidar tu cuerpo.']]];
   if (k === 'role') return ['¿Cómo vas a usar Ímpetu?', '', [['atleta', 'Para mí', 'Llevo mi propio entrenamiento.'],
     ['coach', 'Para entrenar a otros', 'Soy entrenador o preparador: sigo a varios atletas o clientes.']]];
   if (k === 'sport') return [co ? '¿Qué deporte entrenas?' : '¿Qué deporte practicas?', 'Ajusta las pruebas y los valores de referencia a ese deporte.', null];
@@ -9261,62 +9286,74 @@ function obQ(k, a) {
   return ['¿Cuántos días a la semana haces ejercicio?', 'Sirve para calcular tu gasto de energía en Nutrición.', [['0', 'Casi nunca: quiero empezar', ''], ['2', '1 o 2 días', ''], ['4', '3 a 5 días', ''], ['6', '6 o 7 días', '']]];
 }
 const OB_GOALS = { sport: 'Rendimiento deportivo', gym: 'Gimnasio y fuerza', fit: 'Fitness y forma física', health: 'Salud y bienestar' };
+// el avance del primer uso: tantas barras como pasos, en el arco del logo
+const arcoY = (j, n) => n < 2 ? 1 : +(1 - ((j - (n - 1) / 2) / ((n - 1) / 2)) ** 2).toFixed(3);
+const arcoH = (n, k = n) => Array.from({ length: n }, (_, j) => `<i style="--y:${arcoY(j, n)};--n:${j}"${j < k ? ' class="on"' : ''}></i>`).join('');
+$('#priHero .arco').innerHTML = arcoH(5);
+$$('.pLogo').forEach(x => { x.innerHTML = $('header .logo').outerHTML; });
+const primUso = () => document.documentElement.classList.toggle('prim', !perf && !(typeof mudVieja === 'function' && mudVieja()));
+primUso(); ['#privDlg', '#loginDlg', '#obDlg'].forEach(x => $(x).addEventListener('close', primUso));
+let obEn = -1;
+const obCab = (i, n) => `<div class="arco" role="img" aria-label="Paso ${i + 1} de ${n}">${arcoH(n, i + 1)}</div>`;
+const obPie = (i, id = '', t = 'Continuar', off) => i || id ? `<div class="obPie">${i ? '<button type="button" id="obBack">Atrás</button>' : ''}${id ? `<button type="button" id="${id}" class="mark set"${off ? ' disabled' : ''}>${t}</button>` : ''}</div>` : '';
+// al cambiar de paso se empieza arriba y el lector lee la pregunta; al marcar una respuesta no se mueve nada
+function obPinta(i, html) {
+  const d = $('#obDlg'), y = d.scrollTop, f = document.activeElement, k = f?.dataset?.ob != null ? `[data-ob="${f.dataset.ob}"]` : f?.dataset?.obs != null ? `[data-obs="${f.dataset.obs}"]` : '';
+  $('#obBox').innerHTML = html; d.querySelector('.idi').classList.toggle('hide', i > 0);
+  if (i === obEn) { d.scrollTop = y; if (k) $('#obBox ' + k)?.focus({ preventScroll: true }); return; }
+  obEn = i; d.scrollTop = 0; const h = $('#obBox h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+}
+const obMal = (sel, t) => { $$('#obBox [aria-invalid]').forEach(x => x.removeAttribute('aria-invalid')); $('#obErr').textContent = t; const e = $(sel); e.setAttribute('aria-invalid', 'true'); e.focus(); };
 function obShow(i) {
   const st = obSteps(obA), k = st[i]; if (!k) return obDone();
   if (k === 'salud') return obSalShow(i, st.length);
   if (k === 'cname') return obNomShow(i, st.length);
   const [q, d, opts] = obQ(k, obA), g = k.startsWith('focus:') && k.slice(6), cur = obA[k];
   const sel = k === 'goal' ? obA.goals : g ? (obA.focus[g] = obArr(obA.focus[g])) : null;   // preguntas de varias respuestas
-  $('#obBox').innerHTML = `<p class="mut" style="margin:4px 0 0;font-size:13px">${i ? `Paso ${i + 1} de ${st.length}` : 'Paso 1'}</p><h2 style="margin-top:4px">${q}</h2>${d ? `<p class="mut" style="margin:0">${d}</p>` : ''}`
-    + (k === 'data' ? (d => `<div class="row" style="margin-top:12px;flex-wrap:wrap">
-        <label style="flex:1 1 100%">Nombre<input id="obName" maxlength="60" value="${esc(d.name ?? '')}"></label>
-        <label style="flex:1">Sexo<select id="obSex"><option value="">Elige</option><option value="M">Hombre</option><option value="F">Mujer</option></select></label>
-        <label style="flex:1">Edad (años)<input id="obAge" type="number" inputmode="numeric" min="5" max="99" value="${d.age ?? ''}"></label>
-        <label style="flex:1">Peso (kg)<input id="obKg" type="number" inputmode="decimal" step="any" min="20" max="250" value="${d.kg ?? ''}"></label>
-        <label style="flex:1">Estatura (cm)<input id="obCm" type="number" inputmode="decimal" step="any" min="100" max="230" value="${d.cm ?? ''}"></label></div>
-        <p id="obErr" style="color:var(--warn,#ffb547);margin:6px 0 0"></p>
-        <button id="obDataOk" style="width:100%;margin-top:10px;background:var(--acc);color:#0c1010;border-color:var(--acc)">Continuar</button>`)(obA.data ?? obData0())
-    : opts ? opts.map(([v, n, x]) => `<button class="perf${(sel ? sel.includes(v) : cur === v) ? ' on' : ''}" data-ob="${v}"${sel ? ` aria-pressed="${sel.includes(v)}"` : ''}><b>${n}</b>${x ? `<span>${x}</span>` : ''}</button>`).join('')
-      + (sel ? `<button id="obGoalOk" style="width:100%;margin-top:10px;background:var(--acc);color:#0c1010;border-color:var(--acc)"${sel.length ? '' : ' disabled'}>Continuar</button>` : '')
-      : `<select id="obSport" style="width:100%;margin-top:12px"><option value="">Otro deporte</option>${Object.entries(SPORTS).map(([v, x]) => `<option value="${v}">${esc(x.n)}</option>`).join('')}</select><button id="obSpOk" style="width:100%;margin-top:10px;background:var(--acc);color:#0c1010;border-color:var(--acc)">Continuar</button>`)
-    + (i ? '<button id="obBack" style="margin-top:12px">Atrás</button>' : '');
-  if (sel) {   // se marcan y desmarcan; el orden en que se eligen decide cuál va primero
-    $$('[data-ob]').forEach(b => b.onclick = () => { const v = b.dataset.ob, nx = sel.includes(v) ? sel.filter(x => x !== v) : [...sel, v];
-      if (g) obA.focus[g] = nx; else obA.goals = nx; obShow(i); });
-    $('#obGoalOk').onclick = () => obShow(i + 1);
-  } else $$('[data-ob]').forEach(b => b.onclick = () => { obA[k] = b.dataset.ob; obShow(i + 1); });
-  if (k === 'data') { $('#obSex').value = obA.data?.sex ?? obData0().sex ?? '';
+  const cab = obCab(i, st.length) + `<h2>${q}</h2>${d ? `<p class="mut" style="margin:0">${d}</p>` : ''}`;
+  if (k === 'data') { const d = obA.data ?? obData0(), num = (id, t, m, x, v, md) => `<label class="obCampo">${t}<input id="${id}" type="number" inputmode="${md}" step="any" min="${m}" max="${x}" value="${v ?? ''}" aria-describedby="obErr"></label>`;
+    obPinta(i, cab + `<label class="obCampo">Nombre<input id="obName" maxlength="60" autocomplete="name" value="${esc(d.name ?? '')}" aria-describedby="obErr"></label>`
+      + `<fieldset class="obSexo"><legend>Sexo</legend><div class="obSeg">${[['M', 'Hombre'], ['F', 'Mujer']].map(([v, t]) => `<label><input type="radio" name="obSex" value="${v}" aria-describedby="obErr"${d.sex === v ? ' checked' : ''}>${t}</label>`).join('')}</div></fieldset>`
+      + `<div class="obTres">${num('obAge', 'Edad (años)', 5, 99, d.age, 'numeric')}${num('obKg', 'Peso (kg)', 20, 250, d.kg, 'decimal')}${num('obCm', 'Estatura (cm)', 100, 230, d.cm, 'decimal')}</div>`
+      + `<p id="obErr" class="obErr" role="alert"></p>` + obPie(i, 'obDataOk'));
     $('#obDataOk').onclick = () => {
-      const n = $('#obName').value.trim().slice(0, 60), sex = $('#obSex').value, age = +$('#obAge').value, kg = +$('#obKg').value, cm = +$('#obCm').value;
-      if (!n) return $('#obErr').textContent = 'Escribe tu nombre.';
-      if (!sex) return $('#obErr').textContent = 'Elige tu sexo: cambia las fórmulas y los valores de referencia.';
-      if (!(age >= 5 && age <= 99)) return $('#obErr').textContent = 'Escribe una edad entre 5 y 99 años.';
-      if (!(kg >= 20 && kg <= 250)) return $('#obErr').textContent = 'Escribe un peso entre 20 y 250 kg.';
-      if (!(cm >= 100 && cm <= 230)) return $('#obErr').textContent = 'Escribe una estatura entre 100 y 230 cm.';
+      const n = $('#obName').value.trim().slice(0, 60), sex = $('#obBox [name="obSex"]:checked')?.value, age = +$('#obAge').value, kg = +$('#obKg').value, cm = +$('#obCm').value;
+      if (!n) return obMal('#obName', 'Escribe tu nombre.');
+      if (!sex) return obMal('#obBox [name="obSex"]', 'Elige tu sexo: cambia las fórmulas y los valores de referencia.');
+      if (!(age >= 5 && age <= 99)) return obMal('#obAge', 'Escribe una edad entre 5 y 99 años.');
+      if (!(kg >= 20 && kg <= 250)) return obMal('#obKg', 'Escribe un peso entre 20 y 250 kg.');
+      if (!(cm >= 100 && cm <= 230)) return obMal('#obCm', 'Escribe una estatura entre 100 y 230 cm.');
       obA.data = { name: n, sex, age, kg, cm }; obShow(i + 1); };
-  } else if (!opts) { $('#obSport').value = obA.sport || ''; $('#obSpOk').onclick = () => { obA.sport = $('#obSport').value; obShow(i + 1); }; }
+  } else if (!opts) {   // deporte: un toque elige y sigue
+    obPinta(i, cab + `<div class="obDep">${[...Object.entries(SPORTS).map(([v, x]) => [v, esc(x.n)]), ['', 'Otro deporte']].map(([v, t]) => `<button type="button" data-ob="${v}"${obA.sport === v ? ' class="on" aria-pressed="true"' : ''}>${t}</button>`).join('')}</div>` + obPie(i));
+    $$('#obBox [data-ob]').forEach(b => b.onclick = () => { obA.sport = b.dataset.ob; obShow(i + 1); });
+  } else {
+    obPinta(i, cab + opts.map(([v, n, x]) => `<button class="perf${(sel ? sel.includes(v) : cur === v) ? ' on' : ''}" data-ob="${v}"${sel ? ` aria-pressed="${sel.includes(v)}"` : ''}><b>${n}</b>${x ? `<span>${x}</span>` : ''}</button>`).join('')
+      + obPie(i, sel ? 'obGoalOk' : '', 'Continuar', sel && !sel.length));
+    $$('#obBox [data-ob]').forEach(b => b.onclick = sel ? () => { const v = b.dataset.ob, nx = sel.includes(v) ? sel.filter(x => x !== v) : [...sel, v];   // se marcan y desmarcan; el orden decide cuál va primero
+      if (g) obA.focus[g] = nx; else obA.goals = nx; b.focus(); obShow(i); } : () => { obA[k] = b.dataset.ob; obShow(i + 1); });
+    if (sel) $('#obGoalOk').onclick = () => obShow(i + 1);
+  }
   if (i) $('#obBack').onclick = () => obShow(i - 1);
 }
 // entrenador: su nombre (lo ven sus atletas en los mensajes y en el muro) y, si quiere, el de su club
 function obNomShow(i, n) {
   const d0 = obData0();
-  $('#obBox').innerHTML = `<p class="mut" style="margin:4px 0 0;font-size:13px">Paso ${i + 1} de ${n}</p><h2 style="margin-top:4px">¿Cómo te llamas?</h2>`
-    + `<p class="mut" style="margin:0">Tus atletas verán este nombre en tus mensajes y en el muro del equipo.</p>`
-    + `<label style="display:block;margin-top:12px">Tu nombre<input id="obCN" maxlength="60" autocomplete="name" style="width:100%"></label><p id="obErr" style="color:var(--warn,#ffb547);margin:6px 0 0"></p>`
-    + `<button id="obCNOk" style="width:100%;margin-top:10px;background:var(--acc);color:#0c1010;border-color:var(--acc)">Continuar</button><button id="obBack" style="margin-top:12px">Atrás</button>`;
+  obPinta(i, obCab(i, n) + '<h2>¿Cómo te llamas?</h2><p class="mut" style="margin:0">Tus atletas verán este nombre en tus mensajes y en el muro del equipo.</p>'
+    + '<label class="obCampo">Tu nombre<input id="obCN" maxlength="60" autocomplete="name" aria-describedby="obErr"></label><p id="obErr" class="obErr" role="alert"></p>' + obPie(i, 'obCNOk'));
   $('#obCN').value = obA.cname ?? d0.name ?? '';
-  $('#obCNOk').onclick = () => { const v = $('#obCN').value.trim().slice(0, 60); if (!v) return $('#obErr').textContent = 'Escribe tu nombre.'; obA.cname = v; obShow(i + 1); };
+  $('#obCNOk').onclick = () => { const v = $('#obCN').value.trim().slice(0, 60); if (!v) return obMal('#obCN', 'Escribe tu nombre.'); obA.cname = v; obShow(i + 1); };
   $('#obCN').onkeydown = e => { if (e.key === 'Enter') $('#obCNOk').click(); };
   $('#obBack').onclick = () => obShow(i - 1);
 }
 function obSalShow(i, n) {
   obA.salud = 1; const R = obA.salR ||= Array(SAL_Q.length).fill(null), listo = R.every(v => v != null);
-  $('#obBox').innerHTML = `<p class="mut" style="margin:4px 0 0;font-size:13px">Paso ${i + 1} de ${n}</p><h2 style="margin-top:4px">Tu salud antes de entrenar</h2>`
+  obPinta(i, obCab(i, n) + '<h2>Tu salud antes de entrenar</h2>'
     + `<p class="mut" style="margin:0">8 preguntas rápidas para saber si puedes empezar con seguridad. Si tienes menos de 18 años, respóndelo junto a tu madre, padre o tutor.</p>`
     + `<ol class="salQs">${SAL_Q.map((q, j) => `<li><p>${esc(q)}</p><div class="salSN" role="radiogroup" aria-label="Pregunta ${j + 1}"><button type="button" role="radio" aria-checked="${R[j] === 1}" data-obs="${j}:1" class="${R[j] === 1 ? 'si' : ''}">Sí</button><button type="button" role="radio" aria-checked="${R[j] === 0}" data-obs="${j}:0" class="${R[j] === 0 ? 'no' : ''}">No</button></div></li>`).join('')}</ol>`
     + `<p class="mut" style="margin:6px 0 0">Las respuestas se quedan en este teléfono.</p>`
-    + `<button id="obSalOk" style="width:100%;margin-top:10px;background:var(--acc);color:#0c1010;border-color:var(--acc)"${listo ? '' : ' disabled'}>${listo ? 'Continuar' : 'Responde las 8 preguntas'}</button><button id="obBack" style="margin-top:12px">Atrás</button>`;
-  $$('[data-obs]').forEach(b => b.onclick = () => { const [j, v] = b.dataset.obs.split(':').map(Number); R[j] = v; const d = $('#obDlg'), y = d.scrollTop; obSalShow(i, n); d.scrollTop = y; });
+    + obPie(i, 'obSalOk', listo ? 'Continuar' : 'Responde las 8 preguntas', !listo));
+  $$('[data-obs]').forEach(b => b.onclick = () => { const [j, v] = b.dataset.obs.split(':').map(Number); R[j] = v; b.focus(); obSalShow(i, n); });
   $('#obSalOk').onclick = () => obShow(i + 1);
   $('#obBack').onclick = () => obShow(i - 1);
 }
@@ -9327,7 +9364,7 @@ function obData0() {
 }
 function startOb() {
   if (document.body.classList.contains('ath')) return;
-  const o = obGet() || {}; obA = { ...o, goals: [...(o.goals || [])], focus: Object.fromEntries(Object.entries(o.focus || {}).map(([g, f]) => [g, obArr(f)])) }; $('#perfDlg').close(); $('#obDlg').open || $('#obDlg').showModal(); obShow(0);
+  const o = obGet() || {}; obA = { ...o, goals: [...(o.goals || [])], focus: Object.fromEntries(Object.entries(o.focus || {}).map(([g, f]) => [g, obArr(f)])) }; $('#perfDlg').close(); obEn = -1; $('#obDlg').open || $('#obDlg').showModal(); obShow(0);
 }
 $('#obDlg').addEventListener('cancel', e => { if (!perf) e.preventDefault(); });   // la primera vez hay que responder
 $('#obRedo').onclick = startOb;
@@ -9349,18 +9386,17 @@ async function obDone() {
   accSave().catch(() => {}); renderToolHub();
   const fn = o.goals.flatMap(g => obArr(o.focus[g]).map(f => OB_FOCUS[g].find(([v]) => v === f)?.[1])).filter(Boolean), ts = obTools().filter(n => TOOLS.some(x => x.t.startsWith(n))).slice(0, 5);
   const at = o.role === 'atleta', salMal = at && obA.salR?.some(v => v);
-  $('#obBox').innerHTML = `<h2 style="margin-top:4px">¡Listo!</h2><p>Ímpetu quedó ajustada para ${fn.map(x => `«${esc(T(x))}»`).join(', ')}.${ts.length ? ` En Más verás primero: ${ts.map(x => esc(T(x))).join(', ')}.` : ''}</p>`
+  obPinta(99, `<div class="arco grande" aria-hidden="true">${arcoH(5)}</div><h2 style="margin-top:20px">¡Listo!</h2><p>Ímpetu quedó ajustada para ${fn.map(x => `«${esc(T(x))}»`).join(', ')}.${ts.length ? ` En Más verás primero: ${ts.map(x => esc(T(x))).join(', ')}.` : ''}</p>`
     + (salMal ? `<p class="obSalMal"><b>Antes de entrenar fuerte, consulta a un médico.</b> <span>Respondiste «Sí» en el cuestionario de salud. Mientras tanto, solo actividad suave. Lo ves en Más → Salud antes de entrenar.</span></p>` : '')
     + `<p class="mut">Puedes cambiar estas respuestas cuando quieras en «Mi perfil» → «Cambiar mis objetivos».</p>
-    <button id="obEnd" style="width:100%;background:var(--acc);color:#0c1010;border-color:var(--acc)">${at ? 'Medir mi primer salto' : 'Añadir mi primer atleta'}</button>
-    <button id="obVer" style="width:100%;margin-top:8px">Ver la app primero</button>`;
+    <button id="obEnd" class="mark set" style="width:100%;min-height:48px">${at ? 'Medir mi primer salto' : 'Añadir mi primer atleta'}</button>
+    <button id="obVer" style="width:100%;min-height:48px;margin-top:8px">Ver la app primero</button>`);
   if (!localStorage.getItem('saltolab_tourI')) localStorage.setItem('saltolab_tourI', '0');   // el recorrido queda en Hoy, sin abrirse encima
   $('#obEnd').onclick = () => { $('#obDlg').close(); (at ? firstCmj : () => $('#addAthlete').click())(); };
   $('#obVer').onclick = () => { $('#obDlg').close(); setMode('home'); };
 }
 // un entrenador que también entrena: su ficha de atleta se crea aparte la primera vez que cambia a atleta
 async function pickPerf(k, data) {
-  if (k === 'atleta' && !perf && localStorage.getItem('saltolab_simple') == null) localStorage.setItem('saltolab_simple', '1');   // atleta nuevo: empieza sencillo
   if (k === 'atleta' && !selfAth() && (db.groups?.length || db.athletes.length > 1)) {
     if (!await pregunta('Vas a usar Ímpetu como atleta. Se creará tu ficha personal, aparte de tus atletas: no se mezcla con sus datos ni sale en las comparaciones del equipo. Puedes volver a entrenador cuando quieras desde el botón de arriba a la derecha.')) return;
     const m = me(), a = data || await askAthlete({ name: m.name || auth()?.name || '' }); if (!a) return;
@@ -9476,17 +9512,22 @@ function showAcc() {
   const a = auth(), g = $('#loginDlg'); $('#accOff').classList.toggle('hide', !!a); $('#accOn').classList.toggle('hide', !a);
   if (!a && !noAcc() && !g.open && !document.body.classList.contains('ath')) { $('#perfDlg').close(); $('#obDlg').close(); g.showModal(); }
   if (a && g.open) { g.close(); if (!perf) startOb(); }
-  if (a) { $('#accWho').textContent = a.email; showMe(); } $('#perfCloseRow').classList.toggle('hide', !localStorage.getItem('saltolab_perfil'));
+  if (a) $('#accWho').textContent = a.email; $('#accNo').classList.toggle('hide', !!a); showMe(); $('#perfCloseRow').classList.toggle('hide', !localStorage.getItem('saltolab_perfil'));
 }
+// sin red el navegador da un texto técnico en inglés: se dice qué pasa y qué hacer
+const accFallo = e => { logErr('cuenta: ' + e?.message); return !navigator.onLine || /fetch|network|load failed/i.test(e?.message) ? 'No hay conexión. Revisa tu internet y vuelve a intentarlo.' : 'No se pudo completar. Vuelve a intentarlo en un momento.'; };
+$('#accNoSi').onclick = () => { $('#perfDlg').close(); $('#accMsg').textContent = ''; $('#loginDlg').showModal(); };
+$('#accMail').onkeydown = e => { if (e.key === 'Enter') $('#accSend').click(); };
+$('#accCode').onkeydown = e => { if (e.key === 'Enter') $('#accOk').click(); };
 $('#accSend').onclick = async () => {
-  const email = $('#accMail').value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return $('#accMsg').textContent = 'Escribe un correo válido.';
+  const email = $('#accMail').value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('#accMsg').textContent = 'Escribe un correo válido.'; return $('#accMail').focus(); }
   $('#accSend').disabled = true; $('#accMsg').textContent = 'Enviando…';
   try {
     accPide('mail', email);
     await authPost('otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { email, create_user: true });
     $('#accCodeRow').classList.remove('hide'); $('#accCode').focus();
     $('#accMsg').textContent = `Te enviamos un código a ${email}. Escríbelo aquí (o toca el enlace del correo en este teléfono). Si no llega en un par de minutos, mira en spam.`;
-  } catch (e) { $('#accMsg').textContent = /rate|seconds|limit/i.test(e.message) ? 'Se enviaron muchos correos seguidos. Espera unos minutos y vuelve a intentarlo.' : 'No se pudo enviar: ' + e.message; }
+  } catch (e) { $('#accMsg').textContent = /rate|seconds|limit/i.test(e.message) ? 'Se enviaron muchos correos seguidos. Espera unos minutos y vuelve a intentarlo.' : accFallo(e); }
   finally { $('#accSend').disabled = false; }
 };
 $('#loginDlg').addEventListener('cancel', e => { if (!noAcc()) e.preventDefault(); });   // la primera vez hay que elegir: cuenta o sin cuenta
@@ -9497,7 +9538,7 @@ $('#accGoogle').onclick = () => { accPide('google'); $('#accMsg').textContent = 
 $('#accOk').onclick = async () => {
   const token = $('#accCode').value.replace(/\D/g, ''); if (token.length < 6) return $('#accMsg').textContent = 'Escribe el código que te llegó al correo.';
   try { await accEnter(await authPost('verify', { type: 'email', email: $('#accMail').value.trim(), token })); }
-  catch (e) { $('#accMsg').textContent = /expired|invalid/i.test(e.message) ? 'El código no es válido o caducó. Pide otro.' : 'Error: ' + e.message; }
+  catch (e) { $('#accMsg').textContent = /expired|invalid/i.test(e.message) ? 'El código no es válido o caducó. Pide otro.' : accFallo(e); }
 };
 $('#accOut').onclick = async () => { if (!await pregunta('¿Salir de la cuenta? Los datos siguen en este teléfono y en la nube.')) return;
   // la llave de este teléfono también deja de valer en el servidor (los otros teléfonos siguen dentro); sin internet se sale igual
@@ -9508,12 +9549,12 @@ $('#perfClose').onclick = () => $('#perfDlg').close();
 function me() { try { return JSON.parse(localStorage.getItem('saltolab_me')) || {}; } catch { return {}; } }
 function showMe() {
   const m = me(), a = auth() || {}, name = m.name || a.name || '', foto = m.foto || a.pic;
-  $('#meFoto').innerHTML = foto ? `<img src="${esc(foto)}" alt="" referrerpolicy="no-referrer">` : esc(initials(name || a.email));
+  $('#meFoto').innerHTML = foto ? `<img src="${esc(foto)}" alt="" referrerpolicy="no-referrer">` : name || a.email ? esc(initials(name || a.email)) : '<svg class="ic" aria-hidden="true"><use href="#i-atleta"/></svg>';
   if (document.activeElement !== $('#meName')) $('#meName').value = name;
   $('#meRole').textContent = PERF[perf]?.n ?? ''; $('#meFotoOff').classList.toggle('hide', !m.foto);
   $('#meMAv').innerHTML = $('#meFoto').innerHTML;
   $('#meBtn').innerHTML = foto ? $('#meFoto').innerHTML : '<svg class="ic"><use href="#i-engranaje"/></svg>';   // sin foto: ajustes, para no confundirlo con el atleta
-  $('#meMName').textContent = name || a.email || ''; $('#meMMail').textContent = [a.email, PERF[perf]?.n].filter(Boolean).join(' · ');
+  $('#meMName').textContent = name || a.email || 'Mi perfil'; $('#meMMail').innerHTML = [a.email ? `<span translate="no">${esc(a.email)}</span>` : '<span>Sin cuenta</span>', PERF[perf] && `<span>${PERF[perf].n}</span>`].filter(Boolean).join(' · ');
   const ic = $('#perfBtn .ic:not(.chev)'), av = $('#perfBtn .av');
   if (foto && a.email) { (av || ic.insertAdjacentElement('afterend', Object.assign(document.createElement('span'), { className: 'av' }))).innerHTML = `<img src="${esc(foto)}" alt="" referrerpolicy="no-referrer">`; ic.classList.add('hide'); }
   else { av?.remove(); ic.classList.remove('hide'); }
@@ -10367,7 +10408,7 @@ const privOk = () => { if (privSes) return true; try { return JSON.parse(localSt
   const ck = $('#privCk'), bt = $('#privOk'), ln = d.querySelector('a[href^="privacidad"]');
   if (ln && window.Capacitor?.isNativePlatform?.()) ln.href = 'https://impetuapp.com/' + PRIV_F;   // en la app de Android se abre en el navegador y «atrás» vuelve
   // quien ya aceptó una versión anterior ve qué cambió, en una línea
-  try { if (JSON.parse(localStorage.getItem('saltolab_priv') || 'null')?.v) { $('#privT1').classList.add('hide'); $('#privT2').classList.remove('hide'); $('#privCambio').classList.remove('hide'); } } catch {}
+  try { if (JSON.parse(localStorage.getItem('saltolab_priv') || 'null')?.v) { $('#priHero').classList.add('hide'); $('#privT1').classList.add('hide'); $('#privT2').classList.remove('hide'); $('#privCambio').classList.remove('hide'); } } catch {}
   ck.checked = false; bt.disabled = true;
   ck.onchange = () => { bt.disabled = !ck.checked; };
   d.addEventListener('cancel', e => e.preventDefault());   // no se cierra con Escape ni con el botón atrás

@@ -1105,8 +1105,8 @@
   /* ---- Modo claro: los mismos componentes con superficies claras; el vídeo y la cámara siguen oscuros ---- */
   html[data-tema="claro"] {
     --bg:#eef3f1; --card:#ffffff; --raise:#f2f6f4; --line:#d9e3de; --line2:#c4d1cb;
-    --tx:#0d1b17; --mut:#56685f; --acc:#0f8a55; --onacc:#ffffff;
-    --cyan:#0b84a5; --warn:#b06a00; --bad:#cf3434; --gold:#9c7400; --hot:#c4521d;
+    --tx:#0d1b17; --mut:#56685f; --acc:#0a7546; --onacc:#ffffff;
+    --cyan:#08708c; --warn:#8f5500; --bad:#c22e2e; --gold:#7a5a00; --hot:#b04716;
     --ring:0 0 0 3px color-mix(in srgb, var(--acc) 25%, transparent);
     --glow:0 2px 10px color-mix(in srgb, var(--acc) 22%, transparent);
     color-scheme:light;
@@ -1621,6 +1621,99 @@
   .r1x { font-size:.6em; color:var(--mut); font-weight:600; }
   .r1Sens { display:grid; gap:8px; margin-top:8px; } .r1Sens button { display:flex; flex-direction:column; align-items:flex-start; text-align:left; padding:10px 12px; } .r1Sens small { color:var(--mut); }
   .r1Ok { display:flex; gap:8px; align-items:flex-start; font-weight:600; }
+  /* ===== v270: primer uso, entrada, medir y cámara en vivo ===== */
+  /* el arco del logo (barras en una parábola) marca el avance del primer uso */
+  .arco { display:flex; align-items:flex-end; gap:6px; height:32px; margin:4px 0 14px; }
+  .arco i { width:7px; height:18px; border-radius:4px; background:var(--line2); transform:translateY(calc(var(--y, 0) * -14px)); }
+  .arco i.on { background:var(--acc); }
+  .arco.grande { justify-content:center; height:104px; gap:13px; margin:0; }
+  .arco.grande i { width:18px; height:58px; border-radius:9px; background:var(--acc); transform:translateY(calc(var(--y, 0) * -44px)); }
+  .priCab { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; margin:0 0 8px; }
+  .pLogo svg { display:block; height:26px; width:auto; }
+  .priCab .idi { flex:0 0 auto; margin-left:auto; } .priCab .idi.hide { display:none; } .priCab .pLogo { flex:1; } .priCab .langSel { width:auto; min-height:44px; margin:0; font-size:15px; }
+  dialog h2.priT, #priHero .priT, #obBox h2, #prepT { margin:4px 0 6px; font-family:var(--num); font-size:26px; font-weight:600; line-height:1.15; letter-spacing:-.02em; color:var(--tx); text-wrap:balance; }
+  dialog h2[tabindex="-1"]:focus, dialog h2[tabindex="-1"]:focus-visible { outline:none; box-shadow:none; }
+  #priHero { display:none; text-align:center; } #priHero .priT { font-size:30px; margin:18px 0 6px; } #priHero > p.mut { margin:0 auto; max-width:32ch; }
+  .privL { display:flex; gap:12px; align-items:center; min-height:48px; margin:0 0 8px; font-size:15px; line-height:1.4; color:var(--tx); }
+  .privL input { appearance:auto; -webkit-appearance:checkbox; flex:0 0 24px; width:24px; height:24px; min-width:24px; min-height:0; margin:0; padding:0; accent-color:var(--acc); }
+  .privL span { flex:1; min-width:0; }
+  /* pie de cada paso: atrás a un lado, seguir ocupa el resto */
+  .obPie { display:flex; gap:10px; margin-top:18px; } .obPie button { min-height:48px; } .obPie .mark.set { flex:1; }
+  .obErr { min-height:20px; margin:8px 0 0; color:var(--warn); font-size:14px; }
+  #obDlg .obCampo { display:block; margin-top:14px; } #obDlg .obCampo input { width:100%; margin-top:6px; }
+  #obDlg .obTres { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
+  #obDlg [aria-invalid="true"] { border-color:var(--warn); }
+  .obSeg { display:flex; gap:8px; margin:6px 0 0; padding:0; border:0; }
+  .obSexo { margin:14px 0 0; padding:0; border:0; min-width:0; } .obSexo legend { padding:0; color:var(--mut); font-size:14px; }
+  .obSeg label { flex:1; position:relative; display:flex; align-items:center; justify-content:center; min-height:48px; border:1px solid var(--line2); border-radius:12px; color:var(--tx); font-size:16px; cursor:pointer; }
+  .obSeg input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
+  .obSeg label:has(:checked) { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 16%, transparent); font-weight:600; }
+  .obSeg label:has(:focus-visible) { box-shadow:var(--ring); }
+  .obDep { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+  .obDep button { min-height:44px; padding:8px 14px; border-radius:22px; font-size:15px; }
+  .obDep button.on { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 16%, transparent); font-weight:600; }
+  #obDlg .perf { min-height:56px; justify-content:center; }
+  /* entrada */
+  .accL { display:block; margin-top:14px; } .accL input { width:100%; margin-top:6px; }
+  #accOff #accSend { margin-top:10px; min-height:48px; }
+  #accMsg { margin:8px 0 0; font-size:15px; line-height:1.45; } #accMsg:empty { display:none; }
+  .accSin { margin-top:18px; border-top:1px solid var(--line); padding-top:14px; }
+  .accSin .mudBt { width:100%; margin-top:6px; background:none; border-color:transparent; box-shadow:none; color:var(--acc); font-size:15px; }
+  /* en el teléfono, el primer uso ocupa toda la pantalla: sin hojas a medias ni la app borrosa detrás */
+  html.prim body:not(.ath):has(#privDlg[open], #loginDlg[open], #obDlg[open]) > :not(dialog):not(#intro) { visibility:hidden; }
+  html.prim :is(#privDlg, #loginDlg, #obDlg)::backdrop { background:var(--bg); -webkit-backdrop-filter:none; backdrop-filter:none; }
+  html.prim #priHero:not(.hide) { display:block; margin:12px 0 22px; }
+  html.prim #privTit { font-size:17px; margin:0 0 6px; }
+  @media (max-width:640px) {
+    html.prim :is(#privDlg, #loginDlg, #obDlg):not(#a#b#c)[open] { box-sizing:border-box; inset:0 !important; margin:0 !important; width:100vw !important; max-width:none !important; height:100dvh !important; max-height:none !important;
+      border:0 !important; border-radius:0 !important; box-shadow:none; background:radial-gradient(120% 50% at 50% -10%, color-mix(in srgb, var(--acc) 12%, var(--bg)), var(--bg) 70%) !important;
+      padding:calc(14px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)) !important; }
+    html.prim :is(#privDlg, #loginDlg, #obDlg):not(#a#b#c)[open]::before { display:none; }
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    .arco.grande i { animation:arcoSube .7s cubic-bezier(.2, .9, .3, 1.15) backwards; animation-delay:calc(var(--n, 0) * 70ms + .15s); }
+    @keyframes arcoSube { from { transform:translateY(0) scaleY(.4); opacity:0; } }
+    .arco i { transition:background .25s; }
+  }
+
+  /* medir: una acción principal y dos caminos más */
+  .medOps { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0; } .medOps #liveRow { grid-column:1/-1; margin:0; } .medOps #liveRow.hide { display:none; }
+  .medOps .medOp { display:flex; align-items:center; gap:12px; width:100%; min-height:64px; padding:10px 14px; text-align:left; border-radius:16px; }
+  .medOp .ic { flex:none; width:24px; height:24px; margin:0; } .medOp b, .medOp small { display:block; line-height:1.3; } .medOp b { font-size:16px; } .medOp small { font-size:13px; font-weight:400; }
+  .medOp:not(.set) { flex-direction:column; align-items:flex-start !important; gap:8px !important; } .medOp:not(.set) small { color:var(--mut); } .medOp:not(.set) .ic { color:var(--acc); }
+  .medOp small.hide { display:none; } #liveBtn.medOp { min-height:76px; } #liveBtn.medOp .ic { width:32px; height:32px; } #liveBtn.medOp b { font-size:18px; }
+  #howRec > summary { font-weight:600; }
+  body:has(#flowM.noVid) :is(#resBox, #sResBox) { display:none; } #flowM #vEmpty { display:none; } body:has(#flowM.noVid) .hisT { margin-top:0; } .hisT { margin-top:20px; }
+  .jVacio { margin:4px 0 0; color:var(--mut); }
+
+  /* antes de abrir la cámara por primera vez */
+  .prepFig { display:block; width:100%; max-width:380px; margin:12px auto 4px; }
+  .prepFig path, .prepFig rect, .prepFig circle { fill:none; stroke:var(--line2); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+  .prepFig .te { stroke:var(--tx); fill:var(--raise); } .prepFig .le, .prepFig .ba rect { fill:var(--acc); stroke:none; } .prepFig .cu, .prepFig .ca { stroke:var(--tx); stroke-width:4; } .prepFig .ca { fill:var(--tx); }
+  .prepFig .vi { stroke:var(--acc); stroke-width:1.5; stroke-dasharray:4 6; } .prepFig .me { stroke:var(--mut); stroke-width:1.5; } .prepFig text { fill:var(--tx); font:600 13px Inter, system-ui, sans-serif; }
+  .prepL { margin:10px 0 14px; padding-left:22px; } .prepL li { margin:0 0 10px; line-height:1.45; } .prepL li::marker { color:var(--acc); font-weight:700; }
+
+  /* cámara en vivo: cerrar arriba, lo de cada salto a mano y lo demás plegado */
+  #live #liveClose { position:absolute; top:calc(10px + env(safe-area-inset-top)); right:10px; z-index:3; display:grid; place-items:center; width:48px; height:48px; min-height:48px; padding:0; border-radius:50%; background:rgba(5,11,12,.82); border:1px solid rgba(255,255,255,.28); color:#fff; }
+  #live #liveClose .ic { width:26px; height:26px; margin:0; }
+  #live #liveMsg { top:calc(10px + env(safe-area-inset-top)); right:68px; font-size:17px; line-height:1.35; overflow-wrap:anywhere; } #liveMsg:empty { display:none; }
+  #liveMsg .lvErr { display:block; font-weight:400; font-size:15px; margin-top:4px; } #liveMsg button { margin-top:10px; min-height:44px; }
+  .lvAcc { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; } .lvAcc > button { flex:1 1 auto; min-height:44px; }
+  .lvSw { display:inline-flex; align-items:center; gap:10px; min-height:44px; padding:0 14px 0 10px; border:1px solid var(--line2); border-radius:12px; color:var(--tx); font-size:15px; }
+  .lvSw.hide { display:none; } .lvSw input { appearance:auto; -webkit-appearance:checkbox; width:22px; height:22px; min-height:0; flex:none; margin:0; padding:0; accent-color:var(--acc); }
+  .lvMas { margin-top:10px; } .lvMas .lvSw { display:flex; margin-top:8px; } .lvMas .lvSw.hide { display:none; } .lvMas > button { width:100%; min-height:44px; margin-top:8px; }
+
+  /* Hoy: accesos en filas parejas, de al menos 44 px */
+  #homeCard #hToday { padding:0; border:0; } #homeCard #hToday > *:not(.entB) { margin-bottom:10px; }
+  .entB { display:grid; gap:8px; } .entB button { display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:8px 14px; text-align:left; font-size:15px; }
+  #homeCard #hPR { display:grid; grid-template-columns:1fr 1fr; gap:8px; } #homeCard #hPR > button { display:flex; align-items:center; gap:8px; min-height:48px; padding:8px 12px; text-align:left; font-size:14px; line-height:1.3; border-radius:12px; }
+  #homeCard #hPR > button .ic { flex:none; } #homeCard #hPR > span, #homeCard #hPR > button:nth-last-child(1 of button):nth-child(odd of button) { grid-column:1/-1; }
+  #toolQ { margin:8px 0 12px; }
+  #obBox:has(> .arco.grande) { text-align:center; padding-top:24px; } #obBox:has(> .arco.grande) h2 { justify-content:center; }
+  #hFirst { display:flex; align-items:center; justify-content:center; gap:10px; min-height:52px; } #hFirst.hide { display:none; }
+  #privDlg a, .iaPriv a { color:var(--acc); }
+  .whoSp, .whoPos, .whoBirth, .whoPanel { min-height:40px !important; }
+  #flowM summary, #readyCard summary, .card details > summary { min-height:40px; align-content:center; }
 </style>
 </head>
 <body>
@@ -1805,19 +1898,20 @@
   <div class="row"><button id="invClose" style="flex:1">Cerrar</button></div>
 </dialog>
 <dialog id="loginDlg" style="background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;max-width:420px;width:calc(100% - 32px)">
-  <label style="float:right;font-size:13px">Idioma <select class="langSel" style="width:auto;margin-left:4px"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option></select></label>
-  <h2 style="margin-top:4px">Entra a Ímpetu</h2>
-  <p class="mut" style="margin:0">Crea tu cuenta o entra con la que ya tienes. Tus datos quedan guardados en la nube y vuelven si cambias de teléfono.</p>
+  <div class="priCab"><span class="pLogo" aria-hidden="true"></span><label class="idi"><span class="sr">Idioma</span><select class="langSel"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option></select></label></div>
+  <h2 class="priT" tabindex="-1" autofocus>Crea tu cuenta o entra</h2>
+  <p class="mut" style="margin:0">Así no pierdes tus marcas si cambias de teléfono.</p>
   <div id="accOff">
     <div class="row hide" id="accGoogleRow"><button id="accGoogle"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.5z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Continuar con Google</button></div>
-    <p class="mut" style="margin:12px 0 0">Con tu correo, sin contraseña: te llega un código para entrar.</p>
-    <div class="row"><input type="email" id="accMail" placeholder="tu@correo.com" autocomplete="email" style="flex:1 1 140px;min-width:0"><button id="accSend" class="mark set" style="flex:0 0 auto">Enviar código</button></div>
+    <label class="accL">Tu correo<input type="email" id="accMail" placeholder="tu@correo.com" autocomplete="email" inputmode="email" aria-describedby="accMsg"></label>
+    <button id="accSend" class="mark set" style="width:100%">Enviarme un código</button>
+    <p class="mut" style="margin:8px 0 0;font-size:13px">Sin contraseña: escribes el código que te llega al correo y listo.</p>
     <div class="row hide" id="accCodeRow"><input id="accCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Código del correo" style="flex:1 1 140px;min-width:0"><button id="accOk" class="mark set" style="flex:0 0 auto">Entrar</button></div>
   </div>
-  <p class="mut" id="accMsg" style="margin:6px 0 0"></p>
-  <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
-    <button id="accSkip" style="width:100%">Usar sin cuenta</button>
-    <p class="mut" style="margin:6px 0 0;font-size:13px">Tus datos se quedan solo en este teléfono. Puedes crear la cuenta cuando quieras desde tu perfil.</p>
+  <p id="accMsg" role="status"></p>
+  <div class="accSin">
+    <button id="accSkip" style="width:100%">Seguir sin cuenta</button>
+    <p class="mut" style="margin:6px 0 0;font-size:13px">Tus datos se quedan solo en este teléfono. Puedes crear la cuenta más adelante.</p>
   </div>
 </dialog>
 <dialog id="sportDlg" style="background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;max-width:420px;width:calc(100% - 32px)">
@@ -1828,19 +1922,20 @@
   <div class="row"><button id="sportNo" style="flex:1">Cancelar</button><button id="sportOk" class="mark set" style="flex:1">Guardar</button></div>
 </dialog>
 <dialog id="obDlg" style="background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;max-width:460px;width:calc(100% - 32px)">
-  <label style="float:right;font-size:13px">Idioma <select class="langSel" style="width:auto;margin-left:4px"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option></select></label>
+  <div class="priCab"><span class="pLogo" aria-hidden="true"></span><label class="idi"><span class="sr">Idioma</span><select class="langSel"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option></select></label></div>
   <div id="obBox"></div>
 </dialog>
 <dialog id="perfDlg" style="background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;max-width:460px;width:calc(100% - 32px)">
-  <label style="float:right;font-size:13px">Idioma <select class="langSel" style="width:auto;margin-left:4px"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option></select></label>
+  
   <h2 style="margin-top:4px">¿Cómo vas a usar Ímpetu?</h2>
   <p class="mut" style="margin:0">Elige tu perfil y la app te muestra primero lo que más vas a usar. Todo lo demás sigue disponible y puedes cambiar de perfil cuando quieras con el botón de arriba.</p>
   <div id="perfList"></div>
   <label class="chk" style="margin-top:10px"><input type="checkbox" id="simpleChk"> Modo sencillo para atletas: solo Inicio, Medir y Progreso</label>
   <button id="obRedo" style="width:100%;margin-top:8px">Cambiar mis objetivos</button>
   <button id="tourBtn" style="width:100%;margin-top:8px">Ver el recorrido de inicio</button>
-  <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
-    <h3 style="margin:0;font-size:15px">Mi perfil</h3>
+  <div id="accBox" style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
+    <h3 style="margin:0;font-size:15px">Mi cuenta</h3>
+    <div id="accNo"><p class="mut" style="margin:4px 0 0;font-size:14px">Tus datos solo están en este teléfono.</p><div class="row"><button id="accNoSi" style="flex:1">Entrar o crear cuenta</button></div></div>
     <div id="accOn" class="hide">
       <div class="row" style="align-items:center;gap:12px"><button id="meFoto" class="av" title="Cambiar foto" aria-label="Cambiar foto"></button>
         <div style="flex:1;min-width:0"><input id="meName" maxlength="60" placeholder="Tu nombre" aria-label="Tu nombre"><p class="mut" style="margin:4px 0 0;font-size:13px;overflow-wrap:anywhere"><span id="accWho"></span> · <span id="meRole"></span></p></div></div>
@@ -1935,7 +2030,7 @@
 </dialog>
 
 <div id="live" class="hide">
-  <div class="stage"><video id="liveV" playsinline muted autoplay></video><video id="liveG" playsinline muted aria-hidden="true"></video><canvas id="liveC"></canvas><div id="liveMsg"></div><div id="liveRes" class="hide"></div></div>
+  <div class="stage"><video id="liveV" playsinline muted autoplay></video><video id="liveG" playsinline muted aria-hidden="true"></video><canvas id="liveC"></canvas><div id="liveMsg" role="status"></div><div id="liveRes" class="hide"></div><button id="liveClose" aria-label="Cerrar la cámara"><svg class="ic" aria-hidden="true"><use href="#i-no"/></svg></button></div>
   <div class="lpanel">
     <div class="row"><label>Prueba<select id="liveType"><option value="ATQ">Voleibol: remate</option><option value="BLQ">Voleibol: bloqueo</option><option value="CMJ">CMJ (salto vertical)</option><option value="CMJ1">CMJ a una pierna (izq. y der.)</option><option value="ABK">Abalakov (CMJ con brazos)</option><option value="DJ">Drop Jump (RSI)</option><option value="LAND">Aterrizaje (rodillas)</option><option value="SQ">Sentadillas (velocidad)</option><option value="BW">Sin peso: velocidad de cada repetición</option><option value="SPR">Sprint entre dos conos</option><option value="RJ">Saltos repetidos 15 s (Bosco)</option><option value="A505">Agilidad 5-0-5</option><option value="BAL">Equilibrio a una pierna (20 s)</option><option value="MB">Lanzamiento de balón medicinal</option></select></label>
       <label id="liveWhoL">Atleta<select id="liveWho"></select></label>
@@ -1944,11 +2039,13 @@
       <label id="liveBwStopL" class="hide">Parar al perder<select id="liveBwStop"><option value="0">Sin límite</option><option value="10">10 %</option><option value="20">20 %</option><option value="30">30 %</option><option value="40">40 %</option></select></label>
       <label id="liveDistL" class="hide">Distancia entre conos (m)<input type="number" id="liveDist" step="0.5" min="1" value="10" inputmode="decimal" style="width:90px"></label>
       <label id="liveTapeL">Alcance de pie con cinta (cm)<input type="number" id="liveTape" step="1" inputmode="numeric" placeholder="opcional" style="width:90px"></label>
-      <label><input type="checkbox" id="liveVoice"> Voz</label>
-      <label><input type="checkbox" id="liveFast"> Cámara rápida</label>
-      <label id="liveGrbL"><input type="checkbox" id="liveGrb"> Grabar y revisar el salto</label>
+      </div>
+    <div class="lvAcc"><label class="lvSw"><input type="checkbox" id="liveVoice"> Voz</label><button id="liveFlip">Cambiar cámara</button><button id="liveReach">Medir alcance de pie</button></div>
+    <details class="how lvMas"><summary>Más opciones</summary>
+      <label class="lvSw" id="liveGrbL"><input type="checkbox" id="liveGrb"> Grabar y revisar el salto</label>
+      <label class="lvSw"><input type="checkbox" id="liveFast"> Cámara rápida</label>
       <button id="liveObj">Calibrar con un objeto</button>
-      <button id="liveReach">Medir alcance de pie</button><button id="liveFlip">Cambiar cámara</button><button id="liveClose">Cerrar</button></div>
+    </details>
     <p class="mut" id="liveInfo" style="margin:6px 0 0"></p>
     <div id="liveList"></div>
   </div>
@@ -2023,7 +2120,7 @@
 <main>
   <section class="card hide" id="remind"><div class="row" style="margin-top:0;justify-content:space-between;align-items:center;flex-wrap:nowrap">
     <div id="remTxt"></div><button id="remOff">Ocultar hoy</button></div></section>
-  <div class="hero hide" data-show="fv gps prog cmp tools sci nutri lesion red psico cuerpo" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="gps">Actividad con GPS</span><span data-show="prog">Progreso</span><span data-show="cmp">Todo el equipo</span><span data-show="tools">Herramientas</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span><span data-show="lesion">Lesiones</span><span data-show="red">Comunidad</span><span data-show="entreno">Entrenador</span><span data-show="psico">Psicología del deporte</span><span data-show="cuerpo">Evaluación con fotos</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="gps">Carrera, bici o caminata: ruta, ritmo, parciales y pulso.</span><span data-show="prog">Cómo evoluciona el atleta con el tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado, y las herramientas del equipo.</span><span data-show="tools">Nutrición, calculadoras, tests y registros, ordenados por tema.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que come el atleta frente a lo que necesita.</span><span data-show="lesion">Prevenirlas, reconocerlas y tratarlas.</span><span data-show="red">Perfiles, marcas, fotos y seguidores.</span><span data-show="entreno">Qué toca hoy, cómo hacerlo y por qué.</span><span data-show="psico">Fortalezas mentales y cómo entrenarlas.</span><span data-show="cuerpo">Postura y forma del cuerpo, sin que las fotos salgan del teléfono.</span></p></div>
+  <div class="hero hide" data-show="fv gps prog cmp tools sci nutri lesion red psico cuerpo" style="grid-column:1/-1"><p class="ht"><span data-show="fv">Perfil fuerza-velocidad</span><span data-show="gps">Actividad con GPS</span><span data-show="prog">Progreso</span><span data-show="cmp">Todo el equipo</span><span data-show="tools">Más</span><span data-show="sci">Base científica</span><span data-show="nutri">Nutrición</span><span data-show="lesion">Lesiones</span><span data-show="red">Comunidad</span><span data-show="entreno">Entrenador</span><span data-show="psico">Psicología del deporte</span><span data-show="cuerpo">Evaluación con fotos</span></p><p><span data-show="fv">De tus saltos con carga al perfil óptimo.</span><span data-show="gps">Carrera, bici o caminata: ruta, ritmo, parciales y pulso.</span><span data-show="prog">Tus marcas a lo largo del tiempo.</span><span data-show="cmp">Todos los atletas, lado a lado, y las herramientas del equipo.</span><span data-show="tools">Nutrición, calculadoras, tests y registros, ordenados por tema.</span><span data-show="sci">De dónde sale cada número.</span><span data-show="nutri">Lo que comes frente a lo que necesitas.</span><span data-show="lesion">Prevenirlas, reconocerlas y tratarlas.</span><span data-show="red">Perfiles, marcas, fotos y seguidores.</span><span data-show="entreno">Qué toca hoy, cómo hacerlo y por qué.</span><span data-show="psico">Fortalezas mentales y cómo entrenarlas.</span><span data-show="cuerpo">Postura y forma del cuerpo, sin que las fotos salgan del teléfono.</span></p></div>
   <div id="subBack" class="hide" data-show="prog cmp nutri lesion" style="grid-column:1/-1"><button id="subBackB"></button></div>
   <div id="nTop" class="hide" data-show="nutri" style="grid-column:1/-1"><div id="nStrip" class="nstrip"></div><div id="nMini" class="nmini"></div></div>
   <nav id="subHub" class="hide cmpList" data-show="prog cmp nutri lesion" style="grid-column:1/-1"></nav>
@@ -2047,10 +2144,9 @@
   </section>
   <!-- ========== VIDEO (salto + sprint) ========== -->
   <section class="flow noVid" id="flowM" data-show="jump sprint">
-   <div class="hero"><p class="ht"><span data-show="jump">Medir el salto</span><span data-show="sprint">Medir el sprint</span></p><p>Graba o sube un vídeo y la app calcula el resultado.</p></div>
+   <div class="hero"><p class="ht"><span data-show="jump">Medir el salto</span><span data-show="sprint">Medir el sprint</span></p><p><span data-show="jump">La cámara del teléfono calcula la altura.</span><span data-show="sprint">Graba o sube un vídeo y la app calcula el resultado.</span></p></div>
    <div class="card">
     <h2><i class="n">1</i>Prueba y vídeo<span class="st" id="vState">Sin vídeo</span></h2>
-    <div id="guideV"></div>
     <div class="cfg">
       <label data-show="jump">Tipo de salto
         <select id="type">
@@ -2123,8 +2219,13 @@
       <span class="mut">Graba con guía o sube un vídeo para analizarlo.</span>
       <small>Cámara lateral · Cuerpo completo</small>
     </div>
-    <div id="howRec" data-show="jump">
-      <p class="hrT">Cómo grabar el salto</p>
+    <div class="medOps">
+      <div class="hide" id="liveRow"><button id="liveBtn" class="mark set medOp"><svg class="ic" aria-hidden="true"><use href="#i-atleta"/></svg><span><b>En vivo con la cámara</b><small data-show="jump">Saltas y la altura sale sola</small><small data-show="sprint">Corres y el tiempo sale solo</small></span></button></div>
+      <button id="camOpen" class="medOp"><svg class="ic" aria-hidden="true"><use href="#i-grabar"/></svg><span><b>Grabar con guía</b><small>Un vídeo nuevo</small></span></button>
+      <button id="upBtn" class="medOp"><svg class="ic" aria-hidden="true"><use href="#i-subir"/></svg><span><b>Subir vídeo</b><small>Uno que ya tengas</small></span></button><input type="file" id="file" accept="video/*" class="hide">
+    </div>
+    <div id="guideV"></div>
+    <details id="howRec" data-show="jump" open><summary>Cómo grabar el vídeo del salto</summary>
       <img src="guia-salto.webp" alt="El teléfono fijo, de lado, a la altura de los tobillos y a 2 o 3 metros del atleta" aria-label="El teléfono fijo, de lado, a la altura de los tobillos y a 2 o 3 metros del atleta" width="960" height="540" loading="lazy" decoding="async">
       <ol>
         <li><b>De lado, no de frente.</b> De frente la app no ve bien cuándo despegas ni cuándo aterrizas.</li>
@@ -2132,12 +2233,7 @@
         <li><b>Cae en el mismo sitio.</b> Y graba a 120 o 240 fps si tu teléfono puede: el resultado es más preciso.</li>
         <li><b>Rodillas al caer:</b> para que la app revise si se van hacia dentro, graba otro intento de frente.</li>
       </ol>
-    </div>
-    <div class="row two">
-      <button id="camOpen" class="mark set"><svg class="ic"><use href="#i-grabar"/></svg>Grabar con guía</button>
-      <button id="upBtn"><svg class="ic"><use href="#i-subir"/></svg>Subir vídeo</button><input type="file" id="file" accept="video/*" class="hide">
-    </div>
-    <div class="row hide" id="liveRow"><button id="liveBtn" class="mark set" style="flex:1"><svg class="ic"><use href="#i-atleta"/></svg>En vivo con la cámara</button></div>
+    </details>
     <div id="vPair" class="hide">
       <div class="vbox" id="vbox1"><div id="vzoom"><video id="v" playsinline muted preload="auto"></video><canvas id="trkC" aria-hidden="true"></canvas><canvas id="angC" class="hide"></canvas><canvas id="anaC" aria-hidden="true"></canvas></div><div id="vzCtl"><button id="vzMenos" class="hide" aria-label="Alejar">−</button><button id="vzNivel" class="hide" aria-label="Quitar el zoom">1×</button><button id="vzMas" aria-label="Acercar">+</button><button id="vzFull" aria-label="Pantalla completa"><svg class="ic"><use href="#i-expandir"/></svg></button></div><div id="anaHud" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="p" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/><circle class="s" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="7 93"/></svg><b>0%</b></div></div>
       <div class="vbox hide" id="v2box"><video id="v2" playsinline muted preload="auto"></video></div>
@@ -2191,6 +2287,7 @@
 
   <!-- ========== RESULTADO SALTO ========== -->
   <aside class="card" data-show="jump">
+    <div id="resBox">
     <h2><i class="n">2</i>Resultado</h2>
     <div class="big" id="height">— cm</div>
     <div id="jStrip" class="hide"></div>
@@ -2211,13 +2308,15 @@
     </div>
     <div class="row"><button id="save" class="mark set" style="flex:1">Guardar salto</button></div>
     <div class="row hide" id="jShareRow"><button id="jShare" style="flex:1"><svg class="ic" aria-hidden="true"><use href="#i-subir"/></svg> Compartir en la Comunidad</button></div>
-    <h2 style="margin-top:20px">Historial</h2>
+    </div>
+    <h2 class="hisT">Historial</h2>
     <div id="hist" class="jHist" data-noswipe></div>
     <div class="row"><button class="csv">Exportar CSV</button></div>
   </aside>
 
   <!-- ========== RESULTADO SPRINT ========== -->
   <aside class="card hide" data-show="sprint">
+    <div id="sResBox">
     <h2><i class="n">2</i>Resultado del sprint</h2>
     <div class="big hide" id="sBig"></div>
     <div id="sCtx" class="rCtx hide"></div>
@@ -2237,9 +2336,10 @@
     <div id="sPlot"></div>
     </div>
     <div class="row"><button id="saveSprint" class="mark set" style="flex:1">Guardar sprint</button></div>
+    </div>
     <div id="sHistBox">
     <h2 style="margin-top:20px">Historial</h2>
-    <div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Dist.</th><th>Tiempo</th><th>F0</th><th>V0</th><th></th></tr></thead><tbody id="sHist"></tbody></table></div>
+    <div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Dist.</th><th>Tiempo</th><th>F0</th><th>V0</th><th><span class="sr">Borrar</span></th></tr></thead><tbody id="sHist"></tbody></table></div>
     </div>
     <div id="tHistBox" class="hide">
     <h2 style="margin-top:20px">Historial de tests</h2>
@@ -2456,7 +2556,7 @@
     <div id="hEquipo" class="hide" aria-label="Tu equipo hoy"></div>
     <h2 id="hName"></h2><div id="hSub"></div>
     <!-- lo que toca hoy va arriba, antes de la figura, para verlo sin desplazarse -->
-    <button id="hFirst" class="mark set hide"><svg class="ic"><use href="#i-atleta"/></svg>Mide tu salto en 1 minuto con la cámara</button>
+    <button id="hFirst" class="mark set hide"><svg class="ic"><use href="#i-atleta"/></svg>Mide tu salto en 1 minuto</button>
     <div id="hToday"></div>
     <div class="hFig"><img id="hImg" src="cuerpo.webp" alt="" width="600" height="960" decoding="async"><canvas id="h3d" aria-label="Figura 3D: desliza para girarla"></canvas><svg id="hLines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div id="hTags"></div><div class="hAnillo" aria-hidden="true"></div><div class="hEscaneo" aria-hidden="true"></div></div>
     <button id="hSoma"></button>
@@ -3458,16 +3558,35 @@
 </dialog>
 <dialog id="salDlg" aria-labelledby="salTit"></dialog>
 <dialog id="privDlg" aria-labelledby="privTit" style="background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;max-width:440px;width:calc(100% - 32px)">
-  <label style="float:right;font-size:13px">Idioma <select class="langSel" style="width:auto;margin-left:4px"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option></select></label>
-  <h2 id="privTit" style="margin-top:4px"><span id="privT1">Antes de empezar</span><span id="privT2" class="hide">Cambió la política de privacidad</span></h2>
+  <div class="priCab"><span class="pLogo" aria-hidden="true"></span><label class="idi"><span class="sr">Idioma</span><select class="langSel"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option></select></label></div>
+  <div id="priHero"><div class="arco grande" aria-hidden="true"></div><p class="priT">Mide tu salto y entrena con un plan</p><p class="mut">Tu teléfono hace de laboratorio: salto, velocidad, técnica y progreso.</p></div>
+  <h2 id="privTit" tabindex="-1" autofocus><span id="privT1">Antes de empezar</span><span id="privT2" class="hide">Cambió la política de privacidad</span></h2>
   <p id="privCambio" class="hide" style="margin:0 0 8px"><b>Ahora también explica qué se envía cuando hablas con Brinco con inteligencia artificial.</b></p>
   <p style="margin:0 0 8px">Ímpetu guarda tus mediciones en tu teléfono y, si creas una cuenta, una copia en la nube. Algunas pantallas traen videos de YouTube, Pexels o Wikimedia, que solo se cargan si los tocas.</p>
   <p style="margin:0 0 8px">En la política de privacidad explicamos qué datos usamos, para qué y cómo borrarlos.</p>
   <p style="margin:0 0 10px"><a href="privacidad.html" target="_blank" rel="noopener">Leer la política de privacidad</a></p>
   <p class="mut" style="margin:0 0 10px">Si eres menor de edad, léela con tu madre, tu padre o tu acudiente antes de aceptar.</p>
-  <label style="display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;font-size:15px"><input type="checkbox" id="privCk" style="width:22px;height:22px;min-width:22px;flex:0 0 22px;margin:1px 0 0;padding:0;appearance:auto;-webkit-appearance:checkbox"> <span style="flex:1;min-width:0">He leído la política de privacidad y la acepto.</span></label>
+  <label class="privL"><input type="checkbox" id="privCk"> <span>He leído la política de privacidad y la acepto.</span></label>
   <button id="privOk" class="mark set" style="width:100%" disabled>Aceptar y continuar</button>
   <p class="mut" style="margin:8px 0 0;font-size:13px">Para usar Ímpetu hace falta aceptarla.</p>
+</dialog>
+<dialog id="prepDlg" aria-labelledby="prepT">
+  <h2 id="prepT" tabindex="-1" autofocus>Pon el teléfono así</h2>
+  <svg class="prepFig" viewBox="0 0 320 182" role="img" aria-label="El teléfono, de lado y a la altura de la cadera, a 3 o 4 metros de quien salta">
+    <path class="su" d="M12 146H308"/>
+    <path class="tr" d="M54 146l12-44 12 44M66 102V92"/><rect class="te" x="46" y="66" width="40" height="24" rx="5"/><circle class="le" cx="78" cy="78" r="3.5"/>
+    <path class="vi" d="M90 70L214 16M90 86L214 146"/>
+    <path class="cu" d="M246 58v34M246 66l-19-24M246 66l19-24M246 92l-9 20 5 20M246 92l9 20-5 20"/><circle class="ca" cx="246" cy="44" r="9"/>
+    <g class="ba"><rect x="222" y="138" width="7" height="8" rx="3.5"/><rect x="233" y="135" width="7" height="11" rx="3.5"/><rect x="244" y="133" width="7" height="13" rx="3.5"/><rect x="255" y="135" width="7" height="11" rx="3.5"/><rect x="266" y="138" width="7" height="8" rx="3.5"/></g>
+    <path class="me" d="M68 168H124M188 168H244M72 164l-5 4 5 4M240 164l5 4-5 4"/><text x="156" y="173" text-anchor="middle">3 a 4 m</text>
+  </svg>
+  <ol class="prepL">
+    <li><b>Quieto y de lado.</b> Apóyalo a la altura de la cadera, a 3 o 4 metros.</li>
+    <li><b>Todo el cuerpo en la imagen.</b> De los pies a la cabeza, con espacio para el salto.</li>
+    <li><b>Salta y cae en el mismo sitio.</b> La altura sale sola y se guarda.</li>
+  </ol>
+  <p class="mut" style="margin:0">La primera vez se descargan unos 20 MB: mejor con wifi. El vídeo no sale de tu teléfono.</p>
+  <div class="obPie"><button id="prepNo">Ahora no</button><button id="prepSi" class="mark set">Abrir la cámara</button></div>
 </dialog>
 <dialog id="msgDlg" class="msgDlg" role="alertdialog"></dialog>
 </body>
