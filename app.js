@@ -3505,7 +3505,7 @@ $('#enfGo').onclick = () => {
 async function ia(body) {
   const tok = await authTok().catch(() => null); if (!tok) throw new Error(T('Entra con tu cuenta para usar la IA.'));
   const r = await fetch(`${SB_URL}/functions/v1/ia`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, lang: LANG }) });
-  const j = await r.json().catch(() => ({ error: 'Sin conexión.' })); if (j.error) throw new Error(T(j.error));
+  const j = await r.json().catch(() => ({ error: 'Sin conexión.' })); if (j.error) throw Object.assign(new Error(T(j.error)), { cod: j.cod });
   return j;
 }
 const iaLeft = j => j.left != null ? ' ' + T('Te quedan {} usos este mes.').replace('{}', j.left) : '';
