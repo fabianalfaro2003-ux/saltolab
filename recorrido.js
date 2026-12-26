@@ -200,7 +200,7 @@ Object.assign(RCT, {
     m: 'La potencia y la fuerza explosiva, y ver si tu plan de fuerza está funcionando.',
     p: [['#type', 'Elige el tipo de salto: CMJ con contramovimiento, SJ desde sentadilla, Drop Jump y otros.'],
       ['#howRec', 'Cómo poner la cámara: de lado, quieta y con todo el cuerpo a la vista.'],
-      ['#liveBtn', 'Medir en vivo: la app detecta el salto sola y te da la altura al momento.'],
+      ['#liveBtn', 'Medir en vivo: la app detecta el salto sola, lo revisa cuadro por cuadro y te da la altura con su margen. Haz tres y verás el promedio.'],
       ['#camOpen', 'O graba un vídeo con la cámara del teléfono…'],
       ['#upBtn', '…o sube uno que ya tengas.'],
       ['#cfgMore', 'Ajustes extra: fotogramas por segundo, cámara lenta y carga extra si saltas con peso.']] },

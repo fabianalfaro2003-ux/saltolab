@@ -378,8 +378,11 @@
   #recScr[data-st=pause] #acPause, #recScr[data-st=pause] #recType, #recScr[data-st=pause] #recSpacer { display:none; }
   #recScr[data-st=pause] #acEnd { height:78px; border-radius:39px; padding:0 22px; font-size:17px; }
   #live .stage { position:relative; flex:1; min-height:0; overflow:hidden; }
-  #liveV, #liveC { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
-  #live.mirror #liveV, #live.mirror #liveC { transform:scaleX(-1); }
+  #liveV, #liveG, #liveC { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  #live.mirror #liveV, #live.mirror #liveG, #live.mirror #liveC { transform:scaleX(-1); }
+  #liveG { opacity:0; } #live.rep #liveG { opacity:1; background:#000; }
+  .mg { display:block; margin-top:4px; font-size:13px; opacity:.85; } .s3 { display:block; margin-top:8px; padding-top:8px; border-top:1px solid color-mix(in srgb, currentColor 22%, transparent); }
+  .s3 strong { display:block; font-size:26px; line-height:1.15; color:var(--acc); } .s3 small { display:block; font-size:13px; opacity:.85; } .s3x { margin:6px 0; font-size:14px; }
   #liveMsg { position:absolute; left:10px; right:10px; top:10px; padding:10px 14px; border-radius:12px; background:rgba(5,11,12,.82); color:#fff; font-size:18px; font-weight:600; text-align:center; }
   #liveMsg i { display:block; height:5px; margin-top:8px; border-radius:3px; background:var(--acc); font-style:normal; }
   #liveRes { position:absolute; left:50%; bottom:14px; transform:translateX(-50%); width:max-content; max-width:92%; padding:12px 18px; border-radius:14px; background:rgba(5,11,12,.9); border:1px solid var(--acc); color:#fff; text-align:center; font-size:14px; }
@@ -1502,7 +1505,7 @@
   .jFe { display:grid; justify-items:center; min-width:40px; line-height:1.1; } .jFe b { font-size:18px; } .jFe small { color:var(--mut); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
   .jMid { min-width:0; display:grid; gap:5px; } .jMid > span { display:flex; gap:6px; align-items:center; font-size:13px; color:var(--mut); flex-wrap:wrap; } .jMid > span b { color:var(--tx); font-size:14px; }
   .jBar { height:6px; border-radius:3px; background:var(--line); overflow:hidden; } .jBar i { display:block; height:100%; width:var(--w); border-radius:3px; background:linear-gradient(90deg, color-mix(in srgb, var(--acc) 55%, transparent), var(--acc)); transform-origin:left; }
-  .jCm { text-align:right; line-height:1; } .jCm b { font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; } .jCm small { color:var(--mut); font-size:12px; margin-left:3px; } .jCm { white-space:nowrap; }
+  .jCm { text-align:right; line-height:1; } .jCm b { font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; } .jCm small { color:var(--mut); font-size:12px; margin-left:3px; } .jCm { white-space:nowrap; } .jCm .jEr { display:block; margin:4px 0 0; }
   .jTag { font-size:12px; padding:1px 7px; border-radius:20px; color:var(--mut); border:1px solid var(--line); }
   .jRow.mejor .jIn { border-color:color-mix(in srgb, var(--gold) 55%, var(--line)); background:linear-gradient(100deg, color-mix(in srgb, var(--gold) 9%, var(--card)), var(--card) 60%); }
   .jRow.mejor .jBar i { background:linear-gradient(90deg, color-mix(in srgb, var(--gold) 50%, transparent), var(--gold)); } .jRow.mejor .jCm b { color:var(--gold); }
@@ -1932,7 +1935,7 @@
 </dialog>
 
 <div id="live" class="hide">
-  <div class="stage"><video id="liveV" playsinline muted autoplay></video><canvas id="liveC"></canvas><div id="liveMsg"></div><div id="liveRes" class="hide"></div></div>
+  <div class="stage"><video id="liveV" playsinline muted autoplay></video><video id="liveG" playsinline muted aria-hidden="true"></video><canvas id="liveC"></canvas><div id="liveMsg"></div><div id="liveRes" class="hide"></div></div>
   <div class="lpanel">
     <div class="row"><label>Prueba<select id="liveType"><option value="ATQ">Voleibol: remate</option><option value="BLQ">Voleibol: bloqueo</option><option value="CMJ">CMJ (salto vertical)</option><option value="CMJ1">CMJ a una pierna (izq. y der.)</option><option value="ABK">Abalakov (CMJ con brazos)</option><option value="DJ">Drop Jump (RSI)</option><option value="LAND">Aterrizaje (rodillas)</option><option value="SQ">Sentadillas (velocidad)</option><option value="BW">Sin peso: velocidad de cada repetición</option><option value="SPR">Sprint entre dos conos</option><option value="RJ">Saltos repetidos 15 s (Bosco)</option><option value="A505">Agilidad 5-0-5</option><option value="BAL">Equilibrio a una pierna (20 s)</option><option value="MB">Lanzamiento de balón medicinal</option></select></label>
       <label id="liveWhoL">Atleta<select id="liveWho"></select></label>
@@ -1943,6 +1946,7 @@
       <label id="liveTapeL">Alcance de pie con cinta (cm)<input type="number" id="liveTape" step="1" inputmode="numeric" placeholder="opcional" style="width:90px"></label>
       <label><input type="checkbox" id="liveVoice"> Voz</label>
       <label><input type="checkbox" id="liveFast"> Cámara rápida</label>
+      <label id="liveGrbL"><input type="checkbox" id="liveGrb"> Grabar y revisar el salto</label>
       <button id="liveObj">Calibrar con un objeto</button>
       <button id="liveReach">Medir alcance de pie</button><button id="liveFlip">Cambiar cámara</button><button id="liveClose">Cerrar</button></div>
     <p class="mut" id="liveInfo" style="margin:6px 0 0"></p>
@@ -2194,6 +2198,7 @@
     <div id="jCtx" class="rCtx hide"></div>
     <p class="mut" id="jumpHint" style="color:var(--warn);margin:4px 0 0"></p>
     <div class="row hide" id="slowFix" style="margin:6px 0 0"></div>
+    <div id="s3Box" class="hide" aria-live="polite"></div>
     <div class="stats">
       <div>Tiempo de vuelo<b id="ft">—</b></div>
       <div>Potencia (Sayers)<b id="pw">—</b></div>
