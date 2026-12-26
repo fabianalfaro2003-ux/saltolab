@@ -102,3 +102,6 @@ self.addEventListener('notificationclick', e => {
     w[0].postMessage({ ir }); return w[0].focus();
   }));
 });
+
+// SOLO VISTA PREVIA
+self.addEventListener('message', e => { const L = e.data?.avDemo; if (L) e.waitUntil(new Promise(ok => setTimeout(ok, 8000)).then(() => avisa(L))); });
