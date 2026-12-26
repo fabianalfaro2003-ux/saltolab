@@ -9526,7 +9526,7 @@ $('#accSend').onclick = async () => {
     accPide('mail', email);
     await authPost('otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { email, create_user: true });
     $('#accCodeRow').classList.remove('hide'); $('#accCode').focus();
-    $('#accMsg').textContent = `Te enviamos un código a ${email}. Escríbelo aquí (o toca el enlace del correo en este teléfono). Si no llega en un par de minutos, mira en spam.`;
+    $('#accMsg').textContent = `Te enviamos un código a ${email}. Escríbelo aquí. Si no llega en un par de minutos, mira en spam.`;
   } catch (e) { $('#accMsg').textContent = /rate|seconds|limit/i.test(e.message) ? 'Se enviaron muchos correos seguidos. Espera unos minutos y vuelve a intentarlo.' : accFallo(e); }
   finally { $('#accSend').disabled = false; }
 };
@@ -10399,7 +10399,7 @@ function hechoTras() {   // la llama persist(): solo cuenta si se guardó justo 
 
 // Aceptar la política de privacidad antes de usar la app: lo piden las condiciones de YouTube para incrustar sus videos.
 // Vale para todos, con cuenta o sin ella. La casilla empieza sin marcar. Si la política cambia en algo importante, sube PRIV_V y se vuelve a pedir.
-const PRIV_V = '2026-12-26d';   // al subirla, cambia también la línea #privCambio de index.html (qué cambió)
+const PRIV_V = '2026-12-26e';   // al subirla, cambia también la línea #privCambio de index.html (qué cambió)
 let privSes = false;   // si el teléfono no deja guardar (modo privado, almacenamiento lleno), vale al menos para esta sesión
 const privOk = () => { if (privSes) return true; try { return JSON.parse(localStorage.getItem('saltolab_priv') || 'null')?.v === PRIV_V; } catch { return false; } };
 (() => {
