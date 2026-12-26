@@ -13,7 +13,7 @@
   p.querySelectorAll('[data-k]').forEach(b => b.onclick = async () => { const k = b.dataset.k; b.blur();
     if (k === 'Logro') return celebra('¡Objetivo cumplido!', { dato: fx(38, 1), uni: 'cm', det: T('Salto CMJ') });
     if (cel) { const r = await navigator.serviceWorker.ready; r.active.postMessage({ avDemo: A[k] }); return msg('Listo. Sal de la app: llega en 8 segundos.'); } avisoLlega(A[k].map(x => ({ ...x }))); });
-  document.body.append(p);
+  document.body.append(p); document.head.insertAdjacentHTML('beforeend', `<style>#masFab, #masGlobo { margin-bottom:${p.offsetHeight - 60}px !important; }</style>`);   // que el panel no tape a Brinco
   navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.demo) msg(e.data.demo); });
   const k = new URLSearchParams(location.search).get('k'); if (k) modsCarga().then(() => setTimeout(() => { document.querySelectorAll('dialog[open]').forEach(x => x.close()); p.querySelector(`[data-k="${k}"]`)?.click(); }, 1500));
 })();
