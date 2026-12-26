@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>v</title>
+<style>body{font:12px sans-serif;margin:4px;display:flex;flex-wrap:wrap;gap:6px}.c{width:390px}.c img{width:390px;height:290px;object-fit:contain;background:#222;display:block}.c b{background:#ff0;padding:1px 4px}</style>
+<script>
+const T=(new URLSearchParams(location.search).get('t')||'').split('|').filter(Boolean);
+document.addEventListener('DOMContentLoaded',()=>{T.forEach((t,i)=>{const d=document.createElement('div');d.className='c';d.innerHTML=`<img src="https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(t)}?width=500"><b>${i}</b> ${t}`;document.body.append(d)})});
+</script>
