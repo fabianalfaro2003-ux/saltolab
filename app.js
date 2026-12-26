@@ -3762,6 +3762,18 @@ function wmVideo(v, titulo) {
   return `<button type="button" class="wmVidB" data-wmv="${i}"><span aria-hidden="true">▶</span> <span>Ver video real</span></button>`;
 }
 const WM_VID = [];
+// Videos de YouTube con el reproductor oficial (modo de privacidad mejorada): solo se carga al tocar, y se muestra el canal
+function ytVideo(id, ch, titulo) {
+  if (!id) return '';
+  return `<button type="button" class="wmVidB" data-yid="${esc(id)}" data-ych="${esc(ch || '')}" data-ytt="${esc(titulo || '')}"><span aria-hidden="true">▶</span> <span>Ver video en YouTube</span></button>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-yid]'); if (!b) return;
+  const { yid, ych, ytt } = b.dataset, fig = document.createElement('figure'); fig.className = 'wmVid';
+  const cap = `<figcaption><span>${esc(ytt)}</span>. <span>Video:</span> <a translate="no" href="https://www.youtube.com/watch?v=${encodeURIComponent(yid)}" target="_blank" rel="noopener">${esc(ych)}</a>, <span translate="no">YouTube</span>.</figcaption>`;
+  fig.innerHTML = (navigator.onLine ? `<div class="yt on"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(yid)}?rel=0&autoplay=1&playsinline=1" title="${esc(ytt)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : '<p class="mut">Necesitas internet para ver el video.</p>') + cap;
+  b.replaceWith(fig);
+});
 document.addEventListener('click', e => {
   const b = e.target.closest?.('[data-wmv]'); if (!b) return;
   const [[d, n, au, lic, pag], tit] = WM_VID[+b.dataset.wmv] || [[]]; if (!n) return;

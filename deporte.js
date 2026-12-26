@@ -1263,8 +1263,10 @@ const DEP_FOTO = { 'baloncesto:gancho': 1, 'saltos:pertigabasica': 1, 'lanzamien
   'triatlon:rodearboya': ['1/1b', 'Quantico_Triathlon_150822-M-PO745-026.jpg', 'Lance Cpl. Jacqueline Garcia', 'Dominio público', 'Nadador de triatlón junto a una boya'],
   'ciclismo:relevos': ['a/ad', 'Japan_Cup_Cycle_Road_Race_2019_PA200848.jpg', 'Fukumoto', 'CC BY-SA 4.0', 'Pelotón de ciclistas rodando a rueda'],
   'bmx:saltorampa': ['f/fe', 'BMX_racing_action_photo.jpg', 'Fabrizio Tarizzo', 'CC BY-SA 3.0', 'Carrera de BMX pasando los saltos de la pista'] };
+const DEP_YT = { 'gimnasia:rolatras': ['S-Ln0Ic71tY', 'FlorIriarte'], 'gimnasia:rondada': ['wgj9TFCAuo0', 'NachSg'] };   // sin foto: video corto de YouTube revisado
 function depFoto(sp, l) {
-  const f = DEP_FOTO[sp + ':' + l.id]; if (!f) return '';
+  const f = DEP_FOTO[sp + ':' + l.id];
+  if (!f) { const y = DEP_YT[sp + ':' + l.id]; return y && typeof ytVideo === 'function' ? ytVideo(...y, depT(l.n)) : ''; }
   if (Array.isArray(f)) return typeof wmFoto === 'function' ? wmFoto(f, 'depFig') : '';
   return `<img class="ejFoto depFig" src="deporte/${sp}-${l.id}.webp" alt="${esc(depT(l.n))}" width="800" height="600" loading="lazy" decoding="async">`;
 }

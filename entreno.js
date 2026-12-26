@@ -452,7 +452,10 @@ const EJ_VID = { 'Sentadilla trasera': EJ_VID_FS('5/5c', 'Squat'), 'Sentadilla':
   'Zancada hacia atrás': ['px', '6525491/6525491-hd_1280_720_25fps.mp4', 'Polina Tankilevitch', 'Pexels License', '6525491'],
   'Saltos a la comba': ['px', '4159115/4159115-sd_540_960_24fps.mp4', 'Michelangelo Buonarroti', 'Pexels License', 'a-woman-doing-jump-ropes-4159115'],
   'Saltos al cajón': ['px', '9033213/9033213-sd_540_960_25fps.mp4', 'Max Bonda', 'Pexels License', '9033213'] };
-const ejVideo = ex => EJ_VID[ex] && typeof wmVideo === 'function' ? wmVideo(EJ_VID[ex], typeof T === 'function' ? T(ex) : ex) : '';
+// YouTube: videos cortos de canales serios, revisados uno por uno (id del video, canal)
+const EJ_YT = { 'Plancha': ['d0atctiI7Vw', 'DeportesUncomo'], 'Flexiones': ['44JzAk3rvRM', 'Sport Life España'], 'Swing con pesa rusa': ['3YDtpRWJISI', 'Squat University Español'] };
+const ejVideo = ex => { const t = typeof T === 'function' ? T(ex) : ex;
+  return EJ_VID[ex] && typeof wmVideo === 'function' ? wmVideo(EJ_VID[ex], t) : EJ_YT[ex] && typeof ytVideo === 'function' ? ytVideo(...EJ_YT[ex], t) : ''; };
 const ejFotoSrc = ex => { const k = EJ_FOTO[ex]; return k ? `${k[0] === 'e' ? 'ejercicios' : 'calentamiento'}/${k.slice(1)}.webp` : ''; };
 const ejFoto = (ex, cl = '') => { const s = ejFotoSrc(ex); if (!s && EJ_REAL[ex] && typeof wmFoto === 'function') return wmFoto(EJ_REAL[ex], 'ejReal' + (cl ? ' ' + cl : '')); return s ? `<img class="ejFoto${cl ? ' ' + cl : ''}" src="${s}" alt="${esc(typeof T === 'function' ? T(ex) : ex)}" width="800" height="600" loading="lazy" decoding="async">` : ''; };
 const ENT_EXTRA = { futbol: ['Copenhagen', '2 × 6 por lado', 60], futsal: ['Copenhagen', '2 × 6 por lado', 60], ultimate: ['Copenhagen', '2 × 6 por lado', 60],
