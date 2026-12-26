@@ -1,9 +1,12 @@
 // SOLO VISTA PREVIA: servidor simulado en este navegador, con datos inventados. No publicar nunca.
 (() => {
+  // todo se guarda aparte, con el prefijo «fam:», para no tocar lo que haya de otras vistas previas en este navegador
+  const SP = Storage.prototype, g0 = SP.getItem, s0 = SP.setItem, r0 = SP.removeItem, P = 'fam:', LS = localStorage, crudas = () => Object.keys(LS).filter(k => k.startsWith(P + 'saltolab'));
+  SP.getItem = function (k) { return g0.call(this, this === LS ? P + k : k); }; SP.setItem = function (k, v) { return s0.call(this, this === LS ? P + k : k, v); }; SP.removeItem = function (k) { return r0.call(this, this === LS ? P + k : k); };
   const srv = () => JSON.parse(localStorage.getItem('demoSrv') || '{"items":{},"codes":[]}'), guarda = s => localStorage.setItem('demoSrv', JSON.stringify(s));
   const quien = localStorage.getItem('demoQuien') || 'coach', PR = JSON.stringify({ v: '2026-12-26b', t: 1 });
   window.demoVe = (q, code) => {   // cambia de teléfono: borra lo de la app y pone el del otro
-    const lang = localStorage.getItem('saltolab_lang'); Object.keys(localStorage).filter(k => k.startsWith('saltolab')).forEach(k => localStorage.removeItem(k)); if (lang) localStorage.setItem('saltolab_lang', lang);
+    const lang = localStorage.getItem('saltolab_lang'); crudas().forEach(k => r0.call(LS, k)); if (lang) localStorage.setItem('saltolab_lang', lang);
     localStorage.setItem('demoQuien', q); localStorage.setItem('saltolab_priv', PR); localStorage.setItem('saltolab_masc', '{"on":false}'); localStorage.setItem('saltolab_rcVisto', '{}');
     if (q === 'coach') { localStorage.setItem('saltolab_noacc', '1'); localStorage.setItem('saltolab_perfil', 'coach'); localStorage.setItem('saltolab', JSON.stringify(DEMO_DB)); location.hash = ''; }
     else { const s = srv(); if (!s.codes.length) { s.codes.push({ id: 'c1', tok: 'CARL-AFAM-ILIA', aths: ['a3'], creado: new Date().toISOString() }); guarda(s); } location.hash = '#ver=' + (code || s.codes[0].tok); }
