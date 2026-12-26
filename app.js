@@ -4920,16 +4920,26 @@ const LISTS = { athlete: () => db.athletes, jump: () => db.jumps, sprint: () => 
   seg: () => db.segs, kudo: () => db.kudos, cmt: () => db.cmts, chal: () => db.chals, post: () => db.posts, cfg: () => db.cfgs, video: () => db.videos };
 // planificación guardada en el teléfono que también viaja a los otros teléfonos del equipo (y a la cuenta, que usa la misma sincronización)
 const CFG_MAX = 190000;   // el servidor guarda hasta 200 KB por planificación
-const CFG_KEYS = { ent: 'saltolab_ent', mis: 'saltolab_misclases', pt: 'saltolab_plantec', gym: 'saltolab_gym', asp: 'saltolab_claspvisto' };
+const CFG_KEYS = { ent: 'saltolab_ent', mis: 'saltolab_misclases', pt: 'saltolab_plantec', gym: 'saltolab_gym', asp: 'saltolab_claspvisto', del: 'saltolab_cfgdel' };
+// clases guardadas y macrociclos que se borraron: { mis: { id: cuándo }, macros: { para: cuándo } }. Sin esto, al juntar dos teléfonos volvía lo borrado
+const cfgBor = () => { try { return JSON.parse(localStorage.getItem(CFG_KEYS.del) || '{}') || {}; } catch { return {}; } };
+function cfgBorra(q, id) { const B = cfgBor(); B[q] = Object.fromEntries([...Object.entries(B[q] || {}).filter(([k]) => k !== id), [id, Date.now()]].slice(-200)); try { localStorage.setItem(CFG_KEYS.del, JSON.stringify(B)); } catch {} }
+function cfgPoda() {   // quita lo borrado, salvo que se haya vuelto a guardar después
+  const B = cfgBor(), pon = (k, v0, v) => { if (v !== v0) localStorage.setItem(k, v); };
+  try { const v = localStorage.getItem(CFG_KEYS.mis); if (v && B.mis) { const L = JSON.parse(v), M = L.filter(x => !(B.mis[x?.id] >= (x?.u || 0))); if (M.length < L.length) pon(CFG_KEYS.mis, v, JSON.stringify(M)); } } catch {}
+  try { const v = localStorage.getItem(CFG_KEYS.ent); if (v && B.macros) { const E = JSON.parse(v), K = Object.keys(E.macros || {}).filter(k => B.macros[k] >= (E.macros[k]?.apl || 0)); if (K.length) { K.forEach(k => delete E.macros[k]); pon(CFG_KEYS.ent, v, JSON.stringify(E)); } } } catch {}
+}
 // llega la planificación de otro teléfono: se junta con la de este (nada se pierde) y lo que cambie se vuelve a subir
 function cfgAplica(it) {
   const loc = localStorage.getItem(it.k); let v = it.v;
   if (loc && loc !== it.v) try {
     const L = JSON.parse(loc), R = JSON.parse(it.v);
-    if (Array.isArray(L) && Array.isArray(R)) { const ids = new Set(R.map(x => x?.id)); v = JSON.stringify([...R, ...L.filter(x => x?.id && !ids.has(x.id))]); }
+    if (it.k === CFG_KEYS.del) v = JSON.stringify(Object.fromEntries(['mis', 'macros'].map(q => { const o = { ...(L?.[q] || {}) }; for (const [k, t] of Object.entries(R?.[q] || {})) o[k] = Math.max(+o[k] || 0, +t || 0); return [q, o]; })));
+    else if (Array.isArray(L) && Array.isArray(R)) { const ids = new Set(R.map(x => x?.id)); v = JSON.stringify([...R, ...L.filter(x => x?.id && !ids.has(x.id))]); }
     else if (L && R && typeof L === 'object' && typeof R === 'object') v = JSON.stringify({ ...L, ...R, ...(L.macros || R.macros ? { macros: { ...(L.macros || {}), ...(R.macros || {}) } } : {}), ...(L.apl || R.apl ? { apl: { ...(L.apl || {}), ...(R.apl || {}) } } : {}) });
   } catch {}
   try { localStorage.setItem(it.k, v); } catch {}
+  cfgPoda();
   if (typeof ENT_C === 'object' && ENT_C?.clear) ENT_C.clear();
 }
 function cfgScan() {   // lo que cambió en este teléfono pasa a db.cfgs para subirse

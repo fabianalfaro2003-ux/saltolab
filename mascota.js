@@ -117,7 +117,9 @@ const masNat = { P: NATIVE ? Capacitor.Plugins?.LocalNotifications ?? null : nul
   async pon(L) { const V = (await masNat.P.getPending()).notifications.filter(n => n.extra?.mas); if (V.length) await masNat.P.cancel({ notifications: V.map(n => ({ id: n.id })) });
     if (L.length) await masNat.P.schedule({ notifications: L.map(x => ({ id: masHash(x.tag) >>> 1, title: MAS.cfg.on ? MAS_N : 'Ímpetu', body: x.texto, channelId: 'impetu_brinco', schedule: { at: new Date(x.at), allowWhileIdle: true }, extra: { mas: 1, ir: x.ir } })) }); } };
 // manda la lista a quien la entrega con la app cerrada; solo si cambió
-async function masEnvia() {
+let masEnv = null;   // de a uno: dos envíos a la vez chocaban en el servidor y uno se perdía
+const masEnvia = () => masEnv = (masEnv ?? Promise.resolve()).catch(() => {}).then(masEnviaYa);
+async function masEnviaYa() {
   const L = masRecs(), c = pushCfg(), nat = masNat.on(), s = String(masHash(JSON.stringify([L, c?.ep, nat && (MAS.cfg.on ? 1 : 2)]))); if (s === localStorage.getItem('saltolab_masSig')) return;
   if (nat) await masNat.pon(L); else if (!c || !navigator.onLine) return; else await rpc('sl_rec_set', { endpoint: c.ep, rows: L });
   localStorage.setItem('saltolab_masSig', s);

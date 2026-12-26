@@ -418,7 +418,8 @@ function ptGuarda() {
   ptFilas(e.id).filter(r => !E.pl[r.athlete]).forEach(r => { bor('test', db.tests, r.id); bor('session', db.sessions, ptIdS(e.id, r.athlete)); });
   let ya = 0; Object.entries(E.pl).forEach(([a, p]) => { const by = db.rol ? { by: db.cid } : {}, s = Object.fromEntries(Object.entries(p.s).filter(([, n]) => n > 0));
     pon('test', db.tests, { id: ptIdR(e.id, a), u, athlete: a, date: e.date, test: 'part', ev: e.id, sp: m.sp, riv: m.riv, gf: m.gf, gc: m.gc, loc: m.loc, ...(m.tn ? { tn: m.tn } : {}), min: p.min, tot, tit: p.tit ? 1 : 0, s, pm: p.pm || 0, pj: p.pj || 0, ...(p.ln?.length ? { ln: p.ln } : {}), ...(co ? {} : { yo: 1 }), ...by });
-    const sid = ptIdS(e.id, a), otra = db.sessions.some(x => x.athlete === a && x.id !== sid && x.type === 'Partido' && dayKey(x.date) === dayKey(e.date));
+    const sid = ptIdS(e.id, a), otra = db.sessions.some(x => { if (x.athlete !== a || x.id === sid || x.type !== 'Partido' || dayKey(x.date) !== dayKey(e.date)) return false;
+        const r = db.tests.find(t => t.test === 'part' && t.athlete === a && ptIdS(t.ev, a) === x.id); return !r || !!r.yo === co; });   // otro partido de los que anoto yo ese día (torneo) sí suma; el mismo anotado por la otra persona, no
     if (m.rpe && p.min > 0 && !otra) { const min = Math.max(1, Math.round(p.min)); pon('session', db.sessions, { id: sid, u, athlete: a, date: e.date, min, rpe: m.rpe, load: min * m.rpe, type: 'Partido', ...by }); }
     else { if (m.rpe && otra) ya++; bor('session', db.sessions, sid); } });
   if (E.vivo) { PT.vivo = null; ptGuardaV(); } PT.ed = PT.f = PT.sq = null; persist(); if (typeof sonido === 'function') sonido('sesion');

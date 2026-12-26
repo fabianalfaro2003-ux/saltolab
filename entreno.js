@@ -344,7 +344,7 @@ async function entQuita(para) {
   const u = Date.now();
   m.ids?.p.forEach(id => { const i = db.plans.findIndex(x => x.id === id); if (i >= 0 && db.plans[i].u <= m.apl) { db.plans.splice(i, 1); db.deleted.push({ id, kind: 'plan', u }); } });
   m.ids?.e.forEach(id => { const i = db.events.findIndex(x => x.id === id); if (i >= 0) { db.events.splice(i, 1); db.deleted.push({ id, kind: 'event', u }); } });
-  delete st.macros[para]; entGuarda(st); ENT_C.clear(); ENT.prev = null; ENT.f = null; persist(); refresh(); entDibuja();
+  cfgBorra('macros', para); delete st.macros[para]; entGuarda(st); ENT_C.clear(); ENT.prev = null; ENT.f = null; persist(); refresh(); entDibuja();
 }
 
 // ---------- contenido de cada sesión, en palabras sencillas ----------

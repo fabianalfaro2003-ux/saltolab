@@ -1125,7 +1125,7 @@ function clEnlaza(c) {
     if (typeof sonido === 'function') sonido('ok'); entDibuja(); });
   c.querySelectorAll('[data-clabre]').forEach(x => x.onclick = () => { const r = clAbre(x.dataset.clabre); if (!r) return; CL.r = r; CL.ed = false; CL.msg = ''; entDibuja(); $('.clVista')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   c.querySelectorAll('[data-clborra]').forEach(x => x.onclick = async () => { const L = clMis(), k = L.find(z => z.id === x.dataset.clborra); if (!k) return;
-    if (!await pregunta(T('¿Borrar «{}» de Mis clases?').replace('{}', () => k.n))) return; clMisSet(L.filter(z => z.id !== k.id)); if (CL.r?.mid === k.id) { delete CL.r.mid; delete CL.r.mn; } entDibuja(); });
+    if (!await pregunta(T('¿Borrar «{}» de Mis clases?').replace('{}', () => k.n))) return; cfgBorra('mis', k.id); clMisSet(L.filter(z => z.id !== k.id)); if (CL.r?.mid === k.id) { delete CL.r.mid; delete CL.r.mn; } entDibuja(); });
   on('#clComp', async () => { const t = clTexto(CL.r); try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); CL.msg = 'Clase copiada: pégala donde quieras.'; entDibuja(); } } catch {} });
   on('#clPlanif', async () => {
     const R = CL.r, d = $('#clFecha').value, para = $('#clParaP')?.value || 'a:' + athlete()?.id, A = entObjetivo(para), u = Date.now(); if (!d || !A.length) return;
