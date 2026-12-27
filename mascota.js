@@ -341,7 +341,7 @@ body:has(.avN.avBr) #masFab { opacity:0; pointer-events:none; }   /* está arrib
 #masFab .mas { width:100%; height:100%; display:block; overflow:visible; pointer-events:none; }
 #masFab:focus-visible { outline:2px solid var(--acc); outline-offset:2px; border-radius:18px; }
 body.vFull #masFab, body.vFull #masGlobo { display:none; }
-body.fabMini #masFab:not(:has(~ #masGlobo)) { translate:-46px 4px; rotate:12deg; }
+body.fabMini #masFab:not(:has(~ :is(#masGlobo, #rcTip))) { translate:-46px 4px; rotate:12deg; }
 #masGlobo { position:fixed; left:calc(14px + env(safe-area-inset-left)); bottom:calc(104px + env(safe-area-inset-bottom)); z-index:62; width:max-content; max-width:min(300px, calc(100vw - 100px)); padding:12px 38px 12px 14px; border-radius:18px 18px 18px 6px; background:var(--card); color:var(--tx); border:1px solid color-mix(in srgb, var(--acc) 45%, transparent); box-shadow:0 12px 32px rgba(0,0,0,.38); transition:opacity .2s, translate .2s; }
 #masGlobo p { margin:0; font-size:15px; line-height:1.4; } #masGlobo .masGb { margin-top:8px; min-height:40px; padding:6px 14px; font-size:14px; }
 .masGx { position:absolute; top:4px; right:4px; width:34px; height:34px; min-height:0 !important; padding:0 !important; display:grid; place-items:center; background:none !important; border:0 !important; color:var(--mut); } .masGx .ic { width:16px; height:16px; }

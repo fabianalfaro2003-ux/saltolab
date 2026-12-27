@@ -292,6 +292,7 @@ function mqRestaura(L) { if (!mqVe() || !Array.isArray(L)) return; mqJunta(L.map
 // recorrido de primera vez, cuando ya hay lista que enseñar
 function mqTour() { if (typeof RCT !== 'object' || typeof RC_DLG !== 'object') return;
   RC_DLG.mqDlg = 'mensual'; RCT.mensual ??= { t: mqL('Mensualidades', 'Monthly fees', 'Mensalidades'), ic: 'ok',
+    f: mqL('Toca a cada atleta que ya pagó y mira a quién le falta.', 'Tap each athlete who has paid and see who is still due.', 'Toque em cada atleta que já pagou e veja quem falta.'),
     q: mqL('La lista de quién pagó el mes y a quién le falta.', 'The list of who paid this month and who hasn’t.', 'A lista de quem pagou o mês e de quem falta.'),
     s: mqL('Llevar las cuentas del club sin cuaderno ni planillas.', 'Keep the club’s accounts without a notebook or spreadsheets.', 'Cuidar das contas do clube sem caderno nem planilhas.'),
     p: [['.mqRes', mqL('Cuántos pagaron, cuánto recibiste y cuánto falta.', 'How many paid, how much you received and how much is due.', 'Quantos pagaram, quanto você recebeu e quanto falta.')], ['.mqSi', mqL('Un toque anota el pago completo con la fecha de hoy. Se puede deshacer.', 'One tap records the full payment with today’s date. You can undo it.', 'Um toque anota o pagamento completo com a data de hoje. Dá para desfazer.')],

@@ -9763,7 +9763,7 @@ const AVQ = { cola: [], t: 0, sale: 0 };
 const avBrinco = () => typeof MAS === 'object' && MAS.cfg.on && typeof BRINCO === 'object';
 function avOcupado() {
   const foco = document.activeElement;
-  return document.hidden || !!$('dialog[open], #intro, #splash, #masGlobo') || !!document.querySelector(':popover-open') || document.body.classList.contains('vFull') || !!(LIVE.on || REC.on || GS || GC.t0 || TM.running) || !$('#cam').classList.contains('hide')
+  return document.hidden || !!$('dialog[open], #intro, #splash, #masGlobo') || !!document.querySelector(':popover-open:not(#rcTip)') || document.body.classList.contains('vFull') || !!(LIVE.on || REC.on || GS || GC.t0 || TM.running) || !$('#cam').classList.contains('hide')
     || (typeof r1Ocupado === 'function' && r1Ocupado()) || (mode === 'partidos' && typeof PT === 'object' && !!PT.vivo) || (mode === 'cuerpo' && typeof CU === 'object' && CU.v === 'cam') || !!(v.src && v.offsetParent)
     || [...$$('video')].some(x => x.srcObject || !x.paused && !x.muted) || !!foco?.matches('textarea, input:not([type=checkbox], [type=radio], [type=range], [type=button], [type=file])');
 }
