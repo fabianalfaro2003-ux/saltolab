@@ -163,7 +163,7 @@ function pnRender() {
   <main class="pnMain">
     <section class="pnHero">
       <div class="pnAv"><span class="pnRing" aria-hidden="true"></span><span class="pnPic">${avHtml(a.foto, a.name)}</span></div>
-      <div class="pnId"><p class="pnTag">${g ? `<span translate="no">${esc(g.name)}</span>` : '<span>Atleta</span>'}</p>
+      <div class="pnId"><p class="pnTag">${g ? `<span translate="no">${esc(grpNom(g))}</span>` : '<span>Atleta</span>'}</p>
         <h2 translate="no">${esc(a.name)}</h2>
         <p class="pnMeta">${sp ? `<span>${esc(SPORTS[sp].n)}</span>` : ''}${a.pos ? `<span translate="no">${esc(a.pos)}</span>` : ''}${a.age ? `<span>${a.age} años</span>` : ''}</p></div>
       <div class="pnIdx" title="Media de sus áreas, de 0 a 99">

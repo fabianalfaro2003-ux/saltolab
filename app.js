@@ -94,6 +94,7 @@ function trNode(n) {
   if (n.nodeType === 3) { if (n._t === n.nodeValue || n.parentElement?.closest('[translate="no"]')) return; const t = T(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = n._t = t; return; }   // _t: no volver a traducir lo ya traducido
   if (n.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(n.tagName) || n.getAttribute('translate') === 'no') return;   // nombres y textos escritos por la gente
   if (n.tagName === 'OPTION' && !n.hasAttribute('value')) n.setAttribute('value', n.textContent);   // el valor sigue en español para la lógica
+  if (n.tagName === 'OPTGROUP' && n.hasAttribute('data-tr')) n.label = T(n.label);   // «Sin club»; los nombres de equipos y clubes no se traducen
   for (const a of ['placeholder', 'title', 'aria-label']) { const v = n.getAttribute(a); if (v) { const t = T(v); if (t !== v) n.setAttribute(a, t); } }
   if (n.tagName !== 'TEXTAREA') n.childNodes.forEach(trNode);
 }
@@ -281,6 +282,9 @@ db.foods ??= [];
 db.waters ??= [];
 db.mplans ??= [];
 db.groups ??= [];   // equipos del entrenador; cada atleta tiene grp = id del equipo
+// clubes del entrenador, un nivel por encima: cada equipo dice en cuál está (group.club = id del club). Un teléfono que viene de una versión
+// sin clubes pudo recibirlos y descartarlos: la primera vez baja todo otra vez
+if (!db.clubs) { db.clubs = []; if (db.team) db.pulledAt = null; }
 db.cfgs ??= [];
 db.videos ??= [];   // vídeos del atleta a su entrenador: aquí solo los datos; el archivo está en el servidor 30 días   // planificación del entrenador (macrociclos, Mis clases, plan técnico, gimnasio): viaja con la sincronización y la cuenta
 db.deleted ??= [];   // registros borrados, para avisar a los otros teléfonos
@@ -318,7 +322,7 @@ window.alert = m => { aviso(m); };
 function elegir(txt, ops) {
   const run = () => new Promise(res => {
     const d = $('#msgDlg'); if (!d) return res(null);
-    d.innerHTML = `<p class="msgTxt"></p><div class="msgOps">${ops.map(([v, n]) => `<button type="button" data-msgop="${esc(v)}">${esc(n)}</button>`).join('')}</div><div class="msgBtns"><button type="button" id="msgNo">Cancelar</button></div>`;
+    d.innerHTML = `<p class="msgTxt"></p><div class="msgOps">${ops.map(([v, n, ya]) => `<button type="button" data-msgop="${esc(v)}"${ya == null ? '' : ` translate="no" aria-pressed="${!!ya}"${ya ? ' class="mark set"' : ''}`}>${esc(n)}</button>`).join('')}</div><div class="msgBtns"><button type="button" id="msgNo">Cancelar</button></div>`;
     d.querySelector('.msgTxt').textContent = msgTxt(txt);
     let hecho = false; const fin = v => { if (hecho) return; hecho = true; d.onclose = null; if (d.open) d.close(); res(v); };
     d.querySelectorAll('[data-msgop]').forEach(b => b.onclick = () => fin(b.dataset.msgop));
@@ -394,7 +398,7 @@ function renderAthletes() {
   const solo = me && localStorage.getItem('saltolab_perfil') === 'atleta', all = db.athletes.filter(a => a !== me);
   $('#addAthlete').classList.toggle('hide', !!solo); $('.athrow').classList.toggle('hide', !!solo);
   $('#athlete').innerHTML = solo ? opt(me) : !gs.length && !me ? all.map(opt).join('')
-    : [...gs.map(g => [g.name, all.filter(a => a.grp === g.id)]), [gs.length ? 'Sin equipo' : 'Atletas', all.filter(a => !gs.some(g => g.id === a.grp))], ['Tú', me ? [me] : []]]
+    : [...grpOrden().map(g => [grpNom(g), all.filter(a => a.grp === g.id)]), [gs.length ? 'Sin equipo' : 'Atletas', all.filter(a => !gs.some(g => g.id === a.grp))], ['Tú', me ? [me] : []]]
       .filter(([, as]) => as.length).map(([n, as]) => `<optgroup label="${esc(n)}">${as.map(opt).join('')}</optgroup>`).join('');
   if (db.athletes.some(a => a.id === keep)) $('#athlete').value = keep;
   if ($('#athlete').selectedIndex < 0) $('#athlete').selectedIndex = 0;
@@ -2692,8 +2696,8 @@ function renderWeek() {
 $('#wkPrev').onclick = () => { renderWeek.off = (renderWeek.off || 0) - 1; renderWeek(); };
 $('#wkNext').onclick = () => { renderWeek.off = Math.min(0, (renderWeek.off || 0) + 1); renderWeek(); };
 $('#wkShare').onclick = async () => {
-  const { rows, lbl } = weekData(), g = db.groups.find(x => x.id === localStorage.getItem('saltolab_grp'));
-  const txt = `Resumen de la semana ${lbl}${g ? ' · ' + g.name : ''}\n\n` + rows.map(r => { const t = wkTxt(r);
+  const { rows, lbl } = weekData(), g = ambNom();
+  const txt = `Resumen de la semana ${lbl}${g ? ' · ' + g : ''}\n\n` + rows.map(r => { const t = wkTxt(r);
     return `${r.a.name}: sesiones ${t.ses} · carga ${t.load} UA · bienestar ${t.well}/25 · CMJ ${t.cmj}`; }).join('\n');
   try { if (navigator.share) await navigator.share({ title: 'Ímpetu', text: txt }); else { await navigator.clipboard.writeText(txt); alert('Resumen copiado: pégalo en WhatsApp o en tu correo.'); } } catch {}
 };
@@ -2725,7 +2729,7 @@ function teamStats() {
   }).filter(Boolean);
 }
 $('#tRep').onclick = () => {
-  const T = teamStats(), gn = db.groups.find(x => x.id === localStorage.getItem('saltolab_grp'))?.name, f = (m, v) => v == null || !isFinite(v) ? '—' : fx(v, m.dec, m.unit);
+  const T = teamStats(), gn = ambNom(), f = (m, v) => v == null || !isFinite(v) ? '—' : fx(v, m.dec, m.unit);
   if (!T.length) return alert('Aún no hay marcas del equipo.');
   $('#report').innerHTML = `<h1>Informe del equipo${gn ? ': ' + esc(gn) : ''}</h1><p>${crew().length} atletas · ${new Date().toLocaleDateString()}</p>
     <section><h2>Resumen por métrica</h2><table><thead><tr><th>Métrica</th><th>n</th><th>Media</th><th>DE</th><th>Mín.</th><th>Máx.</th></tr></thead><tbody>
@@ -4810,7 +4814,7 @@ function renderEquipoHoy(on, AL) {
   else {
     const ic = k => `<svg class="ic" aria-hidden="true"><use href="#i-${k}"/></svg>`, nom = A => `<span translate="no">${A.slice(0, 4).map(x => esc(x.name)).join(', ')}</span>` + (A.length > 4 ? ` <span>y ${A.length - 4} más</span>` : '');
     // un grupo por equipo; los que no tienen equipo van juntos; sin equipos, uno solo con todos
-    const G = db.groups.map(g => ({ id: g.id, g, A: C.filter(a => a.grp === g.id) })).filter(x => x.A.length), libres = C.filter(a => !G.some(x => x.A.includes(a)));
+    const G = grpOrden().map(g => ({ id: g.id, g, c: clubDe(g), A: C.filter(a => a.grp === g.id) })).filter(x => x.A.length), libres = C.filter(a => !G.some(x => x.A.includes(a)));
     if (libres.length) G.push({ id: '_', g: null, A: libres, n: G.length ? 'Sin equipo' : 'Todos tus atletas' });
     const fila = ({ id, g, A, n: nm }) => {
       const ids = new Set(A.map(x => x.id)), k = A.length, L = [];
@@ -4834,8 +4838,13 @@ function renderEquipoHoy(on, AL) {
       return `<details class="hEqT" data-heqg="${esc(id)}"${HEQ_OPEN.has(id) ? ' open' : ''}><summary><span class="av sm">${g ? avHtml(g.foto, g.name) : ic('equipo')}</span>${nombre}<span class="mut">${k} ${k === 1 ? 'atleta' : 'atletas'}</span>${aviso}<svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>`
         + `<ul>${L.join('')}</ul><div class="row"><button data-heq="eq" data-heqv="${esc(id)}" class="mark set">Ver el equipo</button><button data-heq="clase">Clase de hoy</button></div></details>`;
     };
-    box.innerHTML = `<div class="hEqTop"><small>Tu equipo hoy</small></div>${G.map(fila).join('')}`
+    // con clubes, los equipos van dentro del suyo; si solo hay uno, sale abierto
+    const K = [...new Set(G.map(x => x.c).filter(Boolean))];
+    const enClub = c => { const L = G.filter(x => x.c === c), A = L.flatMap(x => x.A), nA = AL.filter(r => A.includes(r.x)).length, id = 'c:' + c.id, ab = HEQ_OPEN.has(id) || K.length === 1 && !HEQ_OPEN.has('no' + id);
+      return `<details class="hEqC" data-heqc="${esc(id)}"${ab ? ' open' : ''}><summary><span class="av sm">${avHtml(c.foto, c.name)}</span><span><b translate="no">${esc(c.name)}</b><small><span>${L.length} ${L.length === 1 ? 'equipo' : 'equipos'}</span> · <span>${A.length} ${A.length === 1 ? 'atleta' : 'atletas'}</span></small></span>${nA ? `<em class="hEqAl">${nA} ${nA === 1 ? 'alerta' : 'alertas'}</em>` : ''}<svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><div>${L.map(fila).join('')}</div></details>`; };
+    box.innerHTML = `<div class="hEqTop"><small>${K.length ? K.length > 1 ? 'Tus clubes hoy' : 'Tu club hoy' : 'Tu equipo hoy'}</small></div>${K.map(enClub).join('')}${G.filter(x => !x.c).map(fila).join('')}`
       + (sinCon ? `<button class="hEqInv" data-heq="invitar">${ic('qr')}<span>Invita a tus atletas y su bienestar te llega solo</span></button>` : '');
+    box.querySelectorAll('details[data-heqc]').forEach(d => d.ontoggle = () => { const k = d.dataset.heqc; HEQ_OPEN.delete(d.open ? 'no' + k : k); HEQ_OPEN.add(d.open ? k : 'no' + k); });
     box.querySelectorAll('details[data-heqg]').forEach(d => d.ontoggle = () => { const k = d.dataset.heqg; d.open ? HEQ_OPEN.add(k) : HEQ_OPEN.delete(k); });
   }
   box.querySelectorAll('[data-heq]').forEach(b => b.onclick = () => { const k = b.dataset.heq;
@@ -4997,7 +5006,7 @@ const num = x => Number.isFinite(+x) ? +x : undefined;
 const okId = x => typeof x === 'string' && /^[\w-]{1,64}$/.test(x) ? x : null;
 const okFoto = x => typeof x === 'string' && x.length <= 30000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x);
 const okDate = x => isNaN(Date.parse(x)) ? null : new Date(x).toISOString();
-const NUMS = { cfg: [], test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', 'len', 'dist', 'left', 'right', 'loss', 'ct', 'ft', 'pb', 'pf', 'mv'], event: [], note: ['s'], video: ['dur', 'mb'], att: [], food: ['g', 'kcal', 'p', 'f', 'c'], group: [], water: ['ml'], mplan: [], injury: ['sev', 'days'], plan: ['min', 'rpe'], routine: [], rm: ['kg'],
+const NUMS = { cfg: [], test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', 'len', 'dist', 'left', 'right', 'loss', 'ct', 'ft', 'pb', 'pf', 'mv'], event: [], note: ['s'], video: ['dur', 'mb'], att: [], food: ['g', 'kcal', 'p', 'f', 'c'], group: [], club: [], water: ['ml'], mplan: [], injury: ['sev', 'days'], plan: ['min', 'rpe'], routine: [], rm: ['kg'],
   athlete: ['kg', 'cm', 'hpo', 'age', 'act', 'obj', 'goalKg', 'reach', 'reachT', 'wkm', 'mkm', 'hrm', 'hrr'], seg: ['len'], kudo: [], cmt: [], post: [], chal: ['goal'], body: ['kg', 'cm', 'bmi', 'waist', 'neck', 'hip', 'fat', 'ffm'], session: ['min', 'rpe', 'load', 'km', 'up', 'hr', 'hrMax', 'trimp', 'pw'], wellness: ['sleep', 'fatigue', 'soreness', 'stress', 'mood', 'score', 'hrs'], jump: ['load', 'fps', 'h', 'ft', 'pw', 'ct', 'rsi', 'n', 'dur', 'fatigue', 'pwkg', 'stiff', 'reach', 'reachJ', 'hipRise', 'vapp', 'knee', 'ref', 'refR', 'err', 'gr'], goal: ['target', 'start'],
   sprint: ['fps', 'vmax', 'tau', 'err', 'F0', 'V0', 'Pmax', 'km', 'Sfv', 'd', 'tModel', 'ratio', 'FVimb'] };
 // campos propios de algunas mediciones (molestias, salud, psicología, postura, enfermedad): solo números, sí/no y textos cortos
@@ -5050,7 +5059,8 @@ function clean(kind, d, id, u) {
     if (kind === 'cmt') o.txt = String(d.txt ?? '').slice(0, 280).trim(); return o.act && o.date && (kind === 'kudo' || o.txt) ? o : null; }
   if (kind === 'chal') { o.name = String(d.name ?? '').slice(0, 40); o.m = CH_M[d.m] ? d.m : 'km'; o.type = AC_T.includes(d.type) ? d.type : ''; o.from = okDate(d.from); o.to = okDate(d.to); return o.name && o.from && o.to ? o : null; }
   if (kind === 'cfg') { const k = CFG_KEYS[String(id).replace(/^cfg_/, '').replace(/^mis_[\w-]+$/, 'mis')]; if (!k || d.k !== k || typeof d.v !== 'string' || d.v.length > 400000) return null; try { o.v = JSON.stringify(cfgLimpia(JSON.parse(d.v))); } catch { return null; } o.k = k; return o; }
-  if (kind === 'group') { o.name = String(d.name ?? '').slice(0, 40); if (okSport(d.sport)) o.sport = d.sport; if (okFoto(d.foto)) o.foto = d.foto; return o.name ? o : null; }
+  if (kind === 'group') { o.name = String(d.name ?? '').slice(0, 40); if (okSport(d.sport)) o.sport = d.sport; if (okFoto(d.foto)) o.foto = d.foto; if ('club' in d) o.club = okId(d.club) ?? ''; return o.name ? o : null; }
+  if (kind === 'club') { o.name = String(d.name ?? '').slice(0, 40); if (okFoto(d.foto)) o.foto = d.foto; return o.name ? o : null; }
   o.athlete = okId(d.athlete); o.date = okDate(d.date);
   if (!o.athlete || !o.date) return null;
   if (kind === 'body') return o.kg !== undefined ? o : null;
@@ -5151,7 +5161,7 @@ function clean(kind, d, id, u) {
 const SESS_TYPES = ['Fuerza', 'Velocidad', 'Pliometría', 'Resistencia', 'Técnica', 'Partido', 'Otro'], AC_T = ['Carrera', 'Ciclismo', 'Caminata'];
 const CH_M = { km: ['Distancia', 'km'], min: ['Tiempo', 'min'], n: ['Actividades', ''], up: ['Desnivel', 'm'] };
 const LISTS = { athlete: () => db.athletes, jump: () => db.jumps, sprint: () => db.sprints, body: () => db.bodies, session: () => db.sessions, wellness: () => db.wellness, goal: () => db.goals, test: () => db.tests,
-  injury: () => db.injuries, plan: () => db.plans, routine: () => db.routines, rm: () => db.rms, event: () => db.events, note: () => db.notes, att: () => db.atts, food: () => db.foods, water: () => db.waters, mplan: () => db.mplans, group: () => db.groups,
+  injury: () => db.injuries, plan: () => db.plans, routine: () => db.routines, rm: () => db.rms, event: () => db.events, note: () => db.notes, att: () => db.atts, food: () => db.foods, water: () => db.waters, mplan: () => db.mplans, group: () => db.groups, club: () => db.clubs,
   seg: () => db.segs, kudo: () => db.kudos, cmt: () => db.cmts, chal: () => db.chals, post: () => db.posts, cfg: () => db.cfgs, video: () => db.videos };
 // planificación guardada en el teléfono que también viaja a los otros teléfonos del equipo (y a la cuenta, que usa la misma sincronización)
 const CFG_MAX = 190000;   // el servidor guarda hasta 200 KB por planificación
@@ -5192,6 +5202,8 @@ function merge(rows) {
     if (!LISTS[r.kind]) continue;
     const list = LISTS[r.kind](), i = list.findIndex(x => x.id === r.id);
     const tomb = db.deleted.find(d => d.id === r.id), localU = (i >= 0 ? list[i].u : tomb?.u) ?? 0, u = +r.u;
+    // la misma edición, guardada aquí por una versión sin clubes: solo le falta en qué club está
+    if (r.kind === 'group' && u === localU && i >= 0 && list[i].club === undefined && okId(r.data?.club)) { list[i].club = r.data.club; changed = true; continue; }
     if (!(u > localU)) continue;   // gana la edición más reciente
     if (r.deleted) {
       if (i >= 0) list.splice(i, 1);
@@ -6933,8 +6945,8 @@ $('#plCopy').onclick = async () => {
   const a = athlete(), to = db.athletes.filter(x => x.id !== a.id && (a.grp ? x.grp === a.grp : true));
   const g = db.groups.find(x => x.id === a.grp), src = weekDays().map(d => [d, db.plans.find(x => x.id === planId(d, a.id))]).filter(([, p]) => p);
   if (!src.length) return alert('Primero planifica algún día de esta semana para ' + a.name + '.');
-  if (!to.length) return alert(g ? `${a.name} es el único atleta de «${g.name}».` : 'No hay más atletas.');
-  if (!await pregunta(`¿Copiar los ${src.length} días planificados de ${a.name} a ${to.length} atletas${g ? ` de «${g.name}»` : ''}? Se reemplaza lo que tengan esos días.`)) return;
+  if (!to.length) return alert(g ? `${a.name} es el único atleta de «${grpNom(g)}».` : 'No hay más atletas.');
+  if (!await pregunta(`¿Copiar los ${src.length} días planificados de ${a.name} a ${to.length} atletas${g ? ` de «${grpNom(g)}»` : ''}? Se reemplaza lo que tengan esos días.`)) return;
   const u = Date.now();
   to.forEach(t => src.forEach(([d, p]) => { const id = planId(d, t.id), q = { ...p, id, u, athlete: t.id }, i = db.plans.findIndex(x => x.id === id);
     if (i >= 0) db.plans[i] = q; else db.plans.push(q); db.deleted = db.deleted.filter(x => x.id !== id); }));
@@ -7449,14 +7461,14 @@ function evEnt(e) { return !!coach()?.from?.includes(e?.id); }   // me lo puso m
 function evParaTxt(e) {   // línea bajo el nombre en el calendario
   if (evEnt(e)) return '<br><span class="mut">De tu entrenador</span>';
   if (!evCoach()) return '';
-  const a = e.athlete && e.athlete !== 'equipo' ? db.athletes.find(x => x.id === e.athlete)?.name ?? null : undefined, g = e.grp ? db.groups.find(x => x.id === e.grp)?.name ?? null : undefined;
+  const a = e.athlete && e.athlete !== 'equipo' ? db.athletes.find(x => x.id === e.athlete)?.name ?? null : undefined, g = e.grp ? grpNom(db.groups.find(x => x.id === e.grp)) || null : undefined;
   if (a === undefined && g === undefined) return db.groups.length ? '<br><span class="mut">Para todos los atletas</span>' : '';
   const n = a === undefined ? g : a; return n === null ? `<br><span class="mut">${a === null ? 'De un atleta que ya no está' : 'De un equipo que ya no está'}</span>` : `<br><span class="mut"><span>Para</span> <span translate="no">${esc(n)}</span></span>`;
 }
 // «Para» en el calendario: todos los atletas o uno de los equipos; quien solo lleva algunos equipos elige entre los suyos
 function evParaPon() {
   const c = evCoach(), S = $('#evPara'), v = S.value; $('#evParaL').classList.toggle('hide', !c || !db.groups.length);
-  S.innerHTML = (db.rol && db.cgrps ? '' : '<option value="">Todos los atletas</option>') + db.groups.map(g => `<option value="${esc(g.id)}" translate="no">${esc(g.name)}</option>`).join('');
+  S.innerHTML = (db.rol && db.cgrps ? '' : '<option value="">Todos los atletas</option>') + grpOps();
   if ([...S.options].some(o => o.value === v)) S.value = v;
   $('#evNotaC').classList.toggle('hide', !c); $('#evNotaA').classList.toggle('hide', c || !coach());
 }
@@ -8857,21 +8869,70 @@ $('#sciQ').addEventListener('input', () => { const q = nrm($('#sciQ').value.trim
 
 // ---------- equipos del entrenador ----------
 const GRP_KEY = 'saltolab_grp';
-function crew() { const g = localStorage.getItem('saltolab_grp'), s = selfId(); return (g && db.groups.some(x => x.id === g) ? db.athletes.filter(a => a.grp === g) : db.athletes).filter(a => a.id !== s && !athEj(a)); }
+// lo elegido en «Equipo a comparar»: '' (todos), un equipo o un club entero ('c:' + id)
+function grpSet(v) {   // ids de los equipos elegidos; null = todos los atletas
+  if (v?.startsWith?.('c:')) { const G = grpDeClub(v.slice(2)); return G.length ? new Set(G.map(g => g.id)) : null; }
+  return db.groups.some(g => g.id === v) ? new Set([v]) : null;
+}
+function ambNom(v = localStorage.getItem('saltolab_grp')) { return !grpSet(v) ? '' : v.startsWith('c:') ? db.clubs.find(c => c.id === v.slice(2)).name : grpNom(db.groups.find(g => g.id === v)); }
+function crew() { const G = grpSet(localStorage.getItem('saltolab_grp')), s = selfId(); return (G ? db.athletes.filter(a => G.has(a.grp)) : db.athletes).filter(a => a.id !== s && !athEj(a)); }
+
+// ---------- clubes: un nivel por encima de los equipos. Quien no crea ninguno ve todo como siempre ----------
+function clubDe(g) { return g?.club ? db.clubs.find(c => c.id === g.club) : undefined; }   // si el club ya no está, el equipo queda «sin club»
+function grpDeClub(id) { return db.clubs.some(c => c.id === id) ? db.groups.filter(g => g.club === id) : []; }
+function porClub(vacios) {   // [[club, sus equipos], …, [null, los que no tienen club]]
+  const L = [...db.clubs].sort((x, y) => x.name.localeCompare(y.name)).map(c => [c, grpDeClub(c.id)]).filter(([, G]) => vacios || G.length), S = db.groups.filter(g => !clubDe(g));
+  return S.length ? [...L, [null, S]] : L;
+}
+function grpOrden() { return porClub().flatMap(([, G]) => G); }
+// nombre del equipo; con su club cuando hace falta para saber cuál es: hay varios clubes, u otro equipo se llama igual
+function grpNom(g) {
+  const c = clubDe(g); if (!c) return g?.name ?? '';
+  return porClub().filter(([x]) => x).length > 1 || db.groups.some(x => x !== g && x.name.trim().toLowerCase() === g.name.trim().toLowerCase()) ? `${g.name} · ${c.name}` : g.name;
+}
+// opciones de un selector de equipo, agrupadas por club. txt: cómo se escribe cada una; club: también deja elegir el club entero
+function grpOps(sel = '', { txt = grpNom, club = null } = {}) {
+  const o = (v, n) => `<option value="${esc(v)}" translate="no"${v === sel ? ' selected' : ''}>${esc(n)}</option>`, P = porClub();
+  if (!P.some(([c]) => c)) return db.groups.map(g => o(g.id, txt(g))).join('');
+  return P.map(([c, G]) => `<optgroup ${c ? `label="${esc(c.name)}"` : 'label="Sin club" data-tr'}>${c && club && G.length > 1 ? o('c:' + c.id, club(c, G)) : ''}${G.map(g => o(g.id, txt(g))).join('')}</optgroup>`).join('');
+}
 const shortCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(10))].map(x => A[x % 32]).join('').replace(/(.{5})(?=.)/, '$1-'); };
+const CLUB_OPEN = new Map(); let GRP_CLUB = null;
 function renderGroups() {
-  const g = localStorage.getItem(GRP_KEY), gs = db.groups;
-  $('#grpSel').innerHTML = `<option value="">Todos los atletas (${db.athletes.length})</option>` + gs.map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${db.athletes.filter(a => a.grp === x.id).length})</option>`).join('');
-  $('#grpSel').value = gs.some(x => x.id === g) ? g : ''; $('#grpFilter').style.display = gs.length ? '' : 'none'; showGrpLogo();
+  const g = localStorage.getItem(GRP_KEY), gs = db.groups, nAt = G => { const S = new Set(G.map(x => x.id)); return db.athletes.filter(a => S.has(a.grp)).length; };
+  $('#grpSel').innerHTML = `<option value="">Todos los atletas (${db.athletes.length})</option>` + grpOps('', { txt: x => `${grpNom(x)} (${nAt([x])})`, club: (c, G) => `${c.name} (${nAt(G)})` });
+  $('#grpSel').value = grpSet(g) ? g : ''; if ($('#grpSel').selectedIndex < 0) $('#grpSel').value = ''; $('#grpFilter').style.display = gs.length ? '' : 'none'; showGrpLogo();
   renderCoaches();
-  if (db.rol) { $('#grpList').innerHTML = gs.length ? gs.map(x => `<div class="row" style="align-items:center"><span class="av">${avHtml(x.foto, x.name)}</span><span style="flex:1;min-width:0"><b>${esc(x.name)}</b><br><span class="mut" style="font-size:13px">${db.athletes.filter(a => a.grp === x.id).length} atletas</span></span></div>`).join('') : '<p class="mut">Todavía no hay equipos.</p>'; return; }
-  $('#grpList').innerHTML = gs.length ? gs.map(x => `<div class="row" style="align-items:center"><button class="av" data-glogo="${esc(x.id)}" title="Logo del equipo" aria-label="Logo de ${esc(x.name)}">${avHtml(x.foto, x.name)}</button><span style="flex:1;min-width:0"><b>${esc(x.name)}</b><br><span class="mut" style="font-size:13px">${db.athletes.filter(a => a.grp === x.id).length} atletas</span>${x.sport ? `<span class="mut" style="font-size:13px"> · ${esc(SPORTS[x.sport]?.n ?? '')}</span>` : ''}</span>
-    <button data-ginv="${esc(x.id)}" class="mark set">Invitar</button><button data-gsp="${esc(x.id)}">Deporte</button><button data-gren="${esc(x.id)}" aria-label="Renombrar ${esc(x.name)}"><svg class="ic"><use href="#i-editar"/></svg></button><button data-gdel="${esc(x.id)}" aria-label="Borrar ${esc(x.name)}">✕</button></div>`).join('')
-    : '<p class="mut">Todavía no tienes equipos.</p>';
+  const nTxt = n => `<span>${n} ${n === 1 ? 'atleta' : 'atletas'}</span>`, hayC = db.clubs.length > 0; $('#clubIntro').classList.toggle('hide', hayC || !!db.rol);
+  const fila = x => db.rol ? `<div class="row eqF"><span class="av">${avHtml(x.foto, x.name)}</span><span><b translate="no">${esc(x.name)}</b><br><span class="mut" style="font-size:13px">${nTxt(nAt([x]))}</span></span></div>`
+    : `<div class="row eqF"><button class="av" data-glogo="${esc(x.id)}" title="Logo del equipo" aria-label="Logo de ${esc(x.name)}">${avHtml(x.foto, x.name)}</button><span><b translate="no">${esc(x.name)}</b><br><span class="mut" style="font-size:13px">${nTxt(nAt([x]))}</span>${x.sport ? `<span class="mut" style="font-size:13px"> · ${esc(SPORTS[x.sport]?.n ?? '')}</span>` : ''}</span>
+    <button data-gren="${esc(x.id)}" aria-label="Renombrar ${esc(x.name)}"><svg class="ic"><use href="#i-editar"/></svg></button><button data-gdel="${esc(x.id)}" aria-label="Borrar ${esc(x.name)}">✕</button>
+    <button data-ginv="${esc(x.id)}" class="mark set">Invitar</button><button data-gsp="${esc(x.id)}">Deporte</button>${hayC ? `<button data-gclub="${esc(x.id)}" aria-label="Cambiar de club a ${esc(x.name)}">Club</button>` : ''}</div>`;
+  // un ayudante no ve los clubes que se quedaron sin ninguno de sus equipos; el principal ve también los vacíos, para llenarlos
+  const P = porClub(!db.rol), corto = db.clubs.length === 1 || gs.length <= 4;
+  $('#grpList').innerHTML = P.map(([c, G]) => !c ? (P.length > 1 ? '<h3 class="clubSin">Equipos sin club</h3>' : '') + G.map(fila).join('')
+    : `<details class="clubB" data-club="${esc(c.id)}"${CLUB_OPEN.get(c.id) ?? corto ? ' open' : ''}><summary><span class="av">${avHtml(c.foto, c.name)}</span><span><b translate="no">${esc(c.name)}</b><small><span>${G.length} ${G.length === 1 ? 'equipo' : 'equipos'}</span> · ${nTxt(nAt(G))}</small></span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>`
+      + (db.rol ? '' : `<div class="row clubAcc"><button data-cnew="${esc(c.id)}" class="mark set">+ Añadir equipo</button><button data-clogo="${esc(c.id)}">Logo</button><button data-cren="${esc(c.id)}" aria-label="Renombrar ${esc(c.name)}"><svg class="ic"><use href="#i-editar"/></svg></button><button data-cdel="${esc(c.id)}" aria-label="Borrar ${esc(c.name)}">✕</button></div>`)
+      + (G.length ? G.map(fila).join('') : '<p class="mut" style="margin:8px 0">Este club todavía no tiene equipos.</p>') + '</details>').join('')
+    || `<p class="mut">${db.rol ? 'Todavía no hay equipos.' : 'Todavía no tienes equipos.'}</p>`;
+  $$('#grpList [data-club]').forEach(d => d.ontoggle = () => CLUB_OPEN.set(d.dataset.club, d.open));
+  if (db.rol) return;
   $('#grpAssign').innerHTML = db.athletes.map(a => `<div class="row" style="align-items:center;margin-top:6px"><span style="flex:1">${who(a)}</span>
-    <select data-gath="${esc(a.id)}" style="max-width:55%"><option value="">Sin equipo</option>${gs.map(x => `<option value="${esc(x.id)}"${a.grp === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>`).join('');
+    <select data-gath="${esc(a.id)}" style="max-width:55%"><option value="">Sin equipo</option>${grpOps(a.grp)}</select></div>`).join('');
   $$('[data-ginv]').forEach(b => b.onclick = () => invOpen(gs.find(x => x.id === b.dataset.ginv)));
   $$('[data-glogo]').forEach(b => b.onclick = () => grpLogo(gs.find(x => x.id === b.dataset.glogo)));
+  const club = b => db.clubs.find(y => y.id === (b.dataset.cren ?? b.dataset.cdel ?? b.dataset.clogo));
+  $$('[data-cnew]').forEach(b => b.onclick = () => { GRP_CLUB = b.dataset.cnew; $('#grpNew').click(); GRP_CLUB = null; });   // el mismo botón de «Crear equipo», con el club ya puesto
+  $$('[data-clogo]').forEach(b => b.onclick = () => grpLogo(club(b)));
+  $$('[data-cren]').forEach(b => b.onclick = async () => { const x = club(b), n = (await pedir('Nombre del club', x.name))?.trim();
+    if (n) { x.name = n.slice(0, 40); x.u = Date.now(); persist(); renderAthletes(); refresh(); } });
+  $$('[data-cdel]').forEach(b => b.onclick = async () => { const x = club(b);
+    if (!await pregunta(`¿Borrar el club «${x.name}»? Sus equipos, sus atletas y sus datos no se borran: los equipos quedan «sin club».`)) return;
+    const u = Date.now(); db.groups.filter(g => g.club === x.id).forEach(g => { g.club = ''; g.u = u; });
+    db.clubs.splice(db.clubs.indexOf(x), 1); db.deleted.push({ id: x.id, kind: 'club', u }); persist(); renderAthletes(); refresh(); });
+  $$('[data-gclub]').forEach(b => b.onclick = async () => { const x = gs.find(y => y.id === b.dataset.gclub), ya = clubDe(x)?.id ?? '';
+    const v = await elegir(`¿A qué club pertenece «${x.name}»?`, [...porClub(true).filter(([c]) => c).map(([c]) => [c.id, c.name, c.id === ya]), ['', T('Sin club'), !ya]]);
+    if (v === null || v === ya) return; x.club = v; x.u = Date.now(); if (v) CLUB_OPEN.set(v, true); persist(); renderAthletes(); refresh(); });
   $$('[data-gren]').forEach(b => b.onclick = async () => { const x = gs.find(y => y.id === b.dataset.gren), n = (await pedir('Nombre del equipo', x.name))?.trim();
     if (n) { x.name = n.slice(0, 40); x.u = Date.now(); persist(); renderAthletes(); refresh(); } });
   $$('[data-gsp]').forEach(b => b.onclick = async () => { const x = gs.find(y => y.id === b.dataset.gsp), v = await pickSport(`¿Qué deporte practica «${x.name}»?`, x.sport || '');
@@ -8890,28 +8951,51 @@ async function grpLogo(x, ask = true) {
   const f = await pickPhoto(true); if (!f) return;
   x.foto = f; x.u = Date.now(); persist(); renderAthletes(); refresh(); $('#teamDlg').open || $('#teamDlg').showModal();
 }
-function showGrpLogo() { const g = db.groups.find(x => x.id === $('#grpSel').value); $('#grpLogo').innerHTML = g ? avHtml(g.foto, g.name) : ''; $('#grpLogo').classList.toggle('hide', !g); }
+function showGrpLogo() { const v = $('#grpSel').value, g = v.startsWith('c:') ? db.clubs.find(c => c.id === v.slice(2)) : db.groups.find(x => x.id === v); $('#grpLogo').innerHTML = g ? avHtml(g.foto, g.name) : ''; $('#grpLogo').classList.toggle('hide', !g); }
 $('#grpSel').onchange = () => { localStorage.setItem(GRP_KEY, $('#grpSel').value); showGrpLogo(); refresh(); };
 // equipo nuevo en una sola ventana: nombre y deporte (el logo se pone después tocando su círculo)
-function pedirEquipo() {
+function pedirEquipo(club = '') {
   const run = () => new Promise(res => {
     const d = $('#msgDlg'); if (!d) return res(null);
     d.innerHTML = `<h2 class="msgTit">Nuevo equipo</h2>
       <label class="msgLab">Nombre<input id="meN" maxlength="40" autocomplete="off" placeholder="Por ejemplo «Sub-17» o «Velocidad»"></label>
       <label class="msgLab">Deporte<select id="meS"><option value="">Sin deporte</option>${Object.entries(SPORTS).map(([k, x]) => `<option value="${k}">${esc(x.n)}</option>`).join('')}</select></label>
+      ${db.clubs.length ? `<label class="msgLab">Club<select id="meC"><option value="">Sin club</option>${porClub(true).filter(([c]) => c).map(([c]) => `<option value="${esc(c.id)}" translate="no"${c.id === club ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>` : ''}
       <p class="mut" style="margin:6px 0 0">El logo se lo pones después tocando su círculo.</p><p class="msgErr" id="meErr"></p>
       <div class="msgBtns"><button type="button" id="msgNo">Cancelar</button><button type="button" id="msgSi" class="mark set">Crear equipo</button></div>`;
     const N = d.querySelector('#meN'), S = d.querySelector('#meS'); S.value = obGet()?.sport || '';
     let hecho = false; const fin = v => { if (hecho) return; hecho = true; d.onclose = null; if (d.open) d.close(); res(v); };
-    const ok = () => { const name = N.value.trim().slice(0, 40); if (!name) { d.querySelector('#meErr').textContent = msgTxt('Escribe el nombre del equipo.'); return N.focus(); } fin({ name, sport: S.value }); };
+    const ok = () => { const name = N.value.trim().slice(0, 40); if (!name) { d.querySelector('#meErr').textContent = msgTxt('Escribe el nombre del equipo.'); return N.focus(); } fin({ name, sport: S.value, club: d.querySelector('#meC')?.value || '' }); };
     d.querySelector('#msgSi').onclick = ok; d.querySelector('#msgNo').onclick = () => fin(null); d.onclose = () => fin(null);
     N.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } };
     d.showModal(); N.focus();
   });
   return MSG.q = MSG.q.then(run, run);
 }
-$('#grpNew').onclick = async () => { const r = await pedirEquipo(); if (!r) { $('#teamDlg').open || $('#teamDlg').showModal(); return; }
-  const x = { id: uid(), name: r.name, u: Date.now(), ...(okSport(r.sport) ? { sport: r.sport } : {}) }; db.groups.push(x); persist(); renderAthletes(); refresh();
+$('#grpNew').onclick = async () => { const r = await pedirEquipo(GRP_CLUB || ''); if (!r) { $('#teamDlg').open || $('#teamDlg').showModal(); return; }
+  const x = { id: uid(), name: r.name, u: Date.now(), ...(okSport(r.sport) ? { sport: r.sport } : {}), ...(r.club ? { club: r.club } : {}) }; db.groups.push(x); if (r.club) CLUB_OPEN.set(r.club, true); persist(); renderAthletes(); refresh();
+  $('#teamDlg').open || $('#teamDlg').showModal(); };
+// club nuevo: su nombre y, si ya hay equipos sueltos, cuáles son suyos
+function pedirClub() {
+  const run = () => new Promise(res => {
+    const d = $('#msgDlg'), S = db.groups.filter(g => !clubDe(g)); if (!d) return res(null);
+    d.innerHTML = `<h2 class="msgTit">Nuevo club</h2>
+      <label class="msgLab">Nombre<input id="clN" maxlength="40" autocomplete="off" placeholder="Por ejemplo «Club Deportivo Norte»"></label>`
+      + (S.length ? `<p class="msgLab" style="margin-bottom:0">¿Alguno de tus equipos es de este club?</p><div class="coChk">${S.map(x => `<label class="chk"><input type="checkbox" data-clg="${esc(x.id)}"> <span translate="no">${esc(x.name)}</span></label>`).join('')}</div>` : '')
+      + `<p class="mut" style="margin:6px 0 0">Después añades sus equipos: Sub-15, Sub-17 o el nombre que quieras.</p><p class="msgErr" id="clErr"></p>
+      <div class="msgBtns"><button type="button" id="msgNo">Cancelar</button><button type="button" id="msgSi" class="mark set">Crear club</button></div>`;
+    const N = d.querySelector('#clN'); let hecho = false; const fin = v => { if (hecho) return; hecho = true; d.onclose = null; if (d.open) d.close(); res(v); };
+    const ok = () => { const name = N.value.trim().slice(0, 40), E = d.querySelector('#clErr'); if (!name) { E.textContent = msgTxt('Escribe el nombre del club.'); return N.focus(); }
+      if (db.clubs.some(c => c.name.trim().toLowerCase() === name.toLowerCase())) { E.textContent = msgTxt('Ya tienes un club con ese nombre.'); return N.focus(); }
+      fin({ name, grps: [...d.querySelectorAll('[data-clg]')].filter(x => x.checked).map(x => x.dataset.clg) }); };
+    d.querySelector('#msgSi').onclick = ok; d.querySelector('#msgNo').onclick = () => fin(null); d.onclose = () => fin(null);
+    N.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } };
+    d.showModal(); N.focus();
+  });
+  return MSG.q = MSG.q.then(run, run);
+}
+$('#clubNew').onclick = async () => { const r = await pedirClub(); if (r) { const u = Date.now(), c = { id: uid(), name: r.name, u }; db.clubs.push(c); CLUB_OPEN.set(c.id, true);
+    db.groups.filter(g => r.grps.includes(g.id)).forEach(g => { g.club = c.id; g.u = u; }); persist(); renderAthletes(); refresh(); }
   $('#teamDlg').open || $('#teamDlg').showModal(); };
 
 // invitación: un código por equipo; el teléfono del entrenador lo recuerda para volver a mostrarlo
@@ -8919,7 +9003,7 @@ const INV_KEY = 'saltolab_inv', invAll = () => JSON.parse(localStorage.getItem(I
 let invG = null;
 async function invShow() {
   const code = invAll()[invG.id], url = appUrl() + '#unirse=' + code;
-  $('#invName').textContent = 'Invitar a ' + invG.name; $('#invCode').textContent = code;
+  $('#invName').textContent = 'Invitar a ' + grpNom(invG); $('#invCode').textContent = code;
   $('#invQr').innerHTML = '<span class="mut">Cargando QR…</span>';
   try { const qrcode = (await import('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/+esm')).default, q = qrcode(0, 'M');
     q.addData(url); q.make(); $('#invQr').innerHTML = `<img alt="Código QR de la invitación" style="width:200px;height:200px;image-rendering:pixelated" src="${q.createDataURL(8, 2)}">`; }
@@ -8959,7 +9043,10 @@ $('#invClose').onclick = () => $('#invDlg').close();
 // ---------- entrenadores del equipo (los ve y maneja el principal) ----------
 const CO_INV = 'saltolab_coinv', coInvAll = () => { try { return JSON.parse(localStorage.getItem(CO_INV) || '{}'); } catch { return {}; } };
 const cMiNombre = () => (me()?.name || auth()?.name || '').trim().slice(0, 60);
-const coGrpTxt = g => !g?.length ? 'Todos los equipos' : g.map(id => db.groups.find(x => x.id === id)?.name).filter(Boolean).join(', ') || 'Equipos borrados';
+function coGrpTxt(g) {   // «Sub-15, Sub-17»; con todos los equipos de un club, basta su nombre
+  if (!g?.length) return 'Todos los equipos';
+  return porClub().flatMap(([c, G]) => { const S = G.filter(x => g.includes(x.id)); return c && !db.rol && G.length > 1 && S.length === G.length ? [c.name] : S.map(grpNom); }).join(', ') || 'Equipos borrados';
+}
 const coVisto = t => { const h = (Date.now() - Date.parse(t)) / 36e5; return !isFinite(h) ? '' : h < 2 ? 'Activo hace poco' : h < 48 ? `Visto hace ${Math.round(h)} h` : `Visto hace ${Math.round(h / 24)} días`; };
 let CO = null;
 async function renderCoaches() {
@@ -8996,13 +9083,17 @@ function pedirCoach(c = {}, edita = false) {
     d.innerHTML = `<h2 class="msgTit">${edita ? esc(c.name) : 'Invitar entrenador'}</h2>`
       + (edita ? '' : `<label class="msgLab">Nombre<input id="coN" maxlength="60" autocomplete="off" placeholder="Por ejemplo «Carlos, preparador físico»"></label>`)
       + `<label class="msgLab">Qué puede hacer<select id="coR"><option value="ayudante">Ayudante: mide, registra y prepara sus clases</option><option value="lector">Solo ver: no cambia nada</option></select></label>`
-      + (gs.length ? `<p class="msgLab" style="margin-bottom:0">Equipos que ve</p><div class="coChk"><label class="chk"><input type="checkbox" id="coTodos"${sel.size ? '' : ' checked'}> Todos</label>${gs.map(x => `<label class="chk"><input type="checkbox" data-cog="${esc(x.id)}"${sel.has(x.id) ? ' checked' : ''}> <span translate="no">${esc(x.name)}</span></label>`).join('')}</div>` : '')
+      + (gs.length ? `<p class="msgLab" style="margin-bottom:0">Equipos que ve</p><div class="coChk"><label class="chk"><input type="checkbox" id="coTodos"${sel.size ? '' : ' checked'}> Todos</label>${porClub().map(([c, G], i, P) => (c ? `<label class="chk coClub"><input type="checkbox" data-coc="${esc(c.id)}"> <b translate="no">${esc(c.name)}</b></label>` : i ? '<p class="coClub mut">Sin club</p>' : '')
+        + G.map(x => `<label class="chk"><input type="checkbox" data-cog="${esc(x.id)}" data-del="${esc(c?.id ?? '')}"${sel.has(x.id) ? ' checked' : ''}> <span translate="no">${esc(x.name)}</span></label>`).join('')).join('')}</div>${porClub().some(([c]) => c) ? '<p class="mut" style="margin:4px 0 8px;font-size:13px">Marcar un club marca los equipos que tiene hoy. Si después creas otro, añádelo aquí.</p>' : ''}` : '')
       + `<p class="msgErr" id="coErr"></p><div class="msgBtns" style="flex-wrap:wrap">`
       + (edita ? `<button type="button" id="coQuita" class="msgPeligro">Quitar del equipo</button><button type="button" id="coMando">Hacerlo principal</button>` : '')
       + `<button type="button" id="msgNo">Cancelar</button><button type="button" id="msgSi" class="mark set">${edita ? 'Guardar' : 'Crear invitación'}</button></div>`;
     d.querySelector('#coR').value = c.role || 'ayudante';
     const todos = d.querySelector('#coTodos'), gch = [...d.querySelectorAll('[data-cog]')];
-    if (todos) { todos.onchange = () => { if (todos.checked) gch.forEach(x => x.checked = false); }; gch.forEach(x => x.onchange = () => { todos.checked = !gch.some(y => y.checked); }); }
+    // la casilla del club marca o desmarca todos sus equipos, y se queda a medias si solo hay algunos
+    const cch = [...d.querySelectorAll('[data-coc]')], de = c => gch.filter(x => x.dataset.del === c.dataset.coc);
+    const cPon = () => { if (todos) todos.checked = !gch.some(y => y.checked); cch.forEach(c => { const D = de(c), n = D.filter(x => x.checked).length; c.checked = n === D.length; c.indeterminate = n > 0 && n < D.length; }); };
+    if (todos) { todos.onchange = () => { if (todos.checked) gch.forEach(x => x.checked = false); cPon(); }; gch.forEach(x => x.onchange = cPon); cch.forEach(c => c.onchange = () => { de(c).forEach(x => x.checked = c.checked); cPon(); }); cPon(); }
     let hecho = false; const fin = v => { if (hecho) return; hecho = true; d.onclose = null; if (d.open) d.close(); res(v); };
     const datos = () => ({ name: edita ? c.name : d.querySelector('#coN').value.trim().slice(0, 60), role: d.querySelector('#coR').value, grps: gch.filter(x => x.checked).map(x => x.dataset.cog) });
     d.querySelector('#msgSi').onclick = () => { const r = datos(); if (!r.name) { d.querySelector('#coErr').textContent = msgTxt('Escribe su nombre.'); return d.querySelector('#coN').focus(); } fin({ que: 'guardar', ...r }); };

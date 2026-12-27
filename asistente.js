@@ -130,6 +130,12 @@ const ASIS_GUIA = [
       ['1. Tap “Teams” at the top and create a team.', '2. Open its invitation: the athlete scans the QR, opens the link or types the code in their app.', '3. From then on, whatever the athlete measures on their phone reaches you automatically.'],
       ['1. Toque em «Equipes» em cima e crie uma equipe.', '2. Abra o convite: o atleta lê o QR, abre o link ou digita o código no app dele.', '3. A partir daí, o que o atleta medir no celular chega para você sozinho.']],
     go: [['team', ['Abrir Equipos', 'Open Teams', 'Abrir Equipes']]], rel: ['unirme', 'sync'] },
+  { id: 'clubes', ic: 'equipo', t: ['Crear clubes con varios equipos', 'Create clubs with several teams', 'Criar clubes com várias equipes'],
+    k: 'club clubes crear varios equipos categorias sub-15 sub-17 mover equipo cambiar de club borrar club escuela academia sede clubs several teams categories academy move team clube varios times categorias escolinha',
+    a: [['1. Toca «Equipos» arriba y después «+ Crear club». Ponle el nombre que quieras.', '2. Dentro del club, toca «+ Añadir equipo» y crea sus equipos: Sub-15, Sub-17 o como los llames.', '3. ¿Ya tenías un equipo? Toca «Club» en ese equipo para meterlo en un club, pasarlo a otro o dejarlo sin club.', 'En Equipo, Partidos y Mensualidades puedes elegir un equipo o el club entero. Si borras un club, sus equipos y sus atletas se quedan.'],
+      ['1. Tap “Teams” at the top, then “+ Create club”. Give it any name you like.', '2. Inside the club, tap “+ Add team” and create its teams: U-15, U-17 or whatever you call them.', '3. Already had a team? Tap “Club” on that team to put it in a club, move it to another one or leave it without a club.', 'In Team, Matches and Monthly fees you can choose one team or the whole club. If you delete a club, its teams and athletes stay.'],
+      ['1. Toque em «Equipes» em cima e depois em «+ Criar clube». Dê o nome que quiser.', '2. Dentro do clube, toque em «+ Adicionar equipe» e crie as equipes: Sub-15, Sub-17 ou como você chamar.', '3. Já tinha uma equipe? Toque em «Clube» nessa equipe para colocá-la em um clube, passar para outro ou deixar sem clube.', 'Em Equipe, Jogos e Mensalidades você pode escolher uma equipe ou o clube inteiro. Se apagar um clube, as equipes e os atletas dele ficam.']],
+    go: [['team', ['Abrir Equipos', 'Open Teams', 'Abrir Equipes']]], rel: ['invitar', 'equipo'] },
   { id: 'unirme', ic: 'qr', t: ['Unirme al equipo de mi entrenador', 'Join my coach’s team', 'Entrar na equipe do meu treinador'],
     k: 'unirme unir uno entrar equipo entrenador codigo qr invitacion atleta enviar a mi entrenador join coach team code invite entrar equipe treinador',
     a: [['Toca «Equipos» arriba, escanea el QR o escribe el código que te dio tu entrenador y toca «Unirme».', 'Tus saltos, sprints, tests, bienestar y sesiones le llegarán solos cuando haya internet, y verás lo que él te mida.'],
@@ -319,7 +325,7 @@ const ASIS_GUIA = [
 
 // sugerencias según la pantalla donde se abre el asistente
 const ASIS_SUG = { home: ['hoy', 'disponibilidad', 'salto'], jump: ['grabar', 'marcar', 'lenta'], sprint: ['sprint', 'vbt', 'grabar'], fv: ['fv', 'salto'], gps: ['gps', 'offline'],
-  prog: ['progreso', 'disponibilidad', 'carga'], cmp: ['tests', 'invitar', 'equipo'], nutri: ['nutricion', 'suplementos', 'ayuno'], lesion: ['lesion', 'vendajes', 'calentamiento'],
+  prog: ['progreso', 'disponibilidad', 'carga'], cmp: ['tests', 'invitar', 'clubes'], nutri: ['nutricion', 'suplementos', 'ayuno'], lesion: ['lesion', 'vendajes', 'calentamiento'],
   red: ['comunidad', 'compartir', 'bloquear'], entreno: ['entrenador', 'entrenadoria', 'clase'], tools: ['herramientas', 'copia', 'carga'], sci: ['ciencia'] };
 const ASIS_STOP = new Set(('a al como con cual cuales cuando de del donde el en es esta este esto hay hacer hace la las le lo los me mi mis mucho muy no o para pero por puedo puede que se si sin sobre su sus te tengo tu un una y ya necesito ayuda ayudame favor algo usar uso app aplicacion yo quiero saber como se hace funciona sirve ' +
   'the a an and are can do does how i in is it my of on or the to what where which with why you your me want know have ' +

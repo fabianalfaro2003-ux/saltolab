@@ -482,7 +482,7 @@ async function gymAplica(R) {
   for (let w = 0; w < R.o.sem; w++) R.D.forEach((d, k) => { const f = eMas(L, w * 7 + d.d); if (f >= hoy) F.push([f, k]); });
   const choca = A.reduce((n, a) => n + F.filter(([f]) => db.plans.some(p => p.id === planId(f, a.id))).length, 0);
   const pisa = !choca || await pregunta(`Hay ${choca} días que ya tienen algo en el Planificador semanal. ¿Los reemplaza la rutina de gimnasio o se quedan como están y la rutina rellena el resto?`, { si: 'Reemplazarlos', no: 'Rellenar el resto' });
-  const pre = (A.length === 1 ? A[0].name : entParaNom(para) || 'Equipo').slice(0, 12) + ' · ';
+  const pre = (A.length === 1 ? A[0].name : entParaNom(para, 1) || 'Equipo').slice(0, 12) + ' · ';
   const rid = R.D.map(d => { const r = { id: uid(), u, athlete: 'team', date: new Date(u).toISOString(), name: (pre + 'Gimnasio ' + d.l + ' · ' + d.n).slice(0, 40),
     rows: d.E.map(e => [e.ex.slice(0, 40), e.s, e.rc, e.k && e.pct ? e.pct : 0]) }; db.routines.push(r); return r.id; });
   const ids = [];

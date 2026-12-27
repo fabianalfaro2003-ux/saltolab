@@ -736,7 +736,7 @@ function clOpina(para, cuesta) {
   if (suave) { oB = { ...base, obj: 'tecnica', min: 45, mod: 'sep' }; whyB = [['plan', `Técnica suave de ${aspN}, sin fatiga, si prefieres que toquen balón.`]]; }
   else { const ob = ord.find(x => x !== obj) || 'tecnica'; oB = { ...base, obj: ob, min, mod: modDe(ob) };
     whyB = [['plan', ob === falta ? `${CL_OBJ[ob][0]}: es lo que lleva más tiempo sin entrenarse.` : `${CL_OBJ[ob][0]}: lo siguiente que más le falta en esta fase.`], porMod(ob)].filter(Boolean); }
-  const quien = g ? `al equipo ${g.name}` : 'al grupo';
+  const quien = g ? `al equipo ${grpNom(g)}` : 'al grupo';
   // frases sueltas: cada una se traduce por separado
   const tx = [`Para hoy propongo ${CL_OBJ[obj][0].toLowerCase()} con ${aspN} como aspecto técnico, porque ${porQ}.`];
   if (oB.obj === falta && obj !== falta) tx.push(`Lo que más le falta ${quien} es ${CL_OBJ[falta][0].toLowerCase()}: lo tienes en la opción B.`);

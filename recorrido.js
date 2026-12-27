@@ -316,7 +316,7 @@ Object.assign(RCT, {
     m: 'La gestión del grupo y la prevención de lesiones.',
     p: [['#eqAcc', 'Añade atletas, invítalos a la app y organiza tus equipos.'],
       ['#eqRows', 'Tus atletas con su estado. El botón de cada uno abre su Panel.'],
-      ['#grpFilter', 'Elige qué equipo comparar.'],
+      ['#grpFilter', 'Elige qué equipo o qué club comparar.'],
       ['#subHub', 'Más herramientas del equipo: resumen semanal, ranking, alertas, tests rápidos y asistencia.']] },
   'cmp:0': { t: 'Resumen de la semana', ic: 'cal',
     f: 'Mira en una tabla las sesiones, la carga y el bienestar de cada atleta esta semana.',
@@ -583,11 +583,11 @@ Object.assign(RCT, {
     p: [['#icaLog .icaCard', 'Tu semáforo de hoy y los datos que se envían a la IA.'], ['.icaPie', 'Preguntas listas para tocar.'], ['#icaQ', 'O escribe la tuya.']] },
   equipos: { t: 'Mis atletas y equipos', ic: 'equipo',
     f: 'El entrenador comparte el código de su equipo y cada atleta entra con él.',
-    q: 'Donde creas equipos, invitas atletas y conectas tus teléfonos.',
+    q: 'Donde creas clubes y equipos, invitas atletas y conectas tus teléfonos.',
     s: 'Que cada atleta vea su plan y sus datos en su propio teléfono.',
-    u: 'Crea un equipo por categoría y comparte el código para que se unan.',
+    u: 'Crea un equipo por categoría y comparte el código para que se unan. Si trabajas en varios clubes, crea cada club y pon dentro sus equipos.',
     m: 'La organización y la comunicación con el equipo.',
-    p: [] },
+    p: [['#clubNew', 'Crea un club con el nombre que quieras y después sus equipos.']] },
 });
 Object.assign(RCT, {
   'h:Composición corporal': { t: 'Composición corporal', ic: 'atleta',

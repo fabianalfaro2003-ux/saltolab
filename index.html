@@ -313,9 +313,18 @@
   .coQue { margin-top:10px; } .coTab { width:100%; border-collapse:collapse; font-size:12px; margin-top:6px; } .coTab th { font-weight:600; color:var(--mut); padding:4px 2px; }
   .coTab td { padding:5px 2px; border-top:1px solid var(--line); text-align:center; } .coTab td:first-child { text-align:left; padding-right:6px; }
   .coChk { display:grid; grid-template-columns:1fr 1fr; gap:10px 12px; margin:6px 0 4px; } .coChk .chk { margin:0; font-size:14px; } .coChk input { width:20px; height:20px; min-height:0; flex:none; } .coCode { font:700 22px/1.2 ui-monospace,monospace; letter-spacing:.06em; text-align:center; margin:10px 0; word-break:break-all; }
-  body.cAyu #grpNew, body.cAyu #grpAssignBox, body.cAyu [data-ginv], body.cAyu [data-gsp], body.cAyu [data-gren], body.cAyu [data-gdel], body.cAyu #entApl, body.cAyu #entQuitar, body.cAyu .hEqInv { display:none !important; }
+  body.cAyu #grpNew, body.cAyu #clubNew, body.cAyu #clubIntro, body.cAyu #grpAssignBox, body.cAyu [data-ginv], body.cAyu [data-gsp], body.cAyu [data-gren], body.cAyu [data-gdel], body.cAyu #entApl, body.cAyu #entQuitar, body.cAyu .hEqInv { display:none !important; }
   .teamTelBtn span { flex:1; } .teamTelBtn b { display:block; } .teamTelBtn small { display:block; color:var(--mut); font-size:12px; margin-top:2px; } .teamTelBtn .chev { transform:rotate(-90deg); color:var(--mut); }
   #hEquipo .hEqTop { margin-bottom:2px; }
+  /* clubes: el club es el encabezado y sus equipos van dentro, con una línea a la izquierda */
+  details.clubB { border:1px solid var(--line); border-radius:14px; padding:0 12px; margin:10px 0 0; } details.clubB[open] { padding-bottom:12px; }
+  details.clubB > summary, #hEquipo details.hEqC > summary { display:flex; align-items:center; gap:10px; min-height:56px; list-style:none; cursor:pointer; } details.clubB > summary::-webkit-details-marker, #hEquipo details.hEqC > summary::-webkit-details-marker { display:none; }
+  details.clubB > summary > span:nth-child(2), #hEquipo details.hEqC > summary > span:nth-child(2) { flex:1; min-width:0; } details.clubB > summary b, #hEquipo details.hEqC > summary b { display:block; font-size:16px; overflow-wrap:anywhere; } details.clubB > summary small, #hEquipo details.hEqC > summary small { display:block; margin-top:2px; font-size:13px; color:var(--mut); }
+  details.clubB > summary .chev, #hEquipo details.hEqC > summary .chev { flex:none; color:var(--mut); transition:transform .2s; } details.clubB[open] > summary .chev, #hEquipo details.hEqC[open] > summary .chev { transform:rotate(180deg); }
+  #grpBox .clubAcc { margin:0 0 4px; flex-wrap:nowrap; } #grpBox .clubAcc [data-cnew] { flex:1; } .clubSin { margin:18px 0 0; font-size:14px; color:var(--mut); } #grpBox #clubNew { flex:1; }
+  #grpBox .eqF { align-items:center; row-gap:8px; margin-top:14px; } #grpBox .eqF > span:nth-child(2) { flex:1 1 calc(100% - 162px); min-width:0; overflow-wrap:anywhere; } #grpBox .eqF [data-ginv] { flex:1; }   /* arriba el nombre, debajo los botones: con todos juntos el nombre se partía */
+  #hEquipo details.hEqC { border-top:1px solid var(--line); margin:0; } #hEquipo .hEqTop + details.hEqC { border-top:0; } #hEquipo details.hEqC > div { margin:0 0 8px 17px; padding-left:12px; border-left:2px solid var(--line); }
+  .coChk .coClub { grid-column:1/-1; margin:8px 0 0; }
   #hEquipo details.hEqT { border-top:1px solid var(--line); margin:0; } #hEquipo details.hEqT:first-of-type { border-top:0; }
   #hEquipo details.hEqT summary { display:flex; align-items:center; gap:10px; padding:8px 0; list-style:none; cursor:pointer; } #hEquipo details.hEqT summary::-webkit-details-marker { display:none; }
   #hEquipo details.hEqT summary b { font-size:16px; } #hEquipo details.hEqT summary .mut { font-size:13px; } #hEquipo details.hEqT summary .chev { margin-left:auto; color:var(--mut); transition:transform .2s; }
@@ -1948,8 +1957,9 @@
   <h2 id="teamTitle">Mis equipos</h2>
   <div id="grpBox" class="hide">
     <p class="mut" style="margin-top:0">Agrupa a tus atletas por equipo o categoría e invita a cada atleta con un código QR, un enlace o un código: al unirse desde su app, lo que mida te llega solo.</p>
+    <p class="mut" id="clubIntro">¿Trabajas en varios clubes? Crea cada club y pon dentro sus equipos.</p>
     <div id="grpList"></div>
-    <div class="row"><button id="grpNew" class="mark set" style="flex:1">+ Crear equipo</button></div>
+    <div class="row"><button id="grpNew" class="mark set" style="flex:1">+ Crear equipo</button><button id="clubNew" style="flex:1">+ Crear club</button></div>
     <details id="grpAssignBox" style="margin-top:10px"><summary>Cambiar atletas de equipo</summary><div id="grpAssign"></div></details>
     <div id="coBox" class="coBox">
       <h3 class="coH">Entrenadores</h3>

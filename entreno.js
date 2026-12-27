@@ -267,7 +267,7 @@ function entCompNom(G, c, tx = x => x) {
 // --- a quién se aplica ---
 function entParaOps() {
   const a = athlete(), O = a ? [['a:' + a.id, `Solo ${a.name}`]] : [];
-  if (perf === 'coach' || esCoach()) { db.groups.forEach(g => O.push(['g:' + g.id, `Equipo ${g.name} (${db.athletes.filter(x => x.grp === g.id).length})`]));
+  if (perf === 'coach' || esCoach()) { grpOrden().forEach(g => O.push(['g:' + g.id, `Equipo ${grpNom(g)} (${db.athletes.filter(x => x.grp === g.id).length})`]));
     if (db.athletes.length > 1) O.push(['todos', `Todos los atletas (${db.athletes.filter(x => x.id !== selfId()).length})`]); }
   return O;
 }
@@ -278,7 +278,7 @@ function entObjetivo(para) {
 }
 // este evento ya vale para todos los de «para» (un atleta, un equipo o todos)
 const entEvDe = (e, para) => para?.startsWith('a:') ? evToca(e, entObjetivo(para)[0]) : (!e.athlete || e.athlete === 'equipo') && (!e.grp || 'g:' + e.grp === para);
-const entParaNom = para => para?.startsWith('g:') ? db.groups.find(g => g.id === para.slice(2))?.name ?? '' : '';
+const entParaNom = (para, corto) => { const g = para?.startsWith('g:') && db.groups.find(g => g.id === para.slice(2)); return !g ? '' : corto ? g.name : grpNom(g); };   // corto: sin el club
 // el macrociclo guardado que cubre a este atleta en esta fecha
 function entMacroDe(a, day) {
   const M = Object.values(entSt().macros).filter(m => m.ids && (m.para === 'a:' + a.id || m.para === 'g:' + a.grp || m.para === 'todos'));

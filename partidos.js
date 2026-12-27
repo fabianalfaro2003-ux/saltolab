@@ -51,7 +51,8 @@ const ptFec = (d, l = 0) => new Date(d).toLocaleDateString(LOC, { weekday: 'shor
 const ptMMSS = s => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const ptMin = m => Math.round(m || 0);
 const ptGrp = id => db.groups.find(g => g.id === id);
-const ptNos = e => ptGrp(e?.grp)?.name || (coach() && !ptEsC() ? coach().name : null);
+const ptEn = id => !PT.g || !!grpSet(PT.g)?.has(id);   // PT.g: '' (todos), un equipo o un club entero ('c:' + id)
+const ptNos = e => grpNom(ptGrp(e?.grp)) || (coach() && !ptEsC() ? coach().name : null);
 const ptNosH = e => { const n = ptNos(e); return n ? `<span translate="no">${esc(n)}</span>` : '<span>Nosotros</span>'; };
 const ptRivH = m => m.riv ? `<span translate="no">${esc(m.riv)}</span>` : '<span>Rival</span>';
 const ptPerN = (sp, i, n) => { const D = ptD(sp); return D.u === 'tiempo' ? i === 0 ? '1.er tiempo' : i === 1 ? '2.º tiempo' : `Prórroga ${i - 1}` : i >= (n ?? D.per) && !D.st ? `Prórroga ${i - (n ?? D.per) + 1}` : `${D.u} ${i + 1}`; };
@@ -59,7 +60,7 @@ const ptPerN = (sp, i, n) => { const D = ptD(sp); return D.u === 'tiempo' ? i ==
 // ---------- lo guardado ----------
 function ptPartidos() {   // los del equipo elegido; en la app del atleta, solo los que le tocan
   const L = db.events.filter(e => e.mt), rep = new Set(L.map(e => e.mt.de).filter(Boolean)), me = ptEsC() ? null : ptYo();
-  return L.filter(e => !rep.has(e.id) && (me ? evToca(e, me) : !PT.g || e.grp === PT.g || !e.grp));
+  return L.filter(e => !rep.has(e.id) && (me ? evToca(e, me) : !e.grp || ptEn(e.grp)));
 }
 const ptFilas = id => db.tests.filter(t => t.test === 'part' && t.ev === id);
 // filas de un atleta: si él anotó por su cuenta un partido que también anotó su entrenador el mismo día, cuenta la del entrenador
@@ -85,7 +86,7 @@ const ptPtsJ = (sp, s) => ptD(sp).A.reduce((t, a) => t + (a.p || 0) * (s?.[a.k] 
 // ---------- torneos ----------
 function ptTorneos() {
   const M = ptPartidos(), me = ptEsC() ? null : ptYo(), L = new Map();
-  db.events.filter(e => e.type === 'Competición' && !e.mt && (e.to || M.some(m => m.mt.tor === e.id)) && (me ? evToca(e, me) : !PT.g || e.grp === PT.g || !e.grp))
+  db.events.filter(e => e.type === 'Competición' && !e.mt && (e.to || M.some(m => m.mt.tor === e.id)) && (me ? evToca(e, me) : !e.grp || ptEn(e.grp)))
     .forEach(e => L.set(e.id, { id: e.id, ev: e, n: e.name || 'Torneo', M: [] }));
   M.forEach(m => { if (!m.mt.tor && !m.mt.tn) return;
     // si el macrociclo volvió a crear la competición, su id cambió: se busca por el nombre
@@ -139,7 +140,8 @@ function ptFila(e) {
     + (yo && m.fin ? `<small class="ptYo">${ptJugo(yo) ? `<span>${yo.min ? `Jugaste ${ptMin(yo.min)} min` : 'Jugaste'}</span>` : '<span>No jugaste</span>'}</small>` : '') + `</span>${m.fin ? ptMarca(m.loc === 'V' ? { gf: m.gc, gc: m.gf } : m).replace(/ptRes \w/, 'ptRes ' + (m.gf > m.gc ? 'g' : m.gf < m.gc ? 'p' : 'e')) : ptI('chev', 'ptDer')}</button>`;
 }
 function ptEquipoSel() {   // elegir equipo cuando hay varios
-  if (!ptEsC() || db.groups.length < 2) return ''; if (PT.g && !ptGrp(PT.g)) PT.g = '';
+  if (!ptEsC() || db.groups.length < 2) return ''; if (PT.g && !grpSet(PT.g)) PT.g = '';
+  if (porClub().some(([c]) => c)) return `<label class="ptEqSel"><span class="sr">Equipo</span><select id="ptEq"><option value="">Todos los equipos</option>${grpOps(PT.g, { club: c => c.name })}</select></label>`;
   return `<div class="chips ptChips"><button data-ptg="" class="${PT.g ? '' : 'on'}">Todos los equipos</button>${db.groups.map(g => `<button data-ptg="${esc(g.id)}" class="${PT.g === g.id ? 'on' : ''}" translate="no">${esc(g.name)}</button>`).join('')}</div>`;
 }
 function ptIniH() {
@@ -180,7 +182,7 @@ function ptTablaJ(sp, F, id) {   // F: [{a, T, tit}] · se ordena al tocar una c
     + `<details class="ptLey"><summary>Qué significa cada columna</summary><ul>${C.map(c => `<li><b translate="no">${c.c}</b> <span>${c.n}</span></li>`).join('')}</ul></details>`;
 }
 function ptTempH() {
-  const desde = PT.per ? Date.now() - PT.per * 864e5 : 0, A = db.athletes.filter(a => !PT.g || a.grp === PT.g), ids = new Set(A.map(a => a.id));
+  const desde = PT.per ? Date.now() - PT.per * 864e5 : 0, A = db.athletes.filter(a => ptEn(a.grp)), ids = new Set(A.map(a => a.id));
   const R = db.tests.filter(t => t.test === 'part' && !t.yo && ids.has(t.athlete) && Date.parse(t.date) >= desde), sps = [...new Set(R.map(r => r.sp))];
   if (!R.length) return `<p class="sinDatos ptVacio">Aquí verás los partidos, los minutos y las cifras de cada jugador en cuanto guardes el primer partido.</p>`;
   const sp = sps.includes(PT.sp) ? PT.sp : sps[0], F = A.map(a => ({ a, L: R.filter(r => r.athlete === a.id && r.sp === sp) })).filter(x => x.L.length).map(x => ({ a: x.a, T: ptSuma(x.L) }));
@@ -207,7 +209,7 @@ function ptJugCuerpo(a) {
 
 // ---------- crear o cambiar un partido ----------
 function ptFNuevo(e, tor) {   // ficha del partido: vacía, de uno guardado o dentro de un torneo
-  const g = e ? e.grp ?? '' : tor?.ev?.grp ?? (PT.g || (db.groups.length === 1 || db.rol && db.cgrps ? db.groups[0]?.id ?? '' : localStorage.getItem('saltolab_grp') || '')), m = e?.mt;
+  const g = e ? e.grp ?? '' : tor?.ev?.grp ?? ((PT.g?.startsWith('c:') ? grpDeClub(PT.g.slice(2))[0]?.id : PT.g) || (db.groups.length === 1 || db.rol && db.cgrps ? db.groups[0]?.id ?? '' : localStorage.getItem('saltolab_grp') || '')), m = e?.mt;
   const sp0 = m?.sp ?? tor?.ev?.to?.sp ?? tor?.M[0]?.mt.sp ?? okSport(ptGrp(g)?.sport) ?? sportOf(ptEsC() ? db.athletes.find(a => !g || a.grp === g) : ptYo()) ?? ptDe(ptEsC() ? '' : ptYo().id)[0]?.sp, sp = PT_DEP[sp0] ? sp0 : 'general', D = ptD(sp);
   return { id: e?.id ?? null, grp: ptGrp(g) ? g : '', sp, date: dayKey(e?.date ?? Date.now()), h: m?.h ?? '', riv: m?.riv ?? '', loc: m?.loc ?? 'L', tor: m?.tor ?? tor?.id ?? '', tn: m?.tn ?? tor?.n ?? '', ron: m?.ron ?? '', pn: m?.pn ?? D.per, pm: m?.pm ?? D.min, en: m?.en ?? D.n };
 }
@@ -218,7 +220,7 @@ function ptNuevoH() {
   return ptCab(f.id ? 'Cambiar el partido' : co ? 'Nuevo partido' : 'Partido mío') + `<div class="ptForm">
     <label class="ptA2">Rival<input id="ptRiv" maxlength="40" value="${esc(f.riv)}" placeholder="Nombre del otro equipo" autocomplete="off"></label>
     <label>Fecha<input type="date" id="ptFecha" value="${f.date}"></label><label>Hora (opcional)<input type="time" id="ptHora" value="${f.h}"></label>
-    ${co && db.groups.length ? `<label>Equipo<select id="ptGrp">${db.rol && db.cgrps ? '' : `<option value="">Todos los atletas</option>`}${db.groups.map(g => `<option value="${esc(g.id)}" translate="no"${sel(f.grp, g.id)}>${esc(g.name)}</option>`).join('')}</select></label>` : ''}
+    ${co && db.groups.length ? `<label>Equipo<select id="ptGrp">${db.rol && db.cgrps ? '' : `<option value="">Todos los atletas</option>`}${grpOps(f.grp)}</select></label>` : ''}
     <label>Deporte<select id="ptDep">${Object.keys(PT_DEP).map(k => `<option value="${k}"${sel(f.sp, k)}>${ptSpN(k)}</option>`).join('')}</select></label>
     <label>Dónde<select id="ptLoc"><option value="L"${sel(f.loc, 'L')}>En casa</option><option value="V"${sel(f.loc, 'V')}>De visita</option><option value="N"${sel(f.loc, 'N')}>Cancha neutral</option></select></label>
     <label>Torneo o liga<select id="ptTor"><option value="">Ninguno (amistoso)</option>${T.map(([id, n]) => `<option value="${esc(id)}" translate="no"${sel(f.tor, id)}>${esc(n)}</option>`).join('')}<option value="+">+ Nuevo torneo…</option></select></label>
@@ -476,7 +478,7 @@ function ptNTorneoH(o) {
   const e = o.id ? db.events.find(x => x.id === o.id) : null, f = PT.f ?? ptFNuevo(), sp = e?.to?.sp ?? (e && db.events.find(x => x.mt?.tor === e.id)?.mt.sp) ?? f.sp, P = e?.to?.pts ?? ptD(sp).pts ?? [3, 1, 0], g = e ? e.grp ?? '' : f.grp;
   return ptCab(e ? 'Cambiar el torneo' : 'Nuevo torneo o liga') + `<div class="ptForm"><label class="ptA2">Nombre<input id="ptTn" maxlength="40" value="${esc(e?.name ?? '')}" placeholder="Copa, liga o torneo" autocomplete="off"></label>
     <label>Empieza<input type="date" id="ptTi" value="${dayKey(e?.date ?? Date.now())}"></label><label>Termina (opcional)<input type="date" id="ptTf" value="${e?.to?.fin ?? (e && dayKey(e.end) !== dayKey(e.date) ? dayKey(e.end) : '')}"></label>
-    ${db.groups.length && !e ? `<label>Equipo<select id="ptTg">${db.rol && db.cgrps ? '' : '<option value="">Todos los atletas</option>'}${db.groups.map(x => `<option value="${esc(x.id)}" translate="no"${x.id === g ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
+    ${db.groups.length && !e ? `<label>Equipo<select id="ptTg">${db.rol && db.cgrps ? '' : '<option value="">Todos los atletas</option>'}${grpOps(g)}</select></label>` : ''}
     <label>Deporte<select id="ptTs">${Object.keys(PT_DEP).map(k => `<option value="${k}"${k === sp ? ' selected' : ''}>${ptSpN(k)}</option>`).join('')}</select></label></div>
     <div class="ptForm" id="ptTpB"${ptD(sp).st ? ' hidden' : ''}>${['Puntos por ganar', 'Puntos por empatar', 'Puntos por perder'].map((n, i) => `<label>${n}<input type="number" inputmode="numeric" min="0" max="10" id="ptTp${i}" value="${P[i]}"></label>`).join('')}</div>
     <div class="ptBtns"><button class="mark set" data-pt="tguarda" data-id="${esc(e?.id ?? '')}">${ptI('ok')}<span>Guardar el torneo</span></button></div>`;
@@ -546,6 +548,7 @@ function ptEscribe(ev) {
   if (t.id === 'ptPer') { PT.per = +t.value; return ptDibuja(); } if (t.id === 'ptSp') { PT.sp = t.value; return ptDibuja(); }
   if (t.id === 'ptTs') { const P = ptD(t.value).pts; $('#ptTpB').hidden = !P; P?.forEach((v, i) => $('#ptTp' + i).value = v); return; }
   if (t.id === 'ptDep' && ev.type === 'change') { const f = ptLeeF(), D = ptD(t.value); Object.assign(f, { sp: t.value, pn: D.per, pm: D.min, en: D.n }); return ptDibuja(); }
+  if (t.id === 'ptEq') { if (ev.type === 'change') { PT.g = t.value; ptDibuja(); } return; }
   if (t.id === 'ptGrp' && ev.type === 'change') { const f = ptLeeF(), s = okSport(ptGrp(f.grp)?.sport); PT.sq = null; if (s && PT_DEP[s] && s !== f.sp) { const D = ptD(s); Object.assign(f, { sp: s, pn: D.per, pm: D.min, en: D.n }); } return ptDibuja(); }
   if (t.id === 'ptTor' && ev.type === 'change') { const f = ptLeeF(); if (t.value === '+') { f.vuelve = 1; return ptIr('ntorneo'); } f.tor = t.value; f.tn = t.selectedOptions[0]?.value ? t.selectedOptions[0].textContent : ''; if (!f.tor) f.ron = ''; return ptDibuja(); }
   if (!E) return;
@@ -579,7 +582,7 @@ document.addEventListener('click', e => { const b = e.target.closest?.('[data-pt
   .ptHero small { font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:var(--mut); } #ptApp .ptHero h2 { margin:2px 0; font-size:22px; text-transform:none; letter-spacing:-.01em; color:var(--tx); } .ptHero p { margin:0; color:var(--mut); font-size:13.5px; }
   .ptOrb { flex:none; display:grid; place-items:center; width:52px; height:52px; border-radius:16px; background:color-mix(in srgb, var(--gold) 18%, transparent); color:var(--gold); } .ptOrb .ic { width:28px; height:28px; }
   .ptNav { display:flex; gap:6px; margin:12px 0; } .ptNav button { flex:1; display:flex; align-items:center; justify-content:center; gap:6px; padding:10px 6px; border-radius:12px; font-size:14px; min-width:0; } .ptNav button.on { background:color-mix(in srgb, var(--acc) 16%, transparent); border-color:var(--acc); color:var(--acc); }
-  .ptChips { margin:0 0 10px; } .ptAncho { width:100%; } button.ptAncho { display:flex; align-items:center; justify-content:center; gap:8px; min-height:48px; } #ptApp h3 { margin:18px 0 8px; } #ptApp h3 small { color:var(--mut); font-weight:600; } #ptApp h3 small.aw { color:var(--warn); }
+  .ptChips { margin:0 0 10px; } .ptEqSel { display:block; margin:0 0 10px; } .ptEqSel select { width:100%; min-height:46px; font-size:16px; } .ptAncho { width:100%; } button.ptAncho { display:flex; align-items:center; justify-content:center; gap:8px; min-height:48px; } #ptApp h3 { margin:18px 0 8px; } #ptApp h3 small { color:var(--mut); font-weight:600; } #ptApp h3 small.aw { color:var(--warn); }
   .ptLista { display:grid; gap:8px; } .ptFila { display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:12px 14px; border-radius:14px; background:var(--raise); border:1px solid var(--line); min-height:60px; } .ptFila > span { flex:1; min-width:0; } .ptFila b { display:block; font-size:15.5px; overflow-wrap:anywhere; } .ptFila b i { color:var(--mut); font-style:normal; } .ptFila small { display:block; color:var(--mut); font-size:13px; margin-top:2px; font-weight:400; } .ptFila .ptYo { color:var(--acc); }
   #ptApp .ptRes, .ptUlt .ptRes { flex:none; display:inline-block; font-family:var(--num); font-size:18px; padding:5px 10px; border-radius:10px; background:var(--card); white-space:nowrap; } .ptRes.g { color:var(--acc); } .ptRes.p { color:var(--hot); } .ptRes.e { color:var(--gold); } .ptDer { flex:none; transform:rotate(-90deg); color:var(--mut); }
   .ptVacio { padding:18px 4px; text-align:center; } .ptMsg { display:flex; gap:8px; align-items:center; margin:12px 0; padding:10px 12px; border-radius:12px; background:color-mix(in srgb, var(--acc) 12%, var(--raise)); }
