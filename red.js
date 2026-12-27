@@ -92,7 +92,7 @@ function redPinta(root) {
 
 // --- piezas de la pantalla ---
 const redIni = n => esc((n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase());
-const redAv = (p, cls = '') => `<span class="redAv ${cls}">${p?.foto ? `<img alt="" data-rf="${esc(p.foto)}">` : ''}<i>${redIni(p?.nombre)}</i></span>`;
+const redAv = (p, cls = '') => `<span class="redAv ${cls}">${p?.foto ? `<img alt="" data-rf="${esc(p.foto)}">` : ''}<i>${p?.oculto ? '?' : redIni(p?.nombre)}</i></span>`;
 const redCand = p => p && !p.publico ? ` <svg class="ic redCand" aria-label="${esc(T('Privado'))}"><use href="#i-candado"/></svg>` : '';
 const redFila = p => `<button class="redFila" data-rp="${esc(p.uid)}">${redAv(p)}<span translate="no"><b>${esc(p.nombre)}${redCand(p)}</b><small>@${esc(p.usuario)}${p.deporte ? ' · ' + esc(p.deporte) : ''}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>`;
 const redFecha = d => { const s = (Date.now() - Date.parse(d)) / 1e3;
@@ -112,7 +112,8 @@ function redTabs() {
 }
 
 // --- comentarios ---
-const redComHtml = c => `<div class="redCom1">${redAv(c.autor, 'p')}<div class="redComTx"><p><button class="redLink" data-rp="${esc(c.autor?.uid ?? '')}" translate="no">${esc(c.autor?.nombre ?? '')}</button> <small>${redFecha(c.creado)}</small></p><p translate="no">${esc(c.texto)}</p></div>${c.borrar ? `<button class="redMini" data-rcdel="${esc(c.id)}">Borrar</button>` : `<button class="redMini" data-rden="comentario:${esc(c.id)}">Denunciar</button>`}</div>`;
+// «oculto»: el servidor no dice quién es (menores de 18 con los que no tienes trato)
+const redComHtml = c => `<div class="redCom1">${redAv(c.autor, 'p')}<div class="redComTx"><p>${c.autor?.oculto ? '<b class="mut">Perfil oculto</b>' : `<button class="redLink" data-rp="${esc(c.autor?.uid ?? '')}" translate="no">${esc(c.autor?.nombre ?? '')}</button>`} <small>${redFecha(c.creado)}</small></p><p translate="no">${esc(c.texto)}</p></div>${c.borrar ? `<button class="redMini" data-rcdel="${esc(c.id)}">Borrar</button>` : `<button class="redMini" data-rden="comentario:${esc(c.id)}">Denunciar</button>`}</div>`;
 // mientras carga: siluetas con brillo en vez de «Cargando…» (el texto queda para los lectores de pantalla)
 const redEsq = (t, n = 3) => `<div class="esq" aria-busy="true"><span class="sr">Cargando…</span>${t === 'post'
   ? Array(n).fill('<div style="display:grid;gap:10px"><div><i class="c"></i><span class="col"><i class="l co"></i><i class="l"></i></span></div><i class="f"></i></div>').join('')
@@ -126,15 +127,16 @@ const RED_AVT = { like_post: 'le dio me gusta a tu foto', like_perfil: 'le dio m
 const redAvisoHtml = (a, i) => `<button class="redAviso${RED.avVisto && Date.parse(a.creado) > Date.parse(RED.avVisto) ? ' nuevo' : ''}" data-ra="${i}">${redAv(a.quien, 'p')}<span class="redAvTx"><span><b translate="no">${esc(a.quien?.nombre ?? '')}</b> <span>${RED_AVT[a.k] ?? ''}</span>${a.k === 'comentario' && a.texto ? ` <q translate="no">${esc(a.texto)}</q>` : a.k === 'reto' && RED_K[a.texto] ? ` <b>${RED_K[a.texto]}</b>` : ''}</span><small>${redFecha(a.creado)}</small></span></button>`;
 
 // --- ranking entre amigos y retos ---
-const redRkFila = (p, i, k) => `<button class="redRkF${p.yo ? ' yo' : ''}" data-rp="${esc(p.uid)}"><span class="redPos">${i + 1}</span>${redAv(p, 'p')}<span class="redRkN" translate="no"><b>${esc(p.nombre)}</b><small>@${esc(p.usuario)}</small></span><span class="redRkV">${p.v == null ? '<small>Sin marca aún</small>' : `<b translate="no">${redKFmt(k, +p.v)}</b>`}</span></button>`;
+const redRkFila = (p, i, k) => `<button class="redRkF${p.yo ? ' yo' : ''}" ${p.oculto ? 'disabled' : `data-rp="${esc(p.uid)}"`}><span class="redPos">${i + 1}</span>${redAv(p, 'p')}${p.oculto ? '<span class="redRkN"><b>Perfil oculto</b></span>' : `<span class="redRkN" translate="no"><b>${esc(p.nombre)}</b><small>@${esc(p.usuario)}</small></span>`}<span class="redRkV">${p.v == null ? '<small>Sin marca aún</small>' : `<b translate="no">${redKFmt(k, +p.v)}</b>`}</span></button>`;
+const redNomB = p => p?.oculto ? '<b>Perfil oculto</b>' : `<b translate="no">${esc(p?.nombre ?? '')}</b>`;
 function redRetoHtml(r) {
   const fin = Date.parse(r.fin), dias = Math.ceil((fin - Date.now()) / 864e5), g = r.gente || [], gana = !r.activo && g[0]?.v != null ? g[0] : null;
   const cuando = r.activo ? (dias <= 1 ? '<span>Termina hoy</span>' : `<span>Días restantes: ${dias}</span>`) : `<span>Terminado</span> · ${new Date(fin).toLocaleDateString()}`;
-  const de = (r.mio ? '<span>Lo creaste tú</span>' : `<span>Te retó</span> <b translate="no">${esc(r.creador?.nombre ?? '')}</b>`) + (+r.pendientes ? ` · <span>Sin responder: ${+r.pendientes}</span>` : '');
+  const de = (r.mio ? '<span>Lo creaste tú</span>' : `<span>Te retó</span> ${redNomB(r.creador)}`) + (+r.pendientes ? ` · <span>Sin responder: ${+r.pendientes}</span>` : '');
   let h = `<div class="redReto${r.activo ? '' : ' fin'}"><div class="redRetoCab"><svg class="ic"><use href="#i-trofeo"/></svg><b>${RED_K[r.k] ?? ''}</b><small>${cuando}</small></div><p class="mut redRetoDe">${de}</p>`;
   if (!r.dentro) return h + `<p>Gana quien tenga la mejor marca al terminar. Cuenta tu mejor marca medida en Ímpetu desde que empezó el reto.</p>
     <div class="row"><button class="mark set" data-rtsi="${esc(r.id)}">Aceptar reto</button><button data-rtno="${esc(r.id)}">No, gracias</button></div></div>`;
-  if (gana) h += `<p class="redGana"><svg class="ic"><use href="#i-trofeo"/></svg><span>${gana.yo ? '¡Ganaste!' : 'Ganó'}</span>${gana.yo ? '' : ` <b translate="no">${esc(gana.nombre)}</b>`}</p>`;
+  if (gana) h += `<p class="redGana"><svg class="ic"><use href="#i-trofeo"/></svg><span>${gana.yo ? '¡Ganaste!' : 'Ganó'}</span>${gana.yo ? '' : ' ' + redNomB(gana)}</p>`;
   h += `<div class="redRk">${g.map((p, i) => redRkFila(p, i, r.k)).join('')}</div>`;
   if (r.activo) h += '<p class="mut" style="margin:0">Cuenta tu mejor marca medida en Ímpetu desde que empezó el reto. Se actualiza sola cuando mides.</p>';
   return h + `<button class="redMini" data-rtsal="${esc(r.id)}" data-mio="${r.mio ? 1 : ''}">${r.mio ? (r.activo ? 'Cancelar reto' : 'Borrar reto') : (r.activo ? 'Salir del reto' : 'Quitar de la lista')}</button></div>`;
@@ -177,7 +179,8 @@ function redEditor() {
   <label>Sobre ti<textarea id="redBio" maxlength="160" rows="2" placeholder="Posición, club, objetivo…">${esc(p.bio ?? '')}</textarea></label>
   <fieldset class="redFs"><legend>¿Tienes 18 años o más?</legend>
     <label class="chk"><input type="radio" name="redEdad" value="si" ${p.menor === false ? 'checked' : ''}> Sí</label>
-    <label class="chk"><input type="radio" name="redEdad" value="no" ${p.menor === true ? 'checked' : ''}> No</label></fieldset>
+    <label class="chk"><input type="radio" name="redEdad" value="no" ${p.menor === true ? 'checked' : ''}> No</label>
+    <p class="mut${p.menor === true ? '' : ' hide'}" id="redMenorBusca" style="margin:4px 0 0">No sales en el buscador: solo te encuentra quien escriba tu usuario exacto. Elige uno que no sea tu nombre completo ni tu correo.</p></fieldset>
   <fieldset class="redFs"><legend>¿Quién puede ver tus marcas y fotos?</legend>
     <label class="chk"><input type="radio" name="redVis" value="pub" ${p.publico ? 'checked' : ''}> Todos: perfil público</label>
     <label class="chk"><input type="radio" name="redVis" value="priv" ${p.publico ? '' : 'checked'}> Solo quien yo acepte: perfil privado</label>
@@ -203,6 +206,7 @@ function redPerfilHtml(p) {
   return `<div class="redCab">${redAv(p, 'g')}<div><h2 translate="no">${esc(p.nombre)}${redCand(p)}</h2><p class="mut"><span translate="no">@${esc(p.usuario)}${p.deporte ? ' · ' + esc(p.deporte) : ''}</span>${p.me_sigue && !p.propio ? '<span> · te sigue</span>' : ''}</p></div></div>
   ${p.ve && p.bio ? `<p class="redBio" translate="no">${esc(p.bio)}</p>` : ''}
   <div class="redCnts">${n(p.publicaciones, +p.publicaciones === 1 ? 'foto' : 'fotos')}${n(p.seguidores, +p.seguidores === 1 ? 'seguidor' : 'seguidores', p.ve && 'seguidores')}${n(p.seguidos, 'siguiendo', p.ve && 'seguidos')}${n(p.likes, 'me gusta')}</div>
+  ${p.propio && RED.yo?.menor ? '<p class="mut" style="margin:0">No sales en el buscador. Para que tus compañeros te encuentren, diles tu usuario.</p>' : ''}
   ${p.propio ? yoBtns : `<div class="row redAccP">${seguir}${like}<button class="redMini" id="redMas" aria-label="Más opciones">···</button></div>`}
   ${st}${fotos}`;
 }
@@ -218,6 +222,7 @@ function redHtml() {
       : redVacio('equipo', 'Aquí verás las fotos de quien sigues', 'Busca a tus compañeros u otros deportistas y síguelos.', '<div class="vBtns"><button class="mark set" data-rv="buscar">Buscar deportistas</button></div>');
   } else if (RED.v === 'buscar') {
     h += `<input type="search" id="redQ" placeholder="Nombre o usuario" aria-label="Buscar deportistas" value="${esc(RED.q)}" style="width:100%">
+      <p class="mut" style="margin:6px 0 0">Los menores de 18 años no salen por su nombre. Para encontrar a uno, escribe su usuario exacto.</p>
       <p class="mut" id="redResT" style="margin:6px 0">${RED.q ? 'Resultados' : 'Perfiles públicos recientes'}</p>
       <div class="cmpList" id="redRes">${RED.res == null ? '<p class="mut">Buscando…</p>' : RED.res.length ? RED.res.map(redFila).join('') : '<p class="mut">No hay nadie con ese nombre.</p>'}</div>`;
   } else if (RED.v === 'perfil') h += RED.perfil ? redPerfilHtml(RED.perfil) : redEsq('perfil');
@@ -226,7 +231,7 @@ function redHtml() {
     : redVacio('campana', 'Aún no tienes avisos', 'Aquí verás quién te sigue, te da me gusta, comenta tus fotos o te reta.'));
   else if (RED.v === 'retos') h += redRetosHtml();
   else if (RED.v === 'nuevoReto') h += redNuevoRetoHtml();
-  else if (RED.v === 'lista') h += `<button class="redVolver" data-rback>‹ Volver</button><h3>${RED.lista?.t ?? ''}</h3><div class="cmpList">${RED.lista?.xs == null ? redEsq('fila', 4) : RED.lista.xs.length ? RED.lista.xs.map(redFila).join('') : '<p class="mut">Nadie todavía.</p>'}</div>`;
+  else if (RED.v === 'lista') h += `<button class="redVolver" data-rback>‹ Volver</button><h3>${RED.lista?.t ?? ''}</h3><div class="cmpList">${RED.lista?.xs == null ? redEsq('fila', 4) : RED.lista.xs.length ? RED.lista.xs.map(redFila).join('') : `<p class="mut">${RED.lista.n ? 'Aquí no hay perfiles que puedas ver.' : 'Nadie todavía.'}</p>`}</div>${RED.lista?.xs?.length && RED.lista.xs.length < Math.min(300, RED.lista.n || 0) ? '<p class="mut">En esta lista no se muestran todos los perfiles.</p>' : ''}`;
   else if (RED.v === 'solic') h += `<button class="redVolver" data-rback>‹ Volver</button><h3>Solicitudes para seguirte</h3>${RED.sol == null ? redEsq('fila', 3) : RED.sol.length ? RED.sol.map(p => `<div class="redSolF">${redFila(p)}<div class="row"><button class="mark set" data-racep="${esc(p.uid)}">Aceptar</button><button data-rrech="${esc(p.uid)}">Rechazar</button></div></div>`).join('') : '<p class="mut">No tienes solicitudes.</p>'}`;
   return h;
 }
@@ -333,7 +338,7 @@ function redEnlaza() {
     if (!await pregunta(T(b.dataset.mio ? (r?.activo ? '¿Cancelar el reto para todos?' : '¿Borrar el reto para todos?') : '¿Salir del reto?'))) return;
     try { await redRpc('red_reto_salir', { r: b.dataset.rtsal }); redCargaRetos(); } catch (er) { alert(T(er.message)); } });
   on('[data-rlist]', async e => { const cual = e.currentTarget.dataset.rlist, p = RED.perfil;
-    redIr('lista', { lista: { t: `<span>${cual === 'seguidos' ? 'Siguiendo' : 'Seguidores'}</span>${p.propio ? '' : ' · ' + esc(p.nombre)}`, xs: null } });
+    redIr('lista', { lista: { t: `<span>${cual === 'seguidos' ? 'Siguiendo' : 'Seguidores'}</span>${p.propio ? '' : ' · ' + esc(p.nombre)}`, xs: null, n: +p[cual] || 0 } });
     try { RED.lista.xs = await redRpc('red_lista', { o: p.uid, cual }); } catch { RED.lista.xs = []; } redDibuja(); });
   on('[data-rl]', async e => { const b = e.currentTarget, id = b.dataset.rl, si = !b.classList.contains('on');
     b.classList.toggle('on', si); b.setAttribute('aria-pressed', si); const s = b.querySelector('span'); s.textContent = +s.textContent + (si ? 1 : -1);
@@ -462,7 +467,10 @@ function redEnlazaEditor(c) {
   let foto = RED.yo?.foto ?? null, nueva = null;
   const msg = t => c.querySelector('#redEdMsg').textContent = T(t);
   const edad = () => c.querySelector('[name="redEdad"]:checked')?.value;
+  const usr = c.querySelector('#redUsr'), sug = usr.value;
   c.querySelectorAll('[name="redEdad"]').forEach(r => r.onchange = () => {
+    c.querySelector('#redMenorBusca').classList.toggle('hide', edad() !== 'no');
+    if (edad() === 'no' && !RED.yo && usr.value === sug) usr.value = '';   // el usuario sugerido sale del correo: un menor elige otro
     if (edad() === 'no' && !RED.yo) { c.querySelector('[name="redVis"][value="priv"]').checked = true; c.querySelector('#redMenorNota').textContent = T('Como tienes menos de 18 años, tu perfil empieza siendo privado. Puedes cambiarlo más adelante.'); } });
   c.querySelector('#redAvIn').onchange = async e => { const f = e.target.files[0]; if (!f) return; msg('Preparando la foto…');
     try { nueva = await redSube(f, true); if (foto !== RED.yo?.foto) redBorraFotos([foto]); foto = nueva; const av = c.querySelector('.redEdFoto .redAv');
