@@ -492,6 +492,13 @@ addEventListener('click', e => {   // botones de esos archivos tocados antes de 
 function rcMira() { clearTimeout(rcMira.t); rcMira.t = setTimeout(() => { if (typeof rcVer === 'function') rcVer(); }, 450); }
 const MEASURE = ['jump', 'sprint', 'fv', 'gps'];
 let lastMeasure = 'jump';
+// cada función principal tiene su color: setMode lo pone en <html data-fn> y los tonos están en index.html («un color por función»)
+const FN_DE = { home: 'hoy', jump: 'medir', sprint: 'medir', fv: 'medir', gps: 'medir', cuerpo: 'medir', prog: 'progreso', cmp: 'equipo', nutri: 'nutricion', entreno: 'entrenador', lesion: 'lesiones', psico: 'psicologia', partidos: 'partidos', red: 'comunidad' };
+const FN_IC = { fv: 'rayo', gps: 'pin', prog: 'prog', cmp: 'equipo', nutri: 'nutri', lesion: 'curita', red: 'coment' };   // psico y cuerpo ya traen su icono
+function fnPinta(m) {
+  document.documentElement.dataset.fn = FN_DE[m] || 'hoy';
+  const o = $('#fnOrb'); o.parentElement.classList.toggle('conOrb', !!FN_IC[m]); if (FN_IC[m]) o.querySelector('use').setAttribute('href', '#i-' + FN_IC[m]);
+}
 function setMode(m) {
   if (m === 'measure') m = lastMeasure;
   if (!MODS.listo && MODS.de.has(m)) { MODS.quiere = m; modsCarga().then(() => { if (MODS.quiere === m) { MODS.quiere = null; setMode(m); } }); return; }   // su archivo aún no llega
@@ -499,7 +506,7 @@ function setMode(m) {
   if (m !== mode) lineChart.vistas?.clear();   // al volver a Progreso las líneas se dibujan otra vez
   if (m !== mode) subSel = null;
   if (MEASURE.includes(m)) lastMeasure = m;
-  const prev = mode; mode = m;
+  const prev = mode; mode = m; fnPinta(m);
   $$('nav.seg button').forEach(x => x.classList.toggle('on', x.dataset.mode === m));
   $$('#tabbar button').forEach(x => { const t = x.dataset.mode;
     x.classList.toggle('on', t === m || t === 'measure' && MEASURE.includes(m) || t === 'tools' && (m === 'sci' || m === 'lesion' || m === 'red' || m === 'entreno' || m === 'psico' || m === 'cuerpo' || m === 'partidos' || m === 'nutri' && $('#tabbar [data-mode="nutri"]').classList.contains('hide'))); });
@@ -2187,7 +2194,7 @@ function techHtml(j) {
   const o = L.filter(x => Date.parse(j.date) - Date.parse(x.date) >= 21 * 864e5).at(-1) ?? L[0];   // de hace 3 semanas o más; si no, el más antiguo
   const pose = (sk, k, col, dash) => { const q = i => [sk[k + i * 2], -sk[k + i * 2 + 1]];
     return SKJ_B.map(([a, b]) => `<line x1="${q(a)[0]}" y1="${q(a)[1]}" x2="${q(b)[0]}" y2="${q(b)[1]}" stroke="${col}" stroke-width=".02" stroke-linecap="round"${dash ? ' stroke-dasharray=".04 .03"' : ''}/>`).join(''); };
-  const pan = (k, t) => `<figure style="margin:0;flex:1;text-align:center"><svg viewBox="-0.55 -0.8 1.1 1.4" style="width:100%;max-height:260px">${o ? pose(o.sk, k, '#9fb3ad', true) : ''}${pose(j.sk, k, '#73e2a7')}</svg><figcaption class="mut">${t}</figcaption></figure>`;
+  const pan = (k, t) => `<figure style="margin:0;flex:1;text-align:center"><svg viewBox="-0.55 -0.8 1.1 1.4" style="width:100%;max-height:260px">${o ? pose(o.sk, k, '#9fb3ad', true) : ''}${pose(j.sk, k, 'var(--acc)')}</svg><figcaption class="mut">${t}</figcaption></figure>`;
   const pt = (sk, i) => [sk[i * 2], sk[i * 2 + 1]];
   const kn = sk => Math.max(180 - angle3(pt(sk, 7), pt(sk, 9), pt(sk, 11)), 180 - angle3(pt(sk, 8), pt(sk, 10), pt(sk, 12)));
   const tr = sk => Math.atan2(Math.abs((sk[2] + sk[4] - sk[14] - sk[16]) / 2), (sk[3] + sk[5] - sk[15] - sk[17]) / 2) * 180 / Math.PI;
@@ -2488,7 +2495,7 @@ function plot(pts, F0, V0, xl, yl, opt) {
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:440px;margin-top:12px">
     <line x1="${p}" y1="${H - p}" x2="${W - 4}" y2="${H - p}" stroke="#2b3834"/>
     <line x1="${p}" y1="4" x2="${p}" y2="${H - p}" stroke="#2b3834"/>
-    <line x1="${X(0)}" y1="${Y(F0)}" x2="${X(V0)}" y2="${Y(0)}" stroke="#73e2a7" stroke-width="2"/>
+    <line x1="${X(0)}" y1="${Y(F0)}" x2="${X(V0)}" y2="${Y(0)}" stroke="var(--acc)" stroke-width="2"/>
     ${opt ? `<line x1="${X(0)}" y1="${Y(opt.F0)}" x2="${X(opt.V0)}" y2="${Y(0)}" stroke="#ffb547" stroke-width="2" stroke-dasharray="6 4"/>
       <text x="${W - 8}" y="16" text-anchor="end" style="fill:#ffb547">- - óptimo</text>` : ''}
     ${pts.map(([x, y]) => `<circle cx="${X(x)}" cy="${Y(y)}" r="4" fill="#e8eaf0"/>`).join('')}
@@ -5977,7 +5984,7 @@ function actCharts(P, x, a) {
 function splitBars(x, small) {
   const S = (x.splits ?? []).filter(q => q[0] > 0); if (S.length < 2) return '';
   const U = isRide(x.type) ? 5 : 1, v = S.map(q => U * 1000 / q[0]), mx = Math.max(...v), mn = Math.min(...v) * 0.85, W = 600, H = small ? 60 : 110, bw = W / S.length;
-  return `${small ? '' : `<h3 style="margin:12px 0 2px;font-size:15px">Parciales <span class="mut" style="font-weight:400">más alta = más rápida</span></h3>`}<svg viewBox="0 0 ${W} ${H}" style="width:100%" role="img" aria-label="Tiempo de cada parcial">${v.map((s, i) => { const hh = 6 + (s - mn) / (mx - mn || 1) * (H - (small ? 10 : 26)); return `<rect x="${(i * bw + 1).toFixed(1)}" y="${(H - (small ? 0 : 16) - hh).toFixed(1)}" width="${Math.max(1, bw - 3).toFixed(1)}" height="${hh.toFixed(1)}" rx="3" fill="${s === mx ? '#73e2a7' : '#178a56'}"><title>${(i + 1) * U} km: ${hms(S[i][0])}</title></rect>`; }).join('')}${small ? '' : `<text x="2" y="${H - 3}" font-size="11" fill="var(--mut)">${U} km</text><text x="${W - 2}" y="${H - 3}" font-size="11" text-anchor="end" fill="var(--mut)">${S.length * U} km</text>`}</svg>`;
+  return `${small ? '' : `<h3 style="margin:12px 0 2px;font-size:15px">Parciales <span class="mut" style="font-weight:400">más alta = más rápida</span></h3>`}<svg viewBox="0 0 ${W} ${H}" style="width:100%" role="img" aria-label="Tiempo de cada parcial">${v.map((s, i) => { const hh = 6 + (s - mn) / (mx - mn || 1) * (H - (small ? 10 : 26)); return `<rect x="${(i * bw + 1).toFixed(1)}" y="${(H - (small ? 0 : 16) - hh).toFixed(1)}" width="${Math.max(1, bw - 3).toFixed(1)}" height="${hh.toFixed(1)}" rx="3" fill="var(--acc)"${s === mx ? '' : ' opacity=".5"'}><title>${(i + 1) * U} km: ${hms(S[i][0])}</title></rect>`; }).join('')}${small ? '' : `<text x="2" y="${H - 3}" font-size="11" fill="var(--mut)">${U} km</text><text x="${W - 2}" y="${H - 3}" font-size="11" text-anchor="end" fill="var(--mut)">${S.length * U} km</text>`}</svg>`;
 }
 // ---------- actividades del equipo (como un muro): aplausos y comentarios que se sincronizan con el equipo ----------
 const devId = () => localStorage.getItem('saltolab_dev') || (localStorage.setItem('saltolab_dev', uid()), localStorage.getItem('saltolab_dev'));
@@ -6094,7 +6101,7 @@ function renderGoals(a) {
   const blk = (lbl, L, g) => { const km = chVal('km', L); return `<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;gap:8px"><b>${lbl}</b><span>${fx(km, 1, 'km')}${g ? ` de ${fx(g, 0, 'km')}` : ''} · ${chTxt('n', L.length)} · ${hms(chVal('min', L) * 60)}</span></div>${g ? bar(km, g) + `<p class="mut" style="margin:0;font-size:13px">${km >= g ? '<svg class="ic t au" aria-hidden="true"><use href="#i-trofeo"/></svg>¡Meta cumplida!' : `Faltan ${fx(g - km, 1, 'km')}`}</p>` : ''}</div>`; };
   const W = Array.from({ length: 12 }, (_, i) => { const t = new Date(w0); t.setDate(t.getDate() - 7 * (11 - i)); const e = new Date(t); e.setDate(e.getDate() + 7); return [t, chVal('km', A.filter(x => inP(x, t) && Date.parse(x.date) < +e))]; }), mx = Math.max(1, ...W.map(w => w[1]));
   $('#goalBox').innerHTML = blk('Esta semana', A.filter(x => inP(x, w0)), a.wkm) + blk(new Date().toLocaleDateString([], { month: 'long' }).replace(/^./, c => c.toUpperCase()), A.filter(x => inP(x, m0)), a.mkm)
-    + `<svg viewBox="0 0 600 90" style="width:100%;margin-top:6px" role="img" aria-label="Kilómetros de las últimas 12 semanas">${W.map(([t, v], i) => `<rect x="${i * 50 + 6}" y="${72 - v / mx * 62}" width="38" height="${Math.max(1, v / mx * 62)}" rx="4" fill="${i === 11 ? '#73e2a7' : '#178a56'}"><title>Semana del ${t.toLocaleDateString()}: ${fx(v, 1, 'km')}</title></rect>`).join('')}<text x="4" y="87" font-size="11" fill="var(--mut)">hace 12 semanas</text><text x="596" y="87" font-size="11" text-anchor="end" fill="var(--mut)">esta semana</text></svg>`;
+    + `<svg viewBox="0 0 600 90" style="width:100%;margin-top:6px" role="img" aria-label="Kilómetros de las últimas 12 semanas">${W.map(([t, v], i) => `<rect x="${i * 50 + 6}" y="${72 - v / mx * 62}" width="38" height="${Math.max(1, v / mx * 62)}" rx="4" fill="var(--acc)"${i === 11 ? '' : ' opacity=".5"'}><title>Semana del ${t.toLocaleDateString()}: ${fx(v, 1, 'km')}</title></rect>`).join('')}<text x="4" y="87" font-size="11" fill="var(--mut)">hace 12 semanas</text><text x="596" y="87" font-size="11" text-anchor="end" fill="var(--mut)">esta semana</text></svg>`;
   $('#gWk').value = a.wkm ?? ''; $('#gMo').value = a.mkm ?? '';
   const ppl = feedPeople(), now = Date.now();
   $('#chalBox').innerHTML = [...db.chals].sort((p, q) => q.to < p.to ? -1 : 1).map(c => { const L = ppl.map(p => [p, chVal(c.m, db.sessions.filter(x => x.athlete === p.id && isAct(x) && (!c.type || x.type === c.type) && x.date >= c.from && x.date <= c.to))]).filter(r => r[1] > 0).sort((p, q) => q[1] - p[1]);

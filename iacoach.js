@@ -93,7 +93,7 @@ const ICA_CSS = `#icaDlg { padding:0 !important; width:min(560px, calc(100vw - 2
 .icaCard h4 { margin:10px 0 2px; font-size:13px; color:var(--mut); font-weight:600; } .icaCard .chk { display:flex; gap:8px; align-items:flex-start; margin:0 0 8px; }
 .icaT { display:flex; align-items:center; gap:6px; margin-bottom:6px; } .icaPeq { font-size:12.5px; }
 .icaNiv { display:flex; align-items:center; gap:10px; margin:0 0 8px; font-weight:700; font-size:18px; } .icaNiv i { width:14px; height:14px; border-radius:50%; flex:none; background:var(--c); box-shadow:0 0 0 5px color-mix(in srgb, var(--c) 22%, transparent); margin:0 4px; }
-.icaNiv.g { --c:var(--acc); } .icaNiv.y { --c:var(--gold); } .icaNiv.o { --c:var(--warn); } .icaNiv.r { --c:var(--bad); }
+.icaNiv.g { --c:var(--ok); } .icaNiv.y { --c:var(--gold); } .icaNiv.o { --c:var(--warn); } .icaNiv.r { --c:var(--bad); }
 .icaCard details { margin-top:8px; font-size:13.5px; } .icaCard summary { cursor:pointer; color:var(--mut); } .icaCard details p { margin:6px 0 0; }
 #icaForm { display:flex; gap:8px; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:var(--card); }
 #icaQ { flex:1; min-width:0; border-radius:999px; padding-left:16px; } #icaEnv { flex:none; width:44px; padding:0; border-radius:50%; display:grid; place-items:center; }`;
