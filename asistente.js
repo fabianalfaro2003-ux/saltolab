@@ -345,7 +345,7 @@ const ASIS_GUIA = [
 const ASIS_SUG = { home: ['hoy', 'disponibilidad', 'salto'], jump: ['grabar', 'marcar', 'lenta'], sprint: ['sprint', 'vbt', 'grabar'], fv: ['fv', 'salto'], gps: ['gps', 'offline'],
   prog: ['progreso', 'disponibilidad', 'carga'], cmp: ['tests', 'invitar', 'clubes'], nutri: ['nutricion', 'suplementos', 'ayuno'], lesion: ['lesion', 'vendajes', 'calentamiento'],
   red: ['comunidad', 'compartir', 'bloquear'], entreno: ['entrenador', 'entrenadoria', 'clase'], tools: ['herramientas', 'copia', 'carga'], sci: ['ciencia'] };
-const ASIS_STOP = new Set(('a al como con cual cuales cuando de del donde el en es esta este esto hay hacer hace la las le lo los me mi mis mucho muy no o para pero por puedo puede que se si sin sobre su sus te tengo tu un una y ya necesito ayuda ayudame favor algo usar uso app aplicacion yo quiero saber como se hace funciona sirve ' +
+const ASIS_STOP = new Set(('a al estoy quem como con cual cuales cuando de del donde el en es esta este esto hay hacer hace la las le lo los me mi mis mucho muy no o para pero por puedo puede que se si sin sobre su sus te tengo tu un una y ya necesito ayuda ayudame favor algo usar uso app aplicacion yo quiero saber como se hace funciona sirve ' +
   'the a an and are can do does how i in is it my of on or the to what where which with why you your me want know have ' +
   'o os as um uma de do da dos das no na em e eu meu minha para por que como onde qual quero tenho posso fazer faz se').split(' '));
 const asisTok = s => nrm(String(s)).replace(/[^a-z0-9ñ+ ]+/g, ' ').split(/\s+/).filter(w => w && !ASIS_STOP.has(w)).map(w => w.length > 4 ? w.replace(/(es|s)$/, '') : w);
@@ -386,6 +386,7 @@ function asisIr(a) {
   asisCierra();
   const [k, x, y] = a.split(':'), was = mode;
   if (k === 'sab') return sabAbre(x);   // tema de saber.js
+  if (k === 'psi') { PSI.v = x; return mode === 'psico' ? (psiDibuja(), scrollTo({ top: 0 })) : vIr('psico'); }   // una pestaña de Psicología
   if (k === 'm') return vIr(x);
   if (k === 'ica') return typeof icaAbre === 'function' && icaAbre();
   if (k === 'mas') return typeof masAbre === 'function' && masAbre(x);

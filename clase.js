@@ -466,9 +466,9 @@ function clCalma(o, min) {
 // ---------- modelo de enseñanza de la parte técnico-táctica ----------
 // global (enseñanza comprensiva, TGfU: Bunker y Thorpe 1982): juego → preguntas → tarea → juego; mixto: juego → tarea → juego; analítico: de lo simple a lo complejo
 const CL_ENS = {
-  global: ['Modelo global (enseñanza comprensiva)', 'Bunker y Thorpe 1982', 'Se empieza jugando un juego modificado para que aparezca el problema táctico. Se para, se pregunta al grupo qué pasó y cómo resolverlo, se practica el gesto que hacía falta y se vuelve al juego para usarlo. Es el modelo que más se recomienda en deportes de equipo: aprenden a decidir, no solo a ejecutar.'],
+  global: ['Modelo global (enseñanza comprensiva)', 'Bunker y Thorpe 1982', 'Se empieza jugando un juego modificado para que aparezca el problema táctico. Se para, se pregunta al grupo qué pasó y cómo resolverlo, se practica el gesto que hacía falta y se vuelve al juego para usarlo. En los estudios ayuda a decidir mejor; en la técnica sale parecido a los ejercicios sueltos.'],
   mixto: ['Modelo mixto (juego, tarea, juego)', 'Método integrado', 'Se juega, se para a practicar el gesto concreto y se vuelve a jugar. Va bien en deportes de raqueta y de combate, donde la técnica pesa mucho pero siempre hay un rival.'],
-  analitico: ['Modelo analítico (de lo simple a lo complejo)', 'Progresión técnica', 'Primero el gesto despacio y sin oposición, después más rápido y con más dificultad, y al final en una situación real. Es el que mejor funciona en deportes individuales y cuando el gesto es nuevo.'] };
+  analitico: ['Modelo analítico (de lo simple a lo complejo)', 'Progresión técnica', 'Primero el gesto despacio y sin oposición, después más rápido y con más dificultad, y al final en una situación real. Es práctico en deportes individuales, con gestos nuevos o cuando hay riesgo.'] };
 function clEnsDe(o) {
   if (CL_ENS[o.ens]) return o.ens;
   const t = SPORTS[o.sport]?.t;
@@ -1009,7 +1009,7 @@ function clVista(R, esC) {
     + (R.eq?.length ? `<p class="entNota">${entIco('equipo')}Clase para ${R.eq.length} deportistas: en cada ejercicio con pesos, metros o pulsaciones verás lo que le toca a cada uno.</p>` : '')
     + (R.mn ? `<p class="entNota">${entIco('nota')}De Mis clases: <b translate="no">${esc(R.mn)}</b></p>` : '')
     + (R.auto ? `<div class="clHoy clHoyV"><p><b>Por qué esta clase hoy</b></p>${clAutoHtml(R.auto)}</div>` : '')
-    + (CL_ENS[R.o.ens] && R.B.some(b => b.f.some(f => f.fz)) ? `<details class="entPaso clEns"><summary>${entIco('brujula')}<b>${esc(CL_ENS[R.o.ens][0])}</b> <small class="mut">${esc(CL_ENS[R.o.ens][1])}</small></summary><p>${esc(CL_ENS[R.o.ens][2])}</p></details>` : '')
+    + (CL_ENS[R.o.ens] && R.B.some(b => b.f.some(f => f.fz)) ? `<details class="entPaso clEns"><summary>${entIco('brujula')}<b>${esc(CL_ENS[R.o.ens][0])}</b> <small class="mut">${esc(CL_ENS[R.o.ens][1])}</small></summary><p>${esc(CL_ENS[R.o.ens][2])}</p>${typeof sabBoton === 'function' ? sabBoton('juego') : ''}</details>` : '')
     + (R.avisos.length ? R.avisos.map(t => `<p class="entAviso">${entIco('alerta', 'aw')}${esc(t)}</p>`).join('') : '');
   let num = 0;
   if (CL.ed) {

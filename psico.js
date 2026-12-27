@@ -47,14 +47,17 @@ const PSI_ITEMS = [
 const PSI_ESC = ['Casi nunca', 'A veces', 'A menudo', 'Casi siempre'];
 // nivel orientativo de cada habilidad (0–100): sirve para elegir qué entrenar, no para etiquetar a nadie
 const psiNivel = v => v >= 70 ? ['ok', 'Fortaleza'] : v >= 45 ? ['mid', 'En desarrollo'] : ['low', 'Para trabajar'];
-// cómo entrenar cada habilidad: técnicas habituales de la psicología del deporte (Weinberg y Gould, «Fundamentos de psicología del deporte»)
+// tema de saber.js que explica los estudios de cada habilidad y de cada técnica
+const PSI_SAB = { mot: 'motivar', conf: 'hablarte', conc: 'plena', pres: 'presion', err: 'hablarte', meta: 'metas', apr: 'corregir', calma: 'nervios' };
+const psiSab = id => id && typeof sabBoton === 'function' ? sabBoton(id) : '';
+// cómo entrenar cada habilidad: técnicas habituales de la psicología del deporte, al día con las revisiones de estudios de saber.js
 const PSI_TIPS = {
   mot: ['Ponte metas de proceso, no solo de resultado: «esta semana llego 10 minutos antes y hago el calentamiento completo».', 'Apunta después de cada entrenamiento una cosa que mejoraste: ver el progreso alimenta las ganas.', 'Recuerda por qué empezaste en tu deporte y qué disfrutas de él.'],
   conf: ['Haz una lista de tus mejores actuaciones y entrenamientos y léela antes de competir.', 'Cambia «no puedo fallar» por frases que te ayuden: «estoy preparado», «confío en mi trabajo».', 'La confianza sale de la preparación: entrena en serio lo que te toca hacer en el partido.'],
   conc: ['Elige una palabra clave para cada momento («pies», «balón», «ahora») y repítela para volver al presente.', 'Practica atención: 5 minutos al día fijándote solo en tu respiración; cuando la mente se vaya, vuelve sin enfadarte.', 'Entrena con distracciones (ruido, música, público) para acostumbrarte.'],
-  pres: ['Simula presión en el entrenamiento: penaltis con consecuencia, últimos segundos, todos mirando.', 'Antes de un momento decisivo haz siempre lo mismo: respiración larga, palabra clave y acción.', 'Piensa en lo que tienes que hacer, no en el marcador ni en lo que pasará si fallas.'],
+  pres: ['Simula presión en el entrenamiento: penaltis con algo ligero en juego, últimos segundos, todos mirando.', 'Antes de un momento decisivo haz siempre lo mismo: respiración larga, palabra clave y acción.', 'Piensa en lo que tienes que hacer, no en el marcador ni en lo que pasará si fallas.'],
   err: ['Crea un gesto de «borrar» (tocarte la camiseta, soltar aire) y úsalo después de cada error.', 'Regla de los 5 segundos: date ese tiempo para el enfado y luego piensa «siguiente jugada».', 'Después del partido, no durante: analiza el error con calma y busca qué cambiar.'],
-  meta: ['Escribe una meta para la temporada, una para el mes y una para la semana, que dependan de ti.', 'Prepara una rutina de antes de competir (comida, música, calentamiento, palabra clave) y repítela siempre.', 'Visualiza 3–5 minutos al día tus gestos bien hechos, con todos los sentidos y a velocidad real.'],
+  meta: ['Escribe una meta para la temporada, una para el mes y una para la semana, que dependan de ti.', 'Prepara una rutina de antes de competir (comida, música, calentamiento, palabra clave) y repítela siempre.', 'Visualiza tus gestos bien hechos unos 10 minutos, 3 veces por semana, con todos los sentidos y a velocidad real.'],
   apr: ['Cuando te corrijan, repite con tus palabras lo que te pidieron y pruébalo en la siguiente repetición.', 'Pregunta «¿qué puedo hacer mejor?» al acabar el entrenamiento.', 'Ve la corrección como información para mejorar, no como una crítica a ti.'],
   calma: ['Respiración lenta: entra el aire en 4 segundos y sale en 6, durante 2 minutos (está en Entrena tu mente).', 'Los nervios son normales y ayudan a rendir: llámalos «activación», no «miedo».', 'Escribe lo que te preocupa la noche antes y al lado qué puedes hacer tú con eso.'] };
 
@@ -125,7 +128,7 @@ function psiResHtml(x, nuevo) {
   let h = (nuevo ? `<h3>Tu perfil mental</h3>` : '') + `<p class="psiMed"><span>Media</span> <b>${psiMedia(s)}</b> <span>de 100</span>${nuevo ? '' : ` <small class="mut">· ${psiFecha(x.date)}</small>`}</p>` + psiBarras(s, prev);
   h += `<div class="psiPar"><div><h4>${psiIco('medalla')}Puntos fuertes</h4><p>${psiLista(fuertes)}</p></div>`
     + `<div><h4>${psiIco('diana')}Para entrenar</h4><p>${flojas.length ? psiLista(flojas) : 'Todas las habilidades están en buen nivel. Mantenlas.'}</p></div></div>`;
-  if (flojas.length) h += flojas.map(k => `<details class="psiTip"${nuevo ? ' open' : ''}><summary>${psiIco(PSI_DIM[k][2])}<span>Cómo mejorar: ${esc(PSI_DIM[k][0])}</span></summary><ul>${PSI_TIPS[k].map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>`).join('');
+  if (flojas.length) h += flojas.map(k => `<details class="psiTip"${nuevo ? ' open' : ''}><summary>${psiIco(PSI_DIM[k][2])}<span>Cómo mejorar: ${esc(PSI_DIM[k][0])}</span></summary><ul>${PSI_TIPS[k].map(t => `<li>${esc(t)}</li>`).join('')}</ul>${psiSab(PSI_SAB[k])}</details>`).join('');
   h += `<p class="mut">Es una orientación para entrenar habilidades mentales, no un diagnóstico psicológico. Compárate contigo mismo con el tiempo, no con otros.</p>`;
   if (nuevo) {
     const share = perf === 'atleta' && coach();
@@ -137,16 +140,16 @@ function psiResHtml(x, nuevo) {
 
 // --- entrena tu mente: técnicas con pasos y una guía de respiración ---
 const PSI_TEC = [
-  ['corazon', 'Respiración para calmar los nervios', 'Bajar la activación antes de competir o después de un error.', ['Siéntate o quédate de pie, con los hombros sueltos.', 'Toma aire por la nariz en 4 segundos, llevándolo a la barriga.', 'Suelta el aire por la boca en 6 segundos, despacio.', 'Repite 6 a 10 veces. Usa la guía de abajo.'], 'resp'],
-  ['nota', 'Diálogo interno', 'Lo que te dices cambia cómo juegas.', ['Apunta las frases negativas que te dices cuando algo sale mal («siempre fallo»).', 'Escribe al lado una frase útil y realista («respira, siguiente jugada»).', 'Cuando aparezca la negativa, di «¡stop!» por dentro y cámbiala por la útil.', 'Practícalo en los entrenamientos, no solo en los partidos.']],
-  ['ojo', 'Visualización', 'Ensayar en la mente mejora el gesto real.', ['Busca un sitio tranquilo y cierra los ojos 3–5 minutos.', 'Imagina un gesto de tu deporte desde tus propios ojos, a velocidad real.', 'Añade sonidos, sensaciones del cuerpo y el ambiente del partido.', 'Míralo saliendo bien. Hazlo a diario o la noche antes de competir.']],
-  ['reloj', 'Rutina antes de competir', 'Hacer siempre lo mismo da seguridad.', ['Decide qué haces las horas antes: comida, música, material.', 'Repite el mismo calentamiento y termina con tu palabra clave.', 'Para gestos cerrados (saque, tiro libre, penalti), crea una mini rutina de 3 pasos.', 'Úsala siempre, también en los entrenamientos.']],
-  ['diana', 'Metas que dependen de ti', 'Metas claras dan dirección y ganas.', ['Escribe una meta de resultado (dónde quieres llegar).', 'Añade 2 o 3 metas de proceso (lo que harás cada día para conseguirlo).', 'Que sean concretas, medibles y con fecha.', 'Revísalas con tu entrenador cada mes.']],
-  ['sube', 'Volver después de un error', 'Lo que haces en los 5 segundos siguientes importa más que el error.', ['Reconoce el error sin castigarte: «vale, ha pasado».', 'Haz tu gesto de borrar: soltar aire, tocar la camiseta o mirar un punto fijo.', 'Di tu palabra clave y céntrate en la siguiente acción.', 'Analiza el error con calma cuando acabe el partido.']]];
-const PSI_REF = 'Técnicas habituales de la psicología del deporte (Weinberg y Gould, «Fundamentos de psicología del deporte y del ejercicio físico»). La respiración con la espiración más larga que la inspiración ayuda a bajar la activación (Zaccaro 2018).';
+  ['corazon', 'Respiración para calmar los nervios', 'Bajar la activación antes de competir o después de un error.', ['Siéntate o quédate de pie, con los hombros sueltos.', 'Toma aire por la nariz en 4 segundos, llevándolo a la barriga.', 'Suelta el aire por la boca en 6 segundos, despacio.', 'Repite 6 a 10 veces. Usa la guía de abajo.'], 'respirar'],
+  ['nota', 'Diálogo interno', 'Lo que te dices cambia cómo juegas.', ['Apunta las frases negativas que te dices cuando algo sale mal («siempre fallo»).', 'Escribe al lado una frase útil y realista («respira, siguiente jugada»).', 'Cuando aparezca la negativa, no pelees con ella: di la útil y vuelve a lo que toca hacer.', 'Practícalo en los entrenamientos, no solo en los partidos.'], 'hablarte'],
+  ['ojo', 'Visualización', 'Ensayar en la mente ayuda, sumado al entrenamiento real.', ['Busca un sitio tranquilo y cierra los ojos. Empieza con 3 a 5 minutos y sube hasta unos 10.', 'Imagina un gesto de tu deporte desde tus propios ojos, a velocidad real.', 'Añade sonidos, sensaciones del cuerpo y el ambiente del partido.', 'Míralo saliendo bien. Hazlo unas 3 veces por semana, durante varias semanas.'], 'visualizar'],
+  ['reloj', 'Rutina antes de competir', 'Hacer siempre lo mismo da seguridad.', ['Decide qué haces las horas antes: comida, música, material.', 'Repite el mismo calentamiento y termina con tu palabra clave.', 'Para gestos cerrados (saque, tiro libre, penalti), crea una mini rutina de 3 pasos.', 'Úsala siempre, también en los entrenamientos.'], 'rutina'],
+  ['diana', 'Metas que dependen de ti', 'Metas claras dan dirección y ganas.', ['Escribe una meta de resultado (dónde quieres llegar).', 'Añade 2 o 3 metas de proceso (lo que harás cada día para conseguirlo).', 'Que digan qué vas a hacer y cuándo: «20 saques después de cada entrenamiento».', 'Revísalas con tu entrenador cada mes.'], 'metas'],
+  ['sube', 'Volver después de un error', 'Una forma sencilla de soltar el error y volver al juego.', ['Reconoce el error sin castigarte: «vale, ha pasado».', 'Haz tu gesto de borrar: soltar aire, tocar la camiseta o mirar un punto fijo.', 'Di tu palabra clave y céntrate en la siguiente acción.', 'Analiza el error con calma cuando acabe el partido.']]];
+const PSI_REF = 'Cinco de las seis técnicas tienen estudios detrás, y en cada una puedes verlos. Ayudan un poco, sumadas a entrenar bien. «Volver después de un error» junta varias de ellas y no se ha estudiado por separado.';
 function psiMenteHtml() {
   return `<p>Seis técnicas que usan los deportistas para rendir mejor. Elige una, practícala 2 semanas y luego añade otra.</p>`
-    + PSI_TEC.map(([ic, t, d, P, x], i) => `<details class="psiTip"${i ? '' : ' open'}><summary>${psiIco(ic)}<span><b>${t}</b><small>${d}</small></span></summary><ol>${P.map(p => `<li>${p}</li>`).join('')}</ol>${x === 'resp' ? psiRespHtml() : ''}</details>`).join('')
+    + PSI_TEC.map(([ic, t, d, P, x], i) => `<details class="psiTip"${i ? '' : ' open'}><summary>${psiIco(ic)}<span><b>${t}</b><small>${d}</small></span></summary><ol>${P.map(p => `<li>${p}</li>`).join('')}</ol>${x === 'respirar' ? psiRespHtml() : ''}${psiSab(x)}</details>`).join('')
     + `<p class="mut">${PSI_REF}</p>`;
 }
 const psiRespHtml = () => `<div class="psiResp"><div class="psiCirc" id="psiCirc" aria-hidden="true"><span id="psiCircT">Listo</span></div><div class="row"><button data-psresp class="mark set" style="flex:1">${psiIco('play')}<span id="psiRespB">Empezar 2 minutos</span></button></div></div>`;
@@ -188,7 +191,7 @@ function psiAyudaHtml() {
     + `<h3>Habla con un adulto de confianza o un profesional si durante más de 2 semanas</h3><ul class="lesUl"><li>Estás triste, irritable o sin ganas de nada, también fuera del deporte</li><li>Duermes mucho peor o comes muy distinto de lo normal</li><li>Los nervios o el miedo no te dejan disfrutar ni rendir</li><li>Te preocupa mucho tu peso o tu cuerpo</li><li>Dejas de ver a tus amigos o de hacer cosas que te gustaban</li><li>Usas alcohol u otras sustancias para sentirte mejor</li></ul>`
     + `<div class="psiSos"><h3>${psiIco('alerta', 'aw')}Busca ayuda ya</h3><p>Si piensas en hacerte daño o en no seguir viviendo, o te preocupa alguien que lo dice, llama al número de emergencias de tu país o ve a urgencias. Hablar de ello es el primer paso y no estás solo.</p></div>`
     + `<h3>Para entrenadores</h3><ul class="lesUl"><li>Pregunta «¿cómo estás?» y escucha sin juzgar.</li><li>No hagas de psicólogo: anima a buscar ayuda profesional y, con menores, habla con su familia.</li><li>Cuida el ambiente: no ridiculices errores ni hables del peso o del cuerpo de nadie.</li></ul>`
-    + `<p class="mut">Basado en la guía del Comité Olímpico Internacional sobre salud mental de deportistas (Reardon 2019).</p>`;
+    + `<p class="mut">Basado en la guía del Comité Olímpico Internacional sobre salud mental de deportistas (Reardon 2019).</p>` + psiSab('ayuda');
 }
 
 function psiEnlaza(c) {

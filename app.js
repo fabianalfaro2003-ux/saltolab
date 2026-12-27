@@ -7125,6 +7125,9 @@ $('#remOff').onclick = () => { REM.off = dayKey(Date.now()); saveRem(); renderRe
 
 // ---------- base científica (pestaña Ciencia) ----------
 const SCI = [
+  ['Perfil de habilidades mentales', 'Suma de 24 frases propias de Ímpetu, 3 por habilidad, llevada a 0–100. No es un test validado ni un diagnóstico: sirve para elegir qué entrenar y compararte contigo.', [
+    'Smith RE, Schutz RW, Smoll FL, Ptacek JT (1995). Development and validation of a multidimensional measure of sport-specific psychological skills: the Athletic Coping Skills Inventory-28. Journal of Sport and Exercise Psychology, 17(4), 379–398.',
+    'Reardon CL, Hainline B, Aron CM, et al. (2019). Mental health in elite athletes: International Olympic Committee consensus statement (2019). British Journal of Sports Medicine, 53(11), 667–699.']],
   ['Altura de salto por video (CMJ, SJ)', 'Altura = g·t²/8 con el tiempo de vuelo medido frame a frame.', [
     'Bosco C, Luhtanen P, Komi PV (1983). A simple method for measurement of mechanical power in jumping. European Journal of Applied Physiology, 50(2), 273–282.',
     'Linthorne NP (2001). Analysis of standing vertical jumps using a force platform. American Journal of Physics, 69(11), 1198–1204.',
