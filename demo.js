@@ -8,7 +8,7 @@ posts:[{id:'p1',u,by:'Profe Fabian',dev:'jefe',date:d(2),txt:'Esta semana medimo
 cmts:[{id:'k1',u,act:'p1',by:'Luis Peña',athlete:'a1',dev:'l',date:d(1),txt:'Listo, profe.'},{id:'k2',u,act:'p1',by:'Caro Ruiz',athlete:'a4',dev:'c',date:d(1),txt:'Yo llego tarde.'}],kudos:[],events:[],deleted:[],tests:[]};
 ls.demo_db=JSON.stringify(db);ls.demo_quien='e';ls.saltolab_demo=V;ls.saltolab_lang='es';ls.demo_pon='1';}
 const Q=[['e','Entrenador'],['a0','Ana, de Club Deportivo Norte'],['a3','Beto, de Academia Andina'],['a5','Dani, sin club']];
-const pon=q=>{const D=J('demo_db'),b={saltolab_obj:{goals:['sport'],sport:'futbol',focus:{},done:1},saltolab_noacc:'1',saltolab_rcOff:'1',saltolab_ctaNo:String(Date.now()),saltolab_simple2:'1',saltolab_priv:{v:'2026-12-26e',t:1},saltolab_masc:{off:1}};
+const pon=q=>{const D=J('demo_db'),b={saltolab_obj:{goals:['sport'],sport:'futbol',focus:{},done:1},saltolab_noacc:'1',saltolab_rcOff:'1',saltolab_ctaNo:String(Date.now()),saltolab_simple2:'1',saltolab_priv:{v:'2026-12-26e',t:1},saltolab_masc:{on:false}};
 Object.keys(ls).filter(k=>/^saltolab/.test(k)&&!/_demo|_lang|_tema/.test(k)).forEach(k=>delete ls[k]);const a=D.athletes.find(x=>x.id===q);
 Object.assign(b,a?{saltolab_perfil:'atleta',saltolab_self:a.id,saltolab_dev:'dev-'+a.id,saltolab_me:{name:a.name},saltolab_coach:{tok:a.id,name:'Tu equipo',aid:a.id,pushedAt:Date.now()},saltolab:{athletes:[a],jumps:D.jumps.filter(x=>x.athlete===a.id),tests:[{id:'pq',u:Date.now(),athlete:a.id,date:new Date().toISOString(),test:'parq',ok:true}],deleted:[]}}:{saltolab_perfil:'coach',saltolab_dev:'jefe',saltolab_me:{name:'Profe Fabian'},saltolab:D});
 for(const k in b)ls[k]=typeof b[k]==='string'?b[k]:JSON.stringify(b[k]);ls.demo_quien=q;};
