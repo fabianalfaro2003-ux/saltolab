@@ -20,7 +20,7 @@ addEventListener('load', () => { const b = document.createElement('button'); b.t
   const va = sessionStorage.demoVa; if (!va) return menu(); sessionStorage.demoVa = 'libre'; if (va === 'libre') return;
   const listo = () => { if (typeof MODS !== 'object' || !MODS.listo) return setTimeout(listo, 150); setTimeout(() => {
     if (va === 'temas') { ENT.v = 'aprende'; vIr('entreno'); setTimeout(() => { document.querySelector('[data-sabg="men"]')?.click(); document.querySelector('#sabQ')?.scrollIntoView(); }, 500); }
-    if (va === 'mente' || va === 'ayuda') asisIr('psi:' + va);
+    if (va === 'mente' || va === 'ayuda') { asisIr('psi:' + va); if (va === 'ayuda') setTimeout(() => document.querySelector('.psiSos')?.scrollIntoView({ block: 'center' }), 400); }
     if (va === 'test') { const s = { mot: 67, conf: 56, conc: 44, pres: 33, err: 56, meta: 67, apr: 78, calma: 33 }; localStorage.saltolab_psico = JSON.stringify([{ id: 'x1', athlete: 'a1', date: d(60), s }, { id: 'x2', athlete: 'a1', date: d(1), s: { ...s, mot: 78, conc: 67, calma: 11 } }]); asisIr('psi:test'); setTimeout(() => document.querySelector('.psiMed')?.scrollIntoView(), 400); }
     if (va === 'clase') asisIr('e:clase'); }, 500); }; listo(); });
 })();
