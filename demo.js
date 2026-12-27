@@ -1,0 +1,9 @@
+// SOLO VISTA PREVIA: datos inventados, sin servidor. No publicar.
+(()=>{if(localStorage.saltolab_demo!=='clubes1'){const u=Date.now()-1e6,N='Ana Rojas,Luis Peña,Eva Mora,Beto Díaz,Caro Ruiz,Dani Soto,Gabi León,Hugo Paz,Iris Vega,Juan Cano,Kelly Rey,Leo Marín,Mía Torres,Nico Lara'.split(',');
+const G=[['g1','Sub-13','c1'],['g2','Sub-15','c1'],['g3','Sub-17','c1'],['g4','Sub-15','c2'],['g5','Femenino','c2'],['g6','Velocidad','']].map(([id,name,club])=>({id,name,sport:'futbol',u,...(club?{club}:{})}));
+const at=N.map((name,i)=>({id:'a'+i,name,kg:50+i,cm:160+i,age:14+i%4,sex:i%2?'M':'F',sport:'futbol',grp:G[i%6].id,u}));
+const d=n=>new Date(Date.now()-n*864e5).toISOString();
+const db={athletes:at,groups:G,clubs:[{id:'c1',name:'Club Deportivo Norte',u},{id:'c2',name:'Academia Andina',u}],jumps:at.flatMap((a,i)=>[1,9].map(k=>({id:'j'+i+k,u,athlete:a.id,date:d(k),type:'CMJ',h:30+i-k/3,ft:500,fps:30}))),wellness:at.slice(0,9).map((a,i)=>({id:'w'+i,u,athlete:a.id,date:d(0),sleep:i==3?1:4,fatigue:i==3?1:4,soreness:i==3?1:4,stress:i==3?2:4,mood:i==3?2:4,score:i==3?7:20})),events:[{id:'e1',u,athlete:'equipo',grp:'g2',type:'Competición',name:'Copa Diciembre',date:d(-4),end:d(-4)}],deleted:[],tests:[]};
+const sin={...db,clubs:[],groups:G.map(({club,...g})=>g)};
+const DEMO=(o={},base=db)=>({saltolab:{...base,...o},saltolab_perfil:'coach',saltolab_obj:{goals:['sport'],sport:'futbol',focus:{},done:1},saltolab_noacc:'1',saltolab_rcOff:'1',saltolab_ctaNo:String(Date.now()),saltolab_simple2:'1',saltolab_priv:{v:'2026-12-26e',t:1},saltolab_masc:{off:1}});localStorage.clear();const L=DEMO({});L.saltolab_rcOff='1';for(const k in L)localStorage[k]=typeof L[k]==='string'?L[k]:JSON.stringify(L[k]);localStorage.saltolab_demo='clubes1';localStorage.saltolab_lang='es';}
+const f=fetch.bind(window);window.fetch=(u,o)=>/supabase\.co/.test(String(u?.url??u))?Promise.reject(new TypeError('vista previa')):f(u,o);})();
