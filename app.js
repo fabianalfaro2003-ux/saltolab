@@ -285,6 +285,8 @@ db.groups ??= [];   // equipos del entrenador; cada atleta tiene grp = id del eq
 // clubes del entrenador, un nivel por encima: cada equipo dice en cuál está (group.club = id del club). Un teléfono que viene de una versión
 // sin clubes pudo recibirlos y descartarlos: la primera vez baja todo otra vez
 if (!db.clubs) { db.clubs = []; if (db.team) db.pulledAt = null; }
+// el muro por club: los mensajes que ya estaban en el teléfono no traían quién los escribió (atleta) ni para qué club son; se piden una vez
+if (!db.muro) { db.muro = 1; if (db.team && (db.posts.length || db.cmts.length || db.kudos.length)) db.pulledAt = null; }
 db.cfgs ??= [];
 db.videos ??= [];   // vídeos del atleta a su entrenador: aquí solo los datos; el archivo está en el servidor 30 días   // planificación del entrenador (macrociclos, Mis clases, plan técnico, gimnasio): viaja con la sincronización y la cuenta
 db.deleted ??= [];   // registros borrados, para avisar a los otros teléfonos
@@ -5051,7 +5053,8 @@ function clean(kind, d, id, u) {
     if (edadDe(d.birth) != null) { o.birth = d.birth; o.age = edadDe(d.birth); }
     return o;
   }
-  // segmentos, aplausos, comentarios y retos: sin atleta propio
+  // segmentos, aplausos, comentarios y retos: sin atleta propio. En el muro se guarda qué atleta escribió, o para qué club escribe un entrenador
+  if (['post', 'kudo', 'cmt'].includes(kind)) { if (okId(d.athlete)) o.athlete = d.athlete; if ('club' in d) o.club = okId(d.club) ?? ''; }
   if (kind === 'seg') { const p = v => Array.isArray(v) && v.length === 2 && v.every(z => Math.abs(num(z)) <= 180) ? v.map(num) : null;
     o.name = String(d.name ?? '').slice(0, 40) || 'Segmento'; o.a = p(d.a); o.b = p(d.b); o.type = AC_T.includes(d.type) ? d.type : 'Carrera'; return o.a && o.b && o.len > 0 ? o : null; }
   if (kind === 'post') { o.dev = okId(d.dev); o.by = String(d.by ?? '').slice(0, 40) || 'Alguien'; o.date = okDate(d.date); o.txt = String(d.txt ?? '').slice(0, 500).trim(); return o.date && o.txt ? o : null; }
@@ -5204,6 +5207,7 @@ function merge(rows) {
     const tomb = db.deleted.find(d => d.id === r.id), localU = (i >= 0 ? list[i].u : tomb?.u) ?? 0, u = +r.u;
     // la misma edición, guardada aquí por una versión sin clubes: solo le falta en qué club está
     if (r.kind === 'group' && u === localU && i >= 0 && list[i].club === undefined && okId(r.data?.club)) { list[i].club = r.data.club; changed = true; continue; }
+    if (['post', 'kudo', 'cmt'].includes(r.kind) && u === localU && i >= 0 && !r.deleted) { const x = clean(r.kind, r.data, r.id, u); if (x && (x.athlete !== list[i].athlete || x.club !== list[i].club)) { list[i] = x; changed = true; } continue; }
     if (!(u > localU)) continue;   // gana la edición más reciente
     if (r.deleted) {
       if (i >= 0) list.splice(i, 1);
@@ -5975,20 +5979,38 @@ async function loadTW() {
     TW = W; renderWall();
   } catch {}
 }
+// Con clubes, cada club tiene su muro y su ranking. Al atleta ya le llega solo lo suyo (lo separa el servidor); el entrenador elige cuál mira.
+// Un club es su id, '' = los que no tienen club, '*' = todos (y lo que se escribe así, lo ven todos)
+function athClub(id) { const a = db.athletes.find(x => x.id === id); return a && (clubDe(db.groups.find(g => g.id === a.grp))?.id ?? ''); };
+function wDe(x) { return x.athlete ? athClub(x.athlete) : x.club === undefined ? '*' : db.clubs.some(c => c.id === x.club) ? x.club : ''; }
+function wGente(c) { const s = selfId(); return db.athletes.filter(a => a.id !== s && !athEj(a) && athClub(a.id) === c); };
+function wOps() {   // null: este entrenador no usa clubes y todo es uno solo
+  if (!db.team || !db.clubs.length) return null;
+  const lim = db.rol && db.cgrps, S = porClub(true).filter(([c, G]) => c ? !lim || G.length : true).map(([c]) => c ? [c.id, c.name] : ['', 'Sin club']);
+  if (!S.some(([v]) => !v) && wGente('').length) S.push(['', 'Sin club']);
+  return lim ? S : [['*', 'Todos los clubes'], ...S];
+}
+function wSel(O) { const v = localStorage.getItem('saltolab_wclub'); return !O?.length ? '*' : O.some(([x]) => x === v) ? v : O[0][0]; }
+function wNom(c) { return c === '*' ? T('Todos los clubes') : db.clubs.find(x => x.id === c)?.name ?? T('Sin club'); }
 function renderWall() {
   const on = mode === 'home' && !!(db.team && !roFam() || coach()); $('#wallCard').classList.toggle('hide', !on); if (!on) return;
+  const O = wOps(), cl = wSel(O), va = x => { const c = wDe(x); return cl === '*' || c === '*' || c === cl; };
+  $('#wClubL').classList.toggle('hide', !(O?.length > 1)); $('#wClub').innerHTML = (O ?? []).map(([v, n]) => `<option value="${esc(v)}"${v && v !== '*' ? ' translate="no"' : ''}${v === cl ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  $('#wQuien').textContent = !db.team ? 'Lo que publiques aquí lo ven tus entrenadores y los atletas de tu club, aunque sean de otro equipo.' : !O ? 'Lo que publiques aquí lo ven solo tu entrenador y los atletas de tu equipo.'
+    : cl === '*' ? 'Lo que publiques aquí lo ven los atletas de todos los clubes. Para escribirle a uno solo, elígelo arriba.' : cl ? `Lo que publiques aquí lo ven solo los atletas de ${wNom(cl)}.` : 'Lo que publiques aquí lo ven solo los atletas sin club.';
   const W = db.team ? db : TW; if (!W) return $('#wList').innerHTML = '<p class="mut">Cargando…</p>';
-  const boss = localStorage.getItem('saltolab_perfil') === 'coach', P = [...W.posts].sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 30);
-  $('#wList').innerHTML = P.map(p => { const K = W.kudos.filter(k => k.act === p.id), C = W.cmts.filter(c => c.act === p.id).sort((x, y) => x.date < y.date ? -1 : 1), mine = K.some(k => k.dev === devId());
-    return `<article style="border-top:1px solid var(--line);padding:10px 0;margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(p.by)}</b><span class="mut" style="font-size:13px">${new Date(p.date).toLocaleString(LOC, { dateStyle: 'medium', timeStyle: 'short' })}</span></div>
-      <p style="margin:4px 0;white-space:pre-wrap">${esc(p.txt)}</p>
+  const boss = localStorage.getItem('saltolab_perfil') === 'coach', P = W.posts.filter(p => !O || va(p)).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 30);
+  const chip = c => O && cl === '*' && c !== undefined ? ` <span class="mut" style="font-size:13px"${c && c !== '*' ? ' translate="no"' : ''}>· ${esc(wNom(c))}</span>` : '';
+  $('#wList').innerHTML = P.map(p => { const K = W.kudos.filter(k => k.act === p.id && (!O || va(k))), C = W.cmts.filter(c => c.act === p.id && (!O || va(c))).sort((x, y) => x.date < y.date ? -1 : 1), mine = W.kudos.some(k => k.act === p.id && k.dev === devId()), de = O && wDe(p);
+    return `<article style="border-top:1px solid var(--line);padding:10px 0;margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px"><span><b translate="no">${esc(p.by)}</b>${chip(de)}</span><span class="mut" style="font-size:13px">${new Date(p.date).toLocaleString(LOC, { dateStyle: 'medium', timeStyle: 'short' })}</span></div>
+      <p style="margin:4px 0;white-space:pre-wrap" translate="no">${esc(p.txt)}</p>
       <div class="row" style="margin-top:4px"><button data-wk="${p.id}" aria-pressed="${mine}"${mine ? ' class="mark set"' : ''}><svg class="ic t" aria-hidden="true"><use href="#i-mano"/></svg>${K.length || 'Aplaudir'}</button>${p.dev === devId() || boss ? `<button data-wdel="${p.id}">Borrar</button>` : ''}</div>
       ${K.length ? `<p class="mut" style="margin:4px 0 0;font-size:13px">Aplaudieron: ${K.map(k => esc(k.by)).join(', ')}</p>` : ''}
-      ${C.map(c => `<p style="margin:4px 0"><b>${esc(c.by)}:</b> ${esc(c.txt)}</p>`).join('')}
-      <div class="row" style="margin-top:4px"><input data-wcin="${p.id}" maxlength="280" placeholder="Escribe un comentario" style="flex:1;min-width:0"><button data-wc="${p.id}">Enviar</button></div></article>`; }).join('')
+      ${C.map(c => `<p style="margin:4px 0"><b translate="no">${esc(c.by)}</b>${de === '*' ? chip(wDe(c)) : ''}<b>:</b> <span translate="no">${esc(c.txt)}</span></p>`).join('')}
+      <div class="row" style="margin-top:4px"><input data-wcin="${p.id}" maxlength="280" placeholder="${O && cl === '*' && de === '*' ? 'Comenta para todos los clubes' : 'Escribe un comentario'}" style="flex:1;min-width:0"><button data-wc="${p.id}">Enviar</button></div></article>`; }).join('')
     || '<p class="mut">Todavía no hay publicaciones. Escribe la primera.</p>';
   // ranking: la mejor marca de cada atleta del equipo en la métrica elegida (sin medidas corporales ni bienestar)
-  const ids = db.team ? crew().map(a => [a.id, a.name]) : [...W.names], per = ids.map(([id, name]) => ({ id, name, ms: metrics(id, W).filter(m => !m.last && m.up !== null && m.items.length) }));
+  const ids = db.team ? (O && cl !== '*' ? wGente(cl) : crew()).map(a => [a.id, a.name]) : [...W.names], per = ids.map(([id, name]) => ({ id, name, ms: metrics(id, W).filter(m => !m.last && m.up !== null && m.items.length) }));
   const labels = [...new Set(per.flatMap(p => p.ms.map(m => m.label)))], sel = $('#wMetric'), prev = sel.value, me = coach()?.aid ?? selfAth()?.id;
   sel.innerHTML = labels.map(l => `<option>${esc(l)}</option>`).join(''); if (labels.includes(prev)) sel.value = prev;
   const rows = per.map(p => { const m = p.ms.find(x => x.label === sel.value), v = m ? m.items.map(m.get).filter(Number.isFinite) : [];
@@ -6005,14 +6027,16 @@ async function wallPut(kind, o, del) {
 }
 $('#wallCard').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
-  const meta = () => ({ u: Date.now(), dev: devId(), by: myName(), date: new Date().toISOString() });
+  // un entrenador con clubes: lo que escribe es para el club que está mirando
+  const O = wOps(), sel = wSel(O), meta = p => { const c = p && sel === '*' ? wDe(p) : sel; return { u: Date.now(), dev: devId(), by: myName(), date: new Date().toISOString(), ...(O && c !== '*' && c !== undefined ? { club: c } : {}) }; }, post = id => db.posts.find(p => p.id === id);
   if (b.id === 'wGo') { const t = $('#wTxt').value.trim().slice(0, 500); if (!t) return; $('#wTxt').value = ''; wallPut('post', { id: uid(), ...meta(), txt: t }); }
-  else if (b.dataset.wk) { const id = `k-${b.dataset.wk.slice(0, 28)}-${devId().slice(0, 28)}`; wallPut('kudo', { id, ...meta(), act: b.dataset.wk }, (db.team ? db : TW).kudos.some(k => k.id === id)); navigator.vibrate?.(15); }
-  else if (b.dataset.wc) { const t = $(`[data-wcin="${b.dataset.wc}"]`).value.trim().slice(0, 280); if (t) wallPut('cmt', { id: uid(), ...meta(), act: b.dataset.wc, txt: t }); }
+  else if (b.dataset.wk) { const id = `k-${b.dataset.wk.slice(0, 28)}-${devId().slice(0, 28)}`; const { club, ...m } = meta(post(b.dataset.wk)); wallPut('kudo', { id, ...m, ...(db.cgrps && club !== undefined ? { club } : {}), act: b.dataset.wk }, (db.team ? db : TW).kudos.some(k => k.id === id)); navigator.vibrate?.(15); }
+  else if (b.dataset.wc) { const t = $(`[data-wcin="${b.dataset.wc}"]`).value.trim().slice(0, 280); if (t) wallPut('cmt', { id: uid(), ...meta(post(b.dataset.wc)), act: b.dataset.wc, txt: t }); }
   else if (b.dataset.wdel && await pregunta(T('¿Borrar esta publicación?'))) wallPut('post', { id: b.dataset.wdel }, true);
 };
 $('#wallCard').onkeydown = e => { if (e.key === 'Enter' && e.target.dataset.wcin) $(`[data-wc="${e.target.dataset.wcin}"]`).click(); };
 $('#wMetric').onchange = renderWall;
+$('#wClub').onchange = e => { localStorage.setItem('saltolab_wclub', e.target.value); renderWall(); };
 // ---------- metas (semana y mes) y retos del equipo ----------
 const weekStart = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; };
 const bar = (v, g) => `<div style="height:10px;background:var(--raise);border-radius:6px;overflow:hidden;margin:4px 0"><div style="height:100%;width:${Math.min(100, v / g * 100).toFixed(1)}%;background:var(--acc)"></div></div>`;
