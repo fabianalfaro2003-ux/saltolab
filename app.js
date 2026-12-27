@@ -3115,6 +3115,8 @@ const CALC = {
   navyFat: (sex, cm, waist, neck, hip) => sex === 'F'
     ? 495 / (1.29579 - 0.35004 * Math.log10(waist + hip - neck) + 0.221 * Math.log10(cm)) - 450
     : 495 / (1.0324 - 0.19077 * Math.log10(waist - neck) + 0.15456 * Math.log10(cm)) - 450,
+  // niños y adolescentes: Schofield 1985 (FAO/OMS/UNU 2001). Las fórmulas de adultos se quedan cortas en deportistas jóvenes (Reale 2020; Desbrow 2021)
+  bmrJ: (sex, kg, age) => age < 10 ? (sex === 'F' ? 20.315 * kg + 485.9 : 22.706 * kg + 504.3) : sex === 'F' ? 13.384 * kg + 692.6 : 17.686 * kg + 658.2,
   bmr: (sex, kg, cm, age) => 10 * kg + 6.25 * cm - 5 * age + (sex === 'F' ? -161 : 5),
   oneRM: (w, r) => r === 1 ? w : (w * (1 + r / 30) + w * 36 / (37 - r)) / 2,
   hrMax: age => 208 - 0.7 * age,
@@ -3171,7 +3173,7 @@ const FRAME_FIX = 1796099429761;   // saltos guardados antes de corregir el sesg
   if (n) persistLocal(); }
 function checkCalc() {
   const near = (a, b, t = 0.1) => console.assert(Math.abs(a - b) < t, a, b);
-  near(CALC.bmi(70, 175), 22.86); near(CALC.bmr('M', 70, 175, 25), 1673.75); near(CALC.bmr('F', 60, 165, 30), 1320.25);
+  near(CALC.bmi(70, 175), 22.86); near(CALC.bmr('M', 70, 175, 25), 1673.75); near(CALC.bmr('F', 60, 165, 30), 1320.25); near(CALC.bmrJ('M', 60, 15), 1719.36, 0.01); near(CALC.bmrJ('F', 30, 9), 1095.35, 0.01);
   near(CALC.navyFat('M', 178, 85, 38), 16.4, 0.2); near(CALC.oneRM(100, 1), 100); near(CALC.oneRM(100, 5), 114.6);
   near(CALC.hrMax(20), 194); near(CALC.cooperVo2(2800), 51.3);
   near(CALC.rpePct(1, 10), 1, 1e-9); near(CALC.rpePct(5, 10), 0.882, 0.001); near(CALC.rpePct(3, 8), 0.882, 0.001);
@@ -3208,9 +3210,10 @@ function checkCalc() {
 }
 const nv = id => { const x = parseFloat($(id).value); return x > 0 ? x : NaN; };
 const fx = (x, d = 0, unit = '') => isFinite(x) ? (LANG === 'en' ? x.toFixed(d) : x.toFixed(d).replace('.', ',')) + (unit && ' ' + unit) : '—';
-// TMB (Mifflin-St Jeor) × actividad × objetivo; proteína 1,8 g/kg (2,2 al perder grasa), grasas 25 %, resto carbohidratos
+// TMB (Mifflin-St Jeor; en menores de 18, Schofield 1985) × actividad × objetivo; proteína 1,8 g/kg (2,2 al perder grasa), grasas 25 %, resto carbohidratos.
+// Al perder grasa, nunca más de 500 kcal menos al día (Murphy y Koehler 2022; Thomas 2016).
 function macroTarget(sex, kg, cm, age, act, goal) {
-  const bmr = CALC.bmr(sex, kg, cm, age), tdee = bmr * act, kcal = tdee * goal;
+  const bmr = age < 18 && isFinite(cm) ? CALC.bmrJ(sex, kg, age) : CALC.bmr(sex, kg, cm, age), tdee = bmr * act, kcal = Math.max(tdee * goal, tdee - 500);
   const prot = kg * (goal < 1 ? 2.2 : 1.8), fatG = kcal * 0.25 / 9, cho = Math.max(0, (kcal - prot * 4 - fatG * 9) / 4);
   return { bmr, tdee, kcal, prot, fatG, cho };
 }
@@ -3287,10 +3290,11 @@ function calcTools() {
   $('#oWhtr').innerHTML = isFinite(whtr) ? fx(whtr, 2) + `<small> ${whtr < 0.5 ? 'saludable' : 'riesgo aumentado'}</small>` : '—';
   calcSoma(kg, cm);
   // energía
-  const { bmr, tdee, kcal, prot, fatG, cho } = macroTarget(sex, kg, cm, age, +$('#tAct').value, +$('#tGoal').value);
+  const yaT = { ...athlete(), sex, kg, cm, age, obj: +$('#tGoal').value }, metaT = nObj(yaT); $('#oGoalNo').textContent = metaT !== yaT.obj ? N_NOBAJA[nNoBaja(yaT)] : '';
+  const { bmr, tdee, kcal, prot, fatG, cho } = macroTarget(sex, kg, cm, age, +$('#tAct').value, metaT);
   $('#oBmr').textContent = fx(bmr, 0, 'kcal'); $('#oTdee').textContent = fx(tdee, 0, 'kcal'); $('#oKcal').textContent = fx(kcal, 0, 'kcal');
   $('#oProt').textContent = fx(prot, 0, 'g'); $('#oFatG').textContent = fx(fatG, 0, 'g'); $('#oCho').textContent = fx(cho, 0, 'g');
-  $('#oWater').textContent = fx(kg * 0.035, 1, 'L');
+  $('#oWater').textContent = fx(kg > 0 ? nAgua({ sex, kg, age }) / 1000 : NaN, 1, 'L');
   if (!isFinite(age)) $('#oBmr').innerHTML = '<small>falta la edad</small>';
   // 1RM
   const reps = Math.round(nv('#tReps')), rm = reps <= 12 ? CALC.oneRM(nv('#tLift'), reps) : NaN;
@@ -3407,7 +3411,24 @@ $('#nMeal').value = MEALS[new Date().getHours() < 11 ? 0 : new Date().getHours()
 const nDay = () => $('#nDay').value || ($('#nDay').value = dayKey(Date.now()));
 const nFoods = (id, day) => db.foods.filter(x => x.athlete === id && dayKey(x.date) === day);
 const nSum = L => L.reduce((s, x) => ({ kcal: s.kcal + x.kcal, p: s.p + (x.p || 0), f: s.f + (x.f || 0), c: s.c + (x.c || 0) }), { kcal: 0, p: 0, f: 0, c: 0 });
-const nTarget = a => macroTarget(a.sex ?? 'M', a.kg, a.cm, a.age || 25, a.act || 1.55, a.obj || 1);
+// ¿puede tener una meta de bajar de peso? Devuelve por qué no: menor de 18, sin edad, señales de falta de energía, peso ya bajo o cuestionario de salud que manda al médico
+function nNoBaja(a) {
+  if (!(a.age > 0)) return 'edad';
+  if (a.age < 18) return 'menor';
+  const M = eaGet()[a.id]?.r ?? {}, S = EA_Q.filter(([k, , s]) => M[k] && (!s || a.sex !== 'M'));   // el mismo aviso rojo de Energía disponible
+  if (S.some(([k]) => k === 'reg' || k === 'hue') || S.length && eaCalc(a).lv === 0) return 'reds';
+  if (CALC.bmi(a.kg, a.cm) < 18.5) return 'imc';
+  const x = typeof salUlt === 'function' ? salUlt(a.id) : null; return x && salVigente(x) && !x.ok && !x.med ? 'salud' : '';
+}
+const nObj = a => (a.obj || 1) < 1 && nNoBaja(a) ? 1 : a.obj || 1;   // el objetivo que se usa: sin déficit cuando no conviene
+const N_NOBAJA = { edad: 'Para una meta de perder grasa hace falta la edad: añade la fecha de nacimiento. Mientras tanto, el objetivo es mantener el peso.',
+  menor: 'Con menos de 18 años el cuerpo está creciendo: Ímpetu no calcula dietas para bajar de peso. Si preocupa el peso, lo ve un médico junto a la familia.',
+  reds: 'Hay señales de falta de energía, así que ahora no se recorta la comida: el objetivo es mantener el peso. Conviene hablar con un médico o un nutricionista.',
+  imc: 'El peso ya es bajo para la estatura, así que no se recorta la comida: el objetivo es mantener el peso. Conviene hablar con un médico o un nutricionista.',
+  salud: 'El cuestionario de salud pide consultar a un médico. Hasta entonces no se recorta la comida: el objetivo es mantener el peso.' };
+const nTarget = a => macroTarget(a.sex ?? 'M', a.kg, a.cm, a.age || 25, a.act || 1.55, nObj(a));
+// bebida de un día sin entrenar, en ml: agua adecuada según la edad y el sexo (EFSA 2010), de la que la bebida pone el 80 %; en cuerpos grandes, 28 ml/kg
+const nAgua = a => { const F = a.sex === 'F', e = a.age > 0 ? a.age : 25, b = 0.8 * (e < 9 ? 1600 : e < 14 ? (F ? 1900 : 2100) : F ? 2000 : 2500); return Math.round((e < 18 ? b : Math.max(b, 28 * (a.kg || 0))) / 50) * 50; };
 const nWaterRec = (id, day) => db.waters.find(x => x.athlete === id && dayKey(x.date) === day);
 function nPush(name, g, per100, meal) {   // per100: [kcal, p, f, c] por 100 g
   const k = g / 100;
@@ -3432,7 +3453,8 @@ function renderNutri() {
   renderFast();
   renderExcl(); renderPlanN();
   const a = athlete(), day = nDay(), T = nTarget(a), S = nSum(nFoods(a.id, day));
-  [['#nAct', a.act || 1.55], ['#nGoal', a.obj || 1]].forEach(([id, v]) => { if (document.activeElement !== $(id)) $(id).value = v; });
+  [['#nAct', a.act || 1.55], ['#nGoal', nObj(a)]].forEach(([id, v]) => { if (document.activeElement !== $(id)) $(id).value = v; });
+  const noBaja = nNoBaja(a); $('#nGoal').options[0].disabled = $('#nGoal').options[0].hidden = !!noBaja;
   const bar = (lbl, got, need, u) => `<div class="nm"><span>${lbl}</span><b>${fx(got, 0)} / ${fx(need, 0, u)}</b></div><div class="nbar"><i class="${got > need * 1.1 ? 'over' : ''}" style="width:${Math.min(100, need > 0 ? got / need * 100 : 0)}%"></i></div>`;
   const left = T.kcal - S.kcal, [lo, hi] = nRange(T), zone = S.kcal < lo ? 'bajo' : S.kcal > hi ? 'alto' : 'ok', mx = T.kcal * 1.3, pc = v => Math.min(100, Math.max(0, v / mx * 100));
   const kbar = `<div class="nm"><span>Calorías</span><b>${fx(S.kcal, 0)} / ${fx(T.kcal, 0, 'kcal')}</b></div><div class="nrng"><s style="left:${pc(lo)}%;width:${pc(hi) - pc(lo)}%"></s><i class="${zone}" style="width:${pc(S.kcal)}%"></i></div>
@@ -3459,8 +3481,8 @@ function renderNutri() {
   conAnillos($('#nSum'), rings
     + (() => { const k = sportOf(a), c = CHO[SPORTS[k]?.t]; return c && a.kg ? `<p class="mut" style="margin:8px 0 0">${SPORTS[k].n} (deporte ${c[4]}): carbohidratos de ${c[0]}–${c[1]} g/kg en un día de entreno normal y de ${c[2]}–${c[3]} g/kg en días de mucha carga (Burke 2011). Tu objetivo de hoy: ${fx(T.cho / a.kg, 1)} g/kg.</p>` : ''; })()
     + (a.age && a.sex ? '' : '<p class="mut" style="margin:8px 0 0">Indica edad y sexo del atleta en Calculadoras → Datos del atleta para afinar el objetivo.</p>'));
-  const ml = nWaterRec(a.id, day)?.ml ?? 0, needMl = a.kg * 35;
-  $('#nWater').innerHTML = bar('Agua', ml, needMl, 'ml') + '<p class="mut" style="margin:2px 0 0">Base 35 ml por kg; suma 500–750 ml por hora de entrenamiento.</p>';
+  const ml = nWaterRec(a.id, day)?.ml ?? 0, needMl = nAgua(a);
+  $('#nWater').innerHTML = bar('Agua', ml, needMl, 'ml') + '<p class="mut" style="margin:2px 0 0">Es la bebida de un día sin entrenar (EFSA 2010). Con calor o entrenando, suma lo que sudas: lo habitual es de 0,4 a 0,8 litros por hora.</p>';
   const L = nFoods(a.id, day).map(x => ({ x, i: db.foods.indexOf(x) }));
   $('#nLog').innerHTML = MEALS.map(m => { const R = L.filter(r => r.x.meal === m), s = nSum(R.map(r => r.x));
     return `<h3><span>${m}</span><small style="flex:1;text-align:right">${fx(s.kcal, 0)} kcal · P ${fx(s.p, 0)} · C ${fx(s.c, 0)} · G ${fx(s.f, 0)}</small><button data-nadd="${m}" aria-label="Añadir a ${m}"><svg class="ic t" aria-hidden="true"><use href="#i-mas"/></svg></button></h3>` + (R.map(({ x, i }) =>
@@ -3561,7 +3583,7 @@ function renderQuick() {
     nQuick = []; $('#nTxt').value = ''; renderQuick(); persist(); renderNutri(); };
 }
 function nEndDay() {   // resumen al cerrar el día: qué se cumplió y qué faltó, con cifras
-  const a = athlete(), day = nDay(), T = nTarget(a), S = nSum(nFoods(a.id, day)), [lo, hi] = nRange(T), ml = nWaterRec(a.id, day)?.ml ?? 0, need = a.kg * 35, st = nStreak(a.id);
+  const a = athlete(), day = nDay(), T = nTarget(a), S = nSum(nFoods(a.id, day)), [lo, hi] = nRange(T), ml = nWaterRec(a.id, day)?.ml ?? 0, need = nAgua(a), st = nStreak(a.id);
   if (!S.kcal) return $('#nEndOut').innerHTML = '<p class="mut">Todavía no hay comidas registradas este día.</p>';
   const L = [S.kcal < lo ? [0, `Calorías: ${fx(S.kcal, 0)} de ${fx(T.kcal, 0)}. Te faltaron ${fx(lo - S.kcal, 0)} kcal para tu rango. Comer poco varios días seguidos se nota en la recuperación y en el rendimiento.`]
       : S.kcal > hi ? [0, `Calorías: ${fx(S.kcal, 0)} de ${fx(T.kcal, 0)}, ${fx(S.kcal - hi, 0)} por encima de tu rango.`] : [1, `Calorías dentro de tu rango: ${fx(S.kcal, 0)} de ${fx(T.kcal, 0)}.`],
@@ -3576,18 +3598,20 @@ function renderGoalKg(a) {   // meta de peso con fecha estimada a ritmos recomen
   if (document.activeElement !== $('#nGoalKg')) $('#nGoalKg').value = g ?? '';
   if (document.activeElement !== $('#nKg') && !$('#nKg').value) $('#nKg').placeholder = fx(now, 1);
   if (!(g > 0)) return $('#nGoalOut').innerHTML = '<p class="mut" style="margin:4px 0 0">Escribe tu peso meta para ver cuánto falta y una fecha estimada.</p>';
-  const diff = g - now, up = diff > 0, R = up ? [0.0025, 0.005] : [0.005, 0.01], wk = R.map(p => Math.abs(diff) / (now * p)).reverse();
+  const diff = g - now, up = diff > 0, R = up ? [0.0025, 0.005] : [0.005, 0.007], wk = R.map(p => Math.abs(diff) / (now * p)).reverse();
   const when = w => new Date(Date.now() + w * 6048e5).toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' });
   const X = B.filter(b => Date.parse(b.date) > Date.now() - 42 * 864e5), span = X.length > 1 ? (Date.parse(X.at(-1).date) - Date.parse(X[0].date)) / 6048e5 : 0;
+  const no = Math.abs(diff) >= 0.3 && !up ? nNoBaja(a) || (CALC.bmi(g, a.cm) < 18.5 ? 'meta' : '') : '';
   let real = '';
   if (span >= 1) { const k = (X.at(-1).kg - X[0].kg) / span, pct = k / now;
     real = `<p style="margin:6px 0 0">Tu ritmo real en las últimas semanas: <b>${k >= 0 ? '+' : ''}${fx(k, 2)} kg por semana</b>. ${Math.abs(diff) < 0.3 ? '' : (up ? k <= 0 : k >= 0) ? 'Vas en dirección contraria a tu meta.'
-      : up && pct > 0.005 ? 'Es más rápido de lo recomendado: parte de lo que ganes será grasa.' : !up && pct < -0.01 ? 'Es más rápido de lo recomendado: aumenta el riesgo de perder músculo y rendimiento.' : 'Está dentro del ritmo recomendado.'}</p>`; }
+      : up && pct > 0.005 ? 'Es más rápido de lo recomendado: parte de lo que ganes será grasa.' : no && pct < -0.0025 ? 'Está bajando de peso: conviene que lo vea un médico.' : !up && pct < -0.01 ? 'Es más rápido de lo recomendado: aumenta el riesgo de perder músculo y rendimiento.' : 'Está dentro del ritmo recomendado.'}</p>`; }
   const mism = Math.abs(diff) >= 0.3 && (up ? (a.obj || 1) <= 1 : (a.obj || 1) >= 1) ? `<p class="mut" style="margin:6px 0 0">Tu objetivo calórico de arriba no te lleva hacia esta meta: cámbialo para que coincidan.</p>` : '';
+  if (no) return $('#nGoalOut').innerHTML = `<p style="margin:6px 0 0"><span>${no === 'meta' ? 'Esa meta queda por debajo de un peso sano para la estatura (IMC de 18,5), así que no se calcula una fecha. Conviene hablar con un médico o un nutricionista.' : N_NOBAJA[no]}</span></p>${real}`;
   $('#nGoalOut').innerHTML = `<div class="stats" style="grid-template-columns:1fr 1fr 1fr"><div>Ahora<b>${fx(now, 1, 'kg')}</b></div><div>Meta<b>${fx(g, 1, 'kg')}</b></div><div>${up ? 'Por ganar' : 'Por perder'}<b>${fx(Math.abs(diff), 1, 'kg')}</b></div></div>`
     + (Math.abs(diff) < 0.3 ? '<p style="margin:6px 0 0">Ya estás en tu meta.</p>'
-      : `<p style="margin:6px 0 0">A un ritmo recomendado (${up ? '0,25–0,5' : '0,5–1'} % de tu peso por semana) llegarías en <b>${fx(wk[0], 0)}–${fx(wk[1], 0)} semanas</b>, entre el ${when(wk[0])} y el ${when(wk[1])}.</p>`)
-    + real + mism + `<p class="mut" style="margin:6px 0 0">Ritmos de referencia: Helms y cols. 2014 para perder grasa sin perder músculo; Iraki y cols. 2019 para ganar músculo con poca grasa.</p>`;
+      : `<p style="margin:6px 0 0">A un ritmo recomendado (${up ? '0,25–0,5' : '0,5–0,7'} % de tu peso por semana) llegarías en <b>${fx(wk[0], 0)}–${fx(wk[1], 0)} semanas</b>, entre el ${when(wk[0])} y el ${when(wk[1])}.</p>`)
+    + real + mism + `<p class="mut" style="margin:6px 0 0">Ritmos de referencia: Garthe y cols. 2011 para perder grasa sin perder músculo; Iraki y cols. 2019 y Helms y cols. 2023 para ganar músculo con poca grasa.</p>`;
 }
 const nPhKey = () => 'ph:' + athlete().id;
 async function renderPhotos() {
@@ -3800,7 +3824,7 @@ function renderFast() {
   const a = athlete(); if (!a) return;
   const F = fGet(), me = F[a.id] ??= { hist: [] }, cur = me.start, minor = a.age > 0 && a.age < 18;
   $('#fWarn').innerHTML = minor ? '<p><b>No se recomienda ayunar a menores de 18 años:</b> necesitan energía y proteína repartidas a lo largo del día para crecer y recuperarse.</p>'
-    : '<p class="mut" style="margin-top:0">El ayuno no mejora el rendimiento. Para perder grasa funciona igual que comer algo menos cada día (Aragon y cols. 2017, ISSN), así que úsalo solo si te resulta más cómodo. No ayunes en días de entrenamiento intenso o doble sesión, reparte la proteína en 3–4 comidas de unos 0,4 g/kg (Schoenfeld y Aragon 2018) y no lo hagas si estás embarazada o has tenido un trastorno de la alimentación.</p>';
+    : '<p class="mut" style="margin-top:0">El ayuno no mejora el rendimiento. Para perder grasa funciona parecido a comer algo menos cada día; en personas que entrenan sumó poco más de 1 kg (Hays y cols. 2025). Úsalo solo si te resulta más cómodo. No ayunes en días de entrenamiento intenso o doble sesión, reparte la proteína en 3–4 comidas y no lo hagas si estás embarazada, tomas medicinas para el azúcar o has tenido un trastorno de la alimentación.</p>';
   $('#fGo').classList.toggle('hide', minor && !cur); $('#fGoal').closest('label').classList.toggle('hide', minor || !!cur);
   if (cur) { const g = me.goal * 36e5, el = Date.now() - cur, p = Math.min(1, el / g), C = 2 * Math.PI * 52;
     $('#fNow').innerHTML = `<div class="fring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" stroke="var(--line)"/><circle cx="60" cy="60" r="52" stroke="var(--acc)" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - p)}"/></svg>
@@ -4249,7 +4273,7 @@ $('#nCode').addEventListener('keydown', e => { if (e.key === 'Enter') nBarcode($
 let nT; $('#nQ').addEventListener('input', () => { nOff = []; clearTimeout(nT); nT = setTimeout(nSearch, 200); });
 $('#nG').addEventListener('input', nSearch);
 $('#nDay').addEventListener('change', renderNutri);
-['#nAct', '#nGoal'].forEach(id => $(id).addEventListener('change', () => { Object.assign(athlete(), { act: +$('#nAct').value, obj: +$('#nGoal').value, u: Date.now() }); persist(); renderNutri(); }));
+['#nAct', '#nGoal'].forEach(id => $(id).addEventListener('change', () => { const a = athlete(), v = +$('#nGoal').value; Object.assign(a, { act: +$('#nAct').value, obj: id === '#nAct' && a.obj < 1 && nObj(a) === 1 && !(a.age < 18) ? a.obj : v, u: Date.now() }); persist(); renderNutri(); }));
 $$('[data-nw]').forEach(b => b.onclick = () => {
   const a = athlete(), day = nDay(), id = 'w' + day.replaceAll('-', '') + a.id.slice(0, 50), rec = db.waters.find(x => x.id === id);
   const ml = Math.max(0, (rec?.ml ?? 0) + +b.dataset.nw);
@@ -5592,10 +5616,11 @@ $('#wuSaveT').onclick = async () => { const C = crew(); if (C.length && await pr
 const BAG = ['Uniforme y uno de repuesto', 'Calzado', 'Rodilleras, canilleras o protecciones', 'Botella de agua', 'Comida y snack conocidos', 'Documento o carné', 'Cinta o vendaje', 'Toalla', 'Medicación personal', 'Cargador del teléfono'];
 function renderCd(a) {
   const kg = a?.kg || 70, [h, m] = ($('#cdTime').value || '10:00').split(':').map(Number), t0 = h * 60 + m, at = d => { const x = ((t0 + d) % 1440 + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
-  const caf = $('#cdCaf').checked && !(a?.age < 18);
+  // solo adultos con la edad puesta y sin un cuestionario de salud que mande al médico; nunca más de 200 mg de una vez (EFSA 2015)
+  const sx = a && typeof salUlt === 'function' ? salUlt(a.id) : null, caf = $('#cdCaf').checked && a?.age >= 18 && !(sx && salVigente(sx) && !sx.ok && !sx.med);
   const P = [[-240, `Bebe ${fx(5 * kg, 0)}–${fx(7 * kg, 0)} ml de agua (5–7 ml/kg) a lo largo de la mañana o la tarde.`],
     [-210, `Comida principal: unos ${fx(2 * kg, 0)} g de carbohidratos (arroz, pasta, pan, arepa, fruta), algo de proteína, poca grasa y fibra. Algo que ya conozcas.`],
-    [-60, 'Snack pequeño si tienes hambre (fruta, pan, galletas). Ve al baño.'], ...(caf ? [[-60, `Cafeína: unos ${fx(3 * kg, 0)} mg (3 mg/kg), si ya la has probado en entrenamientos.`]] : []),
+    [-60, 'Snack pequeño si tienes hambre (fruta, pan, galletas). Ve al baño.'], ...(caf ? [[-60, `Cafeína: unos ${fx(Math.min(3 * kg, 200), 0)} mg, si ya la has probado en entrenamientos.${t0 >= 14 * 60 ? ' A esta hora te puede quitar el sueño: mejor poca o nada.' : ''}`]] : $('#cdCaf').checked ? [[-60, 'Sin cafeína: solo se calcula para mayores de 18 años con la edad puesta y sin aviso de consultar a un médico.']] : []),
     [-45, 'Llega, cámbiate y revisa el material.'], [-30, 'Calentamiento: 15–20 min, los últimos minutos con gestos del deporte a máxima intensidad.'],
     [0, 'Partido. En las pausas, sorbos de agua; si dura más de 1 h, también bebida o gel con carbohidratos (30–60 g por hora).'],
     [60, `Al terminar (en la primera hora): unos ${fx(1 * kg, 0)} g de carbohidratos y ${fx(0.3 * kg, 0)} g de proteína (por ejemplo, leche con cereal o un sándwich), y agua.`]];
@@ -6294,7 +6319,7 @@ function renderEA() {
   else if (!isFinite(r.ea)) h = `<p class="mut" style="margin:0"><span>Faltan días con comidas anotadas:</span> <b>${r.D.length}/3</b>. <span>Anota en Nutrición todo lo que come al menos 3 días (3 comidas o más por día).</span></p><div class="row"><button data-eago="nutri">Ir a Nutrición</button></div>`;
   else h = `<div class="stats"><div>Energía disponible<b><i class="dot ${LV[r.lv][0]}" aria-hidden="true"></i>${LV[r.lv][1]}</b>${menor ? '' : `<small>${fx(r.ea, 0)} kcal/kg MLG</small>`}</div><div>Días anotados<b>${r.D.length}/7</b></div>${menor ? '' : `<div>Masa libre de grasa<b>${fx(r.ffm, 1, 'kg')}</b></div>`}</div>`
     + `<p style="margin:8px 0 0">${['Es baja: el cuerpo no tiene bastante energía para entrenar y además reparar, crecer y mantener las hormonas y los huesos. Si se repite varias semanas, conviene hablar con un médico o un nutricionista.', 'Es algo justa: si dura semanas puede afectar a la recuperación y al rendimiento. Comer más los días de entrenamiento fuerte ayuda.', 'Es adecuada para lo que entrena.'][r.lv]}</p>`
-    + (a.sex === 'M' ? '<p class="mut" style="margin:4px 0 0">En hombres los problemas suelen aparecer con valores algo más bajos que en mujeres.</p>' : '')
+    + (a.sex === 'M' ? '<p class="mut" style="margin:4px 0 0">Los cortes de 30 y 45 son una guía, no un diagnóstico. En hombres los problemas suelen aparecer con valores más bajos que en mujeres.</p>' : '')
     + '<p class="mut" style="margin:4px 0 0">El gasto del ejercicio es una estimación según la duración y el RPE de cada sesión.</p>';
   $('#eaOut').innerHTML = h;
   const Q = EA_Q.filter(([, , s]) => !s || a.sex !== 'M');
@@ -6311,7 +6336,7 @@ $('#eaOut').onclick = e => { const b = e.target.closest('[data-eago]'); if (!b) 
   toolOpen(TOOLS.find(t => t.t.startsWith('Composición corporal'))); };
 // ---------- recuperación con evidencia (Dupuy 2018; Moore 2022; Piñero 2024; Mah 2011; Botonis 2021) ----------
 const RC = { sue: ['A', 'Dormir lo suficiente', 'Adultos 7–9 horas; jóvenes 8–10. Dormir más mejora el rendimiento: basquetbolistas que buscaron 10 horas en la cama corrieron más rápido y acertaron más tiros.'],
-  com: ['A', 'Comer y beber', 'En las 2 horas siguientes, carbohidratos y unos 0,3 g de proteína por kilo; repón entre el 100 % y el 120 % del peso perdido en líquidos.'],
+  com: ['A', 'Comer y beber', 'En las 2 horas siguientes, carbohidratos y unos 0,3 g de proteína por kilo. Si vuelve a entrenar en menos de 12 horas, de 1,25 a 1,5 litros por cada kilo perdido, poco a poco; si no, basta con comer y beber normal.'],
   sie: ['B', 'Siesta', 'De 20–30 minutos, o más larga (35–90 minutos) si durmió poco. Deja al menos 30 minutos entre la siesta y entrenar para despertarse del todo.'],
   mas: ['B', 'Masaje', 'Es el método con más efecto sobre el dolor muscular y la sensación de cansancio.'],
   cmp: ['B', 'Ropa de compresión', 'Medias o mallas de compresión unas horas después: bajan el dolor muscular y la sensación de cansancio.'],
@@ -6728,8 +6753,8 @@ function calcNew(sex, kg, cm, age) {
     : '<tr><td colspan="6" class="mut">Escribe una velocidad o usa la de un test.</td></tr>';
   const sw = CALC.sweat(nv('#swPre'), nv('#swPost'), parseFloat($('#swDrink').value) || 0, parseFloat($('#swUrine').value) || 0, nv('#swMin'));
   $('#oSwL').textContent = fx(sw.L, 2, 'L'); $('#oSwRate').textContent = fx(sw.rate, 2, 'L/h'); $('#oSwPct').textContent = fx(sw.pct, 1, '%');
-  $('#oSwTxt').innerHTML = !isFinite(sw.pct) ? '' : sw.pct > 2 ? '<svg class="ic t aw" aria-hidden="true"><use href="#i-alerta"/></svg>Perdió más del 2 % del peso: en sesiones así debe beber más.'
-    : sw.pct < 0 ? 'Ganó peso: bebió más de lo que sudó. Beber de más tampoco es bueno.' : '<svg class="ic t ag" aria-hidden="true"><use href="#i-ok"/></svg>Perdió menos del 2 % del peso.';
+  $('#oSwTxt').innerHTML = !isFinite(sw.pct) ? '' : sw.pct > 2 ? '<svg class="ic t aw" aria-hidden="true"><use href="#i-alerta"/></svg>Perdió más del 2 % del peso: en sesiones así conviene beber más, sin pasar de lo que suda.'
+    : sw.pct < 0 ? '<svg class="ic t aw" aria-hidden="true"><use href="#i-alerta"/></svg>Ganó peso: bebió más de lo que sudó. Beber de más es peligroso: la próxima vez, menos y según la sed.' : '<svg class="ic t ag" aria-hidden="true"><use href="#i-ok"/></svg>Perdió menos del 2 % del peso.';
   renderMore(kg);
 }
 $('#ySave').onclick = () => { if (!ybCur) return $('#oYTxt').textContent = 'Completa el largo de pierna y los 6 alcances.'; pushTest(ybCur); };
@@ -7464,7 +7489,7 @@ const SCI = [
     'Colenso-Semple LM, D’Souza AC, Elliott-Sale KJ, et al. (2023). Current evidence shows no influence of women’s menstrual cycle phase on acute strength performance or adaptations to resistance exercise training. Frontiers in Sports and Active Living, 5, 1054542.']],
   ['Agrupar por maduración (bio-banding)', 'Comparar a los jóvenes por su madurez biológica y no solo por la edad: antes, durante y después del estirón.', [
     'Cumming SP, Lloyd RS, Oliver JL, Eisenmann JC, Malina RM (2017). Bio-banding in sport: applications to competition, talent identification, and strength and conditioning of youth athletes. Strength and Conditioning Journal, 39(2), 34–47.']],
-  ['Suplementos con evidencia', 'Proteína 1,4–2,0 g/kg al día y 0,3 g/kg por comida; creatina 3–5 g al día (o carga de 0,3 g/kg durante 5–7 días); cafeína 3–6 mg/kg 60 min antes; beta-alanina ~65 mg/kg al día en tomas de 0,8–1,6 g; bicarbonato 0,2–0,3 g/kg 1–3 h antes; nitratos 310–560 mg 2–3 h antes. Niveles de evidencia A, B, C y D del AIS. Sin suplementos para el rendimiento en menores de 18 años.', [
+  ['Suplementos con evidencia', 'Proteína 1,4–2,0 g/kg al día y 0,3 g/kg por comida; creatina 3–5 g al día (o carga de 0,3 g/kg durante 5–7 días); cafeína hasta 3 mg/kg, con un máximo de 200 mg de una vez, 60 min antes; beta-alanina ~65 mg/kg al día en tomas de 0,8–1,6 g; bicarbonato 0,2–0,3 g/kg 1–3 h antes; nitratos 310–560 mg 2–3 h antes. Niveles de evidencia A, B, C y D del AIS. Sin suplementos para el rendimiento en menores de 18 años.', [
     'Maughan RJ, Burke LM, Dvorak J, et al. (2018). IOC consensus statement: dietary supplements and the high-performance athlete. British Journal of Sports Medicine, 52(7), 439–455.',
     'Australian Institute of Sport (2021). AIS Sports Supplement Framework: ABCD classification system. Canberra: Australian Sports Commission.',
     'Jäger R, Kerksick CM, Campbell BI, et al. (2017). International Society of Sports Nutrition position stand: protein and exercise. Journal of the International Society of Sports Nutrition, 14, 20.',
@@ -7476,6 +7501,10 @@ const SCI = [
     'Grgic J, Pedisic Z, Saunders B, et al. (2021). International Society of Sports Nutrition position stand: sodium bicarbonate and exercise performance. Journal of the International Society of Sports Nutrition, 18, 61.',
     'Jones AM, Thompson C, Wylie LJ, Vanhatalo A (2018). Dietary nitrate and physical performance. Annual Review of Nutrition, 38, 303–328.',
     'Wolfe RR (2017). Branched-chain amino acids and muscle protein synthesis in humans: myth or reality? Journal of the International Society of Sports Nutrition, 14, 30.',
+    'Antonio J, Brown AF, Candow DG, et al. (2025). Part II. Common questions and misconceptions about creatine supplementation: what does the scientific evidence really show? Journal of the International Society of Sports Nutrition, 22(1), 2441760.',
+    'Burke R, Piñero A, Coleman M, et al. (2023). The effects of creatine supplementation combined with resistance training on regional measures of muscle hypertrophy: a systematic review with meta-analysis. Nutrients, 15(9), 2116.',
+    'Bischof K, Moitzi AM, Stafilidis S, König D (2024). Impact of collagen peptide supplementation in combination with long-term physical training on strength, musculotendinous remodeling, functional recovery, and body composition in healthy adults: a systematic review with meta-analysis. Sports Medicine, 54(11), 2865–2888.',
+    'Jäger R, Heileson JL, Abou Sawan S, et al. (2025). International Society of Sports Nutrition position stand: long-chain omega-3 polyunsaturated fatty acids. Journal of the International Society of Sports Nutrition, 22(1), 2441775.',
     'Shaw G, Lee-Barthel A, Ross ML, Wang B, Baar K (2017). Vitamin C-enriched gelatin supplementation before intermittent activity augments collagen synthesis. American Journal of Clinical Nutrition, 105(1), 136–143.',
     'Philpott JD, Witard OC, Galloway SDR (2019). Applications of omega-3 polyunsaturated fatty acid supplementation for sport performance. Research in Sports Medicine, 27(2), 219–237.',
     'Howatson G, McHugh MP, Hill JA, et al. (2010). Influence of tart cherry juice on indices of recovery following marathon running. Scandinavian Journal of Medicine & Science in Sports, 20(6), 843–852.',
@@ -9575,7 +9604,7 @@ async function obDone() {
     const a = athlete(); if (o.sport) a.sport = o.sport;
     if (obA.data) { Object.assign(a, obA.data); if (!me().name) localStorage.setItem('saltolab_me', JSON.stringify({ ...me(), name: obA.data.name })); showMe(); }
     const F = Object.values(o.focus).flat(), up = F.includes('musculo'), down = F.some(f => f === 'grasa' || f === 'peso');
-    a.obj = up && !down ? 1.1 : down && !up ? 0.85 : 1;   // ganar músculo y perder grasa a la vez: se mantiene el peso
+    a.obj = up && !down ? 1.1 : down && !up && !(a.age < 18) ? 0.85 : 1;   // ganar músculo y perder grasa a la vez: se mantiene el peso
     if (o.days) a.act = { 0: 1.2, 2: 1.375, 4: 1.55, 6: 1.725 }[o.days];
     if (obA.salR?.every(v => v != null) && typeof salGuardaR === 'function') salGuardaR(a, obA.salR);
     a.u = Date.now(); persist(); renderAthletes(); refresh();

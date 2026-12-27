@@ -75,7 +75,7 @@ function supDosis(a) {
   return {
     kg, prot, protKg: prot / kg, comida, nCom,
     creCarga: 0.3 * kg, creToma: 0.3 * kg / 4, creMant: Math.min(5, Math.max(3, supR(0.03 * kg, 0.5))),
-    cafBaja: supR(3 * kg, 10), cafAlta: Math.min(supR(6 * kg, 10), 400),
+    cafBaja: Math.min(supR(3 * kg, 10), 200),   // de una vez, hasta 200 mg (EFSA 2015)
     balD, balN, balToma: balD / balN,
     bic: supR(0.3 * kg, 0.5), bicMin: supR(0.2 * kg, 0.5), bicSodio: 0.3 * kg * 0.274, bicDia: supR(0.4 * kg, 0.5), bicDiaToma: supR(0.4 * kg / 3, 0.5),
     choPre1: Math.round(kg), choPre4: Math.round(4 * kg), choCarga1: supR(10 * kg, 10), choCarga2: supR(12 * kg, 10), choRec: Math.round(1.1 * kg) };
@@ -92,7 +92,7 @@ function supPlanDia(a, t, p, D, dd) {
   const h = supMin(p.hora), dur = supDur(), u = p.usa, I = [], ent = t !== 'D', carga = supCarga(p, dd), post = h + dur + 30;
   if (ent && u.nit && t === 'C') I.push([h - 150, 'matraz', 'Nitratos', `<span>Unos 400 mg de nitrato (5–9 mmol), por ejemplo un «shot» concentrado de remolacha, 2–3 h antes.</span>`]);
   if (ent && u.bic && t === 'C') I.push([h - 150, 'matraz', 'Bicarbonato', `<b>${fx(D.bic, 1, 'g')}</b> <span>(0,3 g/kg) con una comida rica en carbohidratos, entre 1 y 3 h antes. Solo si ya lo probaste en un entrenamiento.</span>`]);
-  if (ent && u.caf) I.push([h - 60, 'rayo', 'Cafeína', `<b>${fx(D.cafBaja, 0, 'mg')}</b> <span>(3 mg/kg) unos 60 min antes.</span> ${t === 'E' ? '<span>En entrenamientos, solo en las sesiones más importantes.</span>' : ''}${h >= 16 * 60 ? ' <span>La sesión es tarde: la cafeína puede quitarte el sueño, mejor poca o nada.</span>' : ''}`]);
+  if (ent && u.caf) I.push([h - 60, 'rayo', 'Cafeína', `<b>${fx(D.cafBaja, 0, 'mg')}</b> <span>unos 60 min antes.</span> ${t === 'E' ? '<span>En entrenamientos, solo en las sesiones más importantes.</span>' : ''}${h >= 14 * 60 ? ' <span>La sesión es tarde para la cafeína: puede quitarte el sueño, mejor poca o nada.</span>' : ''}`]);
   if (ent && u.cho && t === 'C') I.push([h - 180, 'nutri', 'Comida antes de competir', `<b>${fx(D.choPre1, 0)}–${fx(D.choPre4, 0, 'g')}</b> <span>de carbohidratos (1–4 g/kg) entre 1 y 4 h antes: cuanto más cerca de la prueba, menos cantidad. Arroz, pasta, arepa, pan o fruta, con poca grasa y poca fibra.</span>`]);
   if (ent && u.col) I.push([h - 45, 'matraz', 'Colágeno', `<span>15 g de gelatina o colágeno con unos 50 mg de vitamina C (medio vaso de jugo de naranja), 30–60 min antes de la sesión.</span>`]);
   if (ent && dur > 60) { const hs = dur / 60, alto = dur > 150;
@@ -106,7 +106,7 @@ function supPlanDia(a, t, p, D, dd) {
       : [8 * 60, 'matraz', 'Creatina', `<b>${fx(D.creMant, 1, 'g')}</b> <span>con el desayuno o con cualquier comida. Los días de descanso también se toma.</span>`]);
   }
   if (u.pro) I.push([null, 'nutri', 'Proteína en el día', `<b>${D.nCom} × ${fx(D.comida, 0, 'g')}</b> <span>en comidas cada 3–4 h, hasta unos</span> <b>${fx(D.prot, 0, 'g')}</b> <span>en el día.</span>`]);
-  if (u.om3) I.push([null, 'corazon', 'Omega-3', `<span>1–2 g de EPA + DHA con una comida (mira la etiqueta: no es lo mismo que el total de aceite de pescado).</span>`]);
+  if (u.om3) I.push([null, 'corazon', 'Omega-3', `<span>1 g de EPA + DHA con una comida (mira la etiqueta: no es lo mismo que el total de aceite de pescado).</span>`]);
   if (u.cer && t === 'C') I.push([null, 'matraz', 'Cereza ácida', `<span>30 ml de concentrado (o unos 240 ml de jugo) 2 veces al día, desde 4–5 días antes hasta 2–3 días después de competir.</span>`]);
   if (u.bal) I.push([null, 'matraz', 'Beta-alanina', `<b>${D.balN} × ${fx(D.balToma, 1, 'g')}</b> <span>con las comidas (cada 3–4 h), también los días de descanso.</span>`]);
   if (u.pro && (!ent || post <= 21 * 60)) I.push([22 * 60, 'luna', 'Antes de dormir', `<span>30–40 g de proteína de digestión lenta: yogur griego, leche, kumis, cuajada o queso.</span>`]);
@@ -120,7 +120,7 @@ function supFichas(D, p) {
     ['pro', 'A', 'Proteína (comida o en polvo)',
       `<p>${fo(`${fx(D.protKg, 1)} g × ${fx(D.kg, 0)} kg`, fx(D.prot, 0, 'g'))} <span>al día, el mismo objetivo de Nutrición (rango de la ISSN: 1,4–2,0 g/kg; hasta 2,2 g/kg si estás bajando grasa).</span></p>
        <p>${fo(`${fx(0.3, 1)} g × ${fx(D.kg, 0)} kg`, fx(D.comida, 0, 'g'))} <span>por comida (0,25–0,4 g/kg), en</span> <b>${D.nCom}</b> <span>comidas cada 3–4 h. Con 20–40 g de proteína de buena calidad ya llegas a los 2–3 g de leucina que activan el músculo.</span></p>`,
-      '<span>Todos los días. En días de entreno, una de las tomas en las 2 h después de la sesión; antes de dormir, 30–40 g de proteína lenta (lácteos).</span>',
+      '<span>Todos los días. Lo que cuenta es el total del día: la hora exacta importa poco. Una toma después de entrenar y otra en la cena son una forma fácil de llegar.</span>',
       '<span>Recuperar y ganar músculo. El polvo no es mejor que la comida: úsalo solo si con la comida no llegas.</span>',
       '<span>Una medida de whey (30 g) aporta unos 23 g de proteína. Si tienes una enfermedad del riñón, consulta antes.</span>',
       'ISSN, Jäger 2017; Morton 2018'],
@@ -128,16 +128,16 @@ function supFichas(D, p) {
       `<p><b>Sin carga:</b> ${fo(`≈${fx(0.03, 2)} g × ${fx(D.kg, 0)} kg`, fx(D.creMant, 1, 'g'))} <span>al día (3–5 g). El músculo se llena en unas 4 semanas.</span></p>
        <p><b>Con carga:</b> ${fo(`${fx(0.3, 1)} g × ${fx(D.kg, 0)} kg`, fx(D.creCarga, 0, 'g'))} <span>al día durante 5–7 días, en 4 tomas de</span> <b>${fx(D.creToma, 1, 'g')}</b><span>; después, la dosis de mantenimiento.</span></p>`,
       '<span>Todos los días, también los de descanso: lo que cuenta es tomarla seguido. En días de entreno, mejor con la comida de después; en descanso, con cualquier comida.</span>',
-      '<span>Esfuerzos cortos e intensos que se repiten (sprints, saltos, pesas): más fuerza y más masa muscular con el entrenamiento.</span>',
-      '<span>Puede subir 1–2 kg de peso por agua dentro del músculo. Tomas grandes de una vez pueden dar molestias de estómago: repártelas. Es segura en personas sanas; si tienes una enfermedad del riñón o tomas medicamentos, consulta antes.</span>',
-      'ISSN, Kreider 2017; Antonio 2021; COI 2018'],
+      '<span>Esfuerzos cortos e intensos que se repiten (sprints, saltos, pesas): más fuerza con el entrenamiento. En el tamaño del músculo la ayuda es muy pequeña.</span>',
+      '<span>Puede subir 1–2 kg de peso por agua dentro del músculo. Tomas grandes de una vez pueden dar molestias de estómago: repártelas. Es segura en adultos sanos; si tienes una enfermedad del riñón o tomas medicamentos, consulta antes. En embarazo no hay estudios que confirmen que es segura: no la tomes sin tu médico.</span>',
+      'ISSN, Kreider 2017; Antonio 2025; Burke 2023; COI 2018'],
     ['caf', 'A', 'Cafeína',
-      `<p>${fo(`3 mg × ${fx(D.kg, 0)} kg`, fx(D.cafBaja, 0, 'mg'))} <span>para empezar; hasta 6 mg/kg</span> (<b>${fx(D.cafAlta, 0, 'mg')}</b>)<span>. Más de 6 mg/kg no ayuda más y da más efectos secundarios. No pases de 400 mg en el día.</span></p>
+      `<p>${3 * D.kg > 200 ? `<b>${fx(D.cafBaja, 0, 'mg')}</b>` : fo(`3 mg × ${fx(D.kg, 0)} kg`, fx(D.cafBaja, 0, 'mg'))} <span>de una vez, y nunca más de 200 mg. A mucha gente le basta con 2 mg/kg. En todo el día, contando el café, no pases de 400 mg.</span></p>
        <p class="mut"><span>Una taza grande de café filtrado (240 ml) tiene unos 95 mg, pero varía mucho de un café a otro.</span></p>`,
       '<span>Unos 60 min antes de competir o de una sesión clave. Los días de descanso no hace falta.</span>',
       '<span>Resistencia, deportes de equipo y esfuerzos intensos: cansa menos y mejora la concentración.</span>',
-      '<span>Puede dar nervios, temblor, palpitaciones y dormir peor: evítala en las 6 h antes de dormir. Si tienes problemas de corazón, tensión alta o ansiedad, o estás embarazada, consulta antes. Nada de bebidas energizantes ni preentrenos: a veces traen estimulantes prohibidos.</span>',
-      'ISSN, Guest 2021; COI 2018'],
+      '<span>Puede dar nervios, temblor, palpitaciones y dormir peor: un café, al menos 9 h antes de dormir; una dosis de 200 mg, unas 13 h. Si tienes problemas de corazón, tensión alta o ansiedad, consulta antes. En embarazo o lactancia, no la uses para rendir: el máximo del día es 200 mg contando el café. Nada de bebidas energizantes ni preentrenos: a veces traen estimulantes prohibidos.</span>',
+      'ISSN, Guest 2021; EFSA 2015; Gardiner 2023'],
     ['bal', 'A', 'Beta-alanina',
       `<p>${fo(`${fx(0.065, 3)} g × ${fx(D.kg, 0)} kg`, fx(D.balD, 1, 'g'))} <span>al día (entre 3,2 y 6,4 g), en</span> <b>${D.balN}</b> <span>tomas de</span> <b>${fx(D.balToma, 1, 'g')}</b> <span>(máximo 1,6 g por toma).</span></p>`,
       '<span>Todos los días durante al menos 4 semanas (mejor 10–12), con las comidas. No sirve tomarla solo antes de entrenar.</span>',
@@ -173,15 +173,15 @@ function supFichas(D, p) {
     ['col', 'B', 'Colágeno o gelatina con vitamina C',
       '<p><span>15 g de gelatina o de colágeno hidrolizado con unos 50 mg de vitamina C (medio vaso de jugo de naranja o una guayaba). No depende del peso.</span></p>',
       '<span>30–60 min antes de los ejercicios que cargan tendones y ligamentos (saltos, fuerza, ejercicios de rehabilitación). Los días de descanso no hace falta.</span>',
-      '<span>Podría ayudar a tendones y ligamentos, sobre todo al volver de una lesión. No mejora el rendimiento por sí solo.</span>',
-      '<span>Hay pocos estudios y pequeños. Elige productos sin azúcar añadido. Una gelatina de caja tiene mucho azúcar: mejor la gelatina sin sabor.</span>',
-      'Shaw 2017; AIS (grupo B)'],
+      '<span>Junto con entrenamiento de fuerza durante 8 semanas o más podría ayudar a los tendones y un poco a la fuerza. No quita las agujetas ni mejora el rendimiento por sí solo.</span>',
+      '<span>Una revisión de 19 estudios (Bischof 2024) lo ve útil, pero con certeza baja. Elige productos sin azúcar añadido. Una gelatina de caja tiene mucho azúcar: mejor la gelatina sin sabor.</span>',
+      'Bischof 2024; Shaw 2017; AIS (grupo B)'],
     ['om3', 'B', 'Omega-3 (aceite de pescado)',
-      '<p><span>1–2 g de EPA + DHA al día. Primero la comida: pescado azul (sardina, atún, salmón o trucha) 2 veces por semana. Mira la etiqueta: 1 g de aceite de pescado suele traer solo unos 0,3 g de EPA + DHA.</span></p>',
+      '<p><span>Hasta 1 g de EPA + DHA al día; más, solo si te lo indica un médico. Primero la comida: pescado azul (sardina, atún, salmón o trucha) 2 veces por semana. Mira la etiqueta: 1 g de aceite de pescado suele traer solo unos 0,3 g de EPA + DHA.</span></p>',
       '<span>Todos los días, con una comida que tenga grasa, durante varias semanas.</span>',
       '<span>Podría ayudar a la recuperación, al dolor muscular y a la salud del cerebro tras golpes, pero los resultados no son claros.</span>',
-      '<span>Puede dar sabor a pescado o molestias de estómago. Si tomas anticoagulantes o te van a operar, consulta antes.</span>',
-      'Philpott 2019; ISSN; AIS (grupo B)'],
+      '<span>Puede dar sabor a pescado o molestias de estómago. En personas con riesgo del corazón, dosis de más de 1 g al día se asociaron a más arritmias (Gencer 2021): con arritmia, una enfermedad del corazón, anticoagulantes o una operación cerca, consulta antes.</span>',
+      'ISSN, Jäger 2025; Philpott 2019; AIS (grupo B)'],
     ['cer', 'B', 'Cereza ácida y polifenoles',
       '<p><span>30 ml de concentrado de cereza ácida (o unos 240 ml de jugo) 2 veces al día. No depende del peso.</span></p>',
       '<span>Desde 4–5 días antes hasta 2–3 días después de una competición o de un bloque muy duro. No a diario todo el año.</span>',
@@ -217,8 +217,8 @@ function supSeguridad() {
 function supOtros() {
   const L = (k, xs, txt) => `<div class="supOt"><p>${supNiv(k)} <span>${txt}</span></p><p class="supLs">${xs.map(x => `<span>${x}</span>`).join(' · ')}</p></div>`;
   return `<details class="how"><summary>Otros suplementos: qué dice la evidencia</summary>`
-    + L('B', ['Colágeno con vitamina C', 'Omega-3 (aceite de pescado)', 'Cereza ácida y otros polifenoles', 'Vitamina C', 'Cúrcuma', 'Mentol', 'Jugo de pepinillo', 'Cetonas', 'Carnitina'], 'Prometedores, pero con pocos estudios: úsalos solo guiado por un profesional.')
-    + L('C', ['BCAA y leucina', 'Glutamina', 'HMB', 'Arginina y citrulina', 'ZMA', 'CLA', 'Glucosamina', 'Ashwagandha', 'Magnesio', 'Multivitamínicos', 'Probióticos'], 'No han demostrado mejorar el rendimiento.')
+    + L('B', ['Colágeno con vitamina C', 'Omega-3 (aceite de pescado)', 'Cereza ácida y otros polifenoles', 'Vitamina C', 'Cúrcuma', 'Mentol', 'Jugo de pepinillo', 'Cetonas', 'Carnitina', 'Probióticos'], 'Prometedores, pero con pocos estudios: úsalos solo guiado por un profesional.')
+    + L('C', ['BCAA y leucina', 'Glutamina', 'HMB', 'Arginina y citrulina', 'ZMA', 'CLA', 'Glucosamina', 'Ashwagandha', 'Magnesio', 'Multivitamínicos', 'Tirosina', 'Vitamina E'], 'No han demostrado mejorar el rendimiento.')
     + L('D', ['Estimulantes de preentrenos y quemadores', 'DMAA, DMHA, efedrina e higenamina', 'Prohormonas y «potenciadores de testosterona»', 'Tribulus', 'SARM', 'Péptidos y liberadores de hormona de crecimiento', 'Calostro'], 'Prohibidos o con mucho riesgo de traer sustancias prohibidas: no los tomes.')
     + `<div class="supOt"><p><span class="supNiv m">Solo con análisis</span> <span>Hierro, vitamina D, calcio, zinc, vitamina B12 y folato: solo si un análisis de sangre muestra que te faltan y un médico te indica cuánto tomar.</span></p></div>`
     + `<p class="mut">Clasificación del Australian Institute of Sport (AIS Sports Supplement Framework) y consenso del COI (Maughan 2018).</p></details>`;
