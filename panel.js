@@ -140,7 +140,7 @@ function pnRender() {
   const idx = E.length >= 2 ? Math.round(mean(E.map(e => e.s)) * 0.99) : null, sp = sportOf(a), g = db.groups.find(x => x.id === a.grp);
   const evoMs = K.filter(m => m.items?.length && dailyBest(m).length >= 2); if (!evoMs.some(m => m.label === PNA.evo)) PNA.evo = evoMs[0]?.label ?? null;
   const evo = evoMs.find(m => m.label === PNA.evo);
-  const recs = metrics(a.id).filter(m => !m.last && m.up != null).map(m => ({ m, b: pnBest(m) })).filter(x => x.b).sort((p, q) => p.b.day < q.b.day ? 1 : -1).slice(0, 8);
+  const recs = metrics(a.id).filter(m => !m.last && m.up != null && !m.est).map(m => ({ m, b: pnBest(m) })).filter(x => x.b).sort((p, q) => p.b.day < q.b.day ? 1 : -1).slice(0, 8);
   const nuevo = day => Date.now() - Date.parse(day + 'T12:00') < 30 * 864e5;
   const kpi = m => {
     if (m.pot) return `<article class="pnK"><h4>${esc(m.label)}</h4><div class="pnKv">${pnNum(m.pot, 1, m.unit)}</div><p class="pnKs">Estimada con su mejor CMJ</p></article>`;

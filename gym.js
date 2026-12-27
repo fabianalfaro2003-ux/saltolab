@@ -435,6 +435,7 @@ function gymVista(R, esC) {
   });
   h += `<h3 class="entH3">Cómo progresar</h3><ul class="gymNotas">`
     + `<li>Cuando completes todas las series con las repeticiones en reserva indicadas, sube el peso la siguiente sesión: 2,5 kg en el tren superior y 5 kg en piernas, o 1 o 2 repeticiones más.</li>`
+    + (typeof srGym === 'function' ? `<li>Con «Empezar este día con guía» anotas cada serie con un toque y la app calcula ese peso por ti.</li>` : '')
     + `<li>Mantén los mismos ejercicios de 4 a 8 semanas. Luego toca «Cambiar ejercicios» para variar.</li>`
     + `<li>Cada 4 a 6 semanas haz una semana de descarga: la mitad de las series con el mismo peso.</li>`
     + `<li>Si un día llegas cansado o con dolor, quita una serie de cada ejercicio. Si algo duele al moverlo, no lo hagas y consulta.</li>`
@@ -500,18 +501,16 @@ async function gymAplica(R) {
 
 // ---------- sesión guiada de un día ----------
 function gymGuiada(R, k) {
-  const d = R?.D[k], a = R?.A[0]; if (!d || !a || typeof gsDraw !== 'function') return;
+  const d = R?.D[k], a = R?.A[0]; if (!d || !a || typeof gsDraw !== 'function') return; if (typeof srPend === 'function' && srPend(a)) return;
   const paso = e => { const kg = gymKg(a, e);
     const nota = [e.blo && 'Cada serie en bloques de 2 repeticiones con 20 segundos de pausa entre bloques.', e.fin && GYM_FIN[e.fin], e.sup && (e.sup.endsWith('1') ? `Haz una serie y, tras 30 segundos, una de ${e.con}.` : `Después de esta serie, descansa y vuelve a ${e.con}.`),
       e.c2 === 1 && `Serie pesada. Unos 4 minutos después, haz la serie de ${e.con}.`].filter(Boolean).map(t => `<br>${esc(t)}`).join(''), dd = gymDes(e);
-    return [e.ex, `${ejFotoSrc(e.ex) ? ejFoto(e.ex) : (EJ_REAL[e.ex] ? ejFoto(e.ex) : '') + (typeof ejAnim === 'function' ? ejAnim(e.ex) : '')}${ejVideo(e.ex)}<b>${e.s} × ${esc(e.r)}</b> · ${esc(kg || e.carga)}${nota}<br>${esc(clDesc(e.ex))}<br><span class="mut">Descanso: ${clT(dd)}.</span>`, dd >= 60 ? Math.round(dd / 60) * 60 : 0]; };
+    return [e.ex, `${ejFotoSrc(e.ex) ? ejFoto(e.ex) : (EJ_REAL[e.ex] ? ejFoto(e.ex) : '') + (typeof ejAnim === 'function' ? ejAnim(e.ex) : '')}${ejVideo(e.ex)}<b>${e.s} × ${esc(e.r)}</b> · ${esc(kg || e.carga)}${nota}<br>${esc(clDesc(e.ex))}<br><span class="mut">Descanso: ${clT(dd)}.</span>`, dd >= 60 ? Math.round(dd / 60) * 60 : 0, 0, '', typeof srGym === 'function' ? srGym(a, e) : undefined]; };
   GS = { aid: a.id, gym: d.l, type: 'Fuerza', t0: Date.now(), i: 0, end: 0, S: [
     ['Calentamiento', '5 min de bicicleta o trote suave, movilidad dinámica y activación de glúteos y tronco. Antes del primer ejercicio con peso, 2 o 3 series de aproximación con menos peso.', 600],
     ...d.E.map(paso),
     ['Vuelta a la calma', 'Caminar, respirar despacio y estirar suave lo que más trabajaste.', 300]] };
-  gsDraw(); if (!$('#lvDlg').open) $('#lvDlg').showModal();
-  clearInterval(GS.iv); GS.iv = setInterval(() => { if (!GS || !$('#lvDlg').open) return; const c = $('#gsClk'), cd = $('#gsCd'); if (c) c.textContent = mmss((Date.now() - GS.t0) / 1000);
-    if (cd && GS.end) { const left = (GS.end - Date.now()) / 1000; cd.textContent = mmss(Math.max(0, left)); if (left <= 0) { GS.end = 0; navigator.vibrate?.([300, 100, 300]); typeof say === 'function' && say('Tiempo', true); } } }, 500);
+  gsAbre();
 }
 
 // ---------- imprimir: una tabla por día ----------

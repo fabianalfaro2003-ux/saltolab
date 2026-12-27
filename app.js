@@ -287,6 +287,8 @@ db.groups ??= [];   // equipos del entrenador; cada atleta tiene grp = id del eq
 if (!db.clubs) { db.clubs = []; if (db.team) db.pulledAt = null; }
 // el muro por club: los mensajes que ya estaban en el teléfono no traían quién los escribió (atleta) ni para qué club son; se piden una vez
 if (!db.muro) { db.muro = 1; if (db.team && (db.posts.length || db.cmts.length || db.kudos.length)) db.pulledAt = null; }
+// las series van dentro de cada sesión (registro.js): un teléfono que viene de una versión sin ellas las recibió y las descartó, y las pide una vez
+if (!db.reg) { db.reg = 1; if (db.team && db.sessions.length) db.pulledAt = null; }
 db.cfgs ??= [];
 db.videos ??= [];   // vídeos del atleta a su entrenador: aquí solo los datos; el archivo está en el servidor 30 días   // planificación del entrenador (macrociclos, Mis clases, plan técnico, gimnasio): viaja con la sincronización y la cuenta
 db.deleted ??= [];   // registros borrados, para avisar a los otros teléfonos
@@ -473,7 +475,7 @@ $('#athPic').onclick = async () => {
 let mode = 'jump', subSel = null;   // subSel: pantalla abierta de Progreso, Todo el equipo o Nutrición (null = menú)
 // ---------- rapidez: Entrenador (clases, técnica, gimnasio, guías), asistente, psicología y suplementos se cargan después de mostrar Hoy ----------
 // Así la app abre sin leer unos 570 KB de código que la primera pantalla no usa. Si se toca una de esas pantallas antes, se espera a que lleguen.
-const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri', 'partidos']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'partidos', 'asistente', 'psico', 'gym', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'brinco', 'brinco-trajes', 'brinco-voz', 'mascota', 'charla', 'oido', 'oido-voz', 'opinion', 'cuotas', 'planes', 'saber', 'recorrido'] };
+const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri', 'partidos']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'partidos', 'asistente', 'psico', 'gym', 'registro', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'brinco', 'brinco-trajes', 'brinco-voz', 'mascota', 'charla', 'oido', 'oido-voz', 'opinion', 'cuotas', 'planes', 'saber', 'recorrido'] };
 MODS.p = new Promise(ok => MODS.ok = ok);
 function modsCarga() {
   if (MODS.ini) return MODS.p; MODS.ini = 1; let n = MODS.L.length;
@@ -2667,6 +2669,7 @@ function metrics(id = athlete().id, D = db) {
     ...[...new Set(T.filter(x => x.test === 'vbt').map(x => x.ex))].map(ex => ({ label: `VBT ${ex} (velocidad)`, items: T.filter(x => x.test === 'vbt' && x.ex === ex), get: x => x.v, up: true, unit: 'm/s', dec: 2 })),
     ...[...new Set(T.filter(x => x.test === 'vbtset').map(x => x.ex))].map(ex => ({ label: `Pérdida de velocidad ${ex}`, items: T.filter(x => x.test === 'vbtset' && x.ex === ex), get: x => x.loss, up: null, unit: '%', dec: 1, last: true })),
     ...[...new Set(T.filter(x => x.test === 'vbw').map(x => x.ex))].map(ex => ({ label: `${ex} sin peso (velocidad)`, items: T.filter(x => x.test === 'vbw' && x.ex === ex), get: x => x.v, up: true, unit: 'm/s', dec: 2 })));
+  if (typeof srMarcas === 'function') list.push(...srMarcas(id, D));   // 1RM medido y estimado con sus series (registro.js)
   return list.filter(m => m.items.length);
 }
 // cambio de la mejor marca de las últimas 4 semanas frente a la de las 4 anteriores (null si falta alguna)
@@ -2710,13 +2713,14 @@ function renderWeek() {
   $('#wkTb').innerHTML = rows.length ? rows.map(r => { const t = wkTxt(r);
     return `<tr><td>${who(r.a)}</td><td>${t.ses}</td><td>${t.load}</td><td>${t.well}</td><td>${t.cmj}</td></tr>`; }).join('')
     : '<tr><td colspan="5" class="mut">No hay atletas en este equipo.</td></tr>';
+  if (typeof srSemPinta === 'function') srSemPinta();   // planeado frente a hecho (registro.js)
 }
 $('#wkPrev').onclick = () => { renderWeek.off = (renderWeek.off || 0) - 1; renderWeek(); };
 $('#wkNext').onclick = () => { renderWeek.off = Math.min(0, (renderWeek.off || 0) + 1); renderWeek(); };
 $('#wkShare').onclick = async () => {
   const { rows, lbl } = weekData(), g = ambNom();
-  const txt = `Resumen de la semana ${lbl}${g ? ' · ' + g : ''}\n\n` + rows.map(r => { const t = wkTxt(r);
-    return `${r.a.name}: sesiones ${t.ses} · carga ${t.load} UA · bienestar ${t.well}/25 · CMJ ${t.cmj}`; }).join('\n');
+  const txt = `Resumen de la semana ${lbl}${g ? ' · ' + g : ''}\n\n` + rows.map(r => { const t = wkTxt(r), pl = typeof srSemTxt === 'function' ? srSemTxt(r) : '';
+    return `${r.a.name}: sesiones ${t.ses} · carga ${t.load} UA · bienestar ${t.well}/25 · CMJ ${t.cmj}${pl ? ` (${pl})` : ''}`; }).join('\n');
   try { if (navigator.share) await navigator.share({ title: 'Ímpetu', text: txt }); else { await navigator.clipboard.writeText(txt); alert('Resumen copiado: pégalo en WhatsApp o en tu correo.'); } } catch {}
 };
 function renderTeamGoals() {
@@ -4741,38 +4745,51 @@ function blkTxt(a) {
 // ---------- sesión guiada: los pasos del plan de hoy con el reloj de la sesión; al final, el RPE (carga = min × RPE, Foster 2001) ----------
 let GS = null;
 const mmss = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+function gsAbre() {   // abre la ventana con el paso que toca y pone en marcha el reloj
+  GS.day ??= dayKey(Date.now()); gsDraw(); if (!$('#lvDlg').open) $('#lvDlg').showModal();
+  clearInterval(GS.iv); GS.iv = setInterval(() => { if (!GS || !$('#lvDlg').open) return; const c = $('#gsClk'), cd = $('#gsCd'); if (c) c.textContent = mmss((Date.now() - GS.t0) / 1000);
+    if (cd && GS.end) { const left = (GS.end - Date.now()) / 1000; cd.textContent = mmss(Math.max(0, left)); if (left <= 0) { GS.end = 0; $('#srDesc')?.classList.add('fin'); navigator.vibrate?.([300, 100, 300]); say('Tiempo', true); } } }, 500);
+}
 function gsOpen(a) {
   const p = db.plans.find(x => x.id === planId(dayKey(Date.now()), a.id)); if (!p) return;
-  if (p.dl && typeof depSesPasos !== 'function') { modsCarga().then(() => { if (typeof depSesPasos === 'function') gsOpen(a); }); return; }   // lección de «Tu deporte» (deporte.js llega después de Hoy)
-  const dS = p.dl && GS?.aid !== a.id ? depSesPasos(p.dl, a) : null;
-  if (GS?.aid !== a.id) { const rt = p.rt && db.routines.find(r => r.id === p.rt);
+  if ((p.dl || p.rt) && !MODS.listo) { modsCarga().then(() => gsOpen(a)); return; }   // lección de «Tu deporte» (deporte.js llega después de Hoy)
+  if (typeof srPend === 'function' && srPend(a)) return;   // hay una sesión a medias con series anotadas
+  const vale = GS?.aid === a.id && GS.day === dayKey(Date.now()), dS = p.dl && !vale && typeof depSesPasos === 'function' ? depSesPasos(p.dl, a) : null;
+  if (!vale) { const rt = p.rt && db.routines.find(r => r.id === p.rt);
     GS = { aid: a.id, type: p.type, t0: Date.now(), i: 0, end: 0, S: dS || [
       ['Calentamiento', '10 min: trote suave, movilidad y 3–4 aceleraciones progresivas.', 600],
       ['CMJ de control', '3 saltos con la cámara. Si bajan más de lo normal, la app te avisa y conviene bajar la carga.', 0, 1],
-      [`Parte principal: ${p.type}`, rt ? rt.rows.map(([ex, n, r, pc]) => `${esc(ex)}: ${n} × ${esc(r)}${pc ? ` al ${pc} %` : ''}`).join('<br>') : `${p.min ? `${p.min} min en total` : 'Lo planificado'}${p.rpe ? `, a RPE ${p.rpe}` : ''}.`, 0],
+      ...(rt && typeof srRt === 'function' ? rt.rows.map(r => [r[0], srFotoHtml(r[0]), 0, 0, '', srRt(a, r, p.rpe)]) : [[`Parte principal: ${p.type}`, rt ? rt.rows.map(([ex, n, r, pc]) => `${esc(ex)}: ${n} × ${esc(r)}${pc ? ` al ${pc} %` : ''}`).join('<br>') : `${p.min ? `${p.min} min en total` : 'Lo planificado'}${p.rpe ? `, a RPE ${p.rpe}` : ''}.`, 0]]),
       ['Vuelta a la calma', '5 min de trote muy suave y estiramientos.', 300]] }; }
-  gsDraw(); if (!$('#lvDlg').open) $('#lvDlg').showModal();
-  clearInterval(GS.iv); GS.iv = setInterval(() => { if (!GS || !$('#lvDlg').open) return; const c = $('#gsClk'), cd = $('#gsCd'); if (c) c.textContent = mmss((Date.now() - GS.t0) / 1000);
-    if (cd && GS.end) { const left = (GS.end - Date.now()) / 1000; cd.textContent = mmss(Math.max(0, left)); if (left <= 0) { GS.end = 0; navigator.vibrate?.([300, 100, 300]); say('Tiempo', true); } } }, 500);
+  gsAbre();
 }
 function gsDraw() {
-  const G = GS, [t, d, sec, cmj, nota] = G.S[G.i] ?? [];
-  $('#lvBody').innerHTML = `<p class="mut" style="margin:0">Sesión guiada · ${esc(G.type)} · <b id="gsClk">${mmss((Date.now() - G.t0) / 1000)}</b></p>` + (G.i >= G.S.length
-    ? `<h2 style="margin:8px 0">¿Qué tan dura fue la sesión?</h2><label>RPE (0 = reposo, 10 = máximo) <select id="gsRpe">${[...Array(11).keys()].map(i => `<option${i === 6 ? ' selected' : ''}>${i}</option>`).join('')}</select></label>
-       <div class="row"><button id="gsSave" class="mark set" style="flex:1">Guardar la sesión</button></div>`
+  const G = GS, [t, d, sec, cmj, nota, sr] = G.S[G.i] ?? [], conSr = typeof srEs === 'function' && srEs(G), cab = `<p class="mut" style="margin:0">Sesión guiada · ${esc(G.type)}${G.day && G.day !== dayKey(Date.now()) ? '' : ` · <b id="gsClk">${mmss((Date.now() - G.t0) / 1000)}</b>`}</p>`;
+  if (sr?.lib) { $('#lvBody').innerHTML = cab + srEligeHtml(G); srEligeEnlaza(G); $('#gsNext')?.addEventListener('click', () => srPasoA(G, G.S.length)); return; }
+  if (sr) {   // ejercicio con series que anotar (registro.js)
+    $('#lvBody').innerHTML = cab + `<p class="mut" style="margin:8px 0 0">Paso ${G.i + 1} de ${G.S.length}</p><h2 style="margin:2px 0 4px">${esc(t)}</h2>` + srPasoHtml(G) + (d ? `<details class="srCmo"><summary>Cómo se hace</summary><div>${d}</div></details>` : '') + srPieHtml(G);
+    srEnlaza(G); $('#gsNext').onclick = () => srPasoA(G, G.i + 1); srGuarda(G); return;
+  }
+  $('#lvBody').innerHTML = cab + (G.i >= G.S.length
+    ? (conSr ? srFinHtml(G) : '') + `<h2 style="margin:8px 0">¿Qué tan dura fue la sesión?</h2><label>RPE (0 = reposo, 10 = máximo) <select id="gsRpe">${[...Array(11).keys()].map(i => `<option${i === 6 ? ' selected' : ''}>${i}</option>`).join('')}</select></label>
+       <div class="row"><button id="gsSave" class="mark set" style="flex:1">Guardar la sesión</button></div>${conSr ? srFinPie(G) : ''}`
     : `<p class="mut" style="margin:8px 0 0">Paso ${G.i + 1} de ${G.S.length}</p><h2 style="margin:2px 0 6px">${esc(t)}</h2>${/<(figure|ol|ul)\b/.test(d) ? `<div>${d}</div>` : `<p>${d}</p>`}`
       + (sec ? `<div class="row"><button id="gsTm" style="flex:1">${G.end ? 'Quedan <b id="gsCd"></b>' : `Iniciar temporizador de ${sec / 60} min`}</button></div>` : '')
       + (cmj ? '<div class="row"><button id="gsCmj" class="mark set" style="flex:1">Medir el CMJ con la cámara</button></div>' : '')
       + (nota && typeof depNotaHtml === 'function' ? (([sp, id]) => { const l = depLecDe(sp, id), at = db.athletes.find(x => x.id === G.aid); return l && at ? depNotaHtml(sp, l, at, 'depNotaR gsNota') : ''; })(nota.split(':')) : '')
       + `<div class="row"><button id="gsNext" style="flex:1">${G.i + 1 < G.S.length ? 'Siguiente paso' : 'Terminar'}</button></div>`);
   $('#gsTm')?.addEventListener('click', () => { GS.end = Date.now() + sec * 1000; gsDraw(); });
-  $('#gsNext')?.addEventListener('click', () => { GS.i++; GS.end = 0; gsDraw(); });
+  $('#gsNext')?.addEventListener('click', () => { GS.i++; GS.end = 0; if (conSr) srGuarda(G); gsDraw(); });
+  if (conSr && G.i >= G.S.length) srFinEnlaza(G);
   if (nota && typeof depNotaEnlaza === 'function') depNotaEnlaza($('#lvBody'), db.athletes.find(x => x.id === G.aid), gsDraw);
   $('#gsCmj')?.addEventListener('click', () => { GS.live = true; $('#lvDlg').close(); firstCmj(); });
   $('#gsSave')?.addEventListener('click', () => {
     const min = Math.max(1, Math.round((Date.now() - GS.t0) / 6e4)), rpe = +$('#gsRpe').value;
-    db.sessions.push({ id: uid(), u: Date.now(), athlete: GS.aid, date: new Date().toISOString(), min, rpe, load: min * rpe, type: GS.type });
-    clearInterval(GS.iv); GS = null; persist(); $('#lvDlg').close(); refresh(); sonido('sesion'); alert(`Sesión guardada: ${min} min · RPE ${rpe} · carga ${min * rpe} UA.`);
+    const s = { id: uid(), u: Date.now(), athlete: GS.aid, date: new Date().toISOString(), min, rpe, load: min * rpe, type: GS.type };
+    if (conSr) { Object.assign(s, srSesion(G)); s.load = s.min * rpe; }
+    db.sessions.push(s); clearInterval(GS.iv); GS = null; persist();
+    if (conSr) { srGuardada(G, s); refresh(); sonido('sesion'); return; }
+    $('#lvDlg').close(); refresh(); sonido('sesion'); alert(`Sesión guardada: ${min} min · RPE ${rpe} · carga ${min * rpe} UA.`);
   });
 }
 function todaySug(a) {
@@ -4852,6 +4869,7 @@ function renderEquipoHoy(on, AL) {
       const comp = db.events.filter(e => e.type === 'Competición' && !e.mt?.fin && dayKey(e.date) >= td && A.some(x => evToca(e, x))).sort((x, y) => x.date < y.date ? -1 : 1)[0];
       if (comp) { const dd = Math.round((Date.parse(dayKey(comp.date) + 'T12:00') - Date.parse(td + 'T12:00')) / 864e5);
         L.push(`<li>${ic('trofeo')}<span><span>Próxima competición:</span> ${comp.name ? `<b translate="no">${esc(comp.name)}</b>` : '<b>Competición</b>'} <span>${dd === 0 ? 'hoy' : dd === 1 ? 'mañana' : `en ${dd} días`}</span></span></li>`); }
+      if (typeof srHoy === 'function') L.push(srHoy(A));   // quién no registró la sesión de ayer y quién entrenó más duro (registro.js)
       if (typeof mqHoy === 'function') L.push(mqHoy(A));   // cuántos pagaron la mensualidad (solo el entrenador principal)
       const nombre = g ? `<b translate="no">${esc(g.name)}</b>` : `<b>${nm}</b>`, aviso = al.length ? `<em class="hEqAl">${al.length} ${al.length === 1 ? 'alerta' : 'alertas'}</em>` : '';
       return `<details class="hEqT" data-heqg="${esc(id)}"${HEQ_OPEN.has(id) ? ' open' : ''}><summary><span class="av sm">${g ? avHtml(g.foto, g.name) : ic('equipo')}</span>${nombre}<span class="mut">${k} ${k === 1 ? 'atleta' : 'atletas'}</span>${aviso}<svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>`
@@ -4902,7 +4920,7 @@ function renderHome() {
   // racha: semanas seguidas (lunes a domingo) con algún registro; marcas personales de los últimos 14 días
   const wk = t => Math.floor((Date.parse(t) / 864e5 + 3) / 7), WK = new Set([db.jumps, db.sprints, TS, db.sessions, db.wellness].flatMap(L => L.filter(mine).map(x => wk(x.date))));
   let streak = 0, w = wk(new Date().toISOString()); if (!WK.has(w)) w--; while (WK.has(w)) streak++, w--;
-  const MS = metrics(a.id).filter(m => !m.last && m.up != null), SH = [];
+  const MS = metrics(a.id).filter(m => !m.last && m.up != null && !m.est), SH = [];
   const prs = MS.map(m => { const p = dailyBest(m), vs = p.map(x => x.v), best = m.up ? Math.max(...vs) : Math.min(...vs), i = vs.indexOf(best);
     if (!(i > 0 && Date.now() - Date.parse(p[i].day) < 14 * 864e5)) return '';
     SH.push({ t: m.label, v: fx(best, m.dec, m.unit), s: 'Marca personal' }); return `<button data-hsh="${SH.length - 1}" aria-label="Compartir ${esc(m.label)}"><svg class="ic t au" aria-hidden="true"><use href="#i-trofeo"/></svg>${esc(m.label)} <b>${fx(best, m.dec, m.unit)}</b></button>`; }).filter(Boolean);
@@ -4935,7 +4953,7 @@ function renderHome() {
   // primer uso: sin saltos, directo a medir un CMJ con la cámara
   const first = !db.jumps.some(mine); $('#hFirst').classList.toggle('hide', !first || esCoach() && athEj(a));   // sin atletas, lo primero es añadir uno
   $('#hFirst').onclick = () => { setMode('jump'); $('#type').value = 'CMJ'; $('#type').onchange(); $('#liveBtn').click(); };
-  $('#hToday').innerHTML = (first ? '' : blkTxt(a) + todaySug(a)) + (typeof entBoton === 'function' ? entBoton() : '');
+  $('#hToday').innerHTML = (typeof srMediasHtml === 'function' && !db.ro ? srMediasHtml() : '') + (first ? '' : blkTxt(a) + todaySug(a)) + (typeof entBoton === 'function' ? entBoton() : '');
   // sin cuenta y ya con datos: recordar que solo están en este teléfono (se puede posponer 30 días)
   const sinCta = noAcc() && !auth() && !roFam() && !document.body.classList.contains('ath') && (db.jumps.length + db.sprints.length + TS.length + db.sessions.length > 0)
     && !(Date.now() - +(localStorage.getItem('saltolab_ctaNo') || 0) < 30 * 864e5);
@@ -4969,7 +4987,7 @@ function renderHome() {
     so ? so.soma[1] : H3REF[1],
     isFinite(kgN / cmN) && kgN > 0 ? ectoHC(kgN, cmN) : so ? so.soma[2] : H3REF[2]] : null, cmN);
 }
-function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); renderEA(); renderCalor(); renderJov(); renderRecu(); renderVid(); renderHcd(); renderEnf(); if (typeof r1Dibuja === 'function') r1Dibuja(); if (typeof vwDibuja === 'function') vwDibuja(); } renderRemind(); renderWall(); }
+function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); renderEA(); renderCalor(); renderJov(); renderRecu(); renderVid(); renderHcd(); renderEnf(); if (typeof r1Dibuja === 'function') r1Dibuja(); if (typeof vwDibuja === 'function') vwDibuja(); if (typeof srDibuja === 'function') srDibuja(); } renderRemind(); renderWall(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -5052,6 +5070,17 @@ function evTo(d) {
 // la planificación viaja como texto JSON y se pinta en varias pantallas: nada de lo que traiga puede llevar marcas de HTML
 const cfgTxt = s => s.replace(/[<>"`]/g, c => ({ '<': '‹', '>': '›', '"': '”', '`': '’' })[c]);
 const cfgLimpia = x => typeof x === 'string' ? cfgTxt(x) : Array.isArray(x) ? x.map(cfgLimpia) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [cfgTxt(k), cfgLimpia(v)])) : x;
+// series anotadas dentro de una sesión: [{ ex, k (s, m), p: [series, rep mín, rep máx, reserva, kg], s: [[kg, repeticiones, en reserva, pedidas]] }]
+function ejLimpia(L) {
+  if (!Array.isArray(L)) return null; const n = (x, hi) => { if (x == null) return null; const v = num(x); return v >= 0 && v <= hi ? v : null; };
+  const R = L.slice(0, 16).map(e => {
+    if (!e || typeof e !== 'object') return null; const ex = String(e.ex ?? '').replace(/[<>"`]/g, '').trim().slice(0, 40);
+    const s = (Array.isArray(e.s) ? e.s : []).slice(0, 12).filter(x => Array.isArray(x) && n(x[1], 999) > 0).map(x => [n(x[0], 600) ?? 0, n(x[1], 999), n(x[2], 10), ...(n(x[3], 999) > 0 ? [n(x[3], 999)] : [])]);
+    if (!ex || !s.length) return null; const o = { ex, s }; if (e.k === 's' || e.k === 'm') o.k = e.k;
+    if (Array.isArray(e.p) && n(e.p[0], 200) > 0) o.p = [n(e.p[0], 200), n(e.p[1], 999) ?? 0, n(e.p[2], 999) ?? 0, n(e.p[3], 10), n(e.p[4], 600) ?? 0];
+    return o; }).filter(Boolean);
+  return R.length ? R : null;
+}
 function clean(kind, d, id, u) {
   if (!d || typeof d !== 'object' || !okId(id)) return null;
   const o = { id, u };
@@ -5164,7 +5193,7 @@ function clean(kind, d, id, u) {
     return o.metric && o.target !== undefined && o.start !== undefined ? o : null;
   }
   if (kind === 'wellness') return o.score >= 5 && o.score <= 25 ? o : null;
-  if (kind === 'session') { o.type = SESS_TYPES.includes(d.type) || AC_T.includes(d.type) ? d.type : 'Otro';
+  if (kind === 'session') { o.type = SESS_TYPES.includes(d.type) || AC_T.includes(d.type) ? d.type : 'Otro'; const ej = ejLimpia(d.ej); if (ej) o.ej = ej;
     if (/^(gps|gpx):[\w.:-]{1,80}$/.test(d.src ?? '')) { o.src = d.src;   // actividad con GPS: llega el resumen; la ruta se queda en el teléfono donde se grabó
       const obj = (v, ok) => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).slice(0, 40).filter(([k, x]) => ok(k) && num(x) > 0).map(([k, x]) => [k, num(x)]));
       o.splits = Array.isArray(d.splits) ? d.splits.slice(0, 300).map(q => [num(q?.[0]), num(q?.[1]) ?? null]).filter(q => q[0] > 0) : [];
@@ -5224,6 +5253,7 @@ function merge(rows) {
     const tomb = db.deleted.find(d => d.id === r.id), localU = (i >= 0 ? list[i].u : tomb?.u) ?? 0, u = +r.u;
     // la misma edición, guardada aquí por una versión sin clubes: solo le falta en qué club está
     if (r.kind === 'group' && u === localU && i >= 0 && list[i].club === undefined && okId(r.data?.club)) { list[i].club = r.data.club; changed = true; continue; }
+    if (r.kind === 'session' && u === localU && i >= 0 && !list[i].ej && r.data?.ej) { const ej = ejLimpia(r.data.ej); if (ej) { list[i].ej = ej; changed = true; } continue; }   // la guardó una versión sin series
     if (['post', 'kudo', 'cmt'].includes(r.kind) && u === localU && i >= 0 && !r.deleted) { const x = clean(r.kind, r.data, r.id, u); if (x && (x.athlete !== list[i].athlete || x.club !== list[i].club)) { list[i] = x; changed = true; } continue; }
     if (!(u > localU)) continue;   // gana la edición más reciente
     if (r.deleted) {
@@ -7220,6 +7250,17 @@ const SCI = [
     'Hopkins WG (2000). Measures of reliability in sports medicine and science. Sports Medicine, 30(1), 1–15.',
     'Hooper SL, Mackinnon LT (1995). Monitoring overtraining in athletes. Sports Medicine, 20(5), 321–327.',
     'Foster C, Florhaug JA, Franklin J, et al. (2001). A new approach to monitoring exercise training. Journal of Strength and Conditioning Research, 15(1), 109–115.']],
+  ['Registro de series y peso de la próxima sesión', 'Si completas todas las series con las repeticiones en reserva pedidas, la app sube 5 kg en piernas o 2,5 kg en el tren superior, nunca más del 10 %. Si no salen, repite o baja un 5 %. No sube con una lesión activa, enfermedad, semana de descarga o puesta a punto, ni si ese día llegas por debajo de lo normal. En menores de 18, como máximo el 80 % del 1RM. Las personas suelen quedarse cortas en cerca de 1 repetición al estimar cuántas les sobran.', [
+    'American College of Sports Medicine (2009). Progression models in resistance training for healthy adults. Medicine & Science in Sports & Exercise, 41(3), 687–708.',
+    'Helms ER, Cronin J, Storey A, Zourdos MC (2016). Application of the repetitions in reserve-based rating of perceived exertion scale for resistance training. Strength and Conditioning Journal, 38(4), 42–49.',
+    'Halperin I, Malleron T, Har-Nir I, et al. (2022). Accuracy in predicting repetitions to task failure in resistance exercise: a scoping review and exploratory meta-analysis. Sports Medicine, 52, 377–390.']],
+  ['Planeado frente a hecho', 'Criterio de Ímpetu: un día fue más duro o más suave de lo previsto si el RPE se separó 2 puntos o más, o la carga (minutos × RPE) un 30 % o más. Atletas y entrenadores no siempre perciben igual el esfuerzo, sobre todo en los días suaves.', [
+    'Foster C, Florhaug JA, Franklin J, et al. (2001). A new approach to monitoring exercise training. Journal of Strength and Conditioning Research, 15(1), 109–115.',
+    'Brink MS, Frencken WGP, Jordet G, Lemmink KAPM (2014). Coaches’ and players’ perceptions of training dose: not a perfect match. International Journal of Sports Physiology and Performance, 9(3), 497–502.',
+    'Inoue A, dos Santos Bunn P, do Carmo EC, Lattari E, da Silva EB (2022). Internal training load perceived by athletes and planned by coaches: a systematic review and meta-analysis. Sports Medicine – Open, 8, 35.']],
+  ['¿Funcionó la etapa?', 'Compara la media de hasta 3 días medidos al empezar la etapa con la de hasta 3 al terminar. Dice «de verdad» solo si el cambio supera el error típico (con 5 días medidos o más) y, en el CMJ, también lo que varía entre saltos del mismo día. El 1RM estimado tiene que cambiar además más de lo que vale 1 repetición (3,3 %). Es un antes y después: no prueba que el plan sea la causa.', [
+    'Hopkins WG (2000). Measures of reliability in sports medicine and science. Sports Medicine, 30(1), 1–15.',
+    'Weir JP (2005). Quantifying test-retest reliability using the intraclass correlation coefficient and the SEM. Journal of Strength and Conditioning Research, 19(1), 231–240.']],
   ['Progreso: cambio real o ruido', 'Error típico = desviación estándar de las diferencias entre días seguidos ÷ √2. El último valor se compara con el promedio de los 3 anteriores: si la diferencia es menor que el error típico, puede ser ruido de medición.', [
     'Hopkins WG (2000). Measures of reliability in sports medicine and science. Sports Medicine, 30(1), 1–15.',
     'Turner A, Brazier J, Bishop C, Chavda S, Cree J, Read P (2015). Data analysis for strength and conditioning coaches: using Excel to analyze reliability, differences, and relationships. Strength and Conditioning Journal, 37(1), 76–83.']],
@@ -8682,7 +8723,7 @@ $$('nav button').forEach(b => b.addEventListener('click', showGuideV));
 // ---------- índice de herramientas: una a la vez, por categorías y con buscador ----------
 const TOOL_CATS = [
   ['Atleta y salud', ['Composición corporal', 'Somatotipo', 'Bienestar diario', 'Molestias semanales', 'Ciclo menstrual', 'Energía y nutrición diaria', 'Energía disponible', 'Maduración', 'Carga sana en jóvenes', 'Tasa de sudoración', 'Variabilidad de la frecuencia', 'Sueño, pulso y VFC del reloj', 'Enfermedades', 'Registro de lesiones', 'Salud antes de entrenar']],
-  ['Fuerza y potencia', ['Fuerza máxima', 'Test directo de 1RM', 'Velocidad sin peso', 'Fuerza relativa', 'Índices de salto', 'Saltos en un video de partido', 'Salto horizontal', 'Lanzamiento de disco', 'Prensión manual', 'Calculadora de discos']],
+  ['Fuerza y potencia', ['Registro de series', 'Fuerza máxima', 'Test directo de 1RM', 'Velocidad sin peso', 'Fuerza relativa', 'Índices de salto', 'Saltos en un video de partido', 'Salto horizontal', 'Lanzamiento de disco', 'Prensión manual', 'Calculadora de discos']],
   ['Velocidad y resistencia', ['Zonas de frecuencia', 'Test de Cooper', 'Ritmo, velocidad', 'Course Navette', '30-15 IFT', 'Intervalos según velocidad', 'Test RAST', 'Test Bronco', 'Tiempo de reacción']],
   ['Movimiento y vuelta al deporte', ['Tu deporte', 'Vídeos para el entrenador', 'Valoración del aterrizaje', 'Vuelta al deporte', 'Y-Balance', 'Movilidad', 'Copenhagen y puente', 'Calentamiento preventivo']],
   ['Planificación y carga', ['Carga de entrenamiento', 'Carga por RPE', 'Planificador semanal', 'Calendario de temporada', 'Plantillas de rutinas', 'Recordatorios', 'Día de competición', 'Recuperación con evidencia', 'Calor y altitud', 'Importar actividades del reloj']],
@@ -8700,6 +8741,7 @@ function toolView() {
   $('#toolAth').classList.toggle('hide', !toolSel || NO_ATH.includes(toolSel.cat) || toolSel.t === 'Tu deporte');
   TOOLS.forEach(x => x.c.classList.toggle('hide', x !== toolSel));
   if (toolSel?.t.startsWith('Test directo de 1RM') && typeof r1Dibuja === 'function') r1Dibuja();
+  if (toolSel?.t === 'Registro de series') { if (typeof srDibuja === 'function') srDibuja(); else modsCarga().then(() => typeof srDibuja === 'function' && srDibuja()); }
   if (toolSel?.t.startsWith('Velocidad sin peso')) { if (typeof vwDibuja === 'function') vwDibuja(); else modsCarga().then(() => typeof vwDibuja === 'function' && vwDibuja()); }
   if (toolSel?.t === 'Tu deporte') { if (typeof depDibuja === 'function') depDibuja(); else modsCarga().then(() => typeof depDibuja === 'function' && depDibuja()); }
   rcMira();
@@ -8729,6 +8771,7 @@ const TOOL_D = {   // ícono y para qué sirve cada herramienta (por el comienzo
   'Registro de lesiones': ['curita', 'Lesiones, días de baja y vuelta al entrenamiento.'],
   'Fuerza máxima': ['pesa', '1RM estimado a partir de repeticiones.'],
   'Test directo de 1RM': ['pesa', 'Guía paso a paso: calentamiento, intentos y descansos; guarda el 1RM para las rutinas.'],
+  'Registro de series': ['pesa', 'Anota kilos y repeticiones, y mira el peso de la próxima vez.'],
   'Velocidad sin peso': ['rayo', 'Velocidad de cada repetición y pérdida en la serie, con el propio cuerpo y la cámara.'],
   'Fuerza relativa': ['pesa', 'Puntaje DOTS para comparar atletas de distinto peso.'],
   'Índices de salto': ['rayo', 'Índice de elasticidad: el CMJ frente al SJ.'],
@@ -9325,7 +9368,7 @@ function renderCoachCard() {
       return `<tr><td>${esc(ex)}</td><td>${sets} × ${esc(reps)}</td><td>${pct ? (rm ? `<b>${fx(CALC.round25(rm.kg * pct / 100), 1, 'kg')}</b>` : fx(pct, 0, '% 1RM')) : ''}</td></tr>`; }).join('')}</tbody></table>`; };
   $('#ccToday').innerHTML = !today ? '<p class="mut" style="margin:0">Hoy no tienes nada planificado.</p>'
     : today.type === 'Descanso' ? '<p style="margin:0"><b>Hoy: descanso.</b></p>'
-    : `<p style="margin:0"><b>Hoy: ${esc(today.type)}</b>${today.min ? ` · ${today.min} min` : ''}${today.rpe ? ` · esfuerzo objetivo ${today.rpe}/10` : ''}</p>${rtHTML(today)}${typeof entBoton === 'function' ? entBoton() : ''}`
+    : `<p style="margin:0"><b>Hoy: ${esc(today.type)}</b>${today.min ? ` · ${today.min} min` : ''}${today.rpe ? ` · esfuerzo objetivo ${today.rpe}/10` : ''}</p>${rtHTML(today)}${!done && today.type === 'Fuerza' && typeof srDibuja === 'function' ? `<div class="vBtns izq"><button data-srhoy class="mark set"><svg class="ic t" aria-hidden="true"><use href="#i-play"/></svg><span>Empezar y anotar las series</span></button></div>` : ''}${typeof entBoton === 'function' ? entBoton() : ''}`
       + (done ? '<p style="margin:8px 0 0;color:var(--acc);font-weight:600">Sesión de hoy enviada ✓</p>'
         : `<div class="row" style="align-items:flex-end"><label>Minutos<input type="number" id="ccMin" min="1" inputmode="numeric" value="${today.min || ''}" style="width:80px"></label>
            <label>¿Qué tan duro fue? (RPE)<select id="ccRpe">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<option${n === (today.rpe || 5) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>

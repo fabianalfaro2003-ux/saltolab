@@ -24,7 +24,7 @@ function icaDatos(a) {
   const J = {}; db.jumps.filter(j => mia(j) && j.type === 'CMJ' && !(j.load > 0) && hace(j, 60)).forEach(j => { const d = dayKey(j.date); J[d] = Math.max(J[d] ?? 0, j.h); });
   const jd = Object.keys(J).sort().slice(-8); if (jd.length) D.salto_cmj_cm = jd.map(d => ({ dia: d, mejor: n1(J[d]) }));
   // otras marcas de los últimos 60 días: la última y la mejor de antes (sin peso, grasa ni notas de técnica)
-  const M = metrics(a.id).filter(m => m.up != null && !/^(Altura CMJ|Peso|% grasa|Masa magra|IMC|Cintura|Bienestar|VFC|Técnica)/.test(m.label)).map(m => {
+  const M = metrics(a.id).filter(m => m.up != null && !m.reg && !/^(Altura CMJ|Peso|% grasa|Masa magra|IMC|Cintura|Bienestar|VFC|Técnica)/.test(m.label)).map(m => {
     const P = dailyBest(m), u = P.at(-1), an = P.slice(0, -1).map(x => x.v); if (!u || Date.now() - Date.parse(u.day) > 60 * 864e5) return null;
     return { prueba: m.label, dia: u.day, valor: +u.v.toFixed(m.dec), mejor_anterior: an.length ? +(m.up ? Math.max(...an) : Math.min(...an)).toFixed(m.dec) : undefined, unidad: m.unit || undefined, mejor_si: m.up ? 'sube' : 'baja' }; }).filter(Boolean)
     .sort((x, y) => x.dia < y.dia ? 1 : -1).slice(0, 6); if (M.length) D.otras_marcas = M;

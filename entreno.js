@@ -589,7 +589,7 @@ function entHoyHtml() {
   const td = dayKey(Date.now()), st = entSt(), nivel = st.nivel, ctx = entFaseDe(a, td), sp = SPORTS[sportOf(a)];
   const p = db.plans.find(x => x.id === planId(td, a.id)), done = db.sessions.some(x => x.athlete === a.id && dayKey(x.date) === td);
   const yo = perf === 'atleta' || a.id === selfId(), quien = yo ? 'tú' : a.name;
-  let h = `<div class="entCab"><div><small>${esc(eFecha(td, { weekday: 'long', day: 'numeric', month: 'long' }))}</small><h2>${yo ? 'Tu entrenamiento de hoy' : `Hoy de ${esc(a.name)}`}</h2></div>`
+  let h = (typeof srAvisoEtapa === 'function' ? srAvisoEtapa(a) : '') + `<div class="entCab"><div><small>${esc(eFecha(td, { weekday: 'long', day: 'numeric', month: 'long' }))}</small><h2>${yo ? 'Tu entrenamiento de hoy' : `Hoy de ${esc(a.name)}`}</h2></div>`
     + `<label class="entNiv">Nivel<select id="entNivel">${Object.entries(ENT_NIV).map(([k, [n]]) => `<option value="${k}"${k === nivel ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>`;
   if (!sp) h += `<p class="entAviso">${entIco('alerta', 'aw')}Elige ${yo ? 'tu deporte' : 'su deporte'} para que los ejercicios se adapten. <button data-edep class="entMini">Elegir deporte</button></p>`;
   if (ctx) h += `<div class="entFase" style="--fc:${ENT_FASES[ctx.f].c}"><p>${entChip(ctx.f)}${ctx.desc ? '<span class="entChip" style="--fc:#8fa39a">Semana de descarga</span>' : ''}${ctx.sem ? `<small>Semana ${ctx.sem} de ${ctx.tot} · mesociclo ${ctx.meso}</small>` : ''}</p>${ctx.bl && entBl(ctx.G?.mod)?.[ctx.f] ? `<p><b>${esc(entTx(entBl(ctx.G.mod)[ctx.f][0]))}.</b> ${esc(entBl(ctx.G.mod)[ctx.f][2])}</p>` : `<p><b>${esc(entFz(ctx.G?.mod, ctx.f).que)}.</b> ${esc(entFz(ctx.G?.mod, ctx.f).por)}</p>`}${ctx.pd ? `<p class="mut">${ctx.pd === 'E' ? 'Semana específica: más corta e intensa, parecida a competir.' : 'Semana general: más volumen y esfuerzo moderado.'}</p>` : ''}${ctx.desc ? `<p class="mut">${ENT_DESC}</p>` : ''}</div>`;
@@ -675,6 +675,7 @@ function entPlanHtml() {
     + `<div class="vBtns izq"><button class="mark set" id="entVer">Ver el plan</button>${guardado ? '<button id="entQuitar">Quitar el macrociclo</button>' : ''}</div>`;
   if (ENT.msg) h += `<p class="entMsg">${ENT.msg}</p>`;
   const G = ENT.prev || (guardado && entGenCache(guardado));
+  if (!ENT.prev && typeof srBloqueHtml === 'function') h += srBloqueHtml(f.para);   // ¿funcionó la etapa? (registro.js)
   if (G) h += entVista(G, !ENT.prev && !!guardado);
   return h;
 }
@@ -686,7 +687,7 @@ function entPlanAtleta(a) {
   return `<div class="entCab"><div><small>Tu plan</small><h2>Lo planifica tu entrenador</h2></div></div><p class="mut">Tu entrenador arma tu temporada y aquí la ves explicada. Cada día, en «Hoy», tienes la sesión paso a paso.</p>`
     + `<h3 class="entH3">Próximas 8 semanas</h3><div class="entBarras">${W.map(w => `<div><span style="height:${Math.round(w.ua / mx * 100)}%"></span><small>${esc(eFecha(w.l))}</small><b>${w.n}</b></div>`).join('')}</div>`
     + `<p class="mut">Cada barra es la carga de la semana (minutos × esfuerzo) y el número, las sesiones. Que unas semanas sean más bajas es a propósito: así el cuerpo asimila el trabajo.</p>`
-    + (W.every(w => !w.n) ? '<p>Todavía no hay sesiones planificadas.</p>' : '');
+    + (W.every(w => !w.n) ? '<p>Todavía no hay sesiones planificadas.</p>' : '') + (typeof srBloqueHtml === 'function' ? srBloqueHtml('a:' + a.id) : '');
 }
 function entVista(G, aplicado) {
   const o = G.o, n = G.S.length, mx = Math.max(...G.S.map(s => s.ua), 1), Wd = 12, X0 = 26, H = 110, top = 18;
@@ -814,15 +815,15 @@ function entGuiada(a) {
   const td = dayKey(Date.now()), p = db.plans.find(x => x.id === planId(td, a.id)); if (!p) return;
   const st = entSt(), S = entSesion(p, a, entFaseDe(a, td), st.nivel), rt = p.rt && db.routines.find(r => r.id === p.rt);
   const rows = rt ? rt.rows.map(([ex, s, r, pc]) => [ex, `${s} × ${r}${pc ? ` al ${pc} % del 1RM` : ''}`, 120]) : S.rows;
-  const paso = ([ex, d, s]) => [ex, `${ejFoto(ex)}${ejVideo(ex)}<b>${esc(d)}</b><br>${esc(ENT_EJ[ex] || '')}${s ? `<br><span class="mut">Descanso entre series: ${s >= 120 ? s / 60 + ' min' : s + ' s'}.</span>` : ''}`, s >= 60 ? Math.round(s / 60) * 60 : 0];
+  const sr = typeof srTxt === 'function' && (rt || p.type === 'Fuerza');   // con series que anotar (registro.js)
+  if (typeof srPend === 'function' && srPend(a)) return;
+  const paso = ([ex, d, s], i) => [ex, `${ejFoto(ex)}${ejVideo(ex)}<b>${esc(d)}</b><br>${esc(ENT_EJ[ex] || '')}${s ? `<br><span class="mut">Descanso entre series: ${s >= 120 ? s / 60 + ' min' : s + ' s'}.</span>` : ''}`, s >= 60 ? Math.round(s / 60) * 60 : 0, 0, '', !sr ? undefined : rt ? srRt(a, rt.rows[i], p.rpe) : srTxt(a, [ex, d, s], p.rpe) || undefined];
   if (GS?.aid !== a.id || GS.ent !== td) GS = { aid: a.id, ent: td, type: p.type, t0: Date.now(), i: 0, end: 0, S: [
     ...(S.warm ? [['Calentamiento', 'Trote suave, movilidad de cadera y tobillos, y 3–4 aceleraciones progresivas.', 600]] : []),
     ...(['Fuerza', 'Pliometría', 'Velocidad'].includes(p.type) ? [['CMJ de control', '3 saltos con la cámara. Si bajan más de lo normal, la app te avisa y conviene bajar la carga.', 0, 1]] : []),
     ...rows.map(paso),
     ...(S.warm ? [['Vuelta a la calma', '5 min muy suaves y estiramientos suaves.', 300]] : [])] };
-  gsDraw(); if (!$('#lvDlg').open) $('#lvDlg').showModal();
-  clearInterval(GS.iv); GS.iv = setInterval(() => { if (!GS || !$('#lvDlg').open) return; const c = $('#gsClk'), cd = $('#gsCd'); if (c) c.textContent = mmss((Date.now() - GS.t0) / 1000);
-    if (cd && GS.end) { const left = (GS.end - Date.now()) / 1000; cd.textContent = mmss(Math.max(0, left)); if (left <= 0) { GS.end = 0; navigator.vibrate?.([300, 100, 300]); say('Tiempo', true); } } }, 500);
+  gsAbre();
 }
 // botón en la pantalla Hoy y en la tarjeta del entrenador
 function entBoton() { return `<div class="entB"><button data-ent>${entIco('brujula')}${perf === 'coach' || esCoach() ? 'Entrenador: qué toca hoy y cómo darlo' : 'Tu entrenador: qué toca y cómo hacerlo'}</button><button data-ica>${entIco('rayo')}Pregunta al entrenador (IA)</button></div>`; }
