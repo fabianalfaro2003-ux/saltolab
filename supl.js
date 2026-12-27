@@ -75,7 +75,7 @@ function supDosis(a) {
   return {
     kg, prot, protKg: prot / kg, comida, nCom,
     creCarga: 0.3 * kg, creToma: 0.3 * kg / 4, creMant: Math.min(5, Math.max(3, supR(0.03 * kg, 0.5))),
-    cafBaja: supR(3 * kg, 10), cafAlta: Math.min(supR(6 * kg, 10), 400),
+    cafBaja: Math.min(supR(3 * kg, 10), 200),   // de una vez, hasta 200 mg (EFSA 2015)
     balD, balN, balToma: balD / balN,
     bic: supR(0.3 * kg, 0.5), bicMin: supR(0.2 * kg, 0.5), bicSodio: 0.3 * kg * 0.274, bicDia: supR(0.4 * kg, 0.5), bicDiaToma: supR(0.4 * kg / 3, 0.5),
     choPre1: Math.round(kg), choPre4: Math.round(4 * kg), choCarga1: supR(10 * kg, 10), choCarga2: supR(12 * kg, 10), choRec: Math.round(1.1 * kg) };
@@ -92,7 +92,7 @@ function supPlanDia(a, t, p, D, dd) {
   const h = supMin(p.hora), dur = supDur(), u = p.usa, I = [], ent = t !== 'D', carga = supCarga(p, dd), post = h + dur + 30;
   if (ent && u.nit && t === 'C') I.push([h - 150, 'matraz', 'Nitratos', `<span>Unos 400 mg de nitrato (5–9 mmol), por ejemplo un «shot» concentrado de remolacha, 2–3 h antes.</span>`]);
   if (ent && u.bic && t === 'C') I.push([h - 150, 'matraz', 'Bicarbonato', `<b>${fx(D.bic, 1, 'g')}</b> <span>(0,3 g/kg) con una comida rica en carbohidratos, entre 1 y 3 h antes. Solo si ya lo probaste en un entrenamiento.</span>`]);
-  if (ent && u.caf) I.push([h - 60, 'rayo', 'Cafeína', `<b>${fx(D.cafBaja, 0, 'mg')}</b> <span>(3 mg/kg) unos 60 min antes.</span> ${t === 'E' ? '<span>En entrenamientos, solo en las sesiones más importantes.</span>' : ''}${h >= 16 * 60 ? ' <span>La sesión es tarde: la cafeína puede quitarte el sueño, mejor poca o nada.</span>' : ''}`]);
+  if (ent && u.caf) I.push([h - 60, 'rayo', 'Cafeína', `<b>${fx(D.cafBaja, 0, 'mg')}</b> <span>unos 60 min antes.</span> ${t === 'E' ? '<span>En entrenamientos, solo en las sesiones más importantes.</span>' : ''}${h >= 14 * 60 ? ' <span>La sesión es tarde para la cafeína: puede quitarte el sueño, mejor poca o nada.</span>' : ''}`]);
   if (ent && u.cho && t === 'C') I.push([h - 180, 'nutri', 'Comida antes de competir', `<b>${fx(D.choPre1, 0)}–${fx(D.choPre4, 0, 'g')}</b> <span>de carbohidratos (1–4 g/kg) entre 1 y 4 h antes: cuanto más cerca de la prueba, menos cantidad. Arroz, pasta, arepa, pan o fruta, con poca grasa y poca fibra.</span>`]);
   if (ent && u.col) I.push([h - 45, 'matraz', 'Colágeno', `<span>15 g de gelatina o colágeno con unos 50 mg de vitamina C (medio vaso de jugo de naranja), 30–60 min antes de la sesión.</span>`]);
   if (ent && dur > 60) { const hs = dur / 60, alto = dur > 150;
@@ -106,7 +106,7 @@ function supPlanDia(a, t, p, D, dd) {
       : [8 * 60, 'matraz', 'Creatina', `<b>${fx(D.creMant, 1, 'g')}</b> <span>con el desayuno o con cualquier comida. Los días de descanso también se toma.</span>`]);
   }
   if (u.pro) I.push([null, 'nutri', 'Proteína en el día', `<b>${D.nCom} × ${fx(D.comida, 0, 'g')}</b> <span>en comidas cada 3–4 h, hasta unos</span> <b>${fx(D.prot, 0, 'g')}</b> <span>en el día.</span>`]);
-  if (u.om3) I.push([null, 'corazon', 'Omega-3', `<span>1–2 g de EPA + DHA con una comida (mira la etiqueta: no es lo mismo que el total de aceite de pescado).</span>`]);
+  if (u.om3) I.push([null, 'corazon', 'Omega-3', `<span>1 g de EPA + DHA con una comida (mira la etiqueta: no es lo mismo que el total de aceite de pescado).</span>`]);
   if (u.cer && t === 'C') I.push([null, 'matraz', 'Cereza ácida', `<span>30 ml de concentrado (o unos 240 ml de jugo) 2 veces al día, desde 4–5 días antes hasta 2–3 días después de competir.</span>`]);
   if (u.bal) I.push([null, 'matraz', 'Beta-alanina', `<b>${D.balN} × ${fx(D.balToma, 1, 'g')}</b> <span>con las comidas (cada 3–4 h), también los días de descanso.</span>`]);
   if (u.pro && (!ent || post <= 21 * 60)) I.push([22 * 60, 'luna', 'Antes de dormir', `<span>30–40 g de proteína de digestión lenta: yogur griego, leche, kumis, cuajada o queso.</span>`]);
@@ -132,12 +132,12 @@ function supFichas(D, p) {
       '<span>Puede subir 1–2 kg de peso por agua dentro del músculo. Tomas grandes de una vez pueden dar molestias de estómago: repártelas. Es segura en adultos sanos; si tienes una enfermedad del riñón o tomas medicamentos, consulta antes. En embarazo no hay estudios que confirmen que es segura: no la tomes sin tu médico.</span>',
       'ISSN, Kreider 2017; Antonio 2025; Burke 2023; COI 2018'],
     ['caf', 'A', 'Cafeína',
-      `<p>${fo(`3 mg × ${fx(D.kg, 0)} kg`, fx(D.cafBaja, 0, 'mg'))} <span>para empezar; hasta 6 mg/kg</span> (<b>${fx(D.cafAlta, 0, 'mg')}</b>)<span>. Más de 6 mg/kg no ayuda más y da más efectos secundarios. No pases de 400 mg en el día.</span></p>
+      `<p>${3 * D.kg > 200 ? `<b>${fx(D.cafBaja, 0, 'mg')}</b>` : fo(`3 mg × ${fx(D.kg, 0)} kg`, fx(D.cafBaja, 0, 'mg'))} <span>de una vez, y nunca más de 200 mg. A mucha gente le basta con 2 mg/kg. En todo el día, contando el café, no pases de 400 mg.</span></p>
        <p class="mut"><span>Una taza grande de café filtrado (240 ml) tiene unos 95 mg, pero varía mucho de un café a otro.</span></p>`,
       '<span>Unos 60 min antes de competir o de una sesión clave. Los días de descanso no hace falta.</span>',
       '<span>Resistencia, deportes de equipo y esfuerzos intensos: cansa menos y mejora la concentración.</span>',
-      '<span>Puede dar nervios, temblor, palpitaciones y dormir peor: evítala en las 6 h antes de dormir. Si tienes problemas de corazón, tensión alta o ansiedad, o estás embarazada, consulta antes. Nada de bebidas energizantes ni preentrenos: a veces traen estimulantes prohibidos.</span>',
-      'ISSN, Guest 2021; COI 2018'],
+      '<span>Puede dar nervios, temblor, palpitaciones y dormir peor: un café, al menos 9 h antes de dormir; una dosis de 200 mg, unas 13 h. Si tienes problemas de corazón, tensión alta o ansiedad, consulta antes. En embarazo o lactancia, no la uses para rendir: el máximo del día es 200 mg contando el café. Nada de bebidas energizantes ni preentrenos: a veces traen estimulantes prohibidos.</span>',
+      'ISSN, Guest 2021; EFSA 2015; Gardiner 2023'],
     ['bal', 'A', 'Beta-alanina',
       `<p>${fo(`${fx(0.065, 3)} g × ${fx(D.kg, 0)} kg`, fx(D.balD, 1, 'g'))} <span>al día (entre 3,2 y 6,4 g), en</span> <b>${D.balN}</b> <span>tomas de</span> <b>${fx(D.balToma, 1, 'g')}</b> <span>(máximo 1,6 g por toma).</span></p>`,
       '<span>Todos los días durante al menos 4 semanas (mejor 10–12), con las comidas. No sirve tomarla solo antes de entrenar.</span>',
@@ -177,10 +177,10 @@ function supFichas(D, p) {
       '<span>Una revisión de 19 estudios (Bischof 2024) lo ve útil, pero con certeza baja. Elige productos sin azúcar añadido. Una gelatina de caja tiene mucho azúcar: mejor la gelatina sin sabor.</span>',
       'Bischof 2024; Shaw 2017; AIS (grupo B)'],
     ['om3', 'B', 'Omega-3 (aceite de pescado)',
-      '<p><span>1–2 g de EPA + DHA al día. Primero la comida: pescado azul (sardina, atún, salmón o trucha) 2 veces por semana. Mira la etiqueta: 1 g de aceite de pescado suele traer solo unos 0,3 g de EPA + DHA.</span></p>',
+      '<p><span>Hasta 1 g de EPA + DHA al día; más, solo si te lo indica un médico. Primero la comida: pescado azul (sardina, atún, salmón o trucha) 2 veces por semana. Mira la etiqueta: 1 g de aceite de pescado suele traer solo unos 0,3 g de EPA + DHA.</span></p>',
       '<span>Todos los días, con una comida que tenga grasa, durante varias semanas.</span>',
       '<span>Podría ayudar a la recuperación, al dolor muscular y a la salud del cerebro tras golpes, pero los resultados no son claros.</span>',
-      '<span>Puede dar sabor a pescado o molestias de estómago. Si tomas anticoagulantes o te van a operar, consulta antes.</span>',
+      '<span>Puede dar sabor a pescado o molestias de estómago. En personas con riesgo del corazón, dosis de más de 1 g al día se asociaron a más arritmias (Gencer 2021): con arritmia, una enfermedad del corazón, anticoagulantes o una operación cerca, consulta antes.</span>',
       'ISSN, Jäger 2025; Philpott 2019; AIS (grupo B)'],
     ['cer', 'B', 'Cereza ácida y polifenoles',
       '<p><span>30 ml de concentrado de cereza ácida (o unos 240 ml de jugo) 2 veces al día. No depende del peso.</span></p>',
