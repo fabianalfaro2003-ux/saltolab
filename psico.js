@@ -118,14 +118,16 @@ function psiPrivTxt() {
   if (perf === 'atleta') return coach() ? 'Tus respuestas son privadas. Al terminar eliges si compartes el resultado con tu entrenador; si no, solo se guarda en este teléfono.' : 'Tus respuestas son privadas: el resultado solo se guarda en este teléfono.';
   return 'El resultado se guarda en la ficha de este atleta, con sus demás datos del equipo. Sus compañeros no lo ven.';
 }
+// cada habilidad son 3 frases: una respuesta distinta mueve 11 puntos. Solo se marca como cambio lo que pasa de una respuesta
+const PSI_MIN = 22, PSI_CAM = 'Se marca un cambio a partir de 22 puntos. Uno más pequeño puede ser solo una respuesta distinta.';
 function psiBarras(s, prev) {
-  return `<div class="psiRes">${PSI_K.map(k => { const v = s[k], [cl, n] = psiNivel(v), d = prev ? v - prev[k] : null;
+  return `<div class="psiRes">${PSI_K.map(k => { const v = s[k], [cl, n] = psiNivel(v), d = prev && Math.abs(v - prev[k]) >= PSI_MIN ? v - prev[k] : null;
     return `<div class="psiFila"><span class="psiNom">${psiIco(PSI_DIM[k][2])}${PSI_DIM[k][0]}</span><span class="psiPista"><i class="${cl}" style="width:${Math.max(v, 3)}%"></i></span><b class="psiVal">${v}</b><small class="psiNiv ${cl}">${n}</small>${d ? `<small class="psiDif ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${d}</small>` : ''}</div>`; }).join('')}</div>`;
 }
 function psiResHtml(x, nuevo) {
   const s = x.s, H = psiDe(x.athlete), prev = H.find(y => y.date < x.date)?.s;
   const ord = [...PSI_K].sort((a, b) => s[b] - s[a]), fuertes = ord.slice(0, 2), flojas = ord.slice(-2).reverse().filter(k => s[k] < 70);
-  let h = (nuevo ? `<h3>Tu perfil mental</h3>` : '') + `<p class="psiMed"><span>Media</span> <b>${psiMedia(s)}</b> <span>de 100</span>${nuevo ? '' : ` <small class="mut">· ${psiFecha(x.date)}</small>`}</p>` + psiBarras(s, prev);
+  let h = (nuevo ? `<h3>Tu perfil mental</h3>` : '') + `<p class="psiMed"><span>Media</span> <b>${psiMedia(s)}</b> <span>de 100</span>${nuevo ? '' : ` <small class="mut">· ${psiFecha(x.date)}</small>`}</p>` + psiBarras(s, prev) + (prev ? `<p class="mut">${PSI_CAM}</p>` : '');
   h += `<div class="psiPar"><div><h4>${psiIco('medalla')}Puntos fuertes</h4><p>${psiLista(fuertes)}</p></div>`
     + `<div><h4>${psiIco('diana')}Para entrenar</h4><p>${flojas.length ? psiLista(flojas) : 'Todas las habilidades están en buen nivel. Mantenlas.'}</p></div></div>`;
   if (flojas.length) h += flojas.map(k => `<details class="psiTip"${nuevo ? ' open' : ''}><summary>${psiIco(PSI_DIM[k][2])}<span>Cómo mejorar: ${esc(PSI_DIM[k][0])}</span></summary><ul>${PSI_TIPS[k].map(t => `<li>${esc(t)}</li>`).join('')}</ul>${psiSab(PSI_SAB[k])}</details>`).join('');
@@ -185,12 +187,15 @@ function psiEquipoHtml() {
   return h;
 }
 
+// líneas de Colombia comprobadas el 27-12-2026 (directorio del Ministerio de Salud e ICBF); en otros países, el número de emergencias
+const PSI_LIN = [['106', 'Salud mental: gratis, las 24 horas'], ['123', 'Emergencias'], ['141', 'ICBF: si un niño o adolescente está en peligro o lo maltratan']];
+const psiLineas = () => `<p><b>En Colombia puedes llamar a:</b></p><ul class="lesUl psiLin">${PSI_LIN.map(([n, t]) => `<li><a href="tel:${n}" translate="no">${n}</a> <span>${t}</span></li>`).join('')}</ul>`;
 // --- cuándo pedir ayuda: el test no mide la salud mental ---
 function psiAyudaHtml() {
   return `<p>Este test mide habilidades para rendir, no la salud mental. Sentirse mal a veces es normal, pero hay señales que merecen hablar con alguien.</p>`
     + `<h3>Habla con un adulto de confianza o un profesional si durante más de 2 semanas</h3><ul class="lesUl"><li>Estás triste, irritable o sin ganas de nada, también fuera del deporte</li><li>Duermes mucho peor o comes muy distinto de lo normal</li><li>Los nervios o el miedo no te dejan disfrutar ni rendir</li><li>Te preocupa mucho tu peso o tu cuerpo</li><li>Dejas de ver a tus amigos o de hacer cosas que te gustaban</li><li>Usas alcohol u otras sustancias para sentirte mejor</li></ul>`
-    + `<div class="psiSos"><h3>${psiIco('alerta', 'aw')}Busca ayuda ya</h3><p>Si piensas en hacerte daño o en no seguir viviendo, o te preocupa alguien que lo dice, llama al número de emergencias de tu país o ve a urgencias. Hablar de ello es el primer paso y no estás solo.</p></div>`
-    + `<h3>Para entrenadores</h3><ul class="lesUl"><li>Pregunta «¿cómo estás?» y escucha sin juzgar.</li><li>No hagas de psicólogo: anima a buscar ayuda profesional y, con menores, habla con su familia.</li><li>Cuida el ambiente: no ridiculices errores ni hables del peso o del cuerpo de nadie.</li></ul>`
+    + `<div class="psiSos"><h3>${psiIco('alerta', 'aw')}Busca ayuda ya</h3><p>Si piensas en hacerte daño o en no seguir viviendo, o te preocupa alguien que lo dice, llama al número de emergencias de tu país o ve a urgencias. Hablar de ello es el primer paso y no estás solo.</p>${psiLineas()}</div>`
+    + `<h3>Para entrenadores</h3><ul class="lesUl"><li>Pregunta «¿cómo estás?» y escucha sin juzgar.</li><li>No hagas de psicólogo: anima a buscar ayuda profesional y, con menores, habla con su familia. Si el problema puede estar en casa, avisa antes a quien protege a los menores.</li><li>Cuida el ambiente: no ridiculices errores ni hables del peso o del cuerpo de nadie.</li></ul>`
     + `<p class="mut">Basado en la guía del Comité Olímpico Internacional sobre salud mental de deportistas (Reardon 2019).</p>` + psiSab('ayuda');
 }
 

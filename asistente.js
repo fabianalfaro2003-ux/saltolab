@@ -425,6 +425,11 @@ const ASIS_TX = {
   noEra: ['¿No era esto? Preguntar a la IA', 'Not what you meant? Ask the AI', 'Não era isso? Perguntar à IA'],
   opi: ['Contarle a quien hace Ímpetu que me falta esto', 'Tell the maker of Ímpetu I’m missing this', 'Contar a quem faz o Ímpetu que falta isto'],
   entrar: ['Entrar', 'Sign in', 'Entrar'], preg: ['Preguntar al asistente', 'Ask the assistant', 'Perguntar ao assistente'] };
+// quien escribe que quiere hacerse daño, o que alguien le hace daño, recibe ayuda y no un consejo de entrenamiento
+const ASIS_CRI = /suicid(ar|arme|arse|io|al|a)?\b(?! (run|drill|sprint))|suicide\b(?! (run|drill|sprint))|(quitar(me|se)|acabar con) (la|mi|su) vida|\b(matarme|matarse|autolesion\w*)\b|(no quiero|dejar de|sin ganas de) (seguir )?vivi(r|endo)\b|quiero morir|\bme (quiero|voy a) matar|(quiero|ganas de|pienso en|pensando en|voy a) hacer(me|se) dano|abusan? de mi\b|abuso sexual|(papa|mama|padre|madre|padrastro|entrenador\w*|profe\w*|novi[oa]|herman[oa]|companer[oa]) me (pega|golpea|maltrata|toca)\b|me (pega|golpea|maltrata) mi\b|me maltratan?\b|(kill|killing) (myself|himself|herself|themselves)|(want|wants) to die|(want to|wanting to|going to|thinking (of|about)) (hurt|harm)(ing)? myself|self.?harm|sexual(ly)? abuse|(dad|mom|father|mother|coach) (hits|beats|touches) me|(quero|quer) morrer|me matar|(quero|vou|penso em) me machucar|abusa de mim|(pai|mae|treinador\w*) me (bate|toca)\b/;
+Object.assign(ASIS_TX, {
+  cri: ['Siento que estés pasando por esto. No tienes que llevarlo a solas: habla hoy con alguien de confianza. Si hay peligro ahora, llama a emergencias.', 'I’m sorry you’re going through this. You don’t have to carry it alone: talk today to someone you trust. If there’s danger now, call emergency services.', 'Sinto que você esteja passando por isso. Não precisa carregar a sós: fale hoje com alguém de confiança. Se há perigo agora, ligue para a emergência.'],
+  criB: ['Ver a quién llamar', 'See who to call', 'Ver para quem ligar'] });
 const aT = k => aL(ASIS_TX[k]);
 let asisUlt = '';   // última pregunta sin respuesta en la guía (para la IA)
 function asisAbre(q) {
@@ -458,6 +463,7 @@ function asisPregunta(id) {
   if (!id) { inp.value = ''; asisBurbuja('tu', `<p translate="no">${esc(q)}</p>`); }
   const g = id && (ASIS_GUIA.find(x => x.id === id) ?? (ASIS_IDX ?? asisIndice()).find(x => x.g.id === id)?.g);
   if (g) { asisBurbuja('tu', `<p>${esc(aL(g.t))}</p>`); return asisRespuesta(g); }
+  if (ASIS_CRI.test(nrm(q))) return asisBurbuja('yo', `<p>${esc(aT('cri'))}</p><div class="asisGo"><button class="mark set" data-ago="psi:ayuda">${aT('criB')}</button></div>`);   // antes que cualquier otra respuesta, y sin mandarlo a la IA
   const r = asisBusca(q);
   if (asisBueno(r[0])) return asisRespuesta(r[0].d.g, r.slice(1, 4).filter(asisBueno).map(x => x.d.g.id), q);
   asisUlt = q;
