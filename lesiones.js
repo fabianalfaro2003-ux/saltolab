@@ -12,11 +12,14 @@ const LES_LIMB = [...LES_LOW, ...LES_UP];
 const LES_CHK = [
   ['ko', 'Perdió el conocimiento, aunque fuera un momento', ['cabeza', 'cuello']],
   ['symp', 'Dolor de cabeza, mareo, confusión, visión borrosa o no recuerda lo que pasó', ['cabeza']],
-  ['worse', 'Vómitos, convulsión, mucho sueño, dolor de cabeza que empeora o comportamiento extraño', ['cabeza']],
+  ['worse', 'Vómitos, convulsión, visión doble, mucho sueño, dolor de cabeza que empeora o está cada vez más agitado', ['cabeza']],
+  ['skull', 'Líquido claro o sangre por el oído, o un hundimiento en el cráneo', ['cabeza']],
   ['neck', 'Dolor en el cuello, u hormigueo o debilidad en brazos o piernas', ['cabeza', 'cuello']],
   ['pop', 'Se oyó o se notó un chasquido', LES_LIMB],
   ['swellFast', 'Se hinchó mucho en menos de 2 horas', LES_LIMB],
   ['noWeight', 'No puede apoyar ni dar 4 pasos seguidos', LES_LOW],
+  ['limp', 'Cojea al caminar', ['cadera', 'musloA', 'rodilla']],
+  ['testi', 'Dolor o hinchazón en un testículo', ['cadera']],
   ['noUse', 'No puede mover o usar la zona por el dolor', [...LES_UP, 'cuello']],
   ['deform', 'Se ve deformado, torcido o fuera de su sitio', LES_LIMB],
   ['bonePain', 'Duele mucho al presionar un punto del hueso', LES_LIMB],
@@ -35,7 +38,7 @@ const LES_CHK = [
   ['deep', 'Herida profunda o abierta, o que sangra tras 10 minutos de presión', null, 'herida'],
   ['dirty', 'Herida sucia, por mordedura o por un objeto oxidado', null, 'herida'],
   ['infect', 'Enrojecimiento que se extiende, calor, pus o fiebre', null, 'herida']];
-const lesChks = (z, m) => LES_CHK.filter(([, , zs, mm]) => (!zs || zs.includes(z)) && (!mm || mm === m));
+const lesChks = (z, m, sx) => LES_CHK.filter(([k, , zs, mm]) => !(k === 'testi' && sx === 'F') && (!zs || zs.includes(z)) && (!mm || mm === m));
 
 // --- fichas de cada tipo de lesión ---
 const LES_CAT = [
@@ -94,7 +97,11 @@ const LES_CAT = [
   { id: 'estres', g: 'Hueso', n: 'Fractura por estrés', what: 'Fisura del hueso por impactos repetidos al correr o saltar, sin un golpe concreto. Típica en tibia, metatarsianos y cadera. Hay más riesgo si se come poco para lo que se entrena o, en mujeres, si se pierde la regla.',
     signs: ['Dolor que aparece poco a poco y empeora con el impacto', 'Dolor en un punto concreto del hueso al presionar', 'Al final duele incluso en reposo o de noche'],
     first: ['Deja el impacto y consulta: puede necesitar una resonancia', 'Mantén la forma sin impacto: bici o piscina', 'Revisa si comes lo suficiente para lo que entrenas'],
-    time: '6–8 semanas la mayoría; algunas zonas (cadera, navicular) más.', doc: ['Siempre que haya un punto de dolor en el hueso que no se va'] },
+    time: '6–8 semanas la mayoría; algunas zonas (cadera, navicular) más.', doc: ['Siempre que haya un punto de dolor en el hueso que no se va', 'Dolor en la ingle o la cadera al correr o con cojera: el mismo día y sin apoyar esa pierna, porque puede ser el cuello del fémur'] },
+  { id: 'cadera', g: 'Hueso', nf: 1, n: 'Cadera en crecimiento (epifisiolisis)', what: 'En niños y adolescentes, la cabeza del fémur puede deslizarse por la zona donde el hueso crece. Es poco frecuente, sobre todo entre los 8 y los 15 años, pero muchas veces se confunde con un tirón y se descubre tarde.',
+    signs: ['Cojera, a veces desde hace semanas', 'Dolor en la cadera o la ingle, o solo en el muslo o la rodilla', 'Cuesta girar la pierna hacia dentro'],
+    first: ['Que no apoye esa pierna: muletas o silla de ruedas hasta que lo vea el médico', 'Al médico hoy mismo: necesita una radiografía de las dos caderas', 'No lo trates como un tirón de la ingle: a esas edades es raro'],
+    time: 'Suele necesitar cirugía. Cuándo volver al deporte lo decide el cirujano.', doc: ['Siempre, el mismo día', 'Si no puede apoyar la pierna: urgencias'] },
   { id: 'periostitis', g: 'Hueso', n: 'Dolor en la espinilla (periostitis tibial)', what: 'Dolor en el borde interno de la tibia por sobrecarga de carrera o saltos. Su nombre técnico es síndrome de estrés tibial medial.',
     signs: ['Dolor en una franja larga (más de 5 cm) del borde interno de la tibia', 'Duele al empezar a correr y a veces mejora al calentar'],
     first: ['Baja unas semanas la carrera y los saltos; mantén la forma con bici o piscina', 'Fortalece gemelo y sóleo y vuelve a correr poco a poco', 'Revisa el calzado y los cambios bruscos de superficie o de carga'],
@@ -157,9 +164,17 @@ const LES_PROB = {
 function lesEval(a) {
   const c = k => a.chk.includes(k), z = a.zone, m = a.mech;
   let lv = 1, today = false; const why = [], todo = [], doc = [];
+  const edad = +a.age || 0, nino = edad > 0 && edad < 17, poco = m === 'poco';
+  // posible hueso (no tendón ni músculo): aquí no vale entrenar con dolor. Schroeder 2024, Crunkhorn 2025
+  const hueso = poco && (LES_LOW.includes(z) || z === 'espalda') && (c('bonePain') || c('noWeight') || c('night') && ['pierna', 'pie', 'cadera', 'espalda', 'musloA', 'rodilla', 'tobillo'].includes(z) || z === 'cadera' && c('limp') || z === 'espalda' && c('archBack') && !(edad >= 30));
+  const roto = m !== 'herida' && (c('tiptoe') || !poco && ['bonePain', 'noWeight', 'noUse', 'snuff', 'mallet'].some(c) || m === 'carrera' && c('pop'));
+  const brazo = poco && (LES_UP.includes(z) || z === 'cuello') && (c('bonePain') || c('noUse'));
   const up = (l, t, hoy) => { lv = Math.max(lv, l); if (hoy) today = true; if (t && !why.includes(t)) why.push(t); };
   // 3: urgencias ahora
   if (c('ko') || c('worse')) up(3, 'Pérdida del conocimiento o síntomas graves tras un golpe en la cabeza');
+  if (c('skull')) up(3, 'Líquido o sangre por el oído, o un hundimiento en el cráneo, tras un golpe');
+  if (c('testi')) up(3, 'Dolor en un testículo: puede estar torcido, y cada hora cuenta para salvarlo');
+  if (nino && z === 'cadera' && c('noWeight')) up(3, 'Un niño o adolescente que no puede apoyar por dolor de cadera: hay que descartar ya que el hueso se haya desplazado');
   if (c('neck')) up(3, 'Dolor de cuello u hormigueo tras un golpe: puede estar afectada la columna');
   if (c('deform')) up(3, 'Deformidad: posible fractura o luxación');
   if (c('numb')) up(3, 'Hormigueo, adormecimiento o cambio de color: puede haber un nervio o la circulación afectados');
@@ -176,9 +191,11 @@ function lesEval(a) {
   if (z === 'muneca' && c('snuff')) up(2, 'Dolor en la base del pulgar: radiografía para descartar una fractura de escafoides');
   if (z === 'dedos' && c('mallet')) up(2, 'No estira la punta del dedo: posible dedo en martillo, necesita férula');
   if (z === 'hombro' && ['caida', 'golpe', 'torcedura'].includes(m) && (c('noUse') || c('pop'))) up(2, 'Posible luxación de hombro o fractura de clavícula', true);
+  if (z === 'cadera' && hueso) up(2, 'Dolor de cadera o ingle que fue apareciendo, con cojera, de noche o al apoyar: puede ser una fisura en el cuello del fémur, y seguir puede romperlo', true);
+  if (nino && z === 'cadera' && ['poco', 'carrera', 'torcedura'].includes(m) || nino && poco && c('limp')) up(2, 'En niños y adolescentes, un dolor de cadera, muslo o rodilla, sobre todo si cojean, puede venir del hueso de la cadera, que aún crece', c('limp'));
   if (c('bonePain')) up(2, 'Dolor fuerte al presionar el hueso: conviene descartar una fractura');
   if (c('noWeight') || c('noUse')) up(2, 'No puede apoyar o usar la zona');
-  if (m === 'poco' && (c('night') || c('bonePain')) && ['pierna', 'pie', 'cadera', 'espalda'].includes(z)) up(2, 'Dolor que aparece poco a poco y duele en el hueso o de noche: posible fractura por estrés');
+  if (hueso && !(z === 'espalda' && !c('night') && !c('bonePain'))) up(2, 'Dolor que aparece poco a poco y duele en el hueso o de noche: posible fractura por estrés');
   if (m === 'carrera' && ['musloA', 'musloP', 'pierna', 'cadera'].includes(z) && (c('pop') || c('bigBruise') || a.pain >= 7)) up(2, 'Señales de una rotura muscular moderada o mayor');
   if (c('giving') && z !== 'rodilla') up(2, 'La articulación falla o se bloquea');
   if (z === 'espalda' && c('legNerve')) up(2, 'Dolor que baja por la pierna con hormigueo o debilidad');
@@ -197,11 +214,13 @@ function lesEval(a) {
   if (z === 'hombro' && (c('noUse') || c('pop') || c('deform'))) pre(['Luxación de hombro o fractura de clavícula', 'luxacion']);
   if (z === 'muneca' && (c('snuff') || c('bonePain'))) pre(['Fractura de muñeca o de escafoides', 'fractura']);
   if (z === 'dedos' && c('mallet')) pre(['Dedo en martillo', 'dedo']);
-  if (m === 'poco' && (c('night') || c('bonePain')) && ['pierna', 'pie', 'cadera', 'espalda'].includes(z)) pre(z === 'espalda' ? ['Espondilólisis (fractura por estrés de una vértebra)', 'lumbalgia'] : ['Fractura por estrés', 'estres']);
+  if (hueso) pre(z === 'espalda' ? ['Espondilólisis (fractura por estrés de una vértebra)', 'lumbalgia'] : ['Fractura por estrés', 'estres']);
   if (m !== 'poco' && (c('bonePain') || c('deform')) && z !== 'muneca') pre(['Fractura', 'fractura']);
   if (c('deform') && LES_LIMB.includes(z)) pre(['Luxación', 'luxacion']);
+  if (nino && z === 'cadera' && m !== 'golpe' && m !== 'herida' || nino && poco && c('limp')) pre(['Cadera en crecimiento (epifisiolisis)', 'cadera']);
+  if (c('testi')) prob.length = 0;
   if (z === 'cabeza' && c('symp')) pre(['Posible conmoción cerebral', 'conmocion']);
-  if (m === 'herida' && prob[0][1] !== 'herida') pre(['Herida, raspón o ampolla', 'herida']);
+  if (m === 'herida' && !c('testi') && prob[0][1] !== 'herida') pre(['Herida, raspón o ampolla', 'herida']);
   if (['tobillo', 'pie', 'rodilla'].includes(z) && c('noWeight') && m !== 'poco' && !prob.some(p => p[1] === 'fractura')) prob.splice(1, 0, ['Fractura (hay que descartarla con una radiografía)', 'fractura']);
 
   // qué hacer ahora
@@ -211,11 +230,24 @@ function lesEval(a) {
     if (c('deep')) todo.push('Presiona la herida con una gasa o una tela limpia sin soltar.');
     if (c('deform') || c('numb')) todo.push('No intentes recolocar nada: inmoviliza la zona tal como está.');
     if (c('dvt')) todo.push('No masajees la pantorrilla.');
+    if (c('testi')) todo.push('No esperes a ver si se pasa: puede necesitar una operación en las próximas horas.');
+    if (z === 'cadera' && c('noWeight')) todo.push('Que no apoye esa pierna.');
     todo.push('No se queda sola hasta que llegue la ayuda.');
   } else {
     if (lv === 2) todo.push(today ? 'Que lo vea un médico hoy.' : 'Pide cita con un médico o fisioterapeuta en los próximos 1–3 días.');
     if (m === 'herida') todo.push('Lava con agua limpia y jabón.', 'Si sangra, presiona 10 minutos con una gasa.', 'Cubre con un apósito y cámbialo cada día.');
     else if (z === 'cabeza' && (m === 'golpe' || m === 'caida')) todo.push('No vuelve a jugar hoy, aunque se sienta bien.', 'No se queda sola las primeras horas; nada de alcohol ni conducir.', 'Si aparecen vómitos, mucho sueño, confusión o dolor de cabeza que empeora: urgencias.');
+    else if (hueso || nino && poco && c('limp')) {
+      todo.push('Para de correr, saltar y cargar peso hasta que te vea un médico: si es una fisura en el hueso, seguir puede romperlo del todo.');
+      if (LES_LOW.includes(z)) todo.push('Si cojeas o duele al caminar, no apoyes esa pierna: usa muletas.');
+      if (z === 'espalda') todo.push('Evita arquear la espalda hacia atrás.');
+      todo.push('Aquí no vale entrenar con un poco de dolor: solo lo que hagas sin ningún dolor.');
+    }
+    else if (roto) {
+      todo.push('No apoyes ni fuerces la zona hasta que la vea un médico: puede haber una fractura o una rotura.');
+      if (a.when === 'hoy') todo.push('Eleva la zona y comprímela con una venda elástica.', 'Frío con un paño 10–15 minutos si alivia el dolor.');
+    }
+    else if (brazo) todo.push('Deja lo que la hace doler (lanzar, cargar, sacar) hasta que te la vea un profesional.');
     else if (m === 'poco') todo.push('Baja la carga que provoca el dolor, sin dejar de moverte.', 'Durante el ejercicio, el dolor no debe pasar de 3–4 de 10 ni empeorar al día siguiente.', 'Empieza ejercicios de fuerza para esa zona.');
     else if (a.when === 'hoy') todo.push('Protege: evita 1–3 días lo que duele; no hace falta reposo total.', 'Eleva la zona y comprímela con una venda elástica.', 'Frío con un paño 10–15 minutos si alivia el dolor.', 'Evita los antiinflamatorios los primeros días salvo que te los indique un médico.');
     else todo.push('Vuelve a cargar poco a poco: el dolor es tu guía.', 'Ejercicios de movilidad, fuerza y equilibrio.', 'Mantén la forma con ejercicio que no duela (bici o piscina).');
@@ -223,13 +255,15 @@ function lesEval(a) {
   // cuándo consultar
   if (lv < 3) {
     doc.push('Empeora, o aparecen hormigueo, adormecimiento o cambios de color.');
-    if (m === 'poco') doc.push('No mejora en 4–6 semanas con la carga ajustada.');
+    if (z === 'cadera' && !edad) doc.push('Si tiene menos de 17 años y cojea: que no apoye la pierna y que lo vea un médico hoy.');
+    if (hueso || roto || brazo || nino && poco && c('limp')) ;
+    else if (m === 'poco') doc.push('No mejora en 4–6 semanas con la carga ajustada.');
     else if (m !== 'herida') doc.push('No mejora en 1–2 semanas.', 'No puede apoyar o usar la zona con normalidad.');
     else doc.push('Aparecen enrojecimiento, calor, pus o fiebre.');
   }
   // vendaje que puede ayudar (nunca con sospecha de fractura, rotura o urgencia)
   let tape = null;
-  const noTape = lv === 3 || ['bonePain', 'deform', 'noWeight', 'tiptoe', 'snuff', 'mallet', 'numb'].some(c);
+  const noTape = lv === 3 || hueso || roto || brazo || nino && c('limp') || ['bonePain', 'deform', 'noWeight', 'tiptoe', 'snuff', 'mallet', 'numb'].some(c);
   if (!noTape) tape = z === 'tobillo' && m === 'torcedura' ? (a.when === 'hoy' ? 'compresion' : 'tobillo') : z === 'dedos' ? 'dedos' : z === 'muneca' && m !== 'poco' ? 'muneca'
     : z === 'pie' && m === 'poco' ? 'arco' : z === 'rodilla' && m === 'poco' ? 'ktRodilla' : ['pierna', 'tobillo'].includes(z) && ['poco', 'carrera'].includes(m) ? 'ktGemelo'
     : z === 'espalda' && !c('cauda') && !c('legNerve') ? 'ktLumbar' : z === 'hombro' && m === 'poco' ? 'ktHombro' : null;
@@ -272,7 +306,7 @@ function lesRealOpen(box) {
 }
 const lesUl = xs => `<ul class="lesUl">${xs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
 const lesFicha = x => `<details class="lesD" id="lesC-${x.id}"><summary><b>${esc(x.n)}</b><span class="mut">${esc(x.g)}</span></summary>
-  <img class="lesFoto" src="lesiones/${x.id}.webp" alt="${esc(T(x.n))}" width="800" height="600" loading="lazy" decoding="async">${lesRealBtn(x)}
+  ${x.nf ? '' : `<img class="lesFoto" src="lesiones/${x.id}.webp" alt="${esc(T(x.n))}" width="800" height="600" loading="lazy" decoding="async">`}${lesRealBtn(x)}
   <p>${esc(x.what)}</p><h3>Cómo se reconoce</h3>${lesUl(x.signs)}<h3>Qué hacer</h3>${lesUl(x.first)}<h3>Tiempo orientativo</h3><p>${esc(x.time)}</p>
   <h3>Consulta a un profesional si</h3>${lesUl(x.doc)}${x.tape ? `<div class="row">${x.tape.map(t => `<button data-tape="${t}"><svg class="ic"><use href="#i-mano"/></svg>${esc(LES_TAPE.find(y => y.id === t).n)}</button>`).join('')}</div>` : ''}${x.id === 'conmocion' ? '<div class="row"><button data-lesvuelta class="mark"><svg class="ic"><use href="#i-bandera"/></svg>Vuelta al deporte en 6 pasos</button></div>' : ''}</details>`;
 // conmoción: abre el protocolo de 6 pasos con su lesión de cabeza; si no hay ninguna registrada, el registro con la zona puesta
@@ -331,7 +365,7 @@ const LES = { zone: null, mech: null, when: 'hoy', pain: 3, chk: [], img: null }
 const lesPick = (box, attr, key) => box.onclick = e => { const b = e.target.closest(`[${attr}]`); if (!b) return;
   LES[key] = b.getAttribute(attr); box.querySelectorAll(`[${attr}]`).forEach(x => x.setAttribute('aria-pressed', x === b)); lesChkUI(); lesReady(); };
 function lesChkUI() {
-  const L = LES.zone && LES.mech ? lesChks(LES.zone, LES.mech) : [];
+  const L = LES.zone && LES.mech ? lesChks(LES.zone, LES.mech, athlete()?.sex) : [];
   LES.chk = LES.chk.filter(k => L.some(x => x[0] === k));
   $('#lesChkBox').classList.toggle('hide', !L.length);
   $('#lesChk').innerHTML = L.map(([k, t]) => `<button data-k="${k}" aria-pressed="${LES.chk.includes(k)}">${esc(t)}</button>`).join('');
@@ -348,7 +382,7 @@ function lesShow(r, ai) {
   const head = lv === 2 && (r.today || ai?.lv === 2 && ai.today) ? 'Que lo vea un médico hoy.' : tx;
   $('#lesRes').innerHTML = `<div class="lesLv ${cls}"><b>${tt}</b><span>${head}</span></div>`
     + (r.why.length ? `<h3>Por qué</h3>${lesUl(r.why)}` : '')
-    + `<h3>Qué puede ser</h3><div class="cmpList tl2">${r.prob.map(([n, id]) => `<button data-cat="${id}"><span class="ico"><svg class="ic"><use href="#i-curita"/></svg></span><span><b>${esc(n)}</b><small>Ver la ficha</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>`).join('')}</div>`
+    + (!r.prob.length ? '' : `<h3>Qué puede ser</h3><div class="cmpList tl2">${r.prob.map(([n, id]) => `<button data-cat="${id}"><span class="ico"><svg class="ic"><use href="#i-curita"/></svg></span><span><b>${esc(n)}</b><small>Ver la ficha</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>`).join('')}</div>`)
     + `<h3>Qué hacer ahora</h3>${lesUl(r.todo)}` + (r.doc.length ? `<h3>Consulta a un profesional si</h3>${lesUl(r.doc)}` : '')
     + (r.tape ? `<div class="row"><button data-tape="${r.tape}"><svg class="ic"><use href="#i-mano"/></svg><span>Vendaje que puede ayudar:</span> <b>${esc(LES_TAPE.find(x => x.id === r.tape).n)}</b></button></div>` : '')
     + `<div id="lesAi"></div>`
@@ -358,7 +392,7 @@ function lesShow(r, ai) {
   $('#lesReg').onclick = () => {
     const t = TOOLS.find(x => x.t.startsWith('Registro de lesiones')); if (!t) return;
     setMode('tools'); toolOpen(t);
-    $('#iZone').value = LES_REG[LES.zone] ?? 'Otra'; $('#iSev').value = String(lv); $('#iNote').value = T(r.prob[0][0]).slice(0, 120);
+    $('#iZone').value = LES_REG[LES.zone] ?? 'Otra'; $('#iSev').value = String(lv); $('#iNote').value = T(r.prob[0]?.[0] ?? r.why[0] ?? '').slice(0, 120);
     $('#iMsg').textContent = 'Escribe los días de baja estimados y guarda.'; $('#iDays').focus();
   };
   $('#lesNew').onclick = lesReset;
@@ -374,7 +408,7 @@ function lesAiShow(j) {
   return lv;
 }
 async function lesRun() {
-  const r = lesEval(LES); lesShow(r);
+  const r = lesEval({ ...LES, age: athlete()?.age }); lesShow(r);
   $('#lesRes').scrollIntoView({ block: 'start', behavior: 'smooth' });
   if (!LES.img) return;
   $('#lesAi').innerHTML = '<p class="mut lesWait">Analizando la foto…</p>'; $('#lesGo').disabled = true;

@@ -7306,6 +7306,12 @@ const SCI = [
   ['Copenhagen y puente a una pierna', 'Segundos sostenidos (Copenhagen) y repeticiones hasta no poder seguir (puente) de cada lado; asimetría = diferencia ÷ el lado más fuerte.', [
     'Freckleton G, Cook J, Pizzari T (2014). The predictive validity of a single leg bridge test for hamstring injuries in Australian Rules Football Players. British Journal of Sports Medicine, 48(8), 713–717.',
     'Harøy J, Clarsen B, Wiger EG, et al. (2019). The Adductor Strengthening Programme prevents groin problems among male football players: a cluster-randomised controlled trial. British Journal of Sports Medicine, 53(3), 150–157.']],
+  ['Lesiones: cuándo no seguir entrenando', 'Reglas de la orientación de Lesiones: un dolor de hueso que aparece poco a poco obliga a parar y consultar, el de cadera el mismo día; en niños y adolescentes con cojera se piensa en la cadera en crecimiento; un testículo que duele es una urgencia; y las señales de alarma tras un golpe en la cabeza.', [
+    'Schroeder JD, Trigg SD, Capo Dosal GE (2024). Bone stress injuries: diagnosis and management. American Family Physician, 110(6), 592–600.',
+    'Crunkhorn ML, Etxebarria N, Toohey LA, et al. (2025). The natural history of bone stress injuries in athletes: from inception to resolution. Sports Medicine, 55, 2415–2428. doi.org/10.1007/s40279-025-02280-9',
+    'Peck DM, Voss LM, Voss TT (2017). Slipped capital femoral epiphysis: diagnosis and management. American Family Physician, 95(12), 779–784.',
+    'Mellick LB, Sinex JE, Gibson RW, Mears K (2019). A systematic review of testicle survival time after a torsion event. Pediatric Emergency Care, 35(12), 821–825. doi.org/10.1097/PEC.0000000000001287',
+    'Echemendia RJ, Ahmed OH, Bailey CM, et al. (2023). The Concussion Recognition Tool 6 (CRT6). British Journal of Sports Medicine, 57(11), 692–694. doi.org/10.1136/bjsports-2023-107021']],
   ['Registro de lesiones', 'Zona, gravedad y días de baja según los consensos de registro de lesiones.', [
     'Fuller CW, Ekstrand J, Junge A, et al. (2006). Consensus statement on injury definitions and data collection procedures in studies of football (soccer) injuries. British Journal of Sports Medicine, 40(3), 193–201.',
     'Bahr R, Clarsen B, Derman W, et al. (2020). International Olympic Committee consensus statement: methods for recording and reporting of epidemiological data on injury and illness in sport 2020. British Journal of Sports Medicine, 54(7), 372–389.']],
