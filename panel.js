@@ -122,7 +122,7 @@ function pnSalud(a) {   // solo fuera del modo presentación
         <path d="${arc(0, 0.8)}" class="z0"/><path d="${arc(0.8, 1.3)}" class="z1"/><path d="${arc(1.3, 1.5)}" class="z2"/><path d="${arc(1.5, 2)}" class="z3"/>
         ${nd ? `<line x1="100" y1="96" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}" class="pnNd"/>` : ''}<circle cx="100" cy="96" r="6" fill="#e9fdff"/>
         <text x="100" y="78" text-anchor="middle" class="pnGv">${fx(r, 2)}</text></svg>
-      <p class="pnCap">Relación aguda:crónica · zona segura 0,8–1,3</p>
+      <p class="pnCap">Relación aguda:crónica · zona habitual 0,8–1,3</p>
       <div class="pnBars">${d28.map((v, i) => `<i style="--h:${(v / mx * 100).toFixed(0)}%" class="${i >= 21 ? 'n' : ''}"></i>`).join('')}</div>
       <p class="pnCap">Últimos 28 días</p></section>
     <section class="pnCard"><h3>Estado</h3><div class="pnChips">

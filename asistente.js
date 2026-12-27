@@ -300,9 +300,9 @@ const ASIS_GUIA = [
     go: [['m:tools', ['Ir a Más', 'Go to More', 'Ir para Mais']]], rel: ['ciencia'] },
   { id: 'ciencia', ic: 'matraz', t: ['En qué estudios se basan los cálculos', 'Which studies the calculations are based on', 'Em quais estudos os cálculos se baseiam'],
     k: 'ciencia estudios referencias bibliografia fuente evidencia formula precision preciso validez science studies references source evidence ciencia estudos referencias',
-    a: [['Más › Ciencia reúne los estudios en los que se basa cada cálculo, con un buscador.', 'Para saber cuánto se equivoca la cámara con tus atletas, usa «Validación de la cámara»: comparas con una plataforma u otra referencia.'],
-      ['More › Science gathers the studies behind each calculation, with a search box.', 'To know how far off the camera is with your athletes, use “Camera validation”: you compare with a contact mat or another reference.'],
-      ['Mais › Ciência reúne os estudos em que cada cálculo se baseia, com uma busca.', 'Para saber quanto a câmera erra com seus atletas, use «Validação da câmera»: você compara com uma plataforma ou outra referência.']],
+    a: [['Más › Ciencia reúne los estudios en los que se basa cada cálculo, con un buscador.', 'Entrenador › Aprende explica en corto qué dice la ciencia de cada tema y cuánta evidencia hay.', 'Para saber cuánto se equivoca la cámara con tus atletas, usa «Validación de la cámara»: comparas con una plataforma u otra referencia.'],
+      ['More › Science gathers the studies behind each calculation, with a search box.', 'Coach › Learn explains in short what the science says on each topic and how strong the evidence is.', 'To know how far off the camera is with your athletes, use “Camera validation”: you compare with a contact mat or another reference.'],
+      ['Mais › Ciência reúne os estudos em que cada cálculo se baseia, com uma busca.', 'Treinador › Aprenda explica em poucas palavras o que diz a ciência de cada tema e quanta evidência há.', 'Para saber quanto a câmera erra com seus atletas, use «Validação da câmera»: você compara com uma plataforma ou outra referência.']],
     go: [['m:sci', ['Abrir Ciencia', 'Open Science', 'Abrir Ciência']], ['t:Validación de la cámara', ['Validar la cámara', 'Validate the camera', 'Validar a câmera']]], rel: ['herramientas'] },
   { id: 'mensualidades', ic: 'ok', t: ['Anotar quién pagó la mensualidad', 'Note who paid the monthly fee', 'Anotar quem pagou a mensalidade'],
     k: 'mensualidad mensualidades pago pagos pagar pago cobrar cobro cuota cuotas deuda deben debe plata dinero club atrasado moroso beca valor fee fees payment paid monthly dues owe money mensalidade mensalidades pagamento pagou cobrar divida dinheiro bolsa',
@@ -358,7 +358,7 @@ function asisBusca(q) {
     for (const w of qt) { let best = 0;
       for (const [arr, peso] of [[d.t, 3], [d.k, 2.2], [d.b, 0.8]]) for (const x of arr) { const c = asisCerca(w, x) * peso; if (c > best) best = c; }
       if (best >= 1.5) hit++; s += best; }
-    return { d, s: s / Math.sqrt(qt.length), hit, n: qt.length, prio: d.tool || d.g.cat ? 0.9 : 1 };
+    return { d, s: s / Math.sqrt(qt.length), hit, n: qt.length, prio: d.g.sab ? 0.85 : d.tool || d.g.cat ? 0.9 : 1 };
   }).map(r => ({ ...r, s: r.s * r.prio })).filter(r => r.s > 0).sort((a, b) => b.s - a.s);
 }
 const asisBueno = r => r && r.s >= 2.4 && r.hit >= Math.min(r.n, Math.ceil(r.n / 2));
@@ -367,6 +367,7 @@ const asisBueno = r => r && r.s >= 2.4 && r.hit >= Math.min(r.n, Math.ceil(r.n /
 function asisIr(a) {
   asisCierra();
   const [k, x, y] = a.split(':'), was = mode;
+  if (k === 'sab') return sabAbre(x);   // tema de saber.js
   if (k === 'm') return vIr(x);
   if (k === 'ica') return typeof icaAbre === 'function' && icaAbre();
   if (k === 'mas') return typeof masAbre === 'function' && masAbre(x);

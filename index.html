@@ -590,6 +590,18 @@
   .entEst .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:0; } .entEst .dot.g { background:#3ecf8e; } .entEst .dot.y { background:#ffd166; } .entEst .dot.r { background:#ff6b6b; }
   .entTipo { font-size:12px; color:var(--mut); text-transform:uppercase; letter-spacing:.04em; } .entOk { color:var(--acc); text-transform:none; letter-spacing:0; margin-left:6px; } .entOk .ic { width:14px; height:14px; vertical-align:-2px; }
   .entDatos { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 2px; } .entDatos span { display:grid; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:6px 12px; min-width:84px; } .entDatos small { color:var(--mut); font-size:12px; } .entDatos b { font-size:17px; }
+  /* saber: temas con su evidencia (saber.js) */
+  .sabHoy { background:var(--raise); border:1px solid var(--line); border-radius:14px; padding:14px; margin:4px 0 14px; } #entApp .sabHoy h3 { font-size:19px; margin:2px 0 4px; } .sabHoy small { color:var(--mut); }
+  #sabApp { min-width:0; } #entApp .sabT { margin:14px 0 8px; font-size:17px; } #sabQ { width:100%; } #sabG { margin:8px 0 4px; padding-bottom:2px; }
+  .sabC { border-top:1px solid var(--line); } .sabC summary { cursor:pointer; list-style:none; display:flex; gap:10px; padding:10px 0; } .sabC summary::-webkit-details-marker { display:none; } .sabC summary > .ic { flex:none; width:20px; height:20px; margin-top:1px; color:var(--mut); }
+  .sabC summary span { display:grid; gap:3px; justify-items:start; min-width:0; } .sabC summary small { color:var(--mut); font-size:13px; line-height:1.4; } .sabB { padding:0 0 12px 30px; }
+  .sabB ul, #sabDlg ul { margin:4px 0 8px; padding-left:18px; } .sabB li, #sabDlg li { margin:5px 0; } .sabH { display:block; margin-top:6px; }
+  .sabN { display:inline-block !important; font-size:12px; font-weight:600; color:var(--tx); border:1px solid var(--line); border-radius:99px; padding:1px 9px 1px 22px; position:relative; } .sabN::before { content:''; position:absolute; left:9px; top:50%; width:8px; height:8px; margin-top:-4px; border-radius:50%; background:#3ecf8e; } .sabN.n2::before { background:#ffd166; } .sabN.n1::before { background:#ff9f6b; }
+  .sabD { display:flex; gap:8px; background:var(--raise); border:1px solid var(--line); border-radius:12px; padding:9px 11px; font-size:14px; margin:8px 0 !important; } .sabD .ic { flex:none; width:17px; height:17px; margin-top:2px; } .sabD.sabAv { border-color:color-mix(in srgb, #ffd166 60%, var(--line)); }
+  .sabF { margin-top:8px; } .sabF summary { cursor:pointer; font-size:14px; padding:6px 0; } .sabF li { font-size:13px; } .sabF a { color:var(--tx); overflow-wrap:anywhere; }
+  .sabBt { display:inline-flex; align-items:center; gap:6px; margin:0 0 10px; padding:6px 12px; font-size:13px; border-radius:99px; min-height:36px; } .sabBt .ic { width:15px; height:15px; }
+  #sabDlg { background:var(--card); color:var(--tx); border:1px solid var(--line); border-radius:16px; max-width:480px; width:calc(100% - 24px); max-height:88dvh; overflow:auto; padding:16px; } #sabDlg::backdrop { background:rgba(0,0,0,.6); }
+  .sabDC { display:flex; justify-content:space-between; gap:10px; align-items:start; } .sabDC h2 { margin:0; font-size:19px; } .sabDC h2 .ic { width:20px; height:20px; vertical-align:-3px; margin-right:8px; } .sabX { flex:none; width:40px; height:40px; padding:0; font-size:22px; line-height:1; } .sabR { font-size:16px; margin:6px 0 8px; }
   .entPaso { border-top:1px solid var(--line); padding:8px 0; } .entPaso summary { cursor:pointer; display:grid; gap:1px; } .entPaso summary small { color:var(--mut); } .entPaso p { color:var(--tx); }
   .entNota { font-size:13px; color:var(--mut); border-top:1px solid var(--line); padding-top:8px; } .entMsg { color:var(--acc); font-weight:600; } .entMini { padding:4px 10px; font-size:13px; }
   .entSem { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:4px; } .entSem > div { background:var(--raise); border:1px solid var(--line); border-radius:9px; padding:5px 4px; display:grid; gap:1px; font-size:12px; min-width:0; } .entSem > div b { font-size:12px; overflow:hidden; text-overflow:ellipsis; } .entSem small { color:var(--mut); font-size:12px; }
@@ -2473,7 +2485,7 @@
   <section class="card hide subS" data-show="cmp" style="grid-column:1/-1">
     <h2>Panel del equipo</h2>
     <div style="overflow-x:auto"><table><thead><tr><th>Atleta</th><th>Hoy</th><th>Último CMJ</th><th>Último sprint</th><th>Bienestar hoy</th><th>A:C</th><th>Alertas</th></tr></thead><tbody id="teamTb"></tbody></table></div>
-    <p class="mut">Alertas: bienestar ≤12 o 10 % por debajo de su media de 7 días · relación aguda:crónica &gt;1,3 (precaución) o &gt;1,5 (riesgo) · lesión activa · más de 4 semanas sin tests.</p>
+    <p class="mut">Alertas: bienestar ≤12 o 10 % por debajo de su media de 7 días · relación aguda:crónica &gt;1,3 (carga en aumento) o &gt;1,5 (carga muy alta) · lesión activa · más de 4 semanas sin tests.</p>
   </section>
   <section class="card hide subS" data-show="cmp" style="grid-column:1/-1">
     <h2>Perfil del atleta frente al equipo</h2>
@@ -2644,7 +2656,7 @@
       <div style="overflow-x:auto"><table><thead><tr><th>Semana</th><th>Sesiones</th><th>Carga (UA)</th></tr></thead><tbody id="oWeeks"></tbody></table></div>
       <h2 style="margin-top:16px">Sesiones</h2>
       <div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Min</th><th>RPE</th><th>Carga</th><th></th></tr></thead><tbody id="sHist2"></tbody></table></div>
-      <p class="mut" style="margin:8px 0 0">Pregunta el RPE 30 min después de entrenar. Carga = minutos × RPE (unidades arbitrarias, UA). Relación aguda:crónica óptima entre 0,8 y 1,3; por encima de 1,5 sube el riesgo de lesión. Monotonía alta (&gt; 2) = cargas muy parecidas todos los días.</p>
+      <p class="mut" style="margin:8px 0 0">Pregunta el RPE 30 min después de entrenar. Carga = minutos × RPE (unidades arbitrarias, UA). La relación aguda:crónica compara tus últimos 7 días con tu media de 4 semanas: cerca de 1 es lo habitual y por encima de 1,3 la semana fue más cargada de lo normal. No predice lesiones. Monotonía alta (&gt; 2) = cargas muy parecidas todos los días.</p>
     </section>
     <section class="card">
       <h2>Calentamiento preventivo</h2>
@@ -3055,7 +3067,7 @@
         <div>Asimetría<b id="oAsym">—</b></div>
         <div>Pierna más débil<b id="oWeak">—</b></div>
       </div>
-      <p class="mut" style="margin:8px 0 0">Sirve para salto a una pierna, sentadilla búlgara, isometría… Menos de 10 % aceptable, 10–15 % moderada, más de 15 % alta (vigilar lesiones).</p>
+      <p class="mut" style="margin:8px 0 0">Sirve para salto a una pierna, sentadilla búlgara, isometría… Menos de 10 % aceptable, 10–15 % moderada, más de 15 % alta. Los estudios no se ponen de acuerdo en si aumenta las lesiones: lo más útil es compararte contigo.</p>
     </section>
     <section class="card">
       <h2>Test RAST (sprints repetidos)</h2>
@@ -3265,7 +3277,7 @@
       <p id="oYTxt" style="margin:8px 0 0;font-weight:600"></p>
       <div class="row"><button id="ySave" class="mark set" style="flex:1">Guardar Y-Balance</button></div>
       <div style="overflow-x:auto"><table style="margin-top:10px"><thead><tr><th>Fecha</th><th>Test</th><th>Compuesto</th><th></th><th></th></tr></thead><tbody id="yHist"></tbody></table></div>
-      <p class="mut" style="margin:8px 0 0">Apoyado en una pierna, empuja con el otro pie lo más lejos posible en las 3 direcciones; anota el mejor de 3 intentos. La pierna izq./der. es la de apoyo. Largo de pierna: de la espina ilíaca anterosuperior al maléolo interno. Compuesto = (A + PM + PL) ÷ (3 × largo de pierna) × 100. Plisky (2006), en básquet escolar: diferencia anterior &gt; 4 cm = 2,5 veces más riesgo de lesión; en mujeres, compuesto &lt; 94 % = 6,5 veces más.</p>
+      <p class="mut" style="margin:8px 0 0">Apoyado en una pierna, empuja con el otro pie lo más lejos posible en las 3 direcciones; anota el mejor de 3 intentos. La pierna izq./der. es la de apoyo. Largo de pierna: de la espina ilíaca anterosuperior al maléolo interno. Compuesto = (A + PM + PL) ÷ (3 × largo de pierna) × 100. Los cortes de 4 cm y 94 % salen de un estudio en básquet escolar (Plisky 2006); una revisión de 2021 vio que un corte igual para todos puede no predecir lesiones. Úsalo para comparar los dos lados y tu progreso.</p>
     </section>
     <section class="card">
       <h2>Movilidad</h2>

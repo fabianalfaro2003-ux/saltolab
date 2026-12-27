@@ -150,7 +150,8 @@ function icaPinta() {
 function icaAbre() { const d = icaCrea(); icaPinta(); if (!d.open) d.showModal(); }
 async function icaPregunta(q) {
   const a = athlete(); if (ICA.busy || !icaPermiso(a)) return;
-  const D = icaDatos(a), tope = icaTope(a), h = icaHuella(q, D, tope), H = icaHoy(a.id);
+  const D = icaDatos(a), cc = typeof sabPara === 'function' && sabPara(q, a); if (cc && JSON.stringify(D).length + JSON.stringify(cc).length < 8500) D.ciencia = cc;   // notas de Aprende que tocan la pregunta
+  const tope = icaTope(a), h = icaHuella(q, D, tope), H = icaHoy(a.id);
   $('#icaQ').value = ''; $('.icaPie')?.remove();
   const b = icaPon(`<p>${esc(q)}</p>`, 'asisB tu'); b.setAttribute('translate', 'no');
   const r0 = H.find(x => x.h === h), c = icaPon('<p class="asisPiensa">Mirando los datos…</p>'); icaBaja(b);

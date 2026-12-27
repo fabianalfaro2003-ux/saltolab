@@ -628,7 +628,7 @@ function clAuto(a) {
   if (isFinite(r)) why.push(['carga', r > 1.5 ? `Carga de la última semana muy por encima de lo habitual (relación aguda:crónica ${fx(r, 2)}).`
     : r > 1.3 ? `Carga de la última semana algo por encima de lo habitual (relación aguda:crónica ${fx(r, 2)}).`
     : r < .8 ? `Carga de la última semana por debajo de lo habitual (relación aguda:crónica ${fx(r, 2)}): se puede subir poco a poco.`
-    : `Carga de la última semana en zona segura (relación aguda:crónica ${fx(r, 2)}).`]);
+    : `Carga de la última semana parecida a la habitual (relación aguda:crónica ${fx(r, 2)}).`]);
   if (!rd.why.length) why.push(['estado', 'No sé cómo llega hoy: con el bienestar de 1 minuto o un CMJ ajusto la clase a su estado.']);
   else if (rd.lv === 0 && obj !== 'activacion') { obj = 'prevencion'; min = 45; why.push(['estado', `Llega bastante por debajo de lo normal (${rd.why.filter(x => x[0] === 0).map(x => x[1]).join('; ')}): hoy solo recuperación y prevención.`]); }
   else if (rd.lv === 1 && obj !== 'activacion' && obj !== 'prevencion') {
@@ -679,7 +679,7 @@ function clOpina(para, cuesta) {
   if (les.length) V.push(['curita', `${les.length === 1 ? 'Lesionado' : 'Lesionados'}: ${noms(les)}. Que hagan su readaptación aparte.`]);
   // carga de las últimas semanas
   const rr = A.map(a => acwrAt(a.id, now)).filter(isFinite), rM = rr.length ? mean(rr) : NaN, r13 = rr.filter(x => x > 1.3).length, r15 = rr.filter(x => x > 1.5).length;
-  if (rr.length) V.push(['prog', `Carga de la última semana: relación aguda:crónica media ${fx(rM, 2)}${r13 ? `, ${r13} por encima de 1,3` : ', todos en zona segura'}.`]);
+  if (rr.length) V.push(['prog', `Carga de la última semana: relación aguda:crónica media ${fx(rM, 2)}${r13 ? `, ${r13} por encima de 1,3` : ', todos en su zona habitual'}.`]);
   // asistencia de las últimas 4 semanas (la de la pantalla Asistencia y la que se guarda al terminar cada clase)
   const AT = db.atts.filter(x => now - Date.parse(x.date) < 28 * 864e5 && x.all.some(i => ids.has(i))).sort((p, q) => p.date < q.date ? -1 : 1);
   const at2 = AT.slice(-2), faltan = at2.length === 2 ? A.filter(a => at2.every(x => x.all.includes(a.id) && !x.ids.includes(a.id))) : [];
