@@ -3793,7 +3793,7 @@ function renderFast() {
   const a = athlete(); if (!a) return;
   const F = fGet(), me = F[a.id] ??= { hist: [] }, cur = me.start, minor = a.age > 0 && a.age < 18;
   $('#fWarn').innerHTML = minor ? '<p><b>No se recomienda ayunar a menores de 18 años:</b> necesitan energía y proteína repartidas a lo largo del día para crecer y recuperarse.</p>'
-    : '<p class="mut" style="margin-top:0">El ayuno no mejora el rendimiento. Para perder grasa funciona igual que comer algo menos cada día (Aragon y cols. 2017, ISSN), así que úsalo solo si te resulta más cómodo. No ayunes en días de entrenamiento intenso o doble sesión, reparte la proteína en 3–4 comidas de unos 0,4 g/kg (Schoenfeld y Aragon 2018) y no lo hagas si estás embarazada o has tenido un trastorno de la alimentación.</p>';
+    : '<p class="mut" style="margin-top:0">El ayuno no mejora el rendimiento. Para perder grasa funciona parecido a comer algo menos cada día; en personas que entrenan sumó poco más de 1 kg (Hays y cols. 2025). Úsalo solo si te resulta más cómodo. No ayunes en días de entrenamiento intenso o doble sesión, reparte la proteína en 3–4 comidas y no lo hagas si estás embarazada, tomas medicinas para el azúcar o has tenido un trastorno de la alimentación.</p>';
   $('#fGo').classList.toggle('hide', minor && !cur); $('#fGoal').closest('label').classList.toggle('hide', minor || !!cur);
   if (cur) { const g = me.goal * 36e5, el = Date.now() - cur, p = Math.min(1, el / g), C = 2 * Math.PI * 52;
     $('#fNow').innerHTML = `<div class="fring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" stroke="var(--line)"/><circle cx="60" cy="60" r="52" stroke="var(--acc)" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - p)}"/></svg>
@@ -6287,7 +6287,7 @@ function renderEA() {
   else if (!isFinite(r.ea)) h = `<p class="mut" style="margin:0"><span>Faltan días con comidas anotadas:</span> <b>${r.D.length}/3</b>. <span>Anota en Nutrición todo lo que come al menos 3 días (3 comidas o más por día).</span></p><div class="row"><button data-eago="nutri">Ir a Nutrición</button></div>`;
   else h = `<div class="stats"><div>Energía disponible<b><i class="dot ${LV[r.lv][0]}" aria-hidden="true"></i>${LV[r.lv][1]}</b>${menor ? '' : `<small>${fx(r.ea, 0)} kcal/kg MLG</small>`}</div><div>Días anotados<b>${r.D.length}/7</b></div>${menor ? '' : `<div>Masa libre de grasa<b>${fx(r.ffm, 1, 'kg')}</b></div>`}</div>`
     + `<p style="margin:8px 0 0">${['Es baja: el cuerpo no tiene bastante energía para entrenar y además reparar, crecer y mantener las hormonas y los huesos. Si se repite varias semanas, conviene hablar con un médico o un nutricionista.', 'Es algo justa: si dura semanas puede afectar a la recuperación y al rendimiento. Comer más los días de entrenamiento fuerte ayuda.', 'Es adecuada para lo que entrena.'][r.lv]}</p>`
-    + (a.sex === 'M' ? '<p class="mut" style="margin:4px 0 0">En hombres los problemas suelen aparecer con valores algo más bajos que en mujeres.</p>' : '')
+    + (a.sex === 'M' ? '<p class="mut" style="margin:4px 0 0">Los cortes de 30 y 45 son una guía, no un diagnóstico. En hombres los problemas suelen aparecer con valores más bajos que en mujeres.</p>' : '')
     + '<p class="mut" style="margin:4px 0 0">El gasto del ejercicio es una estimación según la duración y el RPE de cada sesión.</p>';
   $('#eaOut').innerHTML = h;
   const Q = EA_Q.filter(([, , s]) => !s || a.sex !== 'M');
@@ -7469,6 +7469,10 @@ const SCI = [
     'Grgic J, Pedisic Z, Saunders B, et al. (2021). International Society of Sports Nutrition position stand: sodium bicarbonate and exercise performance. Journal of the International Society of Sports Nutrition, 18, 61.',
     'Jones AM, Thompson C, Wylie LJ, Vanhatalo A (2018). Dietary nitrate and physical performance. Annual Review of Nutrition, 38, 303–328.',
     'Wolfe RR (2017). Branched-chain amino acids and muscle protein synthesis in humans: myth or reality? Journal of the International Society of Sports Nutrition, 14, 30.',
+    'Antonio J, Brown AF, Candow DG, et al. (2025). Part II. Common questions and misconceptions about creatine supplementation: what does the scientific evidence really show? Journal of the International Society of Sports Nutrition, 22(1), 2441760.',
+    'Burke R, Piñero A, Coleman M, et al. (2023). The effects of creatine supplementation combined with resistance training on regional measures of muscle hypertrophy: a systematic review with meta-analysis. Nutrients, 15(9), 2116.',
+    'Bischof K, Moitzi AM, Stafilidis S, König D (2024). Impact of collagen peptide supplementation in combination with long-term physical training on strength, musculotendinous remodeling, functional recovery, and body composition in healthy adults: a systematic review with meta-analysis. Sports Medicine, 54(11), 2865–2888.',
+    'Jäger R, Heileson JL, Abou Sawan S, et al. (2025). International Society of Sports Nutrition position stand: long-chain omega-3 polyunsaturated fatty acids. Journal of the International Society of Sports Nutrition, 22(1), 2441775.',
     'Shaw G, Lee-Barthel A, Ross ML, Wang B, Baar K (2017). Vitamin C-enriched gelatin supplementation before intermittent activity augments collagen synthesis. American Journal of Clinical Nutrition, 105(1), 136–143.',
     'Philpott JD, Witard OC, Galloway SDR (2019). Applications of omega-3 polyunsaturated fatty acid supplementation for sport performance. Research in Sports Medicine, 27(2), 219–237.',
     'Howatson G, McHugh MP, Hill JA, et al. (2010). Influence of tart cherry juice on indices of recovery following marathon running. Scandinavian Journal of Medicine & Science in Sports, 20(6), 843–852.',
