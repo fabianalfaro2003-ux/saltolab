@@ -412,7 +412,15 @@ const ENT_EJ = {
   'Dead bug': 'Boca arriba, brazos hacia el techo y caderas y rodillas dobladas a 90°. Estira a la vez un brazo hacia atrás y la pierna contraria hacia delante, sin tocar el suelo. Vuelve al centro y cambia de lado.',
   'Bird dog': 'A cuatro patas, manos debajo de los hombros y rodillas debajo de la cadera. Estira un brazo al frente y la pierna contraria atrás, en línea con la espalda. Aguanta 2 s, vuelve y cambia de lado.',
   'Rueda abdominal': 'De rodillas, las manos en la rueda debajo de los hombros. Rueda hacia delante despacio con el abdomen firme hasta donde no se arquee la espalda. Vuelve tirando con el abdomen.',
-  'Elevación de piernas colgado': 'Cuélgate de una barra con los brazos estirados. Sube las piernas hasta la altura de la cadera sin balancearte. Bájalas despacio.' };
+  'Elevación de piernas colgado': 'Cuélgate de una barra con los brazos estirados. Sube las piernas hasta la altura de la cadera sin balancearte. Bájalas despacio.',
+  'Zancada lateral': 'De pie, da un paso ancho a un lado. Baja llevando la cadera atrás y doblando solo esa pierna; la otra queda estirada. Empuja el suelo y vuelve al centro.',
+  'Curl femoral deslizante': 'Boca arriba, con los talones sobre una toalla en un suelo liso y la cadera arriba. Aleja los talones despacio y tráelos de vuelta sin dejar caer la cadera. Fortalece los isquiotibiales sin máquina.',
+  'Elevación de puntas de pie': 'Con la espalda en una pared y los pies un paso por delante, sube las puntas de los pies con los talones en el suelo. Baja despacio. Fortalece la parte de delante de la pierna.',
+  'Paso lateral con banda': 'Banda por encima de las rodillas y rodillas un poco dobladas. Camina de lado con pasos cortos, sin que la banda se afloje ni las rodillas se vayan hacia dentro.',
+  'Remo con banda': 'Sentado en el suelo, con la banda alrededor de los pies y la espalda recta. Tira de la banda hacia el ombligo juntando las escápulas y vuelve despacio.',
+  'Curl de bíceps con banda': 'De pie sobre la banda, con un extremo en cada mano. Sube las manos hacia los hombros con los codos quietos y baja despacio.',
+  'Extensión de tríceps con banda': 'Pisa la banda por detrás y sujétala detrás de la cabeza con las dos manos. Estira los brazos hacia el techo sin mover los codos y baja despacio.',
+  'Elevaciones laterales': 'De pie, una mancuerna ligera en cada mano. Sube los brazos hacia los lados hasta la altura de los hombros, con los codos un poco doblados, y baja despacio.' };
 // fotos de los ejercicios (hechas con Gemini): ejercicios/N.webp; las del calentamiento se reutilizan (calentamiento/N.webp)
 const EJ_FOTO = { 'Sentadilla trasera': 'e1', 'Sentadilla': 'e1', 'Sentadilla goblet': 'e2', 'Peso muerto rumano': 'e3', 'Peso muerto rumano con mancuernas': 'e4',
   'Zancada búlgara': 'e5', 'Sentadilla búlgara con peso corporal': 'e5', 'Zancada hacia atrás': 'e6', 'Puente de glúteos': 'e7', 'Puente de glúteos a una pierna': 'e8',
