@@ -309,7 +309,7 @@ function msgDlg({ txt, si = 'Aceptar', no = null, peligro = false, campo = null 
     d.querySelector('#msgSi').onclick = () => fin(campo ? inp.value : true);
     d.querySelector('#msgNo')?.addEventListener('click', () => fin(campo ? null : false));
     if (inp) inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); fin(inp.value); } };
-    d.onclose = () => fin(campo ? null : !no);   // atrás o Escape: cancelar
+    d.onclose = () => d.open || fin(campo ? null : !no);   // atrás o Escape: cancelar. Si está abierta, el aviso de cierre es el de la ventana anterior (llega con retraso) y no debe cerrar esta
     d.showModal(); (inp || d.querySelector(no ? '#msgNo' : '#msgSi')).focus();
     if (inp) inp.select?.();
   });
@@ -328,7 +328,7 @@ function elegir(txt, ops) {
     d.querySelector('.msgTxt').textContent = msgTxt(txt);
     let hecho = false; const fin = v => { if (hecho) return; hecho = true; d.onclose = null; if (d.open) d.close(); res(v); };
     d.querySelectorAll('[data-msgop]').forEach(b => b.onclick = () => fin(b.dataset.msgop));
-    d.querySelector('#msgNo').onclick = () => fin(null); d.onclose = () => fin(null);
+    d.querySelector('#msgNo').onclick = () => fin(null); d.onclose = () => d.open || fin(null);
     d.showModal();
   });
   return MSG.q = MSG.q.then(run, run);
@@ -353,7 +353,7 @@ function pedirFicha(a = {}) {
       if (!(cm >= 100 && cm <= 230)) { E.textContent = msgTxt('Escribe una estatura entre 100 y 230 cm: la cámara la usa para medir.'); return C.focus(); }
       fin({ name, kg, cm });
     };
-    d.querySelector('#msgSi').onclick = ok; d.querySelector('#msgNo').onclick = () => fin(null); d.onclose = () => fin(null);
+    d.querySelector('#msgSi').onclick = ok; d.querySelector('#msgNo').onclick = () => fin(null); d.onclose = () => d.open || fin(null);
     [N, K, C].forEach(i => i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
     d.showModal(); N.focus();
   });
@@ -8160,7 +8160,7 @@ function roElige() {   // de quién será el código
     let hecho = false; const fin = v => { if (hecho) return; hecho = true; d.onclose = null; if (d.open) d.close(); res(v); };
     d.querySelector('#msgSi').onclick = () => { const v = [...d.querySelectorAll('.roChk input:checked')].map(x => x.value);
       if (!v.length || v.length > 4) return d.querySelector('#roErr').textContent = msgTxt(v.length ? 'Marca 4 como mucho.' : 'Marca un atleta.'); fin(v); };
-    d.querySelector('#msgNo').onclick = () => fin(null); d.onclose = () => fin(null); d.showModal();
+    d.querySelector('#msgNo').onclick = () => fin(null); d.onclose = () => d.open || fin(null); d.showModal();
   });
   return MSG.q = MSG.q.then(run, run);
 }
@@ -8175,7 +8175,7 @@ function roCodigo(N, code) {
     d.querySelector('#msgSi').onclick = async () => {
       try { await navigator.share({ title: 'Ímpetu', text: `Mira en Ímpetu el entrenamiento de ${N}`, url }); }
       catch (e) { if (e.name !== 'AbortError') try { await navigator.clipboard.writeText(url); d.querySelector('#roErr').textContent = msgTxt('Enlace copiado ✓'); } catch {} } };
-    d.querySelector('#msgNo').onclick = fin; d.onclose = fin; d.showModal();
+    d.querySelector('#msgNo').onclick = fin; d.onclose = () => d.open || fin(); d.showModal();
   });
   return MSG.q = MSG.q.then(run, run);
 }
@@ -8990,7 +8990,7 @@ function pedirEquipo(club = '') {
     const N = d.querySelector('#meN'), S = d.querySelector('#meS'); S.value = obGet()?.sport || '';
     let hecho = false; const fin = v => { if (hecho) return; hecho = true; d.onclose = null; if (d.open) d.close(); res(v); };
     const ok = () => { const name = N.value.trim().slice(0, 40); if (!name) { d.querySelector('#meErr').textContent = msgTxt('Escribe el nombre del equipo.'); return N.focus(); } fin({ name, sport: S.value, club: d.querySelector('#meC')?.value || '' }); };
-    d.querySelector('#msgSi').onclick = ok; d.querySelector('#msgNo').onclick = () => fin(null); d.onclose = () => fin(null);
+    d.querySelector('#msgSi').onclick = ok; d.querySelector('#msgNo').onclick = () => fin(null); d.onclose = () => d.open || fin(null);
     N.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } };
     d.showModal(); N.focus();
   });
@@ -9012,7 +9012,7 @@ function pedirClub() {
     const ok = () => { const name = N.value.trim().slice(0, 40), E = d.querySelector('#clErr'); if (!name) { E.textContent = msgTxt('Escribe el nombre del club.'); return N.focus(); }
       if (db.clubs.some(c => c.name.trim().toLowerCase() === name.toLowerCase())) { E.textContent = msgTxt('Ya tienes un club con ese nombre.'); return N.focus(); }
       fin({ name, grps: [...d.querySelectorAll('[data-clg]')].filter(x => x.checked).map(x => x.dataset.clg) }); };
-    d.querySelector('#msgSi').onclick = ok; d.querySelector('#msgNo').onclick = () => fin(null); d.onclose = () => fin(null);
+    d.querySelector('#msgSi').onclick = ok; d.querySelector('#msgNo').onclick = () => fin(null); d.onclose = () => d.open || fin(null);
     N.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } };
     d.showModal(); N.focus();
   });
@@ -9121,7 +9121,7 @@ function pedirCoach(c = {}, edita = false) {
     let hecho = false; const fin = v => { if (hecho) return; hecho = true; d.onclose = null; if (d.open) d.close(); res(v); };
     const datos = () => ({ name: edita ? c.name : d.querySelector('#coN').value.trim().slice(0, 60), role: d.querySelector('#coR').value, grps: gch.filter(x => x.checked).map(x => x.dataset.cog) });
     d.querySelector('#msgSi').onclick = () => { const r = datos(); if (!r.name) { d.querySelector('#coErr').textContent = msgTxt('Escribe su nombre.'); return d.querySelector('#coN').focus(); } fin({ que: 'guardar', ...r }); };
-    d.querySelector('#msgNo').onclick = () => fin(null); d.onclose = () => fin(null);
+    d.querySelector('#msgNo').onclick = () => fin(null); d.onclose = () => d.open || fin(null);
     d.querySelector('#coQuita')?.addEventListener('click', () => fin({ que: 'quitar' }));
     d.querySelector('#coMando')?.addEventListener('click', () => fin({ que: 'mando' }));
     d.showModal(); (d.querySelector('#coN') || d.querySelector('#coR')).focus();
@@ -9140,7 +9140,7 @@ function coCodigo(name, code) {
     d.querySelector('#msgSi').onclick = async () => {
       try { await navigator.share({ title: 'Ímpetu', text: `Te invito como entrenador de mi equipo en Ímpetu (código ${code})`, url }); }
       catch { try { await navigator.clipboard.writeText(url); d.querySelector('#coErr').textContent = msgTxt('Enlace copiado ✓'); } catch {} } };
-    d.querySelector('#msgNo').onclick = fin; d.onclose = fin; d.showModal();
+    d.querySelector('#msgNo').onclick = fin; d.onclose = () => d.open || fin(); d.showModal();
   });
   return MSG.q = MSG.q.then(run, run);
 }
