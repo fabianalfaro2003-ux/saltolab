@@ -334,7 +334,7 @@ function elegir(txt, ops) {
   return MSG.q = MSG.q.then(run, run);
 }
 // ficha de un atleta en una sola ventana: nombre, peso y estatura (antes eran tres ventanas seguidas)
-function pedirFicha(a = {}) {
+function pedirFicha(a = {}, borra = false) {   // borra: con botón para borrar al atleta (devuelve 'borrar')
   const run = () => new Promise(res => {
     const d = $('#msgDlg'); if (!d) return res(null);
     d.innerHTML = `<h2 class="msgTit">${a.id ? 'Editar atleta' : 'Nuevo atleta'}</h2>
@@ -342,7 +342,8 @@ function pedirFicha(a = {}) {
       <div class="msgFila"><label class="msgLab">Peso (kg)<input id="mfKg" type="number" inputmode="decimal" step="any" min="20" max="250"></label>
       <label class="msgLab">Estatura (cm)<input id="mfCm" type="number" inputmode="decimal" step="any" min="100" max="230"></label></div>
       <p class="msgErr" id="mfErr"></p>
-      <div class="msgBtns"><button type="button" id="msgNo">Cancelar</button><button type="button" id="msgSi" class="mark set">Guardar</button></div>`;
+      <div class="msgBtns"><button type="button" id="msgNo">Cancelar</button><button type="button" id="msgSi" class="mark set">Guardar</button></div>${borra ? '<button type="button" id="mfBorra" class="fichaBorra">Borrar atleta</button>' : ''}`;
+    d.querySelector('#mfBorra')?.addEventListener('click', () => fin('borrar'));
     const N = d.querySelector('#mfN'), K = d.querySelector('#mfKg'), C = d.querySelector('#mfCm'), E = d.querySelector('#mfErr');
     N.value = a.name && a.name !== 'Atleta 1' ? a.name : (a.name === 'Atleta 1' ? '' : a.name ?? ''); K.value = a.kg ?? ''; C.value = a.cm ?? '';
     let hecho = false; const fin = v => { if (hecho) return; hecho = true; d.onclose = null; if (d.open) d.close(); res(v); };
@@ -420,10 +421,25 @@ $('#addAthlete').onclick = async () => {
   $('#athlete').value = id; refresh();
 };
 $('#editAthlete').onclick = async () => {
-  const a = await askAthlete(athlete()); if (!a) return;
-  Object.assign(athlete(), a, { u: Date.now() }); const id = a.id; persist(); renderAthletes(); $('#athlete').value = id; refresh();
+  const x = athlete(), a = await pedirFicha(x, athBorrable(x)); if (!a) return;
+  if (a === 'borrar') return athBorra(x);
+  Object.assign(x, a, { u: Date.now() }); const id = a.id; persist(); renderAthletes(); $('#athlete').value = id; refresh();
 };
 $('#athlete').onchange = refresh;
+// borrar a un atleta: solo el entrenador principal, y nunca su propia ficha. Se borran su ficha y sus registros (también en los otros teléfonos
+// del equipo) y su enlace deja de servir. Los pagos de Mensualidades quedan: son las cuentas del club
+const athBorrable = x => localStorage.getItem('saltolab_perfil') === 'coach' && !db.rol && !db.ro && x.id !== selfId() && !athEj(x);
+async function athBorra(x) {
+  if (!await pregunta(`¿Borrar a ${x.name}? Se borran su ficha y sus registros en tu equipo: mediciones, bienestar, sesiones, lesiones, plan y vídeos. No se puede deshacer.\n\nLo que tenga en su propio teléfono se queda allí, pero deja de llegarte.`)) return;
+  if (db.team) try {
+    await Promise.all(db.videos.filter(v => v.athlete === x.id && vidVivo(v)).map(v => vidApi({ op: 'borrar', id: v.id, ext: v.ext, ath: x.id }).catch(e => { if (e.st !== 404) throw e; })));
+    await rpc('sl_athlete_unlink', { code: db.team, athlete: x.id }); }
+  catch { return aviso('No se pudo borrar (¿hay internet?). Inténtalo de nuevo.'); }
+  const u = Date.now();
+  Object.entries(LISTS).forEach(([kind, get]) => { const L = get();
+    for (let i = L.length - 1; i >= 0; i--) if (kind === 'athlete' ? L[i].id === x.id : L[i].athlete === x.id) { db.deleted.push({ id: L[i].id, kind, u }); L.splice(i, 1); } });
+  persist(); renderAthletes(); refresh();
+}
 
 // ---------- fotos: la del atleta (junto al selector) y la del perfil de quien usa la app ----------
 const initials = n => String(n ?? '').trim().split(/\s+/).slice(0, 2).map(w => w[0] ?? '').join('').toUpperCase() || '?';
@@ -9235,7 +9251,8 @@ async function coachJoin(raw) {
   catch (e) { return $('#teamErr').textContent = /no válida/.test(e.message) ? 'Esa invitación no existe o fue desactivada. Pide una nueva a tu entrenador.' : 'No se pudo conectar (¿hay internet?).'; }
   let a = athlete();
   if (!await pregunta(`¿Unirte al equipo «${name}» como ${a.name}?\n\nTus mediciones de ${a.name}, tu ficha (edad, sexo, peso, estatura y deporte) y las lesiones que registres se enviarán a tu entrenador. Lo que comes solo si lo activas en «Mi equipo». Puedes cambiarlo cuando quieras.`)) return;
-  if (a.name === 'Atleta 1') { const b = await askAthlete(a); if (!b) return; Object.assign(a, b, { u: Date.now() }); persist(); renderAthletes(); }
+  if (a.name === 'Atleta 1') { const b = await askAthlete(a); if (!b) return; Object.assign(a, b, { u: Date.now() }); persist(); renderAthletes();
+    if (!me().name) { localStorage.setItem('saltolab_me', JSON.stringify({ ...me(), name: b.name })); showMe(); } }   // su nombre en el muro, igual que en el primer uso
   const tok = [...crypto.getRandomValues(new Uint8Array(24))].map(x => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join('');
   const prev = coach()?.tok || localStorage.getItem('saltolab_coach_prev');
   try { await rpc('sl_join', { invite: code, athlete: a.id, token: tok, prev_token: prev, data: { name: a.name, kg: a.kg, cm: a.cm, ...(a.sex ? { sex: a.sex } : {}), ...(a.age ? { age: a.age } : {}), ...(okSport(a.sport) ? { sport: a.sport } : {}), ...(a.pos ? { pos: a.pos } : {}) } }); }
