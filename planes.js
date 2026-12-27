@@ -50,7 +50,7 @@ addEventListener('click', e => {
 function plMarca() {
   let s = $('#plPro'); const L = PL_FRENO.filter(([, min, si]) => min !== 'club' && !si && plFrena(min)).flatMap(([q]) => q.split(', '));
   if (!s) { if (!L.length) return; s = document.createElement('style'); s.id = 'plPro'; document.head.append(s); }
-  const css = L.length ? L.map(q => q + '::after').join(',') + '{content:"Pro";display:inline-block;margin-left:6px;padding:1px 6px;border-radius:99px;border:1px solid currentColor;font-size:10.5px;font-weight:700;line-height:1.4;vertical-align:middle;letter-spacing:.02em}' : '';
+  const css = L.length ? L.map(q => q + '::after').join(',') + '{content:"Pro";display:inline-block;margin-left:6px;padding:1px 6px;border-radius:99px;border:1px solid currentColor;font-size:10.5px;font-weight:700;line-height:1.4;vertical-align:middle;letter-spacing:.02em}[data-cugo],[data-cugal]{position:relative}[data-cugo]::after,[data-cugal]::after{position:absolute;top:-9px;right:10px;margin:0;background:var(--card);color:var(--tx)}' : '';
   if (s.textContent !== css) s.textContent = css;
 }
 // el atleta manda vídeos si el plan de su entrenador los trae
