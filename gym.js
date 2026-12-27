@@ -13,7 +13,7 @@ const gymGuarda = st => { try { localStorage.setItem(GYM_KEY, JSON.stringify(st)
 
 const GYM_OBJ = {
   dep: ['Fuerza para tu deporte', 'Piernas, cadera y tronco fuertes, un ejercicio de potencia al empezar y ejercicios que previenen lesiones.'],
-  hip: ['Ganar músculo', 'Más volumen con cargas medias: series de 8 a 12 repeticiones cerca del fallo técnico.'],
+  hip: ['Ganar músculo', 'Entre 8 y 12 repeticiones por comodidad. Cuenta más llegar a 10 series o más por músculo a la semana y terminar cerca del fallo que el peso exacto.'],
   fza: ['Fuerza máxima', 'Cargas altas, pocas repeticiones y descansos largos.'],
   pot: ['Potencia', 'Saltos, lanzamientos y levantamientos rápidos con cargas ligeras y medias, cada repetición a máxima velocidad.'],
   res: ['Resistencia muscular', 'Muchas repeticiones con cargas ligeras y descansos cortos.'] };
@@ -27,7 +27,7 @@ const GYM_PR = {
   dep: { ini: [2, 10, 65, 3, 90], int: [3, 6, 77, 2, 150], ava: [4, 5, 82, 2, 180] },
   hip: { ini: [2, 12, 65, 3, 90], int: [3, 10, 70, 2, 90], ava: [4, 8, 75, 1, 120] },
   fza: { ini: [3, 8, 70, 3, 120], int: [4, 5, 80, 2, 180], ava: [5, 3, 87, 1, 240] },
-  pot: { ini: [3, 6, 60, 4, 120], int: [4, 4, 70, 3, 150], ava: [5, 3, 75, 3, 180] },
+  pot: { ini: [3, 6, 60, 4, 120], int: [4, 4, 70, 3, 150], ava: [5, 3, 70, 3, 180] },   // potencia: 30–70 % del 1RM (ACSM 2026)
   res: { ini: [2, 15, 50, 3, 45], int: [3, 15, 55, 2, 45], ava: [3, 20, 55, 2, 45] } };
 const GYM_RPE = { dep: 7, hip: 8, fza: 8, pot: 7, res: 7 };
 // ejercicios por patrón de movimiento y material (todos tienen foto, animación y guía)

@@ -2473,8 +2473,8 @@ function calcFV() {
   $('#vH').textContent = r ? (r.hTheo * 100).toFixed(1) + ' cm' : '—';
   $('#vHo').textContent = r ? `${(r.opt.h * 100).toFixed(1)} cm (+${((r.opt.h - r.hTheo) * 100).toFixed(1)})` : '—';
   $('#fvDx').innerHTML = r ? diagnosis(r.FVimb, r.ratio,
-    'prioriza cargas altas (sentadilla pesada, >80 % 1RM).',
-    'prioriza saltos sin carga o asistidos, pliometría.') : '';
+    'mezcla fuerza pesada, potencia y saltos, con un poco más de fuerza. Es una pista, no una receta.',
+    'mezcla saltos rápidos, potencia y fuerza, con un poco más de saltos. Es una pista, no una receta.') : '';
   $('#fvMsg').textContent = r ? `R² = ${r.r2.toFixed(3)}${r.r2 < 0.95 ? ' · ajuste pobre, revisa los saltos' : ''}` : msg;
   $('#fvPlot').innerHTML = r ? plot(r.pts.map(p => [p.v, p.F]), r.F0, r.V0, 'Velocidad (m/s)', 'Fuerza (N/kg)', r.opt) : '';
 }
@@ -4590,7 +4590,7 @@ function calcJumpIdx() {
   const cmj = best('CMJ'), sj = best('SJ'), ei = (cmj - sj) / sj * 100;
   $('#oCmj').textContent = fx(cmj, 1, 'cm'); $('#oSj').textContent = fx(sj, 1, 'cm');
   $('#oElast').textContent = fx(ei, 1, '%');
-  $('#oElastC').textContent = !isFinite(ei) ? 'faltan CMJ y SJ' : ei < 10 ? 'Bajo' : ei <= 20 ? 'Normal' : 'Alto';
+  $('#oElastC').textContent = !isFinite(ei) ? 'faltan CMJ y SJ' : ei < 10 ? 'Poca diferencia' : ei <= 20 ? 'Lo más común' : 'Mucha diferencia';
   const l = nv('#aLeft'), r = nv('#aRight'), asym = Math.abs(l - r) / Math.max(l, r) * 100;
   $('#oAsym').textContent = isFinite(asym) ? fx(asym, 1, '%') + (asym < 10 ? ' · aceptable' : asym <= 15 ? ' · moderada' : ' · alta') : '—';
   $('#oWeak').textContent = !isFinite(asym) ? '—' : l === r ? 'Iguales' : l < r ? 'Izquierda' : 'Derecha';
@@ -4712,12 +4712,12 @@ function fvNow(a, since = '') {
   }
   return null;
 }
-// sesión sugerida hoy: el plan manda; si no hay plan, el estado de hoy y luego el déficit fuerza-velocidad (Jiménez-Reyes et al., 2017)
+// sesión sugerida hoy: el plan manda; si no hay plan, el estado de hoy y luego una mezcla de fuerza y saltos con un poco más de lo que indica el perfil
 // bloque de 6 semanas según el déficit F-V (Jiménez-Reyes et al., 2017): 3 sesiones por semana desde el lunes, semana 4 de descarga.
 // Guarda el perfil de partida en este teléfono para compararlo con el retest al terminar.
 const BLK = JSON.parse(localStorage.getItem('saltolab_blk') || '{}');
 function makeBlock(a, fv) {
-  const ty = fv.FVimb < 10 ? ['Fuerza', 'Pliometría', 'Velocidad'] : fv.ratio < 1 ? ['Fuerza', 'Fuerza', 'Pliometría'] : ['Pliometría', 'Velocidad', 'Pliometría'];
+  const ty = fv.FVimb < 10 ? ['Fuerza', 'Pliometría', 'Velocidad'] : fv.ratio < 1 ? ['Fuerza', 'Fuerza', 'Pliometría'] : ['Pliometría', 'Fuerza', 'Velocidad'];   // siempre mezcla: entrenar solo el déficit no dio más salto (Lindberg 2021, Solberg 2025)
   const m = new Date(); m.setHours(12, 0, 0, 0); m.setDate(m.getDate() + ((8 - m.getDay()) % 7 || 7));   // el próximo lunes
   let n = 0;
   for (let w = 0; w < 6; w++) [0, 2, 4].forEach((d, i) => {
@@ -4801,9 +4801,10 @@ function todaySug(a) {
   const fv = fvNow(a), ok = has ? '<i class="dot g" aria-hidden="true"></i>Estado normal. ' : '';
   if (!fv) return has ? ok + 'Entrena según lo previsto.' : '';
   const rm = vbt1RM(a.id, 'Sentadilla'), blk = BLK[a.id] && dayKey(Date.now()) < BLK[a.id].end ? '' : '<br><button data-blk style="margin-top:6px;padding:4px 10px">Crear un bloque de 6 semanas para esto</button>';
+  const men = a.age > 0 && a.age < 18, pf = men ? 0.75 : 0.85;   // menores: hasta el 80 % del 1RM, como en Gimnasio
   if (fv.FVimb < 10) return `${ok}<b>Hoy: potencia.</b> Saltos con carga ligera (20–40 % del 1RM), 4 × 5 lo más rápido posible. Tu perfil fuerza-velocidad está equilibrado.${blk}`;
-  return fv.ratio < 1 ? `${ok}<b>Hoy: fuerza.</b> Sentadilla pesada (80–90 % del 1RM), 4 × 3–5 con descansos largos. Tu perfil tiene déficit de fuerza (${fx(fv.FVimb, 0, '%')}).${isFinite(rm) ? ` Peso orientativo: ~${Math.round(rm * 0.85 / 2.5) * 2.5} kg (85 % de tu 1RM estimado).` : ''}${blk}`
-    : `${ok}<b>Hoy: velocidad.</b> Saltos sin carga o asistidos y lanzamientos, 4 × 5 a máxima velocidad. Tu perfil tiene déficit de velocidad (${fx(fv.FVimb, 0, '%')}).${blk}`;
+  return fv.ratio < 1 ? `${ok}<b>Hoy: fuerza y saltos.</b> <span>${men ? 'Sentadilla con buena técnica (hasta el 80 % del 1RM), 3 × 5–6, y después 3 × 5 saltos rápidos.' : 'Sentadilla pesada (80–90 % del 1RM), 3 × 3–5, y después 3 × 5 saltos rápidos.'}</span> <span>Tu perfil muestra menos fuerza que velocidad (${fx(fv.FVimb, 0, '%')}).</span>${isFinite(rm) ? ` <span>Peso orientativo: ~${String(Math.round(rm * pf / 2.5) * 2.5).replace('.', LANG === 'en' ? '.' : ',')} kg (${pf * 100} % de tu 1RM estimado).</span>` : ''}${blk}`
+    : `${ok}<b>Hoy: saltos y fuerza.</b> <span>Saltos sin carga y lanzamientos, 4 × 5 a máxima velocidad, y después 2 × 5 de sentadilla.</span> <span>Tu perfil muestra menos velocidad que fuerza (${fx(fv.FVimb, 0, '%')}).</span>${blk}`;
 }
 // pestaña Equipo: la lista de atletas arriba del menú, con lo que hay que mirar de cada uno; tocar uno abre su ficha en Hoy
 function renderEqLista() {
@@ -7214,7 +7215,7 @@ const SCI = [
     'Hooper SL, Mackinnon LT (1995). Monitoring overtraining in athletes. Sports Medicine, 20(5), 321–327.']],
   ['Panel del equipo', 'Alertas por CMJ, carga y bienestar (ver también los apartados de carga y bienestar).', [
     'Claudino JG, Cronin J, Mezêncio B, et al. (2017). The countermovement jump to monitor neuromuscular status: a meta-analysis. Journal of Science and Medicine in Sport, 20(4), 397–402.']],
-  ['Semáforo de disponibilidad', 'Criterios de Ímpetu: CMJ de hoy frente a sus días previos (1 y 2 errores típicos), bienestar, relación aguda:crónica, VFC y lesiones activas. Los umbrales del semáforo no son normas validadas.', [
+  ['Semáforo de disponibilidad', 'Criterios de Ímpetu: CMJ de hoy frente a sus días previos (1 y 2 errores típicos), bienestar, relación aguda:crónica, VFC y lesiones activas. La relación aguda:crónica muy alta, sola, da amarillo en adultos y rojo en menores o tras una lesión. Los umbrales del semáforo no son normas validadas.', [
     'Claudino JG, Cronin J, Mezêncio B, et al. (2017). The countermovement jump to monitor neuromuscular status: a meta-analysis. Journal of Science and Medicine in Sport, 20(4), 397–402.',
     'Hopkins WG (2000). Measures of reliability in sports medicine and science. Sports Medicine, 30(1), 1–15.',
     'Hooper SL, Mackinnon LT (1995). Monitoring overtraining in athletes. Sports Medicine, 20(5), 321–327.',
@@ -7484,8 +7485,10 @@ function readiness(aid) {
   const W = db.wellness.filter(w => w.athlete === aid), wt = W.find(w => dayKey(w.date) === today);
   const prev = W.filter(w => dayKey(w.date) !== today && Date.now() - Date.parse(w.date) < 8 * 864e5);
   if (wt) set(wt.score <= 12 ? 0 : prev.length && wt.score < 0.9 * mean(prev.map(w => w.score)) ? 1 : 2, `Bienestar ${wt.score}/25${prev.length ? ` (media 7 días ${fx(mean(prev.map(w => w.score)), 1)})` : ''}`);
-  const r = acwrAt(aid, Date.now());
-  if (isFinite(r)) { why.push([r > 1.5 ? 0 : r > 1.3 ? 1 : 2, `Relación aguda:crónica ${fx(r, 2)}`]); if (r > 1.3) lv = Math.min(lv, r > 1.5 ? 0 : 1); }
+  // una carga muy alta por sí sola no predice lesiones (Impellizzeri 2020, Frandsen 2025): en un adulto sin lesión reciente se queda en amarillo.
+  // En menores, sin edad o con una lesión activa, o de hace menos de 8 semanas (o con el alta hace menos de 8), sigue siendo rojo.
+  const r = acwrAt(aid, Date.now()), cu = db.athletes.find(x => x.id === aid), les = db.injuries.some(x => x.athlete === aid && (injActive(x) || Date.now() - Math.max(Date.parse(x.date), x.alta || 0) < 56 * 864e5)), muy = cu?.age >= 18 && !les ? 1 : 0;
+  if (isFinite(r)) { why.push([r > 1.5 ? muy : r > 1.3 ? 1 : 2, `Relación aguda:crónica ${fx(r, 2)}`]); if (r > 1.3) lv = Math.min(lv, r > 1.5 ? muy : 1); }
   const hv = hrvStats(aid);
   if (hv && isFinite(hv.bm)) set(hv.low ? 1 : 2, `VFC: ${hv.txt.toLowerCase()}`);
   const pr = hcdPulso(aid);   // del reloj, por Health Connect

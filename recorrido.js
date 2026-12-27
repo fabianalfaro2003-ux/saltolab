@@ -727,7 +727,7 @@ Object.assign(RCT, {
     f: 'Compara tu CMJ y tu SJ para saber cuánto aprovechas el rebote.',
     q: 'Compara el CMJ con el SJ para calcular el índice de elasticidad.',
     s: 'Saber si aprovechas bien el rebote de los músculos.',
-    u: 'Mide CMJ y SJ el mismo día. Si la diferencia es pequeña, añade pliometría.',
+    u: 'Mide CMJ y SJ el mismo día y mira si con los meses suben los dos.',
     m: 'La capacidad de rebote y la potencia.',
     p: [['#aLeft', 'Escribe tus saltos.']] },
   'h:Saltos en un video de partido': { t: 'Saltos en un vídeo de partido', ic: 'camara',
