@@ -3757,8 +3757,8 @@ function renderHcd() {
   const c = v => v == null ? '<span class="mut">—</span>' : v;
   let h = `<table><thead><tr><th>Día</th><th>Sueño</th><th>Pulso en reposo</th><th>VFC (rMSSD)</th></tr></thead><tbody>`
     + dias.map(d => { const x = me[d] ?? {}; return `<tr><td>${new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' })}</td><td>${c(x.s != null ? fx(x.s, 1, 'h') : null)}</td><td>${c(x.r != null ? fx(x.r, 0, 'lpm') : null)}</td><td>${c(x.v != null ? fx(x.v, 0, 'ms') : null)}</td></tr>`; }).join('') + '</tbody></table>';
-  const S = dias.map(d => me[d]?.s).filter(Boolean), mn = a.age && a.age < 18 ? 8 : 7, P = hcdPulso(a.id), V = hrvStats(a.id), L = [];
-  if (S.length >= 3) { const m = mean(S); L.push([m >= mn ? 2 : m >= mn - 1 ? 1 : 0, `<span>Sueño:</span> <b>${fx(m, 1, 'h')}</b> <span>de media.</span> ${m >= mn ? '<span>Bien.</span>' : `<span>${mn === 8 ? 'A su edad se recomiendan 8–10 horas.' : 'Se recomiendan 7–9 horas.'}</span>`}`]); }
+  const S = dias.map(d => me[d]?.s).filter(Boolean), mn = sueMin(a), P = hcdPulso(a.id), V = hrvStats(a.id), L = [];
+  if (S.length >= 3) { const m = mean(S); L.push([m >= mn ? 2 : m >= mn - 1 ? 1 : 0, `<span>Sueño:</span> <b>${fx(m, 1, 'h')}</b> <span>de media.</span> ${m >= mn ? '<span>Bien.</span>' : `<span>${mn === 9 ? 'A su edad se recomiendan 9–12 horas.' : mn === 8 ? 'A su edad se recomiendan 8–10 horas.' : 'Se recomiendan 7–9 horas.'}</span>`}`]); }
   if (P) L.push([P.alto ? 1 : 2, `<span>Pulso en reposo:</span> <b>${fx(P.hoy, 0, 'lpm')}</b> <span>(habitual ${fx(P.base, 0)}).</span> ${P.alto ? '<span>5 lpm o más por encima: puede ser cansancio, poco sueño, calor o el comienzo de una enfermedad.</span>' : '<span>Normal.</span>'}`]);
   if (V) L.push([V.low ? 1 : 2, `<span>VFC:</span> <span>${V.txt}</span>`]);
   h += L.length ? `<ul style="margin:8px 0 0;padding-left:0;list-style:none">${L.map(([l, t]) => `<li style="margin:6px 0">${['<i class="dot r" aria-hidden="true"></i>', '<i class="dot y" aria-hidden="true"></i>', '<i class="dot g" aria-hidden="true"></i>'][l]} ${t}</li>`).join('')}</ul>` : '';
@@ -5601,9 +5601,10 @@ function calcField() {
 
 // --- suplementos con evidencia: la sección completa está en supl.js (dosis por peso, días de entreno y descanso, seguridad) ---
 function renderSup() { if (typeof supDibuja === 'function') supDibuja(); }
-// --- sueño: horas de los últimos 7 días frente a lo recomendado (Walsh 2021; adolescentes 8–10 h, Paruthi 2016) ---
+// --- sueño: horas de los últimos 7 días frente a lo recomendado (Walsh 2021; de 6 a 12 años 9–12 h y adolescentes 8–10 h, Paruthi 2016) ---
+function sueMin(a) { return a.age > 0 && a.age < 13 ? 9 : a.age > 0 && a.age < 18 ? 8 : 7; }
 function renderSleep(a) {
-  const H = db.wellness.filter(w => w.athlete === a.id && w.hrs && Date.now() - Date.parse(w.date) < 7 * 864e5).map(w => w.hrs), mn = a.age && a.age < 18 ? 8 : 7, low = H.filter(h => h < mn).length;
+  const H = db.wellness.filter(w => w.athlete === a.id && w.hrs && Date.now() - Date.parse(w.date) < 7 * 864e5).map(w => w.hrs), mn = sueMin(a), low = H.filter(h => h < mn).length;
   $('#oWSleep').innerHTML = !H.length ? '' : `Sueño de los últimos 7 días: ${fx(mean(H), 1, 'h')} de media (${H.length} ${H.length === 1 ? 'noche' : 'noches'}).` + (low >= 3 ? ` <svg class="ic t aw" aria-hidden="true"><use href="#i-alerta"/></svg>${low} noches con menos de ${mn} h: dormir poco varios días seguidos baja el rendimiento y sube el riesgo de lesión; intenta acostarte antes.` : '');
 }
 // --- calentamiento preventivo (basado en el FIFA 11+) con temporizador ---
@@ -6103,12 +6104,14 @@ function renderWall() {
   const W = db.team ? db : TW; if (!W) return $('#wList').innerHTML = '<p class="mut">Cargando…</p>';
   const boss = localStorage.getItem('saltolab_perfil') === 'coach', P = W.posts.filter(p => !O || va(p)).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 30);
   const chip = c => O && cl === '*' && c !== undefined ? ` <span class="mut" style="font-size:13px"${c && c !== '*' ? ' translate="no"' : ''}>· ${esc(wNom(c))}</span>` : '';
+  // lo que escribe un atleta siempre llega con su id (lo pone el servidor): lo demás es de un entrenador
+  const entr = x => !x.athlete && (boss || !db.team) ? ` <span class="mut" style="font-size:12px" translate="no">· ${mudL('Entrenador', 'Coach', 'Treinador')}</span>` : '';
   $('#wList').innerHTML = P.map(p => { const K = W.kudos.filter(k => k.act === p.id && (!O || va(k))), C = W.cmts.filter(c => c.act === p.id && (!O || va(c))).sort((x, y) => x.date < y.date ? -1 : 1), mine = W.kudos.some(k => k.act === p.id && k.dev === devId()), de = O && wDe(p);
-    return `<article style="border-top:1px solid var(--line);padding:10px 0;margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px"><span><b translate="no">${esc(p.by)}</b>${chip(de)}</span><span class="mut" style="font-size:13px">${new Date(p.date).toLocaleString(LOC, { dateStyle: 'medium', timeStyle: 'short' })}</span></div>
+    return `<article style="border-top:1px solid var(--line);padding:10px 0;margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px"><span><b translate="no">${esc(p.by)}</b>${entr(p)}${chip(de)}</span><span class="mut" style="font-size:13px">${new Date(p.date).toLocaleString(LOC, { dateStyle: 'medium', timeStyle: 'short' })}</span></div>
       <p style="margin:4px 0;white-space:pre-wrap" translate="no">${esc(p.txt)}</p>
       <div class="row" style="margin-top:4px"><button data-wk="${p.id}" aria-pressed="${mine}"${mine ? ' class="mark set"' : ''}><svg class="ic t" aria-hidden="true"><use href="#i-mano"/></svg>${K.length || 'Aplaudir'}</button>${p.dev === devId() || boss ? `<button data-wdel="${p.id}">Borrar</button>` : ''}</div>
       ${K.length ? `<p class="mut" style="margin:4px 0 0;font-size:13px">Aplaudieron: ${K.map(k => esc(k.by)).join(', ')}</p>` : ''}
-      ${C.map(c => `<p style="margin:4px 0"><b translate="no">${esc(c.by)}</b>${de === '*' ? chip(wDe(c)) : ''}<b>:</b> <span translate="no">${esc(c.txt)}</span></p>`).join('')}
+      ${C.map(c => `<p style="margin:4px 0"><b translate="no">${esc(c.by)}</b>${entr(c)}${de === '*' ? chip(wDe(c)) : ''}<b>:</b> <span translate="no">${esc(c.txt)}</span></p>`).join('')}
       <div class="row" style="margin-top:4px"><input data-wcin="${p.id}" maxlength="280" placeholder="${O && cl === '*' && de === '*' ? 'Comenta para todos los clubes' : 'Escribe un comentario'}" style="flex:1;min-width:0"><button data-wc="${p.id}">Enviar</button></div></article>`; }).join('')
     || '<p class="mut">Todavía no hay publicaciones. Escribe la primera.</p>';
   // ranking: la mejor marca de cada atleta del equipo en la métrica elegida (sin medidas corporales ni bienestar)
@@ -6371,7 +6374,7 @@ const rcChip = n => `<span class="badge ${n === 'A' || n === 'B' ? 'lv2' : n ===
 function renderRecu() {
   const a = athlete(), ses = $('#rcSes').value, px = +$('#rcProx').value, L = [...RC_PLAN[ses]];
   if (px === 1 && !L.includes('sie')) L.push('sie'); if (px === 3 && ses === 'par') L.splice(L.indexOf('fri'), 1);
-  const W = lastOf(db.wellness, w => w.athlete === a.id && w.hrs && Date.now() - Date.parse(w.date) < 2 * 864e5), mn = a.age && a.age < 18 ? 8 : 7;
+  const W = lastOf(db.wellness, w => w.athlete === a.id && w.hrs && Date.now() - Date.parse(w.date) < 2 * 864e5), mn = sueMin(a);
   $('#rcPlan').innerHTML = `<ol style="margin:0;padding-left:22px">${L.map(k => `<li style="margin:6px 0">${rcChip(RC[k][0])}<b>${RC[k][1]}</b><br><span class="mut">${RC[k][2]}</span></li>`).join('')}</ol>`
     + (ses === 'fza' ? '<p style="margin:6px 0 0">Hoy sin agua fría: después de la fuerza puede frenar la ganancia de músculo.</p>' : '')
     + (W ? `<p style="margin:6px 0 0"><span>Anoche durmió</span> <b>${fx(W.hrs, 1, 'h')}</b>. ${W.hrs < mn ? '<span>Es poco: hoy la siesta y acostarse antes cuentan más que cualquier otra cosa.</span>' : '<span>Bien.</span>'}</p>` : '');
@@ -6629,7 +6632,7 @@ function renderCalor() {
     const lim = HC_LIM[it][ac ? 0 : 1], d = W - lim; let lv = d < -2 ? 0 : d < 0 ? 1 : d < 3 ? 2 : 3; const sube = !med && sol && lv < 3; if (sube) lv++;
     const L = HC_LV[lv], a = athlete(), menor = a.age > 0 && a.age < 18;
     $('#hcOut').innerHTML = `<div class="stats"><div>${med ? 'WBGT medido' : 'WBGT estimado'}<b>${fx(W, 1, '°C')}</b></div><div>Límite para esta intensidad<b>${fx(lim, 0, '°C')}</b></div><div>Riesgo por calor<b><i class="dot ${L[0] === 'o' ? 'y' : L[0]}" aria-hidden="true"${L[0] === 'o' ? ' style="background:#ff9f43"' : ''}></i>${L[1]}</b></div></div>`
-      + `<p style="margin:8px 0 0">${L[2]}</p>` + (sube ? '<p class="mut" style="margin:4px 0 0">Se subió un nivel porque es pleno sol y el WBGT es estimado.</p>' : '')
+      + `<p style="margin:8px 0 0">${L[2]}</p>` + (W >= (ac && !menor ? 32 : 30) ? `<p style="margin:6px 0 0"><svg class="ic t ar" aria-hidden="true"><use href="#i-alerta"/></svg> <b>${med ? 'Suspende el entrenamiento al aire libre: con este WBGT muchas guías mandan parar.' : 'Con este calor muchas guías mandan suspender. El valor es estimado: si no puedes medirlo ni cambiar de hora o de lugar, no entrenes al aire libre.'}</b></p>` : '') + (sube ? '<p class="mut" style="margin:4px 0 0">Se subió un nivel porque es pleno sol y el WBGT es estimado.</p>' : '')
       + (!ac && lv >= 1 ? '<p class="mut" style="margin:4px 0 0">Sin aclimatación el cuerpo suda peor y se calienta antes: quien viene de tierra fría (Bogotá, Tunja, Pasto) necesita unas 2 semanas para adaptarse.</p>' : '')
       + (menor && lv >= 1 ? '<p class="mut" style="margin:4px 0 0">Los niños y adolescentes necesitan pausas y bebida más a menudo: que no esperen a tener sed.</p>' : '');
   }
@@ -7260,7 +7263,7 @@ const SCI = [
     'Piñero A, Burke R, Augustin F, et al. (2024). Throwing cold water on muscle growth: a systematic review with meta-analysis of the effects of postexercise cold water immersion on resistance training-induced hypertrophy. European Journal of Sport Science, 24(2), 177–189.',
     'Mah CD, Mah KE, Kezirian EJ, Dement WC (2011). The effects of sleep extension on the athletic performance of collegiate basketball players. Sleep, 34(7), 943–950.',
     'Botonis PG, Koutouvakis N, Toubekis AG (2021). The impact of daytime napping on athletic performance: a narrative review. Scandinavian Journal of Medicine & Science in Sports, 31(12), 2164–2177.']],
-  ['Calor y altitud', 'WBGT estimado = 0,567 × temperatura + 0,393 × presión de vapor + 3,94 (fórmula simple que en pleno sol se queda corta: por eso se sube un nivel). Límites de WBGT según la intensidad y la aclimatación de la norma ISO 7243; los niveles del semáforo son un criterio de Ímpetu. Pausas según el nivel de calor (Hosokawa 2021). Aclimatación de 60–90 min al día durante 2 semanas (Racinais 2023). Altitud: el VO₂máx baja ~6,3 % por cada 1000 m sobre los 300 m.', [
+  ['Calor y altitud', 'WBGT estimado = 0,567 × temperatura + 0,393 × presión de vapor + 3,94 (fórmula simple que en pleno sol se queda corta: por eso se sube un nivel). Límites de WBGT según la intensidad y la aclimatación de la norma ISO 7243; los niveles del semáforo son un criterio de Ímpetu, igual que mandar suspender desde 32 °C (30 °C sin aclimatar o en menores): según la región, las guías lo hacen entre 28 y 34 °C. Pausas según el nivel de calor (Hosokawa 2021). Aclimatación de 60–90 min al día durante 2 semanas (Racinais 2023). Altitud: el VO₂máx baja ~6,3 % por cada 1000 m sobre los 300 m.', [
     'Racinais S, Hosokawa Y, Akama T, et al. (2023). IOC consensus statement on recommendations and regulations for sport events in the heat. British Journal of Sports Medicine, 57(1), 8–25.',
     'Hosokawa Y, Adams WM, Casa DJ, et al. (2021). Roundtable on preseason heat safety in secondary school athletics: environmental monitoring during activities in the heat. Journal of Athletic Training, 56(4), 362–371.',
     'Brimicombe C, Gao C, Otto IM (2024). Vulnerable to heat stress: gaps in international standard metric thresholds. International Journal of Biometeorology, 68(12), 2495–2506.',
@@ -7270,7 +7273,7 @@ const SCI = [
   ['Carga sana en jóvenes', 'Horas de deporte organizado de los últimos 7 días (minutos de las sesiones) frente a la edad en años; relación con las horas de juego libre; especialización con 3 preguntas (0–1 baja, 2 moderada, 3 alta); días sin sesión en la semana.', [
     'Jayanthi NA, LaBella CR, Fischer D, Pasulka J, Dugas LR (2015). Sports-specialized intensive training and the risk of injury in young athletes: a clinical case-control study. American Journal of Sports Medicine, 43(4), 794–801.',
     'Brenner JS, Council on Sports Medicine and Fitness (2016). Sports specialization and intensive training in young athletes. Pediatrics, 138(3), e20162148.']],
-  ['Sueño, pulso y VFC del reloj', 'Horas de sueño recomendadas (7–9 en adultos, 8–10 en adolescentes); pulso en reposo 5 lpm o más sobre su media como señal de cansancio o enfermedad; VFC como media de 7 días del ln rMSSD.', [
+  ['Sueño, pulso y VFC del reloj', 'Horas de sueño recomendadas (7–9 en adultos, 8–10 en adolescentes, 9–12 de 6 a 12 años); pulso en reposo 5 lpm o más sobre su media como señal de cansancio o enfermedad; VFC como media de 7 días del ln rMSSD.', [
     'Watson NF, Badr MS, Belenky G, et al. (2015). Recommended amount of sleep for a healthy adult: a joint consensus statement of the American Academy of Sleep Medicine and Sleep Research Society. Sleep, 38(6), 843–844.',
     'Paruthi S, Brooks LJ, D\'Ambrosio C, et al. (2016). Recommended amount of sleep for pediatric populations: a consensus statement of the American Academy of Sleep Medicine. Journal of Clinical Sleep Medicine, 12(6), 785–786.',
     'Buchheit M (2014). Monitoring training status with HR measures: do all roads lead to Rome? Frontiers in Physiology, 5, 73.',
@@ -7347,11 +7350,16 @@ const SCI = [
     'Padua DA, Marshall SW, Boling MC, Thigpen CA, Garrett WE Jr, Beutler AI (2009). The Landing Error Scoring System (LESS) is a valid and reliable clinical assessment tool of jump-landing biomechanics: the JUMP-ACL study. American Journal of Sports Medicine, 37(10), 1996–2002.',
     'Padua DA, DiStefano LJ, Beutler AI, de la Motte SJ, DiStefano MJ, Marshall SW (2015). The Landing Error Scoring System as a screening tool for an anterior cruciate ligament injury prevention program in elite-youth soccer athletes. Journal of Athletic Training, 50(6), 589–595.',
     'Myer GD, Ford KR, Hewett TE (2008). Tuck jump assessment for reducing anterior cruciate ligament injury risk. Athletic Therapy Today, 13(5), 39–44.']],
-  ['Vuelta al deporte por fases', 'Simetría = pierna lesionada ÷ sana × 100 (en el salto cronometrado, sana ÷ lesionada). Criterio habitual: 90 % o más en los saltos y en la fuerza del cuádriceps; tras reconstrucción del LCA, volver antes de 9 meses y sin cumplir los criterios se asoció a más relesiones. Conmoción: 6 pasos de al menos 24 h del consenso de Ámsterdam 2022. Carga para volver: media semanal de las 4 semanas antes de la lesión; el 85 % de carga crónica es un criterio de Ímpetu, no una norma validada.', [
+  ['Vuelta al deporte por fases', 'Simetría = pierna lesionada ÷ sana × 100 (en el salto cronometrado, sana ÷ lesionada). Criterio habitual: 90 % o más en los saltos y en la fuerza del cuádriceps; tras reconstrucción del LCA, volver sin cumplir los criterios se asoció a más relesiones. Esperar 9 meses es lo prudente, no una regla probada: en jóvenes, volver antes multiplicó por 7 las nuevas lesiones (Beischer 2020), pero al juntar los estudios quienes se relesionaron solo habían vuelto unos 25 días antes (Piussi 2024). Conmoción: 6 pasos de al menos 24 h del consenso de Ámsterdam 2022. Carga para volver: media semanal de las 4 semanas antes de la lesión; el 85 % de carga crónica es un criterio de Ímpetu, no una norma validada.', [
     'Patricios JS, Schneider KJ, Dvorak J, et al. (2023). Consensus statement on concussion in sport: the 6th International Conference on Concussion in Sport, Amsterdam, October 2022. British Journal of Sports Medicine, 57(11), 695–711.',
     'Blanch P, Gabbett TJ (2016). Has the athlete trained enough to return to play safely? The acute:chronic workload ratio permits clinicians to quantify a player\'s risk of subsequent injury. British Journal of Sports Medicine, 50(8), 471–475.',
     'Noyes FR, Barber SD, Mangine RE (1991). Abnormal lower limb symmetry determined by function hop tests after anterior cruciate ligament rupture. American Journal of Sports Medicine, 19(5), 513–518.',
-    'Grindem H, Snyder-Mackler L, Moksnes H, Engebretsen L, Risberg MA (2016). Simple decision rules can reduce reinjury risk by 84% after ACL reconstruction: the Delaware-Oslo ACL cohort study. British Journal of Sports Medicine, 50(13), 804–808.']],
+    'Grindem H, Snyder-Mackler L, Moksnes H, Engebretsen L, Risberg MA (2016). Simple decision rules can reduce reinjury risk by 84% after ACL reconstruction: the Delaware-Oslo ACL cohort study. British Journal of Sports Medicine, 50(13), 804–808.',
+    'Beischer S, Gustavsson L, Senorski EH, et al. (2020). Young athletes who return to sport before 9 months after anterior cruciate ligament reconstruction have a rate of new injury 7 times that of those who delay return. Journal of Orthopaedic & Sports Physical Therapy, 50(2), 83–90.',
+    'Piussi R, Simonson R, Zsidai B, et al. (2024). Better safe than sorry? A systematic review with meta-analysis on time to return to sport after ACL reconstruction as a risk factor for second ACL injury. Journal of Orthopaedic & Sports Physical Therapy, 54(3), 161–175.']],
+  ['Frío y antiinflamatorios tras una lesión', 'El frío alivia el dolor en las primeras horas; más tarde, en animales, frenó la reparación. Los antiinflamatorios no quitaron más dolor que el paracetamol en 6 estudios con 1178 personas.', [
+    'Racinais S, Dablainville V, Rousse Y, et al. (2024). Cryotherapy for treating soft tissue injuries in sport medicine: a critical review. British Journal of Sports Medicine, 58(20), 1215–1223.',
+    'Jones P, Lamdin R, Dalziel SR (2020). Oral non-steroidal anti-inflammatory drugs versus other oral analgesic agents for acute soft tissue injury. Cochrane Database of Systematic Reviews, 8, CD007789.']],
   ['Prensión manual y batería ALPHA', 'Media del mejor intento de cada mano, relativa al peso y asimetría; batería de prioridad alta: prensión, salto horizontal, Course Navette, IMC y cintura.', [
     'Ruiz JR, Castro-Piñero J, España-Romero V, et al. (2011). Field-based fitness assessment in young people: the ALPHA health-related fitness test battery for children and adolescents. British Journal of Sports Medicine, 45(6), 518–524.']],
   ['Y-Balance (equilibrio dinámico)', 'Compuesto = (anterior + posteromedial + posterolateral) ÷ (3 × largo de pierna) × 100. Diferencia anterior > 4 cm y, en mujeres, compuesto < 94 % se asociaron a más lesiones en básquet escolar; una revisión de 2021 vio que un corte igual para todos puede no predecirlas.', [
@@ -7868,8 +7876,8 @@ function rtsCargaHtml(a, inj) {
   if (!(pre > 0)) return h + '<p class="mut" style="margin:0">No hay sesiones registradas en las 4 semanas antes de la lesión. Registra cada sesión con su duración y RPE en «Carga de entrenamiento» para ver aquí cuánto le falta para llegar a su carga de antes.</p>';
   const lr = s3 > 0 ? CALC.loadRange(s3) : null;
   return h + `<div class="stats"><div>Antes de la lesión<b>${fx(pre, 0)} UA</b><small>por semana</small></div><div>Últimos 7 días<b>${fx(ag, 0)} UA</b><small>${fx(ag / pre * 100, 0, '%')}</small></div><div>Carga crónica<b>${fx(cr, 0)} UA</b><small>${fx(cr / pre * 100, 0, '%')}</small></div></div>`
-    + `<p style="margin:8px 0 0">${lr ? `<span>Próxima semana, para que la relación aguda:crónica quede entre 0,8 y 1,3:</span> <b>${fx(lr.lo, 0)}–${fx(lr.hi, 0)} UA</b>.` : '<span>Lleva 3 semanas casi sin carga: empieza con sesiones cortas y suaves y súbelas cada semana. Si sube de golpe, la relación aguda:crónica se dispara.</span>'}</p>`
-    + `<p class="mut" style="margin:6px 0 0">${cr / pre >= 0.85 ? 'Su carga crónica ya está cerca de la de antes de la lesión.' : 'Volver a competir con la carga crónica cerca de la de antes protege más que volver de golpe (Blanch y Gabbett 2016).'}</p>`;
+    + `<p style="margin:8px 0 0">${lr ? `<span>Próxima semana, para subir poco a poco (es una guía, no una garantía):</span> <b>${fx(lr.lo, 0)}–${fx(lr.hi, 0)} UA</b>.` : '<span>Lleva 3 semanas casi sin carga: empieza con sesiones cortas y suaves y súbelas cada semana. Si sube de golpe, la relación aguda:crónica se dispara.</span>'}</p>`
+    + `<p class="mut" style="margin:6px 0 0">${cr / pre >= 0.85 ? 'Su carga crónica ya está cerca de la de antes de la lesión.' : 'Antes de competir, acerca la carga habitual a la de antes de la lesión, sin saltos bruscos. Nadie ha demostrado un porcentaje exacto.'}</p>`;
 }
 // fases y criterios de la lesión (también para el resumen del entrenador)
 function rtsFases(a, inj, side = inj?.side === 'Derecha' ? 'right' : 'left') {
@@ -9713,8 +9721,10 @@ async function authPost(path, body) {
   if (!r.ok) throw Object.assign(new Error(j?.msg || j?.error_description || j?.message || `Error ${r.status}`), { status: r.status });
   return j;
 }
+const accPl = t => JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+const accId = t => { try { return accPl(t).sub || ''; } catch { return ''; } };
 function setAuth(j) {
-  const pl = JSON.parse(atob(j.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+  const pl = accPl(j.access_token); if (pl.sub) localStorage.setItem('saltolab_cta', pl.sub);   // de qué cuenta son los datos de este teléfono
   const md = pl.user_metadata || {};
   localStorage.setItem('saltolab_auth', JSON.stringify({ email: pl.email, name: md.full_name || md.name, pic: md.avatar_url || md.picture, at: j.access_token, rt: j.refresh_token, exp: Date.now() + (+j.expires_in || 3600) * 1000 }));
 }
@@ -9738,8 +9748,36 @@ async function accSave() {
   if (t === localStorage.getItem('saltolab_acck')) return;
   await rpc('sl_account_set', { k }, await authTok()); localStorage.setItem('saltolab_acck', t);
 }
+// ---------- un teléfono que usa más de una persona ----------
+const accHay = () => !!(db.team || coach()) || Object.entries(LISTS).some(([k, g]) => k === 'athlete' ? g().some(a => !athEj(a)) : g().length > 0);
+// ¿queda algo sin subir? Sin equipo en la nube, todo está solo aquí
+const accPend = () => { if (db.ro) return false; const t = db.team ? db.pushedAt ?? 0 : -1;
+  return !!db.cfgPend || Object.entries(LISTS).some(([k, g]) => g().some(x => x.u > t && !(k === 'athlete' && athEj(x)))) || !!db.team && db.deleted.some(d => d.u > t); };
+// deja el teléfono como recién instalado. Antes sube lo pendiente y dice qué se pierde; false si la persona no quiso o falta algo por subir
+async function accLimpia(txt) {
+  if (db.team && navigator.onLine) { for (let i = 0; i < 20 && syncing; i++) await new Promise(ok => setTimeout(ok, 250)); await sync(); }
+  if (accPend() && !await pregunta(mudL('Hay datos en este teléfono que todavía no están en la nube. Si los borras, se pierden.\n\nPara conservarlos, toca Cancelar, conéctate a internet y espera a que Equipos diga «Sincronizado».', 'Some data on this phone isn’t in the cloud yet. If you delete it, it’s lost.\n\nTo keep it, tap Cancel, connect to the internet and wait until Teams says “Synced”.', 'Há dados neste celular que ainda não estão na nuvem. Se apagar, eles se perdem.\n\nPara mantê-los, toque em Cancelar, conecte-se à internet e espere até Equipes dizer «Sincronizado».'), { si: mudL('Borrar igual', 'Delete anyway', 'Apagar mesmo assim'), no: mudL('Cancelar', 'Cancel', 'Cancelar'), peligro: true })) return false;
+  if (!await pregunta(txt + '\n\n' + mudL('Lo guardado en la nube no se toca. Lo que solo vive en este teléfono sí se pierde: fotos, rutas del GPS, ciclo menstrual, psicología y pizarra.', 'What’s saved in the cloud isn’t touched. What only lives on this phone is lost: photos, GPS routes, menstrual cycle, psychology and board.', 'O que está salvo na nuvem não é alterado. O que só existe neste celular se perde: fotos, rotas do GPS, ciclo menstrual, psicologia e quadro.'), { si: mudL('Borrar de este teléfono', 'Delete from this phone', 'Apagar deste celular'), no: mudL('Cancelar', 'Cancel', 'Cancelar'), peligro: true })) return false;
+  const pc = pushCfg(); if (pc) try { await rpc('sl_push_del', { endpoint: pc.ep }); } catch {}
+  try { await (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription())?.unsubscribe(); } catch {}
+  await borraTel(); borraLs(); return true;
+}
 async function accEnter(j) {
-  setAuth(j); $('#accMsg').textContent = 'Recuperando tus datos…';
+  const ant = localStorage.getItem('saltolab_cta'), id = accId(j.access_token);
+  if (ant && id && ant !== id && accHay()) {   // los datos de aquí son de otra cuenta: no se mezclan ni se entregan sus llaves sin preguntar
+    const x = await elegir(mudL('En este teléfono hay datos guardados con otra cuenta. ¿De quién son?', 'This phone has data saved with another account. Whose is it?', 'Neste celular há dados salvos com outra conta. De quem são?'),
+      [['otra', mudL('De otra persona: empezar solo con los míos', 'Someone else’s: start with only mine', 'De outra pessoa: começar só com os meus')], ['mios', mudL('Son míos: usarlos en esta cuenta', 'They’re mine: use them in this account', 'São meus: usar nesta conta')]]);
+    if (!x || x === 'otra' && !await accLimpia(mudL('Se borran de este teléfono los datos de la otra persona y entras con tu cuenta.', 'The other person’s data is deleted from this phone and you sign in with your account.', 'Os dados da outra pessoa são apagados deste celular e você entra com a sua conta.'))) { $('#accMsg').textContent = ''; return showAcc(); }
+    if (x === 'otra') { setAuth(j); localStorage.setItem('saltolab_sigue', '1'); return location.reload(); }   // sigue en accSigue, con la app en blanco
+  }
+  setAuth(j); return accTrae();
+}
+async function accSigue() {
+  if (!localStorage.getItem('saltolab_sigue') || !auth()) return; localStorage.removeItem('saltolab_sigue');
+  try { await accTrae(); if (!perf && !$('#obDlg').open) startOb(); } catch (e) { alert('No se pudo entrar: ' + e.message); }
+}
+async function accTrae() {
+  $('#accMsg').textContent = 'Recuperando tus datos…';
   let k; try { k = await rpc('sl_account_get', {}, await authTok()); }
   catch (e) { localStorage.removeItem('saltolab_auth'); showAcc(); $('#accMsg').textContent = ''; throw e; }   // sesión rechazada: no queda a medias
   if (k && (k.team || k.coach)) {   // cuenta con datos: se traen a este teléfono
@@ -9803,11 +9841,16 @@ $('#accOk').onclick = async () => {
   try { await accEnter(await authPost('verify', { type: 'email', email: $('#accMail').value.trim(), token })); }
   catch (e) { $('#accMsg').textContent = /expired|invalid/i.test(e.message) ? 'El código no es válido o caducó. Pide otro.' : accFallo(e); }
 };
-$('#accOut').onclick = async () => { if (!await pregunta('¿Salir de la cuenta? Los datos siguen en este teléfono y en la nube.')) return;
+$('#accOut').onclick = async () => {
+  const a = auth(), x = await elegir(mudL('¿Salir de la cuenta?\n\nLo guardado en la nube vuelve cuando entres otra vez. Si más gente usa este teléfono, borra también lo que queda aquí.', 'Sign out?\n\nWhat’s saved in the cloud comes back when you sign in again. If other people use this phone, delete what’s left here too.', 'Sair da conta?\n\nO que está salvo na nuvem volta quando você entrar de novo. Se mais gente usa este celular, apague também o que fica aqui.'),
+    [['deja', mudL('Salir y dejar mis datos aquí', 'Sign out and leave my data here', 'Sair e deixar meus dados aqui')], ['borra', mudL('Salir y borrar mis datos de este teléfono', 'Sign out and delete my data from this phone', 'Sair e apagar meus dados deste celular')]]); if (!x) return;
+  if (x === 'borra' && !await accLimpia(mudL('Sales de la cuenta y este teléfono queda como recién instalado.', 'You sign out and this phone is left as if newly installed.', 'Você sai da conta e este celular fica como recém-instalado.'))) return;
+  if (a && x === 'deja') localStorage.setItem('saltolab_cta', accId(a.at));
   // la llave de este teléfono también deja de valer en el servidor (los otros teléfonos siguen dentro); sin internet se sale igual
-  const a = auth(); if (a) (a.exp > Date.now() ? Promise.resolve(a.at) : authPost('token?grant_type=refresh_token', { refresh_token: a.rt }).then(j => j.access_token))
+  const sale = !a ? null : (a.exp > Date.now() ? Promise.resolve(a.at) : authPost('token?grant_type=refresh_token', { refresh_token: a.rt }).then(j => j.access_token))
     .then(t => fetch(`${SB_URL}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + t } })).catch(() => {});
-  localStorage.removeItem('saltolab_auth'); localStorage.removeItem('saltolab_acck'); $('#accMsg').textContent = ''; showAcc(); };
+  if (x === 'borra') { await Promise.race([sale, new Promise(ok => setTimeout(ok, 3000))]); borraLs(); return location.reload(); }
+  localStorage.removeItem('saltolab_auth'); localStorage.removeItem('saltolab_acck'); $('#accMsg').textContent = ''; showAcc(); avisosYo().catch(() => {}); };   // los avisos de Comunidad de esa cuenta dejan de llegar aquí
 $('#perfClose').onclick = () => $('#perfDlg').close();
 function me() { try { return JSON.parse(localStorage.getItem('saltolab_me')) || {}; } catch { return {}; } }
 function showMe() {
@@ -10666,7 +10709,7 @@ const PRIV_V = '2026-12-26e';   // al subirla, cambia también la línea #privCa
 let privSes = false;   // si el teléfono no deja guardar (modo privado, almacenamiento lleno), vale al menos para esta sesión
 const privOk = () => { if (privSes) return true; try { return JSON.parse(localStorage.getItem('saltolab_priv') || 'null')?.v === PRIV_V; } catch { return false; } };
 (() => {
-  const d = $('#privDlg'); if (!d || privOk()) return;
+  const d = $('#privDlg'); if (!d || privOk()) return accSigue();
   if (typeof mudVieja === 'function' && mudVieja()) return;   // la dirección vieja solo pasa los datos y desvía a la nueva, donde se pide
   const ck = $('#privCk'), bt = $('#privOk'), ln = d.querySelector('a[href^="privacidad"]');
   if (ln && window.Capacitor?.isNativePlatform?.()) ln.href = 'https://impetuapp.com/' + PRIV_F;   // en la app de Android se abre en el navegador y «atrás» vuelve
@@ -10678,7 +10721,7 @@ const privOk = () => { if (privSes) return true; try { return JSON.parse(localSt
   const arriba = () => { if (privOk()) return; if (d.open) d.close(); d.showModal(); };   // siempre por encima de las otras ventanas del primer uso
   d.addEventListener('close', () => { if (!privOk() && !d.open) setTimeout(() => { if (!privOk() && !d.open) d.showModal(); }, 0); });   // si el navegador la cierra igual (atrás dos veces), vuelve a salir
   const obs = new MutationObserver(m => { if (privOk()) return obs.disconnect(); if (m.some(r => r.target !== d && r.target.open)) arriba(); });
-  bt.onclick = () => { if (!ck.checked) return; privSes = true; try { localStorage.setItem('saltolab_priv', JSON.stringify({ v: PRIV_V, t: Date.now() })); } catch {} obs.disconnect(); d.close(); };
+  bt.onclick = () => { if (!ck.checked) return; privSes = true; try { localStorage.setItem('saltolab_priv', JSON.stringify({ v: PRIV_V, t: Date.now() })); } catch {} obs.disconnect(); d.close(); accSigue(); };
   obs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
   arriba();
 })();
