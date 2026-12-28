@@ -4839,7 +4839,7 @@ function gsDraw() {
     srEnlaza(G); $('#gsNext').onclick = () => srPasoA(G, G.i + 1); srGuarda(G); return;
   }
   $('#lvBody').innerHTML = cab + (G.i >= G.S.length
-    ? (conSr ? srFinHtml(G) : '') + `<h2 style="margin:8px 0">¿Qué tan dura fue la sesión?</h2><label>RPE (0 = reposo, 10 = máximo) <select id="gsRpe">${[...Array(11).keys()].map(i => `<option${i === 6 ? ' selected' : ''}>${i}</option>`).join('')}</select></label>
+    ? (conSr ? srFinHtml(G) : '') + `<h2 style="margin:8px 0">¿Qué tan dura fue la sesión?</h2><label>RPE (1 = muy suave, 10 = máximo) <select id="gsRpe">${[...Array(10).keys()].map(i => `<option${i === 5 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select></label>
        <div class="row"><button id="gsSave" class="mark set" style="flex:1">Guardar la sesión</button></div>${conSr ? srFinPie(G) : ''}`
     : `<p class="mut" style="margin:8px 0 0">Paso ${G.i + 1} de ${G.S.length}</p><h2 style="margin:2px 0 6px">${esc(t)}</h2>${/<(figure|ol|ul)\b/.test(d) ? `<div>${d}</div>` : `<p>${d}</p>`}`
       + (sec ? `<div class="row"><button id="gsTm" style="flex:1">${G.end ? 'Quedan <b id="gsCd"></b>' : `Iniciar temporizador de ${sec / 60} min`}</button></div>` : '')
@@ -5437,8 +5437,13 @@ async function cUnirme(code) {
   try { inf = await rpc('sl_coach_invite_info', { invite: code }); }
   catch (e) { $('#teamErr').textContent = /no válida/.test(e.message) ? 'Esa invitación no existe o ya venció (dura 7 días y sirve una vez).' : 'Error: ' + e.message; return; }
   const quien = inf.head ? `${inf.head} te invita` : 'Te invitan', como = inf.role === 'lector' ? 'a ver los datos del equipo (sin cambiar nada)' : 'como ayudante';
-  if (db.team && !await pregunta('Este teléfono ya sincroniza otros datos. Si te unes, dejará de sincronizarlos (no se borran). ¿Continuar?')) return;
   if (!await pregunta(`${quien} ${como}. ¿Unirte?`, { si: 'Unirme' })) return;
+  // un teléfono con atletas o registros propios no entra así: se subirían al equipo del otro entrenador (o se quitarían de aquí al rechazarlos el servidor).
+  // Primero se deja el teléfono limpio (lo de la nube no se toca) y la invitación sigue al abrir de nuevo
+  if (accHay()) {
+    if (!await accLimpia(mudL('Para entrar en ese equipo, este teléfono tiene que empezar sin tus atletas y registros de ahora: si no, se mezclarían con los del otro entrenador.', 'To join that team, this phone has to start without your current athletes and records: otherwise they would get mixed with the other coach’s.', 'Para entrar nessa equipe, este celular precisa começar sem os seus atletas e registros de agora: senão eles se misturariam com os do outro treinador.'))) return;
+    location.hash = '#entrenador=' + code; return location.reload();
+  }
   const nom = (me()?.name || inf.name || '').trim() || (await pedir('Tu nombre (lo verá el entrenador principal)', ''))?.trim(); if (!nom) return;
   const tok = cClave(); let r;
   try { r = await rpc('sl_coach_join', { invite: code, token: tok, name: nom }); }
@@ -9411,7 +9416,7 @@ async function coachJoin(raw) {
   try { await rpc('sl_join', { invite: code, athlete: a.id, token: tok, prev_token: prev, data: { name: a.name, kg: a.kg, cm: a.cm, ...(a.sex ? { sex: a.sex } : {}), ...(a.age ? { age: a.age } : {}), ...(edadDe(a.birth) != null ? { birth: a.birth } : {}), ...(okSport(a.sport) ? { sport: a.sport } : {}), ...(a.pos ? { pos: a.pos } : {}) } }); }
   catch (e) { return $('#teamErr').textContent = /ya registrado/.test(e.message) ? `${a.name} ya está en ese equipo desde otro teléfono. Pide a tu entrenador que te envíe tu enlace de atleta.` : 'No se pudo unir: ' + e.message; }
   localStorage.removeItem('saltolab_coach_prev');
-  setCoach({ tok, name, aid: a.id, pushedAt: 0 }); showCoach(); $('#teamErr').textContent = `¡Listo! Ya estás en «${name}». Enviando tus mediciones…`;
+  setCoach({ tok, name, aid: a.id, pushedAt: 0, from: coach()?.from ?? [] }); showCoach(); $('#teamErr').textContent = `¡Listo! Ya estás en «${name}». Enviando tus mediciones…`;
   await coachSync(); $('#teamErr').textContent = `¡Listo! Ya estás en «${name}».`;
 }
 let cSyncing = false;
@@ -9763,7 +9768,7 @@ async function authTok() {
   return auth()?.at ?? null;
 }
 const accKeys = () => { const c = coach();
-  return { team: db.team || null, ro: !!db.ro, ...(db.rol ? { rol: db.rol, cid: db.cid, chead: db.chead || '', cgrps: db.cgrps ?? null } : {}), coach: c && { tok: c.tok, name: c.name, aid: c.aid }, perfil: localStorage.getItem('saltolab_perfil'), obj: obGet(), self: selfId(), me: me(), inv: JSON.parse(localStorage.getItem('saltolab_inv') || '{}') }; };
+  return { team: db.team || null, ro: !!db.ro, ...(db.rol ? { rol: db.rol, cid: db.cid, chead: db.chead || '', cgrps: db.cgrps ?? null } : {}), coach: c && { tok: c.tok, name: c.name, aid: c.aid, ...(c.shInj === false ? { shInj: false } : {}), ...(c.shNut ? { shNut: true } : {}) }, perfil: localStorage.getItem('saltolab_perfil'), obj: obGet(), self: selfId(), me: me(), inv: JSON.parse(localStorage.getItem('saltolab_inv') || '{}') }; };
 async function accSave() {
   if (!auth()) return; const k = accKeys(), t = JSON.stringify(k);
   if (t === localStorage.getItem('saltolab_acck')) return;
@@ -9802,13 +9807,14 @@ async function accTrae() {
   let k; try { k = await rpc('sl_account_get', {}, await authTok()); }
   catch (e) { localStorage.removeItem('saltolab_auth'); showAcc(); $('#accMsg').textContent = ''; throw e; }   // sesión rechazada: no queda a medias
   if (k && (k.team || k.coach)) {   // cuenta con datos: se traen a este teléfono
-    if (db.team && k.team && db.team !== k.team && !await pregunta('Este teléfono ya sincroniza otros datos. ¿Cambiarlos por los de tu cuenta? Lo que solo esté en este teléfono no se borra.')) return showAcc();
+    if (db.team && k.team && db.team !== k.team && !await pregunta('Este teléfono ya sincroniza otros datos. ¿Cambiarlos por los de tu cuenta? Lo que solo esté en este teléfono no se borra.')) { localStorage.removeItem('saltolab_auth'); $('#accMsg').textContent = ''; return showAcc(); }   // dijo que no: no queda dentro de esa cuenta
     if (k.perfil) localStorage.setItem('saltolab_perfil', k.perfil);
     if (k.self) localStorage.setItem('saltolab_self', k.self);
     if (k.obj) localStorage.setItem('saltolab_obj', JSON.stringify(k.obj));
     if (k.inv) localStorage.setItem('saltolab_inv', JSON.stringify(k.inv));
     if (k.me) localStorage.setItem('saltolab_me', JSON.stringify(k.me));
-    if (k.coach) setCoach({ ...k.coach, pushedAt: 0, from: [], seen: 0 });
+    if (k.coach) { const c0 = coach(), mismo = c0?.tok === k.coach.tok;   // mismo enlace en este teléfono: se conserva lo que ya eligió compartir y lo recibido
+      setCoach({ ...k.coach, ...(mismo && c0.shInj === false ? { shInj: false } : {}), ...(mismo && c0.shNut ? { shNut: true } : {}), pushedAt: 0, from: mismo ? c0.from ?? [] : [], seen: 0 }); }
     if (k.team && k.team !== db.team) { dropUntouchedDefault(); ['rol', 'cid', 'chead', 'cgrps', 'cname'].forEach(x => delete db[x]);
       if (k.ro && !k.rol) db.roMio = Object.values(LISTS).flatMap(get => get().map(x => x.id));
       Object.assign(db, { team: k.team, ro: !!k.ro, pushedAt: 0, pulledAt: null, ...(k.rol ? { rol: k.rol, cid: k.cid, chead: k.chead, cgrps: k.cgrps ?? null } : {}) }); persistLocal(); }
