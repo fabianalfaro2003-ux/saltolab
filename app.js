@@ -6080,12 +6080,14 @@ function renderWall() {
   const W = db.team ? db : TW; if (!W) return $('#wList').innerHTML = '<p class="mut">Cargando…</p>';
   const boss = localStorage.getItem('saltolab_perfil') === 'coach', P = W.posts.filter(p => !O || va(p)).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 30);
   const chip = c => O && cl === '*' && c !== undefined ? ` <span class="mut" style="font-size:13px"${c && c !== '*' ? ' translate="no"' : ''}>· ${esc(wNom(c))}</span>` : '';
+  // lo que escribe un atleta siempre llega con su id (lo pone el servidor): lo demás es de un entrenador
+  const entr = x => !x.athlete && (boss || !db.team) ? ` <span class="mut" style="font-size:12px" translate="no">· ${mudL('Entrenador', 'Coach', 'Treinador')}</span>` : '';
   $('#wList').innerHTML = P.map(p => { const K = W.kudos.filter(k => k.act === p.id && (!O || va(k))), C = W.cmts.filter(c => c.act === p.id && (!O || va(c))).sort((x, y) => x.date < y.date ? -1 : 1), mine = W.kudos.some(k => k.act === p.id && k.dev === devId()), de = O && wDe(p);
-    return `<article style="border-top:1px solid var(--line);padding:10px 0;margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px"><span><b translate="no">${esc(p.by)}</b>${chip(de)}</span><span class="mut" style="font-size:13px">${new Date(p.date).toLocaleString(LOC, { dateStyle: 'medium', timeStyle: 'short' })}</span></div>
+    return `<article style="border-top:1px solid var(--line);padding:10px 0;margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px"><span><b translate="no">${esc(p.by)}</b>${entr(p)}${chip(de)}</span><span class="mut" style="font-size:13px">${new Date(p.date).toLocaleString(LOC, { dateStyle: 'medium', timeStyle: 'short' })}</span></div>
       <p style="margin:4px 0;white-space:pre-wrap" translate="no">${esc(p.txt)}</p>
       <div class="row" style="margin-top:4px"><button data-wk="${p.id}" aria-pressed="${mine}"${mine ? ' class="mark set"' : ''}><svg class="ic t" aria-hidden="true"><use href="#i-mano"/></svg>${K.length || 'Aplaudir'}</button>${p.dev === devId() || boss ? `<button data-wdel="${p.id}">Borrar</button>` : ''}</div>
       ${K.length ? `<p class="mut" style="margin:4px 0 0;font-size:13px">Aplaudieron: ${K.map(k => esc(k.by)).join(', ')}</p>` : ''}
-      ${C.map(c => `<p style="margin:4px 0"><b translate="no">${esc(c.by)}</b>${de === '*' ? chip(wDe(c)) : ''}<b>:</b> <span translate="no">${esc(c.txt)}</span></p>`).join('')}
+      ${C.map(c => `<p style="margin:4px 0"><b translate="no">${esc(c.by)}</b>${entr(c)}${de === '*' ? chip(wDe(c)) : ''}<b>:</b> <span translate="no">${esc(c.txt)}</span></p>`).join('')}
       <div class="row" style="margin-top:4px"><input data-wcin="${p.id}" maxlength="280" placeholder="${O && cl === '*' && de === '*' ? 'Comenta para todos los clubes' : 'Escribe un comentario'}" style="flex:1;min-width:0"><button data-wc="${p.id}">Enviar</button></div></article>`; }).join('')
     || '<p class="mut">Todavía no hay publicaciones. Escribe la primera.</p>';
   // ranking: la mejor marca de cada atleta del equipo en la métrica elegida (sin medidas corporales ni bienestar)
@@ -9686,8 +9688,10 @@ async function authPost(path, body) {
   if (!r.ok) throw Object.assign(new Error(j?.msg || j?.error_description || j?.message || `Error ${r.status}`), { status: r.status });
   return j;
 }
+const accPl = t => JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+const accId = t => { try { return accPl(t).sub || ''; } catch { return ''; } };
 function setAuth(j) {
-  const pl = JSON.parse(atob(j.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+  const pl = accPl(j.access_token); if (pl.sub) localStorage.setItem('saltolab_cta', pl.sub);   // de qué cuenta son los datos de este teléfono
   const md = pl.user_metadata || {};
   localStorage.setItem('saltolab_auth', JSON.stringify({ email: pl.email, name: md.full_name || md.name, pic: md.avatar_url || md.picture, at: j.access_token, rt: j.refresh_token, exp: Date.now() + (+j.expires_in || 3600) * 1000 }));
 }
@@ -9711,8 +9715,36 @@ async function accSave() {
   if (t === localStorage.getItem('saltolab_acck')) return;
   await rpc('sl_account_set', { k }, await authTok()); localStorage.setItem('saltolab_acck', t);
 }
+// ---------- un teléfono que usa más de una persona ----------
+const accHay = () => !!(db.team || coach()) || Object.entries(LISTS).some(([k, g]) => k === 'athlete' ? g().some(a => !athEj(a)) : g().length > 0);
+// ¿queda algo sin subir? Sin equipo en la nube, todo está solo aquí
+const accPend = () => { if (db.ro) return false; const t = db.team ? db.pushedAt ?? 0 : -1;
+  return !!db.cfgPend || Object.entries(LISTS).some(([k, g]) => g().some(x => x.u > t && !(k === 'athlete' && athEj(x)))) || !!db.team && db.deleted.some(d => d.u > t); };
+// deja el teléfono como recién instalado. Antes sube lo pendiente y dice qué se pierde; false si la persona no quiso o falta algo por subir
+async function accLimpia(txt) {
+  if (db.team && navigator.onLine) { for (let i = 0; i < 20 && syncing; i++) await new Promise(ok => setTimeout(ok, 250)); await sync(); }
+  if (accPend() && !await pregunta(mudL('Hay datos en este teléfono que todavía no están en la nube. Si los borras, se pierden.\n\nPara conservarlos, toca Cancelar, conéctate a internet y espera a que Equipos diga «Sincronizado».', 'Some data on this phone isn’t in the cloud yet. If you delete it, it’s lost.\n\nTo keep it, tap Cancel, connect to the internet and wait until Teams says “Synced”.', 'Há dados neste celular que ainda não estão na nuvem. Se apagar, eles se perdem.\n\nPara mantê-los, toque em Cancelar, conecte-se à internet e espere até Equipes dizer «Sincronizado».'), { si: mudL('Borrar igual', 'Delete anyway', 'Apagar mesmo assim'), no: mudL('Cancelar', 'Cancel', 'Cancelar'), peligro: true })) return false;
+  if (!await pregunta(txt + '\n\n' + mudL('Lo guardado en la nube no se toca. Lo que solo vive en este teléfono sí se pierde: fotos, rutas del GPS, ciclo menstrual, psicología y pizarra.', 'What’s saved in the cloud isn’t touched. What only lives on this phone is lost: photos, GPS routes, menstrual cycle, psychology and board.', 'O que está salvo na nuvem não é alterado. O que só existe neste celular se perde: fotos, rotas do GPS, ciclo menstrual, psicologia e quadro.'), { si: mudL('Borrar de este teléfono', 'Delete from this phone', 'Apagar deste celular'), no: mudL('Cancelar', 'Cancel', 'Cancelar'), peligro: true })) return false;
+  const pc = pushCfg(); if (pc) try { await rpc('sl_push_del', { endpoint: pc.ep }); } catch {}
+  try { await (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription())?.unsubscribe(); } catch {}
+  await borraTel(); borraLs(); return true;
+}
 async function accEnter(j) {
-  setAuth(j); $('#accMsg').textContent = 'Recuperando tus datos…';
+  const ant = localStorage.getItem('saltolab_cta'), id = accId(j.access_token);
+  if (ant && id && ant !== id && accHay()) {   // los datos de aquí son de otra cuenta: no se mezclan ni se entregan sus llaves sin preguntar
+    const x = await elegir(mudL('En este teléfono hay datos guardados con otra cuenta. ¿De quién son?', 'This phone has data saved with another account. Whose is it?', 'Neste celular há dados salvos com outra conta. De quem são?'),
+      [['otra', mudL('De otra persona: empezar solo con los míos', 'Someone else’s: start with only mine', 'De outra pessoa: começar só com os meus')], ['mios', mudL('Son míos: usarlos en esta cuenta', 'They’re mine: use them in this account', 'São meus: usar nesta conta')]]);
+    if (!x || x === 'otra' && !await accLimpia(mudL('Se borran de este teléfono los datos de la otra persona y entras con tu cuenta.', 'The other person’s data is deleted from this phone and you sign in with your account.', 'Os dados da outra pessoa são apagados deste celular e você entra com a sua conta.'))) { $('#accMsg').textContent = ''; return showAcc(); }
+    if (x === 'otra') { setAuth(j); localStorage.setItem('saltolab_sigue', '1'); return location.reload(); }   // sigue en accSigue, con la app en blanco
+  }
+  setAuth(j); return accTrae();
+}
+async function accSigue() {
+  if (!localStorage.getItem('saltolab_sigue') || !auth()) return; localStorage.removeItem('saltolab_sigue');
+  try { await accTrae(); if (!perf && !$('#obDlg').open) startOb(); } catch (e) { alert('No se pudo entrar: ' + e.message); }
+}
+async function accTrae() {
+  $('#accMsg').textContent = 'Recuperando tus datos…';
   let k; try { k = await rpc('sl_account_get', {}, await authTok()); }
   catch (e) { localStorage.removeItem('saltolab_auth'); showAcc(); $('#accMsg').textContent = ''; throw e; }   // sesión rechazada: no queda a medias
   if (k && (k.team || k.coach)) {   // cuenta con datos: se traen a este teléfono
@@ -9775,11 +9807,16 @@ $('#accOk').onclick = async () => {
   try { await accEnter(await authPost('verify', { type: 'email', email: $('#accMail').value.trim(), token })); }
   catch (e) { $('#accMsg').textContent = /expired|invalid/i.test(e.message) ? 'El código no es válido o caducó. Pide otro.' : accFallo(e); }
 };
-$('#accOut').onclick = async () => { if (!await pregunta('¿Salir de la cuenta? Los datos siguen en este teléfono y en la nube.')) return;
+$('#accOut').onclick = async () => {
+  const a = auth(), x = await elegir(mudL('¿Salir de la cuenta?\n\nLo guardado en la nube vuelve cuando entres otra vez. Si más gente usa este teléfono, borra también lo que queda aquí.', 'Sign out?\n\nWhat’s saved in the cloud comes back when you sign in again. If other people use this phone, delete what’s left here too.', 'Sair da conta?\n\nO que está salvo na nuvem volta quando você entrar de novo. Se mais gente usa este celular, apague também o que fica aqui.'),
+    [['deja', mudL('Salir y dejar mis datos aquí', 'Sign out and leave my data here', 'Sair e deixar meus dados aqui')], ['borra', mudL('Salir y borrar mis datos de este teléfono', 'Sign out and delete my data from this phone', 'Sair e apagar meus dados deste celular')]]); if (!x) return;
+  if (x === 'borra' && !await accLimpia(mudL('Sales de la cuenta y este teléfono queda como recién instalado.', 'You sign out and this phone is left as if newly installed.', 'Você sai da conta e este celular fica como recém-instalado.'))) return;
+  if (a && x === 'deja') localStorage.setItem('saltolab_cta', accId(a.at));
   // la llave de este teléfono también deja de valer en el servidor (los otros teléfonos siguen dentro); sin internet se sale igual
-  const a = auth(); if (a) (a.exp > Date.now() ? Promise.resolve(a.at) : authPost('token?grant_type=refresh_token', { refresh_token: a.rt }).then(j => j.access_token))
+  const sale = !a ? null : (a.exp > Date.now() ? Promise.resolve(a.at) : authPost('token?grant_type=refresh_token', { refresh_token: a.rt }).then(j => j.access_token))
     .then(t => fetch(`${SB_URL}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + t } })).catch(() => {});
-  localStorage.removeItem('saltolab_auth'); localStorage.removeItem('saltolab_acck'); $('#accMsg').textContent = ''; showAcc(); };
+  if (x === 'borra') { await Promise.race([sale, new Promise(ok => setTimeout(ok, 3000))]); borraLs(); return location.reload(); }
+  localStorage.removeItem('saltolab_auth'); localStorage.removeItem('saltolab_acck'); $('#accMsg').textContent = ''; showAcc(); avisosYo().catch(() => {}); };   // los avisos de Comunidad de esa cuenta dejan de llegar aquí
 $('#perfClose').onclick = () => $('#perfDlg').close();
 function me() { try { return JSON.parse(localStorage.getItem('saltolab_me')) || {}; } catch { return {}; } }
 function showMe() {
@@ -10638,7 +10675,7 @@ const PRIV_V = '2026-12-26e';   // al subirla, cambia también la línea #privCa
 let privSes = false;   // si el teléfono no deja guardar (modo privado, almacenamiento lleno), vale al menos para esta sesión
 const privOk = () => { if (privSes) return true; try { return JSON.parse(localStorage.getItem('saltolab_priv') || 'null')?.v === PRIV_V; } catch { return false; } };
 (() => {
-  const d = $('#privDlg'); if (!d || privOk()) return;
+  const d = $('#privDlg'); if (!d || privOk()) return accSigue();
   if (typeof mudVieja === 'function' && mudVieja()) return;   // la dirección vieja solo pasa los datos y desvía a la nueva, donde se pide
   const ck = $('#privCk'), bt = $('#privOk'), ln = d.querySelector('a[href^="privacidad"]');
   if (ln && window.Capacitor?.isNativePlatform?.()) ln.href = 'https://impetuapp.com/' + PRIV_F;   // en la app de Android se abre en el navegador y «atrás» vuelve
@@ -10650,7 +10687,7 @@ const privOk = () => { if (privSes) return true; try { return JSON.parse(localSt
   const arriba = () => { if (privOk()) return; if (d.open) d.close(); d.showModal(); };   // siempre por encima de las otras ventanas del primer uso
   d.addEventListener('close', () => { if (!privOk() && !d.open) setTimeout(() => { if (!privOk() && !d.open) d.showModal(); }, 0); });   // si el navegador la cierra igual (atrás dos veces), vuelve a salir
   const obs = new MutationObserver(m => { if (privOk()) return obs.disconnect(); if (m.some(r => r.target !== d && r.target.open)) arriba(); });
-  bt.onclick = () => { if (!ck.checked) return; privSes = true; try { localStorage.setItem('saltolab_priv', JSON.stringify({ v: PRIV_V, t: Date.now() })); } catch {} obs.disconnect(); d.close(); };
+  bt.onclick = () => { if (!ck.checked) return; privSes = true; try { localStorage.setItem('saltolab_priv', JSON.stringify({ v: PRIV_V, t: Date.now() })); } catch {} obs.disconnect(); d.close(); accSigue(); };
   obs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
   arriba();
 })();
