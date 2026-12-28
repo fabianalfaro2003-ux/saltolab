@@ -330,7 +330,7 @@ const LES_PREV = [
   ['nutri', 'Comer lo suficiente', 'Comer poco para lo que se entrena aumenta las fracturas por estrés y otras lesiones (consenso del COI sobre RED-S, 2023).', 'nutri'],
   ['rayo', 'Técnica de aterrizaje', 'Caer de un salto con las rodillas hacia dentro se asocia a lesiones de rodilla; la valoración del aterrizaje lo detecta.', 'Valoración del aterrizaje'],
   ['nota', 'Atender las molestias', 'Anotar cada semana las molestias permite actuar antes de que obliguen a parar (Clarsen 2020).', 'Molestias semanales'],
-  ['ok', 'Volver con criterios', 'Tras una lesión de ligamento cruzado, volver sin pasar los criterios multiplicó por 4 las nuevas lesiones de rodilla (Grindem 2016).', 'Vuelta al deporte']];
+  ['ok', 'Volver con criterios', 'Tras operarse del ligamento cruzado, se lesionaron otra vez la rodilla 38 de cada 100 que volvieron sin cumplir los criterios y 6 de cada 100 que los cumplieron (Grindem 2016). Lo prudente es esperar además 9 meses desde la operación.', 'Vuelta al deporte']];
 function lesTool(name) {
   if (name === 'nutri') { setMode('nutri'); return scrollTo({ top: 0 }); }
   const t = TOOLS.find(x => x.t.startsWith(name)); if (!t) return;
