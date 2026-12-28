@@ -369,15 +369,19 @@ function asisIndice() {   // la guía + cada herramienta de Más + cada apartado
     docs.push({ g: { id: go, ic: S.d[i]?.[0] ?? 'prog', t: [n, n, n], a: [[S.d[i]?.[1] ?? ''], [S.d[i]?.[1] ?? ''], [S.d[i]?.[1] ?? '']], go: [[go, ['Abrir', 'Open', 'Abrir']]], cat: S.n }, t: asisTok(n + ' ' + S.n), k: [], b: asisTok(c.textContent.slice(0, 600)) }); });
   return ASIS_IDX = docs;
 }
+const ASIS_DUELE = /\b(duele|duelen|dolor|dolorid|molesta|hinchad|inflamad|me (lesion|torc|cai|golpe|di un golpe|rompi|parti|fractur)|hurts?|pain|painful|ache|swollen|i (twisted|sprained|broke|injured|hurt|fell)|doi|doem|dor|inchad|me (machuq|torci|lesionei|quebrei)|machuquei|torci|quebrei)/;
 function asisBusca(q) {
   const qt = [...new Set(asisTok(q))]; if (!qt.length) return [];
-  return (ASIS_IDX ?? asisIndice()).map(d => {
+  const L = (ASIS_IDX ?? asisIndice()).map(d => {
     let s = 0, hit = 0;
     for (const w of qt) { let best = 0;
       for (const [arr, peso] of [[d.t, 3], [d.k, 2.2], [d.b, 0.8]]) for (const x of arr) { const c = asisCerca(w, x) * peso; if (c > best) best = c; }
       if (best >= 1.5) hit++; s += best; }
     return { d, s: s / Math.sqrt(qt.length), hit, n: qt.length, prio: d.g.sab ? 0.85 : d.tool || d.g.cat ? 0.9 : 1 };
   }).map(r => ({ ...r, s: r.s * r.prio })).filter(r => r.s > 0).sort((a, b) => b.s - a.s);
+  // con un dolor propio, la orientación va antes que un tema de lesiones (salvo golpe en la cabeza y diente, que ya dicen cuándo es urgencia)
+  if (L[0]?.d.g.les && ASIS_DUELE.test(nrm(String(q)))) { const i = L.findIndex(r => r.d.g.id === 'lesion'), x = i < 0 ? { d: ASIS_IDX.find(d => d.g.id === 'lesion') } : L.splice(i, 1)[0]; L.unshift({ ...x, s: Math.max(x.s || 0, L[0].s + 0.1), hit: qt.length, n: qt.length }); }
+  return L;
 }
 const asisBueno = r => r && r.s >= 2.4 && r.hit >= Math.min(r.n, Math.ceil(r.n / 2));
 
