@@ -144,6 +144,7 @@ const CHA_NOSE = () => ({ t: mL('Eso todavía no me lo sé. Pregúntame qué te 
 const CHA_ERR = {
   limite: ['Ya usaste tus charlas con IA de este mes. Lo de la app te lo sigo contestando.', 'You’ve used your AI chats for this month. I can still answer about the app.', 'Você já usou suas conversas com IA deste mês. Sobre o app eu continuo respondendo.', 1],
   tope: ['La IA descansa hasta el próximo mes. Lo de la app te lo sigo contestando.', 'The AI is resting until next month. I can still answer about the app.', 'A IA descansa até o próximo mês. Sobre o app eu continuo respondendo.', 1],
+  dia: ['Por hoy ya hablamos bastante con la IA. Mañana seguimos; lo de la app te lo sigo contestando.', 'That’s plenty of AI chat for today. Let’s go on tomorrow; I can still answer about the app.', 'Por hoje já conversamos bastante com a IA. Amanhã continuamos; sobre o app eu continuo respondendo.', 1],
   saldo: ['La IA se quedó sin saldo por ahora. Lo de la app te lo sigo contestando.', 'The AI has run out of credit for now. I can still answer about the app.', 'A IA ficou sem saldo por enquanto. Sobre o app eu continuo respondendo.', 1],
   saturada: ['La IA tiene mucha gente ahora. Prueba en un momento.', 'The AI is very busy right now. Try again in a moment.', 'A IA está muito ocupada agora. Tente daqui a pouco.'],
   red: ['Se cortó la conexión. Prueba otra vez.', 'The connection dropped. Try again.', 'A conexão caiu. Tente de novo.'],
