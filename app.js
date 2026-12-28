@@ -7084,11 +7084,11 @@ function savePlan(day) {
 }
 $('#plPrev').onclick = () => { plOff--; renderPlan(); };
 $('#plCopy').onclick = async () => {
-  const a = athlete(), to = db.athletes.filter(x => x.id !== a.id && (a.grp ? x.grp === a.grp : true));
+  const a = athlete(), to = db.athletes.filter(x => x.id !== a.id && x.id !== selfId() && (a.grp ? x.grp === a.grp : db.groups.length ? !x.grp : true));   // sin equipo y con equipos creados: solo a los demás sin equipo (antes pisaba la semana de todos los equipos)
   const g = db.groups.find(x => x.id === a.grp), src = weekDays().map(d => [d, db.plans.find(x => x.id === planId(d, a.id))]).filter(([, p]) => p);
   if (!src.length) return alert('Primero planifica algún día de esta semana para ' + a.name + '.');
   if (!to.length) return alert(g ? `${a.name} es el único atleta de «${grpNom(g)}».` : 'No hay más atletas.');
-  if (!await pregunta(`¿Copiar los ${src.length} días planificados de ${a.name} a ${to.length} atletas${g ? ` de «${grpNom(g)}»` : ''}? Se reemplaza lo que tengan esos días.`)) return;
+  if (!await pregunta(`¿Copiar los ${src.length} días planificados de ${a.name} a ${to.length} atletas${g ? ` de «${grpNom(g)}»` : db.groups.length ? ' sin equipo' : ''}? Se reemplaza lo que tengan esos días.`)) return;
   const u = Date.now();
   to.forEach(t => src.forEach(([d, p]) => { const id = planId(d, t.id), q = { ...p, id, u, athlete: t.id }, i = db.plans.findIndex(x => x.id === id);
     if (i >= 0) db.plans[i] = q; else db.plans.push(q); db.deleted = db.deleted.filter(x => x.id !== id); }));
@@ -8146,8 +8146,8 @@ function renderAtt() {
   const day = $('#atDate').value, rec = atRec(day), key = day + crew().map(a => a.id).join() + (rec?.u ?? '');
   if (key !== atKey) {
     atKey = key;
-    $('#atList').innerHTML = crew().map(a => `<label class="chk"><input type="checkbox" data-at="${esc(a.id)}"${!rec || rec.ids.includes(a.id) ? ' checked' : ''}> ${who(a)}</label>`).join('');
-    $('#atMsg').textContent = rec ? 'Este día ya está guardado: puedes corregirlo.' : '';
+    $('#atList').innerHTML = crew().map(a => `<label class="chk"><input type="checkbox" data-at="${esc(a.id)}"${!rec || !rec.all.includes(a.id) || rec.ids.includes(a.id) ? ' checked' : ''}> ${who(a)}</label>`).join('');   // quien aún no está en la lista de ese día (otro equipo) sale marcado, como en un día nuevo
+    $('#atMsg').textContent = rec && crew().some(a => rec.all.includes(a.id)) ? 'Este día ya está guardado: puedes corregirlo.' : '';
   }
   const R = db.atts.filter(x => dayKey(x.date).startsWith($('#atMonth').value)).sort((p, q) => p.date < q.date ? -1 : 1);
   $('#atTb').innerHTML = R.length ? crew().map(a => { const tot = R.filter(x => x.all.includes(a.id)).length, n = R.filter(x => x.ids.includes(a.id)).length;
@@ -8218,10 +8218,13 @@ $('#atNone').onclick = () => $$('[data-at]').forEach(x => x.checked = false);
 $('#atSave').onclick = () => {
   const day = $('#atDate').value; if (!day) return $('#atMsg').textContent = 'Elige la fecha.';
   const id = 'att' + day.replaceAll('-', ''), old = db.atts.findIndex(x => x.id === id);
-  const rec = { id, u: Date.now(), athlete: 'equipo', date: new Date(day + 'T12:00').toISOString(), ids: [...$$('[data-at]')].filter(x => x.checked).map(x => x.dataset.at), all: crew().map(a => a.id) };
+  // un registro por día para todos los equipos: se cambia solo la parte del equipo que se ve y se conserva la de los demás
+  // (antes, guardar la lista de un segundo equipo el mismo día borraba la del primero)
+  const cr = crew().map(a => a.id), vino = [...$$('[data-at]')].filter(x => x.checked).map(x => x.dataset.at), prev = old >= 0 ? db.atts[old] : null, otro = x => !cr.includes(x);
+  const rec = { id, u: Date.now(), athlete: 'equipo', date: new Date(day + 'T12:00').toISOString(), ids: [...(prev?.ids ?? []).filter(otro), ...vino], all: [...(prev?.all ?? []).filter(otro), ...cr] };
   if (old >= 0) db.atts[old] = rec; else db.atts.push(rec);
   db.deleted = db.deleted.filter(x => x.id !== id);
-  atKey = ''; persist(); refresh(); $('#atMsg').textContent = `Asistencia guardada ✓ · ${rec.ids.length} de ${rec.all.length}`;
+  atKey = ''; persist(); refresh(); $('#atMsg').textContent = `Asistencia guardada ✓ · ${vino.length} de ${cr.length}`;
 };
 $('#atDel').onclick = async () => {
   const rec = atRec($('#atDate').value); if (!rec || !await pregunta('¿Borrar la asistencia de este día?')) return;
