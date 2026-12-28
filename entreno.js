@@ -615,7 +615,7 @@ function entHoyHtml() {
         : `<p>Arma el plan de la temporada y cada día ${yo ? 'te diré' : 'verás'} qué toca, cómo hacerlo y por qué.</p><div class="vBtns izq"><button class="mark set" data-ev="plan">${perf === 'coach' || esCoach() ? 'Armar el macrociclo' : 'Crear mi plan'}</button></div>`) + '</div>';
   } else {
     const S = entSesion(p, a, ctx, nivel), rt = p.rt && db.routines.find(r => r.id === p.rt);
-    const rows = rt ? rt.rows.map(([ex, s, r, pc]) => [ex, `${s} × ${r}${pc ? ` al ${pc} % del 1RM` : ''}`, 120]) : S.rows;
+    const rows = rt ? rt.rows.map(([ex, s, r, pc]) => [ex, `${s} × ${r}${pc ? ` al ${pctDe(a, pc)} % del 1RM` : ''}`, 120]) : S.rows;
     h += `<div class="entSes"><p class="entTipo">${esc(p.type === 'Partido' ? S.n : p.type)}${done ? ` <span class="entOk">${entIco('ok')}Hecha</span>` : ''}</p><h3>${esc(rt ? rt.name : S.n)}</h3>`
       + `<p><b>Para qué:</b> ${esc(S.obj)}</p>`
       + (p.type !== 'Descanso' ? `<div class="entDatos"><span><small>Duración</small><b>${p.min ? `${p.min} min` : '—'}</b></span><span><small>Esfuerzo</small><b>${p.rpe ? `${p.rpe}/10` : '—'}</b></span></div><p class="mut">${esc(S.int)}</p>` : '')
@@ -623,7 +623,7 @@ function entHoyHtml() {
       + rows.map(([ex, d, s], i) => `<details class="entPaso"${st.nivel === 'nuevo' && i === 0 ? ' open' : ''}><summary><b>${S.warm ? i + 2 : i + 1}. ${esc(ex)}</b><small><span>${esc(d)}</span>${s ? `<span> · descanso ${s >= 120 ? s / 60 + ' min' : s + ' s'}</span>` : ''}</small></summary>${ejFoto(ex) || ejAnim(ex)}${ejVideo(ex)}<p>${esc(ENT_EJ[ex] || (rt ? 'Ejercicio de la rutina de tu entrenador.' : d))}</p></details>`).join('')
       + (S.warm ? `<details class="entPaso"><summary><b>${rows.length + 2}. Vuelta a la calma</b><small>5–10 min</small></summary><p>Trote o pedaleo muy suave y estiramientos suaves de lo que más trabajaste. Bebe agua.</p></details>` : '')
       + (S.nota || S.pre ? `<p class="entNota">${entIco('nota')}${S.pre ? `<b>${esc(S.pre)}</b> ` : ''}${esc(S.nota)}</p>` : '')
-      + (p.type !== 'Descanso' && !done ? `<div class="vBtns izq"><button class="mark set" data-egs>${entIco('play')}Empezar la sesión guiada</button><button data-eclase>${entIco('pesa')}Ver la clase completa de hoy</button></div>` : '')
+      + (p.type !== 'Descanso' && !done && (rows.length || p.type !== 'Pliometría') ? `<div class="vBtns izq"><button class="mark set" data-egs>${entIco('play')}Empezar la sesión guiada</button><button data-eclase>${entIco('pesa')}Ver la clase completa de hoy</button></div>` : '')
       + '</div>';
   }
   // esta semana
@@ -820,7 +820,8 @@ function entEnlaza(c) {
 function entGuiada(a) {
   const td = dayKey(Date.now()), p = db.plans.find(x => x.id === planId(td, a.id)); if (!p) return;
   const st = entSt(), S = entSesion(p, a, entFaseDe(a, td), st.nivel), rt = p.rt && db.routines.find(r => r.id === p.rt);
-  const rows = rt ? rt.rows.map(([ex, s, r, pc]) => [ex, `${s} × ${r}${pc ? ` al ${pc} % del 1RM` : ''}`, 120]) : S.rows;
+  const rows = rt ? rt.rows.map(([ex, s, r, pc]) => [ex, `${s} × ${r}${pc ? ` al ${pctDe(a, pc)} % del 1RM` : ''}`, 120]) : S.rows;
+  if (p.type === 'Pliometría' && !rows.length) return;   // hoy sin saltos: no hay sesión guiada ni CMJ de control
   const sr = typeof srTxt === 'function' && (rt || p.type === 'Fuerza');   // con series que anotar (registro.js)
   if (typeof srPend === 'function' && srPend(a)) return;
   const paso = ([ex, d, s], i) => [ex, `${ejFoto(ex) || ejAnim(ex)}${ejVideo(ex)}<b>${esc(d)}</b><br>${esc(ENT_EJ[ex] || '')}${s ? `<br><span class="mut">Descanso entre series: ${s >= 120 ? s / 60 + ' min' : s + ' s'}.</span>` : ''}`, s >= 60 ? Math.round(s / 60) * 60 : 0, 0, '', !sr ? undefined : rt ? srRt(a, rt.rows[i], p.rpe) : srTxt(a, [ex, d, s], p.rpe) || undefined];

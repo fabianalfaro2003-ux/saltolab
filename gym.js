@@ -288,7 +288,7 @@ function gymDosis(ex, pat, rol, o, pr0, c) {
     : o.obj === 'hip' ? 'Alcanza para repetir la serie con buena técnica. Descansar algo más ayuda a sumar volumen (Schoenfeld 2016).'
     : 'Dos o tres minutos recuperan casi toda la fosfocreatina, así mantienes el peso en todas las series.';
   const n = gymNum(rv), w = (/s\b/.test(rv) ? parseInt(rv) : /m$/.test(rv) ? 30 : n * 4) * (GYM_UNI[ex] || /lado|pierna|brazo/.test(rv) ? 2 : 1);
-  return { ex, pat, rol, s, r: rv, rc: rc.slice(0, 10), pct, pIn, pc, k, rir, d, dw, w, seg: s * (w + d) - d, carga, por: GYM_POR_EJ[ex] || GYM_POR[pat] || '' };
+  return { ex, pat, rol, s, r: rv, rc: rc.slice(0, 12), pct, pIn, pc, k, rir, d, dw, w, seg: s * (w + d) - d, carga, por: GYM_POR_EJ[ex] || GYM_POR[pat] || '' };
 }
 // ---------- métodos de series ----------
 function gymMetElige(o, c) {
@@ -342,7 +342,7 @@ function gymMetodo(E, m, o, c) {
     }
   }
   E.forEach(e => { if (e.ser) { const R = e.ser.map(x => x.r), u = GYM_UNI[e.ex];
-    if (new Set(R).size > 1) { e.r = R.join('-') + (u ? ` por ${u}` : ''); e.rc = (R.join('-') + (u ? `/${u}` : '')).slice(0, 10); }
+    if (new Set(R).size > 1) { e.r = R.join('-') + (u ? ` por ${u}` : ''); e.rc = (R.join('-') + (u ? `/${u}` : '')).slice(0, 12); }
     if (e.ser.some(x => x.p)) { const P = e.ser.map(x => x.p); e.pct = e.k ? Math.max(...P) : 0; e.pMin = Math.min(...P);
       if (e.k && e.pMin !== e.pct) e.carga = `Del ${gymP(e.pMin)} al ${gymP(e.pct)} % del 1RM, según la serie.` + (GYM_RAT[e.ex]?.[2] ? ' ' + GYM_RAT[e.ex][2] : '');
       else if (e.k) e.carga = `${gymP(e.pct)} % del 1RM.` + (GYM_RAT[e.ex]?.[2] ? ' ' + GYM_RAT[e.ex][2] : ''); }
@@ -514,9 +514,9 @@ async function gymAplica(R) {
   if (!R) return '';
   const A = R.A, u = Date.now(), st = gymSt(), para = R.o.para, prev = st.apl[para];
   if (!A.length) return 'No hay deportistas para esta rutina.';
-  // lo que puso la rutina anterior para estos mismos deportistas (y nadie cambió después) se quita
+  // lo que puso la rutina anterior para estos mismos deportistas (y nadie cambió después) se quita, solo de hoy en adelante: lo ya pasado queda como estaba planeado
   if (prev) {
-    prev.p.forEach(id => { const i = db.plans.findIndex(x => x.id === id); if (i >= 0 && db.plans[i].u <= prev.u) { db.plans.splice(i, 1); db.deleted.push({ id, kind: 'plan', u }); } });
+    prev.p.forEach(id => { const i = db.plans.findIndex(x => x.id === id); if (i >= 0 && db.plans[i].u <= prev.u && dayKey(db.plans[i].date) >= dayKey(u)) { db.plans.splice(i, 1); db.deleted.push({ id, kind: 'plan', u }); } });
     prev.r.forEach(id => { const i = db.routines.findIndex(x => x.id === id); if (i >= 0 && db.routines[i].u <= prev.u && !db.plans.some(p => p.rt === id)) { db.routines.splice(i, 1); db.deleted.push({ id, kind: 'routine', u }); } });
   }
   const hoy = dayKey(u), L = eLunes(hoy), F = [];

@@ -41,7 +41,13 @@ function srT(ex, sets, reps, o = {}) {
 function srRm(a, ex) { const r = typeof rmOf === 'function' ? rmOf(a.id, ex) : null; return r ? { rm: r.kg, rmD: r.date } : {}; }
 // paso de una rutina del planificador [ejercicio, series, repeticiones, % del 1RM]
 const srQ = rpe => Math.max(1, Math.min(4, 10 - (rpe || 8)));
-const srRt = (a, [ex, s, r, pc], rpe) => srT(ex, s, r, { q: srPat(ex) === 'pot' || SR_SIN.has(ex) ? null : srQ(rpe), P: pc ? Array(Math.max(1, s)).fill(pc) : null, ...srRm(a, ex), d: 120 });
+const srRt = (a, [ex, s, r, pc], rpe) => {
+  const q = srPat(ex) === 'pot' || SR_SIN.has(ex) ? null : srQ(rpe), t = srT(ex, s, r, { q, P: pc ? Array(Math.max(1, s)).fill(pc) : null, ...srRm(a, ex), d: 120 });
+  // repeticiones distintas por serie (pirámide, oleada): la rutina guarda solo el % de la serie más pesada, la de menos repeticiones.
+  // Las demás bajan lo que corresponde a sus repeticiones, como en Gimnasio (antes todas salían con el % más alto)
+  if (t.P && typeof gymBrz === 'function' && new Set(t.R).size > 1) { const mn = Math.min(...t.R), rr = q ?? 2; t.P = t.R.map(x => Math.max(40, pc - (gymBrz(mn, rr) - gymBrz(x, rr)))); }
+  return t;
+};
 // paso de la sesión explicada del Entrenador: [ejercicio, «4 × 8 (≈70 % del 1RM)», descanso]
 function srTxt(a, [ex, d, desc], rpe) {
   const m = /^(\d+) ×\s*(.+)$/.exec(d || ''); if (!m) return null; const p = /(\d+)(?:–\d+)? % del 1RM/.exec(d), x = srRt(a, [ex, +m[1], m[2], p ? +p[1] : 0], rpe); x.d = desc || 60; return x;
@@ -135,6 +141,7 @@ function srProx(a, t) {
   if (!c.c || !c.r) return pon('igual', k => k, fr?.t || (!c.c ? srL('Repite el peso hasta completar todas las series.', 'Repeat the weight until every set is complete.', 'Repita a carga até completar todas as séries.') : srL('Salió, pero más justo de lo pedido: repite el peso.', 'It came out, but closer to the limit than asked: repeat the weight.', 'Saiu, mas mais perto do limite do que o pedido: repita a carga.')));
   if (fr?.fija) return pon('igual', k => k, fr.t);
   if (t.hi && !c.t) { O.R = O.R.map((r, i) => Math.min(t.hi, Math.max(r, (e.s[i]?.[1] ?? r) + 1))); return pon('igual', k => k, srL(`Mismo peso y 1 repetición más. Al llegar a ${t.hi} en todas, sube.`, `Same weight and 1 more rep. When you reach ${t.hi} in every set, go up.`, `Mesma carga e 1 repetição a mais. Ao chegar a ${t.hi} em todas, aumente.`)); }
+  if (t.q == null) return pon('igual', k => k, srL('Ejercicio de potencia: mismo peso mientras la barra suba rápido. Súbelo solo si tu entrenador lo indica.', 'Power exercise: same weight while the bar moves fast. Raise it only if your coach says so.', 'Exercício de potência: mesma carga enquanto a barra subir rápido. Aumente só se o seu treinador indicar.'));
   let p = pierna && lim(5) ? 5 : 2.5; if (c.m && !menor && lim(p * 2)) p *= 2;
   if (!lim(p)) {   // pesos ligeros: 2,5 kg ya es mucho; primero 2 repeticiones más y luego el salto más pequeño
     if (!c.mas) { O.R = O.R.map((r, i) => Math.min(r + 2, (e.s[i]?.[1] ?? r) + 1)); return pon('igual', k => k, srL('Con poco peso, primero suma repeticiones: 1 más en cada serie.', 'With light weights, add reps first: 1 more in each set.', 'Com pouca carga, primeiro some repetições: 1 a mais em cada série.')); }
@@ -156,7 +163,8 @@ function srOlvida(aid) { const o = srLee(); delete o[aid]; Object.keys(o).length
 function srPend(a) {
   if (GS && GS.aid !== a.id && srEs(GS)) { srGuarda(); clearInterval(GS.iv); GS = null; }
   const x = GS?.aid === a.id && srEs(GS) ? GS : srLee()[a.id]; if (!x || !srSeries(x)) { if (x && x !== GS) srOlvida(a.id); return false; }
-  if (GS !== x) GS = x; if (GS.day !== dayKey(Date.now())) GS.i = GS.S.length; gsAbre(); return true;
+  if (GS !== x) { GS = x; const hueco = Date.now() - (x.ult || Date.now()); if (hueco > 20 * 6e4) x.t0 += hueco; }   // el rato con la app cerrada no cuenta como entrenamiento
+  if (GS.day !== dayKey(Date.now())) GS.i = GS.S.length; gsAbre(); return true;
 }
 const srMedias = () => { const o = srLee(); if (GS && srEs(GS)) o[GS.aid] = GS; return Object.values(o).filter(x => srSeries(x) && db.athletes.some(a => a.id === x.aid)); };
 function srMediasHtml(aid) {

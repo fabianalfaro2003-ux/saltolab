@@ -387,6 +387,7 @@ const edadPon = () => db.athletes.forEach(a => { const n = edadDe(a.birth); if (
 edadPon();
 // sin edad no se da por adulto: valen los cuidados de menores hasta que se escriba la fecha de nacimiento
 const esAdulto = a => +a?.age >= 18;
+const pctDe = (a, pct) => pct && a && !esAdulto(a) ? Math.min(pct, 80) : pct;   // % del 1RM de una rutina para ese atleta: los menores, hasta el 80 %
 let llenoAvisado = 0;
 const persistLocal = () => { edadPon();
   try { localStorage.setItem('saltolab', JSON.stringify(db)); }
@@ -5252,7 +5253,7 @@ function clean(kind, d, id, u) {
   if (kind === 'rm') { o.ex = String(d.ex ?? '').slice(0, 30); if (d.m === 'd' || d.m === 'e') o.m = d.m; return o.ex && o.kg > 0 ? o : null; }   // m: medido con el test directo o estimado
   if (kind === 'routine') {
     o.name = String(d.name ?? '').slice(0, 40);
-    o.rows = Array.isArray(d.rows) ? d.rows.slice(0, 30).filter(Array.isArray).map(([ex, sets, reps, pct]) => [String(ex ?? '').slice(0, 40), num(sets) || 1, String(reps ?? '').slice(0, 10), num(pct) || 0]).filter(r => r[0]) : [];
+    o.rows = Array.isArray(d.rows) ? d.rows.slice(0, 30).filter(Array.isArray).map(([ex, sets, reps, pct]) => [String(ex ?? '').slice(0, 40), num(sets) || 1, String(reps ?? '').slice(0, 12), num(pct) || 0]).filter(r => r[0]) : [];
     return o.name && o.rows.length ? o : null;
   }
   if (kind === 'goal') {
@@ -7108,7 +7109,7 @@ function renderRoutine() {
   sel.innerHTML = R.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('') || '<option value="">Sin rutinas: crea una abajo</option>';
   if (R.some(r => r.id === cur)) sel.value = cur;
   const r = db.routines.find(x => x.id === sel.value);
-  $('#rtBody').innerHTML = r ? r.rows.map(([ex, sets, reps, pct]) => { const rm = rmOf(a.id, ex);
+  $('#rtBody').innerHTML = r ? r.rows.map(([ex, sets, reps, pct]) => { const rm = rmOf(a.id, ex); pct = pctDe(a, pct);
     return `<tr><td>${esc(ex)}</td><td>${sets} × ${esc(reps)}</td><td>${pct ? fx(pct, pct % 1 ? 1 : 0, '%') : '—'}</td>
       <td>${!pct ? '—' : rm ? `<b>${fx(CALC.round25(rm.kg * pct / 100), 1, 'kg')}</b>` : '<span class="mut">falta 1RM</span>'}</td></tr>`; }).join('') : '';
   const mine = db.rms.filter(x => x.athlete === a.id);
@@ -9458,7 +9459,7 @@ function renderCoachCard() {
   const plans = db.plans.filter(p => p.athlete === c.aid && dayKey(p.date) >= td).sort((x, y) => x.date < y.date ? -1 : 1);
   const today = plans.find(p => dayKey(p.date) === td), done = db.sessions.some(x => x.athlete === c.aid && dayKey(x.date) === td);
   const rtHTML = p => { const r = db.routines.find(x => x.id === p.rt); if (!r) return '';
-    return `<p style="margin:8px 0 4px"><b>${esc(r.name)}</b></p><table><tbody>${r.rows.map(([ex, sets, reps, pct]) => { const rm = rmOf(c.aid, ex);
+    return `<p style="margin:8px 0 4px"><b>${esc(r.name)}</b></p><table><tbody>${r.rows.map(([ex, sets, reps, pct]) => { const rm = rmOf(c.aid, ex); pct = pctDe(db.athletes.find(x => x.id === c.aid), pct);
       return `<tr><td>${esc(ex)}</td><td>${sets} × ${esc(reps)}</td><td>${pct ? (rm ? `<b>${fx(CALC.round25(rm.kg * pct / 100), 1, 'kg')}</b>` : fx(pct, 0, '% 1RM')) : ''}</td></tr>`; }).join('')}</tbody></table>`; };
   $('#ccToday').innerHTML = !today ? '<p class="mut" style="margin:0">Hoy no tienes nada planificado.</p>'
     : today.type === 'Descanso' ? '<p style="margin:0"><b>Hoy: descanso.</b></p>'

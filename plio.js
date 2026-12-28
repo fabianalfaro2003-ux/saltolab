@@ -337,7 +337,7 @@ function pmHtml() {
   return `${pre}<div class="pmApp" translate="no">${h}${pmPlanHtml(a, r, esC)}${cola}</div>`;
 }
 function pmGuiada(a) {   // con la ventana de la sesión guiada de app.js
-  const r = pmR(a); if (!r || typeof gsAbre !== 'function' || typeof srPend === 'function' && srPend(a)) return;
+  const r = pmR(a); if (!r || pmInfo(a).blo || typeof gsAbre !== 'function' || typeof srPend === 'function' && srPend(a)) return;   // con lesión activa no hay sesión de saltos
   const rd = readiness(a.id), c = typeof entFaseDe === 'function' ? entFaseDe(a, dayKey(Date.now())) : null, S = pmToca(a, r, rd.why.length && rd.lv === 1 || c?.desc || c?.f === 'T' ? 1 : 0);
   const paso = x => [x.ex, `<div translate="no">${clMedia({ ex: x.ex })}<b>${pmUnd(x.rep)}</b><br>${pmT(ENT_EJ[x.ex] || clDesc(x.ex))}${ejGuiaHtml({ ex: x.ex }, {})}<span class="mut">${pmDes(x.d)}.</span></div>`, x.d >= 60 ? Math.round(x.d / 60) * 60 : 0];
   GS = { aid: a.id, plio: 1, type: 'Pliometría', t0: Date.now(), i: 0, end: 0, S: [
