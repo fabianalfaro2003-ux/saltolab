@@ -21,7 +21,9 @@ self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil((async (
   const ks = (await caches.keys()).filter(k => /^saltolab-v\d+$/.test(k) && k !== CACHE).sort((a, b) => +b.slice(10) - +a.slice(10));
   const viejo = ks.length ? await caches.open(ks[0]) : null, c = await caches.open(CACHE);
   await Promise.all(FILES.map(f => trae(c, viejo, f)));
-  if (viejo) for (const f of [...LUEGO, ...EXTRA]) { const r = await viejo.match(f); if (r) await c.put(f, r); }   // lo que ya estaba guardado no se vuelve a bajar
+  if (viejo) for (const f of LUEGO) { const r = await viejo.match(f); if (r) await c.put(f, r); }   // lo que ya estaba guardado no se vuelve a bajar
+  // idioma y mapa: si ya estaban, se confirman con el servidor (304 = se copia); sin internet se queda la copia vieja y la instalación no falla
+  if (viejo) for (const f of EXTRA) { const r = await viejo.match(f); if (r) try { await trae(c, viejo, f); } catch { await c.put(f, r); } }
 })()); });
 // el resto, de a dos archivos y sin apuro; lo que ya está se revisa con su ETag (304 = sin cambios)
 let llenando = false;

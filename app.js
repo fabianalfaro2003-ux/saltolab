@@ -1614,7 +1614,7 @@ $('#liveC').onclick = ev => {
 function liveFrame(now, md) {
   const V = $('#liveV'); if (!LIVE.on || !V.srcObject) return;
   if ('requestVideoFrameCallback' in V) V.requestVideoFrameCallback(liveFrame);
-  if (LIVE.ana) return;   // está revisando el salto grabado: el detector es uno solo
+  if (LIVE.ana || !LIVE.lm) return;   // está revisando el salto grabado (el detector es uno solo) o el detector no llegó a cargar
   const t = (md?.captureTime ?? now) / 1000; if (t <= LIVE.lt) return; LIVE.lt = t;
   LIVE.ts = Math.max(LIVE.ts + 1, now);   // el detector pide marcas de tiempo crecientes
   const d0 = performance.now(), L = LIVE.lm.detectForVideo(V, LIVE.ts).landmarks?.[0], dt = performance.now() - d0, vw = V.videoWidth, vh = V.videoHeight, c = $('#liveC');
@@ -4349,7 +4349,7 @@ $('#nCopy').onclick = () => {
 const TM = { plan: [], i: 0, left: 0, end: 0, running: false, tick: 0, lock: null, ac: null };
 function beep(freq = 880, ms = 150) {
   try {
-    TM.ac ??= new AudioContext(); const o = TM.ac.createOscillator(), g = TM.ac.createGain();
+    TM.ac ??= new AudioContext(); if (TM.ac.state !== 'running') TM.ac.resume?.().catch?.(() => {}); const o = TM.ac.createOscillator(), g = TM.ac.createGain();
     o.frequency.value = freq; g.gain.value = 0.25; o.connect(g).connect(TM.ac.destination);
     o.start(); o.stop(TM.ac.currentTime + ms / 1000);
   } catch {}
@@ -5051,7 +5051,7 @@ if ('serviceWorker' in navigator && !window.Capacitor?.isNativePlatform?.()) {
   let reloaded = false;
   const reload = () => { if (!reloaded) { reloaded = true; location.reload(); } };
   // ocupado: con un vídeo cargado, la cámara, una grabación GPS, un cronómetro o una ventana abierta no se recarga sola
-  const ocupado = () => !!(v.src || LIVE.on || REC.on || GS || GC.t0 || !$('#cam').classList.contains('hide') || (typeof r1Ocupado === 'function' && r1Ocupado()) || document.querySelector('dialog[open]') || document.activeElement?.matches('input, textarea, select'));
+  const ocupado = () => !!(v.src || LIVE.on || REC.on || GS || GC.t0 || !$('#cam').classList.contains('hide') || (typeof r1Ocupado === 'function' && r1Ocupado()) || TM.running || BP.on || MT.on || WUS.i >= 0 || GPS.w != null || (typeof PT === 'object' && PT.vivo) || document.querySelector('dialog[open]') || document.activeElement?.matches('input, textarea, select'));
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController) return;
     if (!ocupado()) return reload();
@@ -9715,6 +9715,8 @@ $('#perfBtn').onclick = () => { $$('[data-perf]').forEach(b => b.classList.toggl
   if (m) { history.replaceState(null, '', location.pathname + location.search);
     if (!perf) { localStorage.setItem('saltolab_perfil', 'atleta'); perf = 'atleta'; }
     setTimeout(() => { $('#teamErr').textContent = ''; showTeam(); showCoach(); $('#teamDlg').showModal(); $('#cCode').value = m[1]; coachJoin(m[1]); }, 300); } }
+// con la app ya abierta (instalada y en segundo plano, o la misma pestaña) un enlace de invitación solo cambiaba la dirección y no pasaba nada: se abre de nuevo para leerlo
+addEventListener('hashchange', () => { if (/^#(atleta|ver|entrenador|unirse)=/.test(location.hash)) location.reload(); });
 // ---------- cuenta con correo (Supabase Auth): guarda las «llaves» de los datos para recuperarlos en otro teléfono ----------
 const noAcc = () => localStorage.getItem('saltolab_noacc') === '1';   // eligió usar la app sin cuenta (datos solo en el teléfono)
 function auth() { try { return JSON.parse(localStorage.getItem('saltolab_auth')); } catch { return null; } }
@@ -10072,7 +10074,7 @@ const AVQ = { cola: [], t: 0, sale: 0 };
 const avBrinco = () => typeof MAS === 'object' && MAS.cfg.on && typeof BRINCO === 'object';
 function avOcupado() {
   const foco = document.activeElement;
-  return document.hidden || !!$('dialog[open], #intro, #splash, #masGlobo') || !!document.querySelector(':popover-open:not(#rcTip)') || document.body.classList.contains('vFull') || !!(LIVE.on || REC.on || GS || GC.t0 || TM.running) || !$('#cam').classList.contains('hide')
+  return document.hidden || !!$('dialog[open], #intro, #splash, #masGlobo') || !!popAbierto(':not(#rcTip)') || document.body.classList.contains('vFull') || !!(LIVE.on || REC.on || GS || GC.t0 || TM.running) || !$('#cam').classList.contains('hide')
     || (typeof r1Ocupado === 'function' && r1Ocupado()) || (mode === 'partidos' && typeof PT === 'object' && !!PT.vivo) || (mode === 'cuerpo' && typeof CU === 'object' && CU.v === 'cam') || !!(v.src && v.offsetParent)
     || [...$$('video')].some(x => x.srcObject || !x.paused && !x.muted) || !!foco?.matches('textarea, input:not([type=checkbox], [type=radio], [type=range], [type=button], [type=file])');
 }

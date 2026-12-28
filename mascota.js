@@ -155,7 +155,7 @@ async function masPrueba() {
 
 // ---------- hablar: un globo encima de él ----------
 // nunca encima de una ventana, de un vídeo a pantalla completa ni mientras alguien escribe
-const masLibre = () => !document.hidden && !$('dialog[open]') && !$('.avN') && !$('#intro') && !$('#splash') && !$('.celebra') && !document.querySelector(':popover-open') && !document.body.classList.contains('vFull') && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '');
+const masLibre = () => !document.hidden && !$('dialog[open]') && !$('.avN') && !$('#intro') && !$('#splash') && !$('.celebra') && !popAbierto() && !document.body.classList.contains('vFull') && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '');
 function masDi(m) { if (!MAS.cfg.on) return; if (m.ya) MAS.cola.unshift(m); else if (MAS.cola.length < 3) MAS.cola.push(m); m.hasta = Date.now() + (m.ya || m.b ? 3e5 : 4e4); masHabla(); }
 function masHabla() {
   clearTimeout(MAS.th); MAS.cola = MAS.cola.filter(m => m.hasta > Date.now()); if (!MAS.cola.length) return;

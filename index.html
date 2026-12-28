@@ -71,6 +71,8 @@
   .who { display:inline-flex; align-items:center; gap:8px; } .av.sm { width:28px; height:28px; font-size:11px; } .gcb .av.sm, .chk .av.sm { vertical-align:middle; }
   #perfBtn .av { width:20px; height:20px; font-size:9px; border:0; }
   #meBtn { width:42px; height:42px; } #meBtn:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+  html.sinPop [popover]:not(.popAb) { display:none !important; }   /* iPhone anterior a iOS 17: lang.js imita los menús */
+  html.sinPop #meMenu, html.sinPop #fabMenu { z-index:70; }
   #meMenu { position:fixed; inset:auto; margin:0; max-height:calc(100dvh - 76px); overflow:auto; overscroll-behavior:contain; width:min(290px, calc(100vw - 24px)); padding:8px; background:var(--card); color:var(--tx); border:1px solid var(--line); border-radius:14px; box-shadow:0 8px 16px rgba(0,0,0,.4); }
   #meMenu .mhead { display:flex; align-items:center; gap:10px; padding:6px 6px 10px; border-bottom:1px solid var(--line); margin-bottom:6px; }
   #meMenu .mhead .av { width:44px; height:44px; } #meMenu .mhead b { display:block; } #meMenu .mhead span { color:var(--mut); font-size:13px; overflow-wrap:anywhere; }
@@ -205,8 +207,8 @@
   #toolCats h3 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--mut); margin:18px 0 8px; font-weight:600; }
   .tgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; }
   .tgrid button { text-align:left; padding:10px 12px; font-size:14px; line-height:1.25; min-height:52px; border-radius:12px; }
-  #subBack { position:sticky; top:0; z-index:20; background:var(--bg); padding:6px 0; margin:-6px 0 -6px; }
-  #toolBack { position:sticky; top:0; z-index:20; background:var(--bg); padding:6px 0; margin:-6px 0 -6px; }
+  #subBack { position:sticky; top:env(safe-area-inset-top, 0px); z-index:20; background:var(--bg); padding:6px 0; margin:-6px 0 -6px; }
+  #toolBack { position:sticky; top:env(safe-area-inset-top, 0px); z-index:20; background:var(--bg); padding:6px 0; margin:-6px 0 -6px; }
   details.sci { border-bottom:1px solid var(--line); padding:10px 0; } details.sci summary { cursor:pointer; font-weight:600; font-size:15px; }
   .more { max-width:1200px; margin:8px auto 0; padding:0 16px calc(24px + env(safe-area-inset-bottom)); }
   .more h3 { font-size:16px; font-weight:600; margin:0 0 10px; } .more nav { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }

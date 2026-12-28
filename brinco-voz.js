@@ -117,7 +117,7 @@ const BVOZ = (() => {
   // las grabaciones que dicen un texto de la app, en orden
   function grabadas(t, hay = GRAB) {
     const T = POR.get(nor(String(t))); if (T && hay.has(T)) return [T];   // el texto entero en una toma
-    const L = []; let falta = 0; const F = String(t).split(/(?<=[.!?…])\s+/); for (let i = 0; i < F.length; i++) { const f = F[i], n = nor(f); if (!n) continue; let z = 0; for (let j = F.length; j > i + 1 && !z; j--) { const k = POR.get(nor(F.slice(i, j).join(' '))); if (k) { L.push(k); z = j; } } if (z) { i = z - 1; continue; }   // varias frases seguidas en una sola toma
+    const L = []; let falta = 0; const F = String(t).replace(/([.!?…])\s+/g, '$1\u0001').split('\u0001'); for (let i = 0; i < F.length; i++) { const f = F[i], n = nor(f); if (!n) continue; let z = 0; for (let j = F.length; j > i + 1 && !z; j--) { const k = POR.get(nor(F.slice(i, j).join(' '))); if (k) { L.push(k); z = j; } } if (z) { i = z - 1; continue; }   // varias frases seguidas en una sola toma
       if (/^hola\b.* soy brinco/.test(n)) { L.push('hola', 'soy'); continue; } let k = POR.get(n); if (!k) { const b = POR.get(n.replace(/, [^,]+$/, '')); if (b?.startsWith('b-')) k = b; }   // «¡Volviste, Alex!»: el nombre queda escrito
       if (!k) { const c = CASOS.find(([re]) => re.test(n)); if (c) k = typeof c[1] === 'function' ? c[1](n.match(c[0])) : c[1]; }
       if (!k && n.includes(':')) { const [a, b] = [n.slice(0, n.indexOf(':')), n.slice(n.indexOf(':') + 1).trim()].map(x => POR.get(x)); if (a && b) { L.push(a, b); continue; } }   // «Lo siguiente: mide tu primer salto»

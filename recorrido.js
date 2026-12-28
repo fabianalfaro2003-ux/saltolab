@@ -17,7 +17,7 @@ function rcClave(manual) {
   const ds = [...document.querySelectorAll('dialog[open]')].filter(d => d.id !== 'rcDlg');
   if (ds.length) return RC_DLG[ds.at(-1).id] ?? null;
   if (!manual && !document.querySelector('#live')?.classList.contains('hide')) return null;   // con la cámara abierta no se tapa nada
-  if (!manual && (document.querySelector('#intro') || document.body.classList.contains('vFull') || document.querySelector(':popover-open:not(#rcTip)'))) return null;
+  if (!manual && (document.querySelector('#intro') || document.body.classList.contains('vFull') || popAbierto(':not(#rcTip)'))) return null;
   if (typeof mode === 'undefined') return null;
   const m = mode;
   if (m === 'tools' && toolSel?.t === 'Tu deporte' && typeof DEPV !== 'undefined' && ['z', 'e', 'r'].includes(DEPV.tab)) return DEPV.tab === 'z' ? 'pizarra' : DEPV.tab === 'r' ? 'reglas' : 'depEquipo';
