@@ -32,22 +32,25 @@ const GYM_PR = {
 const GYM_RPE = { dep: 7, hip: 8, fza: 8, pot: 7, res: 7 };
 // ejercicios por patrón de movimiento y material (todos tienen foto, animación y guía)
 const GYM_EJ = {
-  rodilla: { gym: ['Sentadilla trasera', 'Zancada búlgara', 'Sentadilla goblet', 'Sentadilla frontal', 'Prensa de piernas', 'Subida al cajón', 'Zancada caminando'],
-    manc: ['Sentadilla goblet', 'Zancada búlgara', 'Zancada hacia atrás', 'Subida al cajón', 'Zancada caminando'],
-    pc: ['Sentadilla búlgara con peso corporal', 'Sentadilla con peso corporal', 'Zancada hacia atrás', 'Subida al cajón', 'Zancada caminando'] },
-  cadera: { gym: ['Peso muerto rumano', 'Puente de glúteos', 'Peso muerto rumano con mancuernas', 'Peso muerto', 'Hip thrust con barra', 'Peso muerto a una pierna', 'Swing con pesa rusa'],
-    manc: ['Peso muerto rumano con mancuernas', 'Puente de glúteos', 'Puente de glúteos a una pierna', 'Peso muerto a una pierna', 'Swing con pesa rusa'],
-    pc: ['Puente de glúteos a una pierna', 'Puente de glúteos', 'Nórdico', 'Peso muerto a una pierna'] },
+  rodilla: { gym: ['Sentadilla trasera', 'Zancada búlgara', 'Sentadilla goblet', 'Sentadilla frontal', 'Prensa de piernas', 'Subida al cajón', 'Zancada caminando', 'Zancada lateral'],
+    manc: ['Sentadilla goblet', 'Zancada búlgara', 'Zancada hacia atrás', 'Subida al cajón', 'Zancada caminando', 'Zancada lateral'],
+    pc: ['Sentadilla búlgara con peso corporal', 'Sentadilla con peso corporal', 'Zancada hacia atrás', 'Subida al cajón', 'Zancada caminando', 'Zancada lateral'] },
+  cadera: { gym: ['Peso muerto rumano', 'Puente de glúteos', 'Peso muerto rumano con mancuernas', 'Peso muerto', 'Hip thrust con barra', 'Peso muerto a una pierna', 'Swing con pesa rusa', 'Curl femoral deslizante'],
+    manc: ['Peso muerto rumano con mancuernas', 'Puente de glúteos', 'Puente de glúteos a una pierna', 'Peso muerto a una pierna', 'Swing con pesa rusa', 'Curl femoral deslizante'],
+    pc: ['Puente de glúteos a una pierna', 'Puente de glúteos', 'Nórdico', 'Peso muerto a una pierna', 'Curl femoral deslizante'] },
   empuje: { gym: ['Press de banca', 'Press militar con mancuernas', 'Flexiones', 'Press inclinado con mancuernas', 'Press de banca con mancuernas', 'Fondos en paralelas', 'Press militar con barra'],
     manc: ['Press militar con mancuernas', 'Flexiones', 'Press de banca con mancuernas', 'Press inclinado con mancuernas', 'Fondos en banco'], pc: ['Flexiones', 'Flexiones con pies elevados', 'Fondos en banco'] },
-  tiron: { gym: ['Dominadas', 'Remo con mancuerna', 'Remo invertido', 'Jalón al pecho', 'Remo con barra', 'Remo en polea baja'], manc: ['Remo con mancuerna', 'Remo invertido'], pc: ['Remo invertido', 'Dominadas'] },
+  tiron: { gym: ['Dominadas', 'Remo con mancuerna', 'Remo invertido', 'Jalón al pecho', 'Remo con barra', 'Remo en polea baja'], manc: ['Remo con mancuerna', 'Remo invertido'], pc: ['Remo invertido', 'Dominadas', 'Remo con banda'] },
   pot: { gym: ['Cargada colgante', 'Lanzamiento de balón medicinal', 'Sentadilla con salto con barra', 'Saltos al cajón', 'Push press'], manc: ['Salto con mancuernas', 'Saltos al cajón', 'Lanzamiento de balón medicinal', 'Swing con pesa rusa'],
     pc: ['Sentadilla con salto', 'Saltos al cajón', 'Salto horizontal'] },
   tronco: { gym: ['Plancha', 'Paseo del granjero', 'Plancha lateral', 'Press Pallof', 'Dead bug', 'Rueda abdominal', 'Bird dog', 'Elevación de piernas colgado'],
     manc: ['Plancha', 'Paseo del granjero', 'Plancha lateral', 'Dead bug', 'Press Pallof', 'Bird dog'], pc: ['Plancha', 'Plancha lateral', 'Dead bug', 'Bird dog', 'Press Pallof'] },
-  hombro: { gym: ['Rotación externa con banda', 'Face pull'], manc: ['Rotación externa con banda', 'Face pull'], pc: ['Rotación externa con banda', 'Face pull'] },
-  brazo: { gym: ['Curl de bíceps con mancuernas', 'Extensión de tríceps por encima de la cabeza'], manc: ['Curl de bíceps con mancuernas', 'Extensión de tríceps por encima de la cabeza'], pc: [] },
+  hombro: { gym: ['Rotación externa con banda', 'Face pull', 'Elevaciones laterales'], manc: ['Rotación externa con banda', 'Face pull', 'Elevaciones laterales'], pc: ['Rotación externa con banda', 'Face pull'] },
+  brazo: { gym: ['Curl de bíceps con mancuernas', 'Extensión de tríceps por encima de la cabeza'], manc: ['Curl de bíceps con mancuernas', 'Extensión de tríceps por encima de la cabeza'], pc: ['Curl de bíceps con banda', 'Extensión de tríceps con banda'] },
   prev: null };   // prevención: según el deporte (gymPrev)
+// los de la v285: una rutina hecha antes (sin o.v2) no los usa hasta que se arma otra, para que no cambie sola a mitad de las semanas
+const GYM_N2 = new Set(['Zancada lateral', 'Curl femoral deslizante', 'Remo con banda', 'Elevaciones laterales', 'Curl de bíceps con banda', 'Extensión de tríceps con banda', 'Elevación de puntas de pie', 'Paso lateral con banda']);
+const GYM_BAN = new Set(['Remo con banda', 'Curl de bíceps con banda', 'Extensión de tríceps con banda', 'Paso lateral con banda']);
 const GYM_POR = {
   rodilla: 'Piernas fuertes para saltar, frenar y cambiar de dirección (cuádriceps y glúteos).',
   cadera: 'Glúteos e isquiotibiales: sprints más rápidos y menos lesiones en la parte de atrás del muslo.',
@@ -65,18 +68,24 @@ const GYM_POR_EJ = { 'Nórdico': 'Fortalece los isquiotibiales al alargarse: red
   'Face pull': 'Hombros atrás y manguito rotador fuerte: equilibra tanto press y protege los hombros.',
   'Press Pallof': 'El tronco aprende a no girar cuando una fuerza tira de él, como en un choque o un cambio de dirección.',
   'Peso muerto a una pierna': 'Glúteos e isquiotibiales de cada pierna por separado, con equilibrio: así se corre y se salta.',
-  'Swing con pesa rusa': 'Extensión de cadera rápida y potente, la misma de un sprint o un salto.' };
+  'Swing con pesa rusa': 'Extensión de cadera rápida y potente, la misma de un sprint o un salto.',
+  'Zancada lateral': 'Fuerza para empujar y frenar de lado, que las sentadillas y las zancadas hacia delante trabajan menos.',
+  'Curl femoral deslizante': 'Isquiotibiales al doblar la rodilla, sin máquina ni compañero.',
+  'Elevación de puntas de pie': 'La parte de delante de la pierna: levanta la punta del pie al correr y ayuda a frenar cada apoyo.',
+  'Paso lateral con banda': 'Glúteos del lado de la cadera: ayudan a que la rodilla no se vaya hacia dentro al aterrizar o cambiar de dirección.',
+  'Elevaciones laterales': 'La parte de fuera del hombro, que los press trabajan menos.' };
 // ejercicios de apoyo con dosis fija: [series, repeticiones a la vista, repeticiones cortas para la plantilla]
 const GYM_ACC = { 'Plancha': [3, '30 s', '30 s'], 'Plancha lateral': [2, '25 s por lado', '25 s/lado'], 'Paseo del granjero': [3, '30 m', '30 m'],
   'Copenhagen': [2, '6 por lado', '6/lado'], 'Nórdico': [2, '5', '5'], 'Elevación de talones': [3, '12 por pierna', '12/pierna'],
   'Rotación externa con banda': [2, '12 por brazo', '12/brazo'], 'Puente de glúteos': [3, '12', '12'], 'Puente de glúteos a una pierna': [3, '10 por pierna', '10/pierna'],
   'Sentadilla isométrica en pared': [3, '30 s', '30 s'], 'Press Pallof': [3, '10 por lado', '10/lado'], 'Dead bug': [3, '8 por lado', '8/lado'], 'Bird dog': [3, '8 por lado', '8/lado'],
   'Rueda abdominal': [3, '8', '8'], 'Elevación de piernas colgado': [3, '10', '10'], 'Face pull': [3, '15', '15'],
-  'Curl de bíceps con mancuernas': [3, '12', '12'], 'Extensión de tríceps por encima de la cabeza': [3, '12', '12'] };
+  'Curl de bíceps con mancuernas': [3, '12', '12'], 'Extensión de tríceps por encima de la cabeza': [3, '12', '12'], 'Elevaciones laterales': [3, '12', '12'],
+  'Curl de bíceps con banda': [3, '15', '15'], 'Extensión de tríceps con banda': [3, '15', '15'], 'Elevación de puntas de pie': [2, '15', '15'], 'Paso lateral con banda': [2, '10 por lado', '10/lado'] };
 const GYM_PC = new Set(['Flexiones', 'Dominadas', 'Remo invertido', 'Sentadilla con peso corporal', 'Sentadilla búlgara con peso corporal', 'Puente de glúteos a una pierna', 'Nórdico',
-  'Fondos en paralelas', 'Fondos en banco', 'Flexiones con pies elevados']);
+  'Fondos en paralelas', 'Fondos en banco', 'Flexiones con pies elevados', 'Curl femoral deslizante']);
 const GYM_UNI = { 'Zancada búlgara': 'pierna', 'Sentadilla búlgara con peso corporal': 'pierna', 'Zancada hacia atrás': 'pierna', 'Puente de glúteos a una pierna': 'pierna', 'Remo con mancuerna': 'brazo',
-  'Subida al cajón': 'pierna', 'Zancada caminando': 'pierna', 'Peso muerto a una pierna': 'pierna' };
+  'Subida al cajón': 'pierna', 'Zancada caminando': 'pierna', 'Zancada lateral': 'pierna', 'Peso muerto a una pierna': 'pierna' };
 // ejercicios cuyo peso sale de otro 1RM: [1RM, % de ese 1RM]
 const GYM_RMX = { 'Sentadilla con salto con barra': ['Sentadilla', 30] };
 // ejercicios cuyo 1RM, si no se ha medido, se estima con otro: [1RM base, proporción, nota]
@@ -101,23 +110,23 @@ const GYM_MET_AUTO = { dep: { ini: 'con', int: 'asc', ava: 'con2' }, hip: { ini:
 const gymBrz = (r, rir) => Math.max(40, Math.round(100 * (1.0278 - .0278 * (r + rir)) / 2.5) * 2.5);
 // lesiones activas: patrones y ejercicios que se quitan por zona
 const GYM_LES = {
-  'Tobillo': [['pot'], ['Zancada caminando', 'Subida al cajón', 'Elevación de talones', 'Paseo del granjero', 'Swing con pesa rusa']],
-  'Pie': [['pot'], ['Zancada caminando', 'Subida al cajón', 'Elevación de talones', 'Paseo del granjero']],
-  'Gemelo / Aquiles': [['pot'], ['Elevación de talones', 'Zancada caminando', 'Subida al cajón']],
+  'Tobillo': [['pot'], ['Zancada caminando', 'Zancada lateral', 'Subida al cajón', 'Elevación de talones', 'Elevación de puntas de pie', 'Paso lateral con banda', 'Paseo del granjero', 'Swing con pesa rusa']],
+  'Pie': [['pot'], ['Zancada caminando', 'Zancada lateral', 'Subida al cajón', 'Elevación de talones', 'Elevación de puntas de pie', 'Paso lateral con banda', 'Paseo del granjero']],
+  'Gemelo / Aquiles': [['pot'], ['Elevación de talones', 'Zancada caminando', 'Zancada lateral', 'Curl femoral deslizante', 'Subida al cajón']],
   'Rodilla': [['pot', 'rodilla'], ['Swing con pesa rusa']],
   'Cuádriceps': [['pot', 'rodilla'], []],
   'Isquiotibiales': [['pot', 'cadera'], ['Nórdico']],
-  'Aductores': [['pot'], ['Copenhagen', 'Zancada búlgara', 'Zancada hacia atrás', 'Zancada caminando', 'Sentadilla búlgara con peso corporal']],
-  'Cadera / ingle': [['pot'], ['Copenhagen', 'Zancada búlgara', 'Zancada hacia atrás', 'Zancada caminando', 'Sentadilla búlgara con peso corporal']],
-  'Lumbar': [['pot'], ['Peso muerto', 'Peso muerto rumano', 'Peso muerto rumano con mancuernas', 'Sentadilla trasera', 'Sentadilla frontal', 'Remo con barra', 'Swing con pesa rusa',
+  'Aductores': [['pot'], ['Copenhagen', 'Zancada lateral', 'Paso lateral con banda', 'Zancada búlgara', 'Zancada hacia atrás', 'Zancada caminando', 'Sentadilla búlgara con peso corporal']],
+  'Cadera / ingle': [['pot'], ['Copenhagen', 'Zancada lateral', 'Paso lateral con banda', 'Zancada búlgara', 'Zancada hacia atrás', 'Zancada caminando', 'Sentadilla búlgara con peso corporal']],
+  'Lumbar': [['pot'], ['Peso muerto', 'Peso muerto a una pierna', 'Peso muerto rumano', 'Peso muerto rumano con mancuernas', 'Sentadilla trasera', 'Sentadilla frontal', 'Remo con barra', 'Swing con pesa rusa',
     'Rueda abdominal', 'Paseo del granjero', 'Elevación de piernas colgado', 'Push press', 'Press militar con barra']],
-  'Hombro': [['empuje'], ['Dominadas', 'Jalón al pecho', 'Cargada colgante', 'Lanzamiento de balón medicinal', 'Push press', 'Extensión de tríceps por encima de la cabeza', 'Elevación de piernas colgado']],
-  'Codo / muñeca': [['empuje', 'tiron', 'brazo'], ['Plancha', 'Plancha lateral', 'Cargada colgante']],
+  'Hombro': [['empuje'], ['Dominadas', 'Jalón al pecho', 'Cargada colgante', 'Lanzamiento de balón medicinal', 'Push press', 'Extensión de tríceps por encima de la cabeza', 'Extensión de tríceps con banda', 'Elevación de piernas colgado', 'Rueda abdominal', 'Elevaciones laterales']],
+  'Codo / muñeca': [['empuje', 'tiron', 'brazo'], ['Plancha', 'Plancha lateral', 'Bird dog', 'Rueda abdominal', 'Elevación de piernas colgado', 'Paseo del granjero', 'Swing con pesa rusa', 'Cargada colgante', 'Push press', 'Lanzamiento de balón medicinal']],
   'Cabeza': [['pot'], []], 'Otra': [[], []] };
 const GYM_LES_TXT = { 'Tobillo': 'los saltos, las zancadas y lo que carga el tobillo', 'Pie': 'los saltos, las zancadas y lo que carga el pie', 'Gemelo / Aquiles': 'los saltos, las zancadas y las elevaciones de talones',
   'Rodilla': 'los saltos y los ejercicios de rodilla', 'Cuádriceps': 'los saltos y los ejercicios de rodilla', 'Isquiotibiales': 'los saltos, el nórdico y los ejercicios de cadera',
   'Aductores': 'los saltos, el Copenhagen y las zancadas', 'Cadera / ingle': 'los saltos, el Copenhagen y las zancadas', 'Lumbar': 'los saltos y los ejercicios que cargan la espalda baja',
-  'Hombro': 'los ejercicios de empuje y los que suben los brazos por encima de la cabeza', 'Codo / muñeca': 'los ejercicios de empuje, tirón y brazos, y las planchas', 'Cabeza': 'los saltos y los lanzamientos' };
+  'Hombro': 'los ejercicios de empuje y los que suben los brazos por encima de la cabeza', 'Codo / muñeca': 'los ejercicios de empuje, tirón y brazos, las planchas y lo que carga las manos o el agarre', 'Cabeza': 'los saltos y los lanzamientos' };
 // días tipo: [nombre, [patrón, papel, variante]]; papel: pot = potencia, pri = principal, sec = secundario, acc = de apoyo
 const GYM_DIA = {
   A: ['Cuerpo completo A', [['pot', 'pot', 0], ['rodilla', 'pri', 0], ['empuje', 'pri', 0], ['tiron', 'pri', 0], ['cadera', 'sec', 1], ['tronco', 'acc', 0], ['prev', 'acc', 0]]],
@@ -132,7 +141,7 @@ const GYM_DIA = {
 
 const gymLet = k => String.fromCharCode(65 + k);
 const gymNum = r => parseInt(r) || 10;
-const gymPrev = sport => { const x = typeof ENT_EXTRA === 'object' && ENT_EXTRA[sport]?.[0], L = ['Nórdico', 'Copenhagen', 'Elevación de talones'];
+const gymPrev = sport => { const x = typeof ENT_EXTRA === 'object' && ENT_EXTRA[sport]?.[0], L = ['Nórdico', 'Copenhagen', 'Elevación de talones', 'Elevación de puntas de pie', 'Paso lateral con banda'];
   return x ? [x, ...L.filter(e => e !== x)] : L; };
 function gymSplit(o) {
   if (o.mat === 'pc') return ['A', 'B', 'C', 'A', 'B'].slice(0, o.dias);
@@ -168,6 +177,8 @@ function gymGenera(o0) {
   if (men.length) av.push(`Menores de 18 en el grupo (${men.map(x => x.name).join(', ')}): como máximo el 80 % del 1RM y 5 repeticiones por serie. Sus kilos ya están ajustados.`);
   if (joven) av.push('Menores de 18: como máximo el 80 % del 1RM y 5 repeticiones por serie, siempre con supervisión y técnica perfecta (Lloyd 2014).');
   const pr0 = GYM_PR[o.obj][o.niv], prev = gymPrev(sport), pool = p => p === 'prev' ? prev : GYM_EJ[p][o.mat];
+  // para cambiar un ejercicio: también valen los que piden menos material
+  const pool2 = p => p === 'prev' ? prev : [...new Set([o.mat, ...(o.mat === 'gym' ? ['manc', 'pc'] : o.mat === 'manc' ? ['pc'] : [])].flatMap(m => GYM_EJ[p][m]))];
   const sinPot = o.obj === 'res' || o.obj === 'hip', hoy = dayKey(Date.now());
   // lesiones activas: a un deportista se le quitan los ejercicios que cargan la zona; en un equipo, se avisa quién debe saltarse qué
   const les = typeof injActive === 'function' ? (db.injuries || []).filter(x => injActive(x) && A.some(a => a.id === x.athlete)) : [], fuera = new Set(), patF = new Set();
@@ -192,13 +203,15 @@ function gymGenera(o0) {
     if (o.obj === 'hip' && ['TA', 'TB', 'EM', 'TI', 'A', 'B', 'C'].includes(t)) S = [...S, ['brazo', 'acc', k]];
     S.forEach(([pat, rol, v], si) => {
       if (pat === 'pot' && sinPot || patF.has(pat)) return;
-      const P = pool(pat).filter(x => !fuera.has(x)), sk = k + ':' + si, off = o.cam?.[sk] || 0; let ex = null;
-      for (let j = 0; j < P.length; j++) { const c = P[(v + o.var + off + j) % P.length]; if (!usados.has(c)) { ex = c; break; } }
+      const P = pool(pat).filter(x => !fuera.has(x) && (o.v2 || !GYM_N2.has(x))), sk = k + ':' + si, pide = o.cam?.[sk], off = +pide || 0; let ex = null;
+      if (typeof pide === 'string' && !usados.has(pide) && !fuera.has(pide) && pool2(pat).includes(pide)) ex = pide;
+      for (let j = 0; !ex && j < P.length; j++) { const c = P[(v + o.var + off + j) % P.length]; if (!usados.has(c)) { ex = c; break; } }
       if (!ex) return; usados.add(ex);
-      const e = gymDosis(ex, pat, rol, o, pr0, { nino, joven, master, A }); e.sk = sk; e.alt = P.length > 1;
+      const e = gymDosis(ex, pat, rol, o, pr0, { nino, joven, master, A }); e.sk = sk;
       if (menos && e.s > 1) { e.s = menos === 'mitad' ? Math.ceil(e.s / 2) : e.s - 1; e.seg = e.s * (e.w + e.d) - e.d; }
       E.push(e);
     });
+    E.forEach(e => { e.alt = gymAlt(e.ex, pool2(e.pat).filter(x => !fuera.has(x) && !usados.has(x)), o.mat, GYM_EJ[e.pat]?.[o.mat]); });
     // que quepa en el tiempo: primero salen los de apoyo y luego los secundarios
     const est = () => 10 + Math.round(E.reduce((t, e) => t + e.seg, 0) / 60);
     for (const rol of ['acc', 'sec']) while (est() > o.min && E.length > 4) { const i = E.map(e => e.rol).lastIndexOf(rol); if (i < 0) break; E.splice(i, 1); }
@@ -221,12 +234,32 @@ function gymGenera(o0) {
     : 'Con el 1RM de sentadilla, peso muerto y press de banca de cada deportista verás los kilos exactos. Mientras tanto, guíate por las repeticiones en reserva.');
   return { o, A, sport, cat, nino, joven, D, av, rpe: GYM_RPE[o.obj], met: metE[0] };
 }
+// reemplazos de un ejercicio: primero los que trabajan los mismos músculos (2 puntos si coinciden como principales, 1 si uno ayuda)
+function gymAlt(ex, L, mat, mios) {
+  const A = typeof EJ_MUS === 'object' && EJ_MUS[ex] || [[], []], pt = x => { const B = typeof EJ_MUS === 'object' && EJ_MUS[x] || [[], []];
+    return A[0].reduce((t, m) => t + (B[0].includes(m) ? 2 : B[1].includes(m) ? 1 : 0), 0) - .5 * B[0].filter(m => !A[0].includes(m)).length; };
+  return L.map((x, i) => ({ x, p: pt(x), i, m: !mios || mat === 'pc' ? '' : GYM_EJ_PC.has(x) ? 'pc' : mios.includes(x) ? '' : 'manc' })).sort((a, b) => b.p - a.p || a.i - b.i).slice(0, 8);
+}
+const GYM_EJ_PC = new Set(Object.values(GYM_EJ).flatMap(m => m ? m.pc : []));
+// series por músculo a la semana: 1 para el principal y media para el que ayuda (Pelland 2026); los saltos y levantamientos rápidos no cuentan
+function gymVol(R) {
+  const V = {}; if (typeof EJ_MUS !== 'object') return [];
+  R.D.forEach(d => d.E.forEach(e => { const m = e.rol !== 'pot' && EJ_MUS[e.ex]; if (m) m.forEach((L, i) => L.forEach(x => { V[x] = (V[x] || 0) + e.s * (i ? .5 : 1); })); }));
+  return Object.entries(V).sort((a, b) => b[1] - a[1]);
+}
+function gymVolHtml(R) {
+  const V = R.nino ? [] : gymVol(R); if (!V.length) return ''; const hip = R.o.obj === 'hip', mx = Math.max(V[0][1], hip ? 10 : 0);
+  return `<details class="gymVol"><summary><b>Series por músculo a la semana</b><small>Mira si algo se queda corto</small></summary>${V.map(([m, n]) => `<div class="gymVf"><span>${esc(MUS[m])}</span><i><u style="width:${Math.round(n / mx * 100)}%"></u></i><b>${gymP(n)}</b></div>`).join('')}`
+    + `<p class="mut">Cada serie cuenta 1 para el músculo principal y media para el que ayuda (Pelland 2026). Los saltos no se cuentan.</p>`
+    + (hip ? `<p class="mut">Para ganar músculo, busca 10 series o más en lo que quieras hacer crecer: suma un día o cambia un ejercicio.</p>` : '')
+    + `<p class="mut gymCred">Músculos de cada ejercicio: adaptado de <a href="https://styrki.com/exercise-library" target="_blank" rel="noopener" translate="no">Styrki</a>, licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" translate="no">CC BY 4.0</a>.</p></details>`;
+}
 function gymDosis(ex, pat, rol, o, pr0, c) {
   let [s, r, pct, rir, d] = pr0, pIn = 0, k = typeof CL_RMK === 'object' && CL_RMK[ex] || GYM_RAT[ex]?.[0] || null, rc, rv, carga, pc = 0;
   if (rol === 'acc' || (GYM_ACC[ex] && rol === 'sec' && pat !== 'cadera')) {
     const x = GYM_ACC[ex] || [3, '12', '12']; s = x[0] + (o.niv === 'ava' && ex !== 'Copenhagen' ? 1 : 0); rv = x[1]; rc = x[2]; pct = 0; d = 60; k = null;
     carga = ex === 'Paseo del granjero' ? 'Mancuernas pesadas que puedas llevar 30 m sin encorvarte.' : ex === 'Nórdico' ? 'Tu peso corporal. Baja lo más lento que puedas.'
-      : GYM_EJ.brazo.gym.includes(ex) ? 'Un peso con el que terminas cada serie con 2 repeticiones en reserva.' : ex === 'Face pull' ? 'Una banda o la polea con poco peso.'
+      : GYM_BAN.has(ex) ? 'Una banda con la que terminas cada serie con 2 repeticiones en reserva.' : GYM_EJ.brazo.gym.includes(ex) || ex === 'Elevaciones laterales' ? 'Un peso con el que terminas cada serie con 2 repeticiones en reserva.' : ex === 'Face pull' ? 'Una banda o la polea con poco peso.'
       : ex === 'Rueda abdominal' ? 'Tu peso corporal. Llega solo hasta donde no se arquee la espalda.' : 'Tu peso corporal o una banda.';
     rol = 'acc';
   } else if (rol === 'pot') {
@@ -237,7 +270,8 @@ function gymDosis(ex, pat, rol, o, pr0, c) {
   } else if (rol === 'sec') { s = Math.max(2, s - 1); r = r + 2; pct = pct ? pct - 10 : 0; d = Math.max(60, Math.round(d * .75 / 15) * 15); rir = Math.min(4, rir + 1); }
   if (rol === 'pri' || rol === 'sec') {
     if (c.joven) { pct = Math.min(pct, 80); r = Math.max(r, 5); }
-    if (o.mat === 'pc' || c.nino || GYM_PC.has(ex)) { k = null; pct = 0; pc = 1; r = Math.max(r, c.nino ? 10 : 8); carga = `Tu peso corporal. Si te sobran más de ${rir} repeticiones, pasa a la versión más difícil.`; }
+    if (GYM_BAN.has(ex)) { k = null; pct = 0; pc = 1; r = Math.max(r, 10); carga = `Una banda con la que terminas cada serie con ${rir} repeticiones en reserva.`; }
+    else if (o.mat === 'pc' || c.nino || GYM_PC.has(ex)) { k = null; pct = 0; pc = 1; r = Math.max(r, c.nino ? 10 : 8); carga = `Tu peso corporal. Si te sobran más de ${rir} repeticiones, pasa a la versión más difícil.`; }
     else if (k) carga = `${pct} % del 1RM.` + (GYM_RAT[ex]?.[2] ? ' ' + GYM_RAT[ex][2] : '');
     else { pIn = pct; pct = 0; carga = `Un peso con el que terminas cada serie con ${rir} repeticiones en reserva.`; }
     if (o.obj === 'pot') carga += ' Cada repetición lo más rápido posible.';
@@ -402,6 +436,8 @@ function gymSalud(o, esC) {
   return { html: (med.length ? `<p class="entAviso">${entIco('alerta', 'aw')}Deben consultar a un médico antes de entrenar fuerte: ${nom(med)}.</p>` : '')
     + (sin.length ? `<p class="entNota">${entIco('corazon')}Sin cuestionario de salud vigente: ${nom(sin)}. Ímpetu se lo pide al abrir la app.</p>` : '') };
 }
+const gymAltHtml = e => !e.alt?.length ? '' : `<details class="gymAlt"><summary>${entIco('rayo')}Cambiar este ejercicio</summary><p class="mut">Primero, los que trabajan los mismos músculos.</p><div>${e.alt.map(({ x, m }) =>
+  `<button data-gcam="${e.sk}" data-ex="${esc(x)}"><b>${esc(x)}</b><small>${(EJ_MUS[x]?.[0] || []).map(z => `<span>${esc(MUS[z])}</span>`).join('')}${m ? `<em>${m === 'pc' ? 'Sin máquinas' : 'Con mancuernas'}</em>` : ''}</small></button>`).join('')}</div></details>`;
 function gymVista(R, esC) {
   const o = R.o, nom = R.A.length === 1 ? R.A[0].name : entParaNom(o.para) || '';
   let h = `<div class="entVista gymVista"><div class="entCab"><div><small>${esc(GYM_NIV[o.niv][0])} · ${esc(GYM_MAT[o.mat])}${nom ? ` · <span translate="no">${esc(nom)}</span>` : ''}</small><h2>${esc(GYM_OBJ[o.obj][0])}</h2></div></div>`
@@ -411,6 +447,7 @@ function gymVista(R, esC) {
     + R.av.map(t => `<p class="entAviso">${entIco('alerta', 'aw')}${esc(t)}</p>`).join('')
     + (R.met && GYM_MET[R.met] ? `<p class="entNota">${entIco('rayo')}<span><b>Método de series:</b> <b>${esc(GYM_MET[R.met][0])}</b>. <span>${esc(GYM_MET[R.met][1])}</span></span></p>` : '')
     + (R.A.length > 1 ? `<p class="entNota">${entIco('equipo')}Rutina para ${R.A.length} deportistas: en cada ejercicio con peso verás los kilos de cada uno según su 1RM.</p>` : '');
+  h += gymVolHtml(R);
   let num = 0;
   R.D.forEach((d, k) => {
     h += `<details class="gymDia"${k === 0 ? ' open' : ''}><summary><span class="gymL">${d.l}</span><span><b>${esc(GYM_DN[d.d])} · ${esc(d.n)}</b><small>≈ ${d.min} min · ${d.E.length} ejercicios</small></span></summary>`
@@ -427,7 +464,7 @@ function gymVista(R, esC) {
         + gymSerHtml(e, R.A.length === 1 ? R.A[0] : null)
         + `<dt>${e.sup || e.cir ? 'Descanso' : 'Descanso entre series'}</dt><dd>${clT(gymDes(e))}</dd><dt>Por qué ese descanso</dt><dd>${esc(e.cir ? 'En circuito descansas poco entre ejercicios: el objetivo es aguantar el esfuerzo con poca recuperación.' : e.sup?.endsWith('1') ? 'Mientras trabajas el músculo contrario, este descansa: así ahorras tiempo sin perder rendimiento (Robbins 2010).' : e.dw)}</dd>`
         + (R.A.length > 1 && (e.k || GYM_RMX[e.ex]) ? `<dt>Para cada deportista</dt><dd><table class="clEqT"><tbody>${R.A.map(a => `<tr><td translate="no">${esc(a.name)}</td><td>${esc(gymKg(a, e) || 'Sin 1RM medido')}</td></tr>`).join('')}</tbody></table></dd>` : '')
-        + `</dl>${gymCamUlt(e.ex, R.A.length === 1 ? R.A[0] : null)}${e.alt || gymCamOk(e.ex) ? `<div class="vBtns izq">${gymCamOk(e.ex) ? `<button data-gtec="${esc(e.ex)}">${entIco('camara')}Revisar la técnica con la cámara</button>` : ''}${e.alt ? `<button data-gcam="${e.sk}">${entIco('rayo')}Cambiar este ejercicio</button>` : ''}</div>` : ''}</details>`;
+        + `</dl>${gymCamUlt(e.ex, R.A.length === 1 ? R.A[0] : null)}${gymCamOk(e.ex) ? `<div class="vBtns izq"><button data-gtec="${esc(e.ex)}">${entIco('camara')}Revisar la técnica con la cámara</button></div>` : ''}${gymAltHtml(e)}</details>`;
     });
     h += `<p class="entNota">${entIco('corazon')}<span><b>Vuelta a la calma, 5 min:</b> caminar, respirar despacio y estirar suave lo que más trabajaste.</span></p>`
       + (R.A.length === 1 ? `<div class="vBtns izq"><button data-gdia="${k}">${entIco('play')}Empezar este día con guía</button></div>` : '')
@@ -453,12 +490,12 @@ function gymEnlaza(c) {
   const on = (s, f) => c.querySelectorAll(s).forEach(b => b.onclick = f);
   const guarda = o => { const st = gymSt(); st.o = o; gymGuarda(st); };
   c.querySelectorAll('.gymForm select:not(#gyCamEj)').forEach(x => x.onchange = () => {
-    const o = gymLee(); if (x.id !== 'gySem' && x.id !== 'gyMet') { o.var = 0; o.cam = {}; } guarda(o); GYM.msg = '';
+    const o = gymLee(); if (x.id !== 'gySem' && x.id !== 'gyMet') { o.var = 0; o.cam = {}; o.v2 = 1; } guarda(o); GYM.msg = '';
     if (GYM.r && x.id !== 'gyPara') GYM.r = gymGenera(o); else if (x.id === 'gyPara') GYM.r = null;
     entDibuja(); });
-  on('#gyVer', () => { const o = gymLee(); o.listo = 1; guarda(o); GYM.msg = ''; GYM.r = gymGenera(o); entDibuja(); $('.gymVista')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  on('#gyOtra', () => { const o = gymLee(); o.var = (o.var || 0) + 1; o.cam = {}; o.listo = 1; guarda(o); GYM.msg = ''; GYM.r = gymGenera(o); entDibuja(); });
-  on('[data-gcam]', e => { const sk = e.currentTarget.dataset.gcam, o = gymLee(); o.cam = { ...(o.cam || {}), [sk]: (o.cam?.[sk] || 0) + 1 }; o.listo = 1; guarda(o); GYM.msg = '';
+  on('#gyVer', () => { const o = gymLee(); if (!o.listo) o.v2 = 1; o.listo = 1; guarda(o); GYM.msg = ''; GYM.r = gymGenera(o); entDibuja(); $('.gymVista')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  on('#gyOtra', () => { const o = gymLee(); o.var = (o.var || 0) + 1; o.cam = {}; o.v2 = 1; o.listo = 1; guarda(o); GYM.msg = ''; GYM.r = gymGenera(o); entDibuja(); });
+  on('[data-gcam]', e => { const sk = e.currentTarget.dataset.gcam, o = gymLee(); o.cam = { ...(o.cam || {}), [sk]: e.currentTarget.dataset.ex }; o.listo = 1; guarda(o); GYM.msg = '';
     GYM.r = gymGenera(o); entDibuja(); const b = document.querySelector(`[data-gcam="${sk}"]`)?.closest('details.clEj'); if (b) { b.open = true; b.closest('details.gymDia')?.setAttribute('open', ''); b.scrollIntoView({ block: 'center' }); } });
   on('[data-gtec]', e => typeof gcAbreGym === 'function' && gcAbreGym(e.currentTarget.dataset.gtec));
   const ce = c.querySelector('#gyCamEj'); if (ce) ce.onchange = () => { GYM.camEj = ce.value; };

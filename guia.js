@@ -56,6 +56,7 @@ function ejPiezas(J, pr) {
   else if (pr === 'barP') { o.px = J.P[0] + 1; o.py = J.P[1] - 6; }
   else if (pr === 'pl') { const [ax, ay] = J.A1, [tx, ty] = J.T1, l = Math.hypot(tx - ax, ty - ay) || 1, ux = (tx - ax) / l, uy = (ty - ay) / l;
     o.d1 = ejD([Math.round((ax - ux * 6) * 10) / 10, Math.round((ay - uy * 6) * 10) / 10], [Math.round((tx + ux * 8) * 10) / 10, Math.round((ty + uy * 8) * 10) / 10]); }
+  else if (pr === 'ban') o.d1 = ejD(J.A1, w); else if (pr === 'banR') o.d1 = ejD(J.K1, J.K2);   // banda elástica: del pie a la mano, o de rodilla a rodilla
   // raqueta o bate en la mano 1, en la línea del antebrazo girada «ra» grados (+ = hacia delante)
   else if (pr === 'raq' || pr === 'bate') { const [ex, ey] = J.E1, l = Math.hypot(w[0] - ex, w[1] - ey) || 1, g = ejRad(J.ra || 0), ux0 = (w[0] - ex) / l, uy0 = (w[1] - ey) / l;
     const ux = ux0 * Math.cos(g) + uy0 * Math.sin(g), uy = -ux0 * Math.sin(g) + uy0 * Math.cos(g), r = n => Math.round(n * 10) / 10, at = (d, s = 0) => [r(w[0] + ux * d - uy * s), r(w[1] + uy * d + ux * s)];
@@ -90,9 +91,9 @@ const EJ_ANIM = {
   bisagra: { d: 3, pr: 'db', k: [{ u1: 0, e1: 0, u2: -2, e2: 0 }, { tr: 72, t1: 8, k1: 22, t2: 8, k2: 22, u1: 0, e1: 0, u2: -2, e2: 0 }] },
   bisagraB: { d: 3, pr: 'bar', k: [{ u1: 2, e1: 0, u2: 0, e2: 0 }, { tr: 72, t1: 8, k1: 22, t2: 8, k2: 22, u1: 2, e1: 0, u2: 0, e2: 0 }] },
   puente: { d: 2.6, ref: 'S', k: [{ tr: -90, t1: 132, k1: 112, f1: 0, t2: 134, k2: 114, u1: -90, e1: 0, u2: -92, e2: 0, c: ['S', 'A1'] },
-    { tr: -112, t1: 108, k1: 100, t2: 110, k2: 102, u1: -90, e1: 0, u2: -92, e2: 0, c: ['S', 'A1'] }] },
+    { tr: -112, hd: 20, t1: 108, k1: 100, t2: 110, k2: 102, u1: -90, e1: 0, u2: -92, e2: 0, c: ['S', 'A1'] }] },
   puente1: { d: 2.6, ref: 'S', k: [{ tr: -90, t1: 132, k1: 112, t2: 150, k2: 0, u1: -90, e1: 0, u2: -92, e2: 0, c: ['S', 'A1'] },
-    { tr: -112, t1: 108, k1: 100, t2: 112, k2: 0, u1: -90, e1: 0, u2: -92, e2: 0, c: ['S', 'A1'] }] },
+    { tr: -112, hd: 20, t1: 108, k1: 100, t2: 112, k2: 0, u1: -90, e1: 0, u2: -92, e2: 0, c: ['S', 'A1'] }] },
   flexion: { d: 2.4, ref: 'T1', k: [{ tr: 74, t1: -74, t2: -74, f1: 60, f2: 60, u1: 0, e1: 0, u2: 2, e2: 0, c: ['T1', 'W1'] },
     { tr: 84, t1: -84, t2: -84, f1: 60, f2: 60, u1: -62, e1: 64, u2: -60, e2: 64, c: ['T1', 'W1'] }] },
   plancha: { d: 3, ref: 'T1', k: [{ tr: 88, t1: -88, t2: -88, f1: 64, f2: 64, u1: 0, e1: 90, u2: 2, e2: 90, c: ['T1', 'E1'] },
@@ -216,8 +217,8 @@ Object.assign(EJ_ANIM, {
   jalon: { d: 2.6, pr: 'bar', esc: 'asiento', k: [{ tr: -8, t1: 92, k1: 92, t2: 94, k2: 92, u1: 172, e1: 0, u2: 170, e2: 0, an: ['P', 52, 92] },
     { tr: -14, t1: 92, k1: 92, t2: 94, k2: 92, u1: 206, e1: 138, u2: 204, e2: 138, an: ['P', 52, 92] }] },
   remoB: { d: 2.6, pr: 'bar', k: [{ tr: 52, t1: 22, k1: 34, t2: 22, k2: 34, u1: 0, e1: 0, u2: -2, e2: 0 }, { tr: 52, t1: 22, k1: 34, t2: 22, k2: 34, u1: -62, e1: 70, u2: -64, e2: 70 }] },
-  remoP: { d: 2.6, pr: 'kb', esc: 'polea', k: [{ tr: 6, t1: 84, k1: 22, t2: 86, k2: 22, u1: 84, e1: 0, u2: 82, e2: 0, f1: -20, f2: -20, an: ['P', 52, 106] },
-    { tr: -6, t1: 84, k1: 22, t2: 86, k2: 22, u1: -30, e1: 116, u2: -32, e2: 116, f1: -20, f2: -20, an: ['P', 52, 106] }] },
+  remoP: { d: 2.6, pr: 'kb', esc: 'polea', k: [{ tr: 6, t1: 100, k1: 22, t2: 102, k2: 22, u1: 84, e1: 0, u2: 82, e2: 0, f1: -20, f2: -20, an: ['P', 52, 106] },
+    { tr: -6, t1: 100, k1: 22, t2: 102, k2: 22, u1: -30, e1: 116, u2: -32, e2: 116, f1: -20, f2: -20, an: ['P', 52, 106] }] },
   facePull: { d: 2.4, pr: 'kb', esc: 'polea', k: [{ u1: 92, e1: 0, u2: 90, e2: 0 }, { u1: 70, e1: 120, u2: 68, e2: 120 }] },
   curl: { d: 2.2, pr: 'db', k: [{ u1: 0, e1: 0, u2: -2, e2: 0 }, { u1: 8, e1: 138, u2: 6, e2: 138 }] },
   triceps: { d: 2.4, pr: 'kb', k: [{ u1: 168, e1: 140, u2: 166, e2: 140 }, { u1: 172, e1: 4, u2: 170, e2: 4 }] },
@@ -241,6 +242,42 @@ Object.assign(EJ_ANIM_DE, { 'Sentadilla frontal': 'frontal', 'Peso muerto': 'pes
   'Flexiones con pies elevados': 'flexionPies', 'Jalón al pecho': 'jalon', 'Remo con barra': 'remoB', 'Remo en polea baja': 'remoP', 'Face pull': 'facePull', 'Curl de bíceps con mancuernas': 'curl',
   'Extensión de tríceps por encima de la cabeza': 'triceps', 'Press Pallof': 'pallof', 'Dead bug': 'deadbug', 'Bird dog': 'birddog', 'Rueda abdominal': 'rueda', 'Elevación de piernas colgado': 'colgado',
   'Peso muerto a una pierna': 'pmUna', 'Swing con pesa rusa': 'swing', 'Hip thrust con barra': 'hipThrust', 'Sentadilla isométrica en pared': 'isoPared', 'Prensa de piernas': 'prensa' });
+// ejercicios añadidos al comparar con la biblioteca de Styrki; los tres primeros se ven de frente
+Object.assign(EJ_ANIM, {
+  zancadaLat: { d: 3, ref: 'A2', k: [{ t1: 6, t2: -6, f2: 180, u1: 30, e1: 115, u2: -30, e2: -115 }, { t1: 62, k1: 66, t2: -43, k2: 0, f2: 180, u1: 30, e1: 115, u2: -30, e2: -115 }] },
+  pasoBanda: { d: 2, pr: 'banR', ref: 'A2', k: [{ t1: 18, k1: 22, t2: -18, k2: -22, f2: 180, u1: 30, e1: 115, u2: -30, e2: -115 }, { t1: 36, k1: 40, t2: -26, k2: -1, f2: 180, u1: 30, e1: 115, u2: -30, e2: -115 }] },
+  lateralesDb: { d: 2.6, pr: 'db', k: [{ t1: 8, t2: -8, f2: 180, u1: 10, e1: 4, u2: -10, e2: -4 }, { t1: 8, t2: -8, f2: 180, u1: 84, e1: 8, u2: -84, e2: -8 }] },
+  curlDesliza: { d: 3.4, ref: 'S', k: [{ tr: -112, hd: 20, t1: 108, k1: 100, t2: 110, k2: 102, u1: -90, e1: 0, u2: -92, e2: 0, c: ['S', 'A1'] },
+    { tr: -98, hd: 6, t1: 92, k1: 14, t2: 94, k2: 16, u1: -90, e1: 0, u2: -92, e2: 0, c: ['S', 'A1'] }] },
+  puntas: { d: 2, esc: 'pared2', k: [{ t1: 16, t2: 18, k2: 2, u1: 4, e1: 8, u2: 2, e2: 8, an: ['S', 30, 39.7] }, { t1: 16, t2: 18, k2: 2, f1: -30, f2: -30, u1: 4, e1: 8, u2: 2, e2: 8, an: ['S', 30, 39.7] }] },
+  remoBanda: { ...EJ_ANIM.remoP, pr: 'ban', esc: undefined },
+  curlBanda: { ...EJ_ANIM.curl, pr: 'ban' },
+  tricepsBanda: { ...EJ_ANIM.triceps, pr: 'ban' } });
+Object.assign(EJ_ANIM_DE, { 'Zancada lateral': 'zancadaLat', 'Paso lateral con banda': 'pasoBanda', 'Elevaciones laterales': 'lateralesDb', 'Curl femoral deslizante': 'curlDesliza',
+  'Elevación de puntas de pie': 'puntas', 'Remo con banda': 'remoBanda', 'Curl de bíceps con banda': 'curlBanda', 'Extensión de tríceps con banda': 'tricepsBanda' });
+// ---------- músculos de cada ejercicio: principales | los que ayudan ----------
+// Adaptado de la biblioteca de ejercicios de Styrki (https://styrki.com/exercise-library), datos con licencia CC BY 4.0
+const MUS = { cua: 'Cuádriceps', glu: 'Glúteos', isq: 'Isquiotibiales', adu: 'Aductores', pan: 'Pantorrillas', tib: 'Tibial anterior', fle: 'Flexores de cadera',
+  abd: 'Abdomen', esp: 'Espalda', pec: 'Pecho', hom: 'Hombros', bic: 'Bíceps', tri: 'Tríceps', ant: 'Antebrazos' };
+const EJ_MUS = Object.fromEntries(Object.entries({
+  'Sentadilla trasera': 'cua glu|isq esp abd pan', 'Sentadilla': 'cua glu|isq esp abd pan', 'Sentadilla frontal': 'cua|glu isq esp', 'Sentadilla goblet': 'cua|glu isq', 'Sentadilla con peso corporal': 'cua|glu isq',
+  'Zancada búlgara': 'cua glu|isq abd', 'Sentadilla búlgara con peso corporal': 'cua glu|isq', 'Zancada hacia atrás': 'cua glu|isq', 'Zancada caminando': 'cua glu|isq', 'Zancada lateral': 'cua glu|isq adu',
+  'Subida al cajón': 'cua glu|isq', 'Prensa de piernas': 'cua glu|adu', 'Sentadilla isométrica en pared': 'cua glu|isq pan',
+  'Peso muerto': 'esp glu|isq cua ant abd', 'Peso muerto rumano': 'isq glu esp|ant', 'Peso muerto rumano con mancuernas': 'isq glu esp|ant', 'Peso muerto a una pierna': 'isq glu esp|ant',
+  'Puente de glúteos': 'glu|isq', 'Puente de glúteos a una pierna': 'glu|isq cua', 'Hip thrust con barra': 'glu|cua isq', 'Swing con pesa rusa': 'glu esp|isq', 'Nórdico': 'isq|glu', 'Curl femoral deslizante': 'isq|glu pan abd',
+  'Press de banca': 'pec|tri hom', 'Press de banca con mancuernas': 'pec|hom tri', 'Press inclinado con mancuernas': 'pec hom|tri', 'Flexiones': 'pec hom|tri', 'Flexiones con pies elevados': 'pec|hom tri',
+  'Fondos en paralelas': 'pec tri|hom', 'Fondos en banco': 'tri|pec hom', 'Press militar con mancuernas': 'hom|tri', 'Press militar con barra': 'hom|tri', 'Push press': 'hom|tri cua',
+  'Dominadas': 'esp|bic', 'Jalón al pecho': 'esp|bic ant hom', 'Remo con mancuerna': 'esp|bic ant hom', 'Remo con barra': 'esp|bic hom ant', 'Remo invertido': 'esp|bic hom ant', 'Remo en polea baja': 'esp|bic hom', 'Remo con banda': 'esp|bic hom',
+  'Face pull': 'hom|esp', 'Rotación externa con banda': 'hom|', 'Elevaciones laterales': 'hom|', 'Curl de bíceps con mancuernas': 'bic|', 'Curl de bíceps con banda': 'bic|',
+  'Extensión de tríceps por encima de la cabeza': 'tri|', 'Extensión de tríceps con banda': 'tri|',
+  'Plancha': 'abd|', 'Plancha lateral': 'abd|', 'Press Pallof': 'abd|', 'Dead bug': 'abd|', 'Bird dog': 'glu|esp abd', 'Rueda abdominal': 'abd|hom', 'Elevación de piernas colgado': 'abd|fle', 'Paseo del granjero': 'ant|abd esp glu',
+  'Copenhagen': 'adu|abd', 'Elevación de talones': 'pan|', 'Elevación de puntas de pie': 'tib|', 'Paso lateral con banda': 'glu|',
+  'Sentadilla con salto': 'cua glu|isq', 'Salto con mancuernas': 'cua glu|isq', 'Sentadilla con salto con barra': 'cua glu|isq', 'Saltos al cajón': 'cua|glu isq fle', 'Salto horizontal': 'cua glu pan|isq abd', 'Drop jump': 'cua|glu pan',
+  'Saltos de vallas bajas': 'cua glu pan|abd isq', 'Salto a una pierna hacia delante': 'cua glu pan|isq abd', 'Saltos laterales a una pierna': 'cua glu pan|abd isq',
+  'Cargada colgante': 'glu isq esp|cua hom ant abd', 'Lanzamiento de balón medicinal': 'glu cua|abd esp hom'
+}).map(([e, m]) => [e, m.split('|').map(x => x.split(' ').filter(Boolean))]));
+const musT = L => L.map(m => `<i>${esc(typeof T === 'function' ? T(MUS[m]) : MUS[m])}</i>`).join('');
+const ejMusHtml = ex => { const m = EJ_MUS[ex]; return m ? `<p class="ejMus"><b>${esc(typeof T === 'function' ? T('Trabaja') : 'Trabaja')}</b>${musT(m[0])}${m[1].length ? `<small>${esc(typeof T === 'function' ? T('Ayudan') : 'Ayudan')}</small><span>${musT(m[1])}</span>` : ''}</p>` : ''; };
 // encuadre común a todos los fotogramas: la figura nunca se sale del dibujo
 function ejCaja(V, A) {
   const xs = [], ys = [], mete = (x, y, r = 3) => { xs.push(x - r, x + r); ys.push(y - r, y + r); };
@@ -270,6 +307,7 @@ function ejAnim(ex, cl = '') {
   else if (A.pr === 'mb' || A.pr === 'kb') prop = `<circle class="eaB" r="${A.pr === 'mb' ? 6.5 : 5}" cx="${V[0].px}" cy="${V[0].py}">${an('cx', 'px')}${an('cy', 'py')}</circle>`;
   else if (A.pr === 'db') prop = path('d2', 'eaDb f') + path('d1', 'eaDb');
   else if (A.pr === 'pl') prop = path('d1', 'eaDb');
+  else if (A.pr === 'ban' || A.pr === 'banR') prop = path('d1', 'eaCu');
   else if (A.pr === 'raq' || A.pr === 'bate') prop = path('d1', 'eaDb') + (A.bola ? `<circle class="eaB" r="3.5" cx="${V[0].px}" cy="${V[0].py}">${an('cx', 'px')}${an('cy', 'py')}</circle>` : '');
   const cuerda = A.cuerda ? `<path class="eaCu" d="M${V[0].b1.split('L').pop()}Q60 ${EJ_SUELO + 4} 66 ${V[0].hy}">${quieto ? '' : `<animate attributeName="d" dur="${A.d}s" repeatCount="indefinite" values="M50 70Q60 ${EJ_SUELO + 6} 70 70;M50 70Q60 -10 70 70;M50 70Q60 ${EJ_SUELO + 6} 70 70"/>`}</path>` : '';
   const B = ejCaja(V, A), vb = `${B.x} ${B.y} ${B.w} ${B.h}`;
@@ -382,6 +420,14 @@ const EJ_GUIA = {
   'Paseo del granjero': { p: ['Una mancuerna pesada en cada mano.', 'Camina erguido con pasos cortos.', 'Deja las pesas despacio al final.'], k: ['pecho', 'core', 'hombros'], x: ['tronco', 'encoge'], f: 'Menos peso', d: 'Con una sola mano' },
   'Movilidad de tobillo y cadera': { p: ['Frente a una pared, lleva la rodilla a tocarla sin levantar el talón: 10 por pierna.', 'Sentado en 90/90, gira las rodillas de un lado al otro despacio: 8 veces.', 'Termina con 5 sentadillas profundas sujetándote.'], k: ['talon', 'tempo', 'rango'], x: ['talonUp', 'rebote'], f: 'Menos recorrido', d: 'Más lejos de la pared' },
   'Rotación externa con banda': { p: ['Codo pegado al cuerpo y doblado a 90°.', 'Gira el antebrazo hacia fuera contra la banda.', 'Vuelve despacio.'], k: ['hombros', 'tempo', 'control'], x: ['impulso', 'encoge'], f: 'Banda más suave', d: 'Banda más dura' },
+  'Zancada lateral': { p: ['De pie, con los pies juntos y las manos en el pecho.', 'Da un paso ancho a un lado y baja doblando solo esa pierna; la otra queda estirada.', 'Empuja el suelo con la pierna doblada y vuelve al centro.'], k: ['cadera', 'talon', 'rodPie'], x: ['rodDentro', 'espRed'], f: 'Paso más corto y bajar menos', d: 'Con una mancuerna en el pecho' },
+  'Curl femoral deslizante': { p: ['Boca arriba, con los talones sobre una toalla en un suelo liso. Sube la cadera.', 'Aleja los talones despacio, sin que la cadera toque el suelo.', 'Tráelos otra vez hasta debajo de las rodillas.'], k: ['gluteo', 'core', 'tempo'], x: ['cadCae', 'prisa'], f: 'Solo alejar los talones, apoyar la cadera y volver a empezar', d: 'A una pierna' },
+  'Elevación de puntas de pie': { p: ['La espalda en una pared y los pies un paso por delante, con las piernas estiradas.', 'Sube las puntas de los pies lo más alto posible con los talones en el suelo.', 'Aguanta 1 s y baja despacio.'], k: ['tempo', 'rango'], x: ['impulso', 'prisa'], f: 'Con los pies más cerca de la pared', d: 'Con los pies más lejos o a una pierna' },
+  'Paso lateral con banda': { p: ['Banda por encima de las rodillas, pies al ancho de la cadera y rodillas un poco dobladas.', 'Da un paso a un lado y acerca el otro pie despacio, sin que la banda se afloje.', 'Haz todos los pasos hacia un lado y vuelve hacia el otro.'], k: ['rodPie', 'core', 'mirada'], x: ['rodDentro', 'tronco'], f: 'Banda más suave', d: 'La banda en los tobillos' },
+  'Remo con banda': { p: ['Sentado en el suelo, con la banda alrededor de los pies y la espalda recta.', 'Tira de la banda hacia el ombligo llevando los codos atrás.', 'Aguanta 1 s y vuelve despacio hasta estirar los brazos.'], k: ['espalda', 'hombros', 'tempo'], x: ['impulso', 'encoge'], f: 'Banda más suave', d: 'Banda más dura o a un brazo' },
+  'Curl de bíceps con banda': { p: ['De pie sobre la banda, con un extremo en cada mano y los codos pegados al cuerpo.', 'Sube las manos hacia los hombros sin mover los codos.', 'Baja despacio hasta estirar los brazos.'], k: ['hombros', 'tempo', 'core'], x: ['impulso', 'arquear'], f: 'Banda más suave', d: 'Banda más dura o pisarla más corta' },
+  'Extensión de tríceps con banda': { p: ['Pisa la banda por detrás y sujétala con las dos manos detrás de la cabeza, con los codos hacia arriba.', 'Estira los brazos hacia el techo sin mover los codos.', 'Baja despacio detrás de la cabeza.'], k: ['core', 'tempo', 'hombros'], x: ['arquear', 'prisa'], f: 'Banda más suave', d: 'Banda más dura o a un brazo' },
+  'Elevaciones laterales': { p: ['De pie, una mancuerna ligera en cada mano y los codos un poco doblados.', 'Sube los brazos hacia los lados hasta la altura de los hombros.', 'Baja despacio hasta el lado de las piernas.'], k: ['core', 'tempo', 'control'], x: ['impulso', 'encoge'], f: 'Con menos peso o un brazo cada vez', d: 'Aguantando 1 s arriba' },
   // calentamientos nuevos
   'Carrera con cambios de dirección': { p: ['Trote suave por todo el espacio.', 'A cada palmada, cambia de dirección o de ritmo.', 'Añade desplazamientos laterales y hacia atrás.'], k: ['mirada', 'antepie', 'relaj'], x: ['pasos', 'mirar'], f: 'Solo cambios de dirección suaves', d: 'Que cada señal pida un gesto distinto' },
   'Rondo de calentamiento': { p: ['Grupos de 4–6 en círculo con 1–2 en el medio.', 'Pases a dos toques, moviéndose para ofrecer línea de pase.', 'Quien pierde el balón entra al medio.'], k: ['mirada', 'todos', 'juego'], x: ['espera', 'mirar'], f: 'Más espacio y libre de toques', d: 'A un toque y menos espacio' },
@@ -490,7 +536,7 @@ function ejGuia(f, o = {}) {
 function ejGuiaHtml(f, o) {
   const g = ejGuia(f, o); if (!g) return '';
   const t = s => esc(typeof T === 'function' ? T(s) : s), li = A => A.map(s => `<li>${t(s)}</li>`).join('');
-  return `<div class="ejGuia">`
+  return `<div class="ejGuia">${ejMusHtml(f.ex)}`
     + (g.org?.length ? `<p class="ejG"><b>${t('Organización')}</b> ${g.org.map(t).join(' · ')}</p>` : '')
     + (g.p?.length ? `<p class="ejGt">${t('Cómo se hace')}</p><ol class="ejPasosL">${li(g.p)}</ol>` : '')
     + (g.k?.length ? `<p class="ejGt">${t('Puntos clave')}</p><ul class="ejOk">${li(g.k)}</ul>` : '')
