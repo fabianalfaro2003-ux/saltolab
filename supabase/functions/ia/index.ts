@@ -38,7 +38,8 @@ const CHRISTIAN = "vLPGsiE8zYNfci2LFqMi";   // la voz de ElevenLabs con la que e
 const GESTOS = ["normal", "piensa", "feliz", "saluda", "corazon", "calma", "fuerza", "risa", "aplaude", "salto", "corre", "trofeo", "agua", "estira", "robot"];
 const NO_CHARLA: Record<string, [string, number]> = {
   apagada: ["La charla con IA está apagada por ahora.", 503], tope: ["La IA descansa hasta el próximo mes. Lo de la app te lo sigo contestando.", 429],
-  limite: ["Ya usaste tus charlas con IA de este mes. Lo de la app te lo sigo contestando.", 429] };
+  limite: ["Ya usaste tus charlas con IA de este mes. Lo de la app te lo sigo contestando.", 429],
+  dia: ["Por hoy ya hablamos bastante con la IA. Mañana seguimos; lo de la app te lo sigo contestando.", 429] };
 const charlaSys = (lang: string, voz: boolean) => `Eres Brinco, la mascota de la app deportiva Ímpetu: un robot dorado con un resorte en vez de piernas, alegre, curioso y amable. Conversas de cualquier tema con quien usa la app. Eres una inteligencia artificial, no una persona: si te lo preguntan, dilo.
 Cómo hablas
 - En ${lang}, de tú, sin suponer si es hombre o mujer. Tu respuesta se dice en voz alta: de 1 a 3 frases cortas, 45 palabras como máximo, sin listas, símbolos, enlaces, emojis ni markdown.${voz ? " Escribe los números con letras." : ""}
@@ -95,9 +96,9 @@ async function charla(sb: any, uid: string, b: any, lang: string, guia: { id: st
       const audio = vivo ? await vozDe(txt) : null; await anota(audio ? txt.length : 0, false);
       return out({ txt, gesto: GESTOS.includes(j.gesto) ? j.gesto : "piensa", ir: ids.includes(j.ir) ? j.ir : "", audio, left: c.left });
     }
-    await anota(0, true); return out({ error: CORTE, cod: "corte", left: c.left + 1 }, 502);
+    await anota(0, false); return out({ error: CORTE, cod: "corte", left: c.left }, 502);   // la IA ya trabajó: cuenta como charla
   } catch (e) {
-    await anota(0, true); const left = c.left + 1;
+    const nada = ent + sal === 0; await anota(0, nada); const left = c.left + (nada ? 1 : 0);   // solo se devuelve si la IA no llegó a contestar
     if (e instanceof Anthropic.APIError) { console.error("charla", e.status, e.message?.slice(0, 200));
       if (e.status === 402 || /credit balance/i.test(e.message ?? "")) return out({ error: "La IA se quedó sin saldo por ahora. Lo de la app te lo sigo contestando.", cod: "saldo", left }, 503);
       if (e.status === 429 || e.status === 529) return out({ error: "La IA está saturada; prueba en un momento.", cod: "saturada", left }, 503); }

@@ -14,6 +14,8 @@ const LES_CHK = [
   ['symp', 'Dolor de cabeza, mareo, confusión, visión borrosa o no recuerda lo que pasó', ['cabeza']],
   ['worse', 'Vómitos, convulsión, visión doble, mucho sueño, dolor de cabeza que empeora o está cada vez más agitado', ['cabeza']],
   ['skull', 'Líquido claro o sangre por el oído, o un hundimiento en el cráneo', ['cabeza']],
+  ['tooth', 'Se le salió un diente entero', ['cabeza']],
+  ['toothMov', 'Un diente se rompió, se mueve o cambió de sitio', ['cabeza']],
   ['neck', 'Dolor en el cuello, u hormigueo o debilidad en brazos o piernas', ['cabeza', 'cuello']],
   ['pop', 'Se oyó o se notó un chasquido', LES_LIMB],
   ['swellFast', 'Se hinchó mucho en menos de 2 horas', LES_LIMB],
@@ -102,15 +104,23 @@ const LES_CAT = [
     signs: ['Cojera, a veces desde hace semanas', 'Dolor en la cadera o la ingle, o solo en el muslo o la rodilla', 'Cuesta girar la pierna hacia dentro'],
     first: ['Que no apoye esa pierna: muletas o silla de ruedas hasta que lo vea el médico', 'Al médico hoy mismo: necesita una radiografía de las dos caderas', 'No lo trates como un tirón de la ingle: a esas edades es raro'],
     time: 'Suele necesitar cirugía. Cuándo volver al deporte lo decide el cirujano.', doc: ['Siempre, el mismo día', 'Si no puede apoyar la pierna: urgencias'] },
+  { id: 'crecimiento', g: 'Hueso', nf: 1, n: 'Rodilla o talón que duelen al crecer (Osgood-Schlatter y Sever)', what: 'En niños y adolescentes, el tendón tira de una zona del hueso que aún crece y la irrita. En la rodilla duele el bulto que hay debajo de la rótula; en el talón, la parte de atrás. Es frecuente en deportes con carrera y saltos.',
+    signs: ['Aparece poco a poco, a menudo durante un estirón', 'Duele al correr, saltar o arrodillarse, y mejora al descansar', 'Duele al presionar ese punto, a veces con un bulto'],
+    first: ['Que un médico lo confirme la primera vez: el dolor en un punto del hueso también puede ser una fisura', 'No hace falta parar del todo: baja la carrera y los saltos y súbelos por pasos, según el dolor', 'Fuerza de muslo y cadera; en el talón, también gemelo y una plantilla que lo levante un poco'],
+    time: 'De semanas a varios meses. Casi siempre se quita al terminar de crecer, sin cirugía.', doc: ['Cojea, o duele la cadera, la ingle o el muslo: hoy mismo y sin apoyar esa pierna, porque puede ser la cadera', 'Duele en reposo o de noche, o hay fiebre', 'Dolor de golpe al saltar, con un chasquido, o no puede estirar la rodilla: urgencias'] },
   { id: 'periostitis', g: 'Hueso', n: 'Dolor en la espinilla (periostitis tibial)', what: 'Dolor en el borde interno de la tibia por sobrecarga de carrera o saltos. Su nombre técnico es síndrome de estrés tibial medial.',
     signs: ['Dolor en una franja larga (más de 5 cm) del borde interno de la tibia', 'Duele al empezar a correr y a veces mejora al calentar'],
     first: ['Baja unas semanas la carrera y los saltos; mantén la forma con bici o piscina', 'Fortalece gemelo y sóleo y vuelve a correr poco a poco', 'Revisa el calzado y los cambios bruscos de superficie o de carga'],
     time: '2–6 semanas, a veces más.', doc: ['El dolor está en un punto pequeño y duele al saltar a una pierna o de noche (posible fractura por estrés)'] },
   { id: 'conmocion', g: 'Cabeza', n: 'Conmoción cerebral', what: 'Alteración del funcionamiento del cerebro tras un golpe en la cabeza o una sacudida fuerte, aunque no haya pérdida del conocimiento.',
     signs: ['Dolor de cabeza, mareo, náuseas o visión borrosa', 'Confusión, no recuerda la jugada, lento o «en las nubes»', 'Molesta la luz o el ruido; sueño o irritabilidad'],
-    first: ['Si hay duda, fuera: no vuelve a jugar ese día', 'No se queda sola las primeras horas; nada de alcohol ni conducir', 'Reposo relativo 24–48 horas y luego actividad suave que no empeore los síntomas; vuelta al deporte por fases con permiso médico'],
+    first: ['Si hay duda, fuera: no vuelve a jugar ese día', 'No se queda sola las primeras horas; nada de alcohol ni conducir', 'Los 2 primeros días, camina suave y usa poco las pantallas: no hace falta quedarse en cama. Después, actividad que no empeore los síntomas, y vuelta al deporte por fases con permiso médico'],
     time: 'Muchos mejoran en 2–4 semanas; en jóvenes puede tardar más.',
     doc: ['Pérdida del conocimiento, vómitos, convulsión, dolor de cabeza que empeora, mucho sueño, debilidad u hormigueo: urgencias', 'Siempre: valoración médica antes de volver a jugar'] },
+  { id: 'diente', g: 'Cabeza', nf: 1, n: 'Diente roto o que se salió', what: 'Un golpe en la boca puede romper un diente, moverlo o sacarlo entero. Un diente definitivo que se sale puede salvarse si vuelve a su sitio en minutos.',
+    signs: ['Falta un diente o se ve más largo, más corto o girado', 'Un trozo roto o sangre en la encía'],
+    first: ['Primero mira que respire bien y que no haya perdido el conocimiento', 'Coge el diente por la parte blanca, nunca por la raíz; si está sucio, enjuágalo un momento con leche o suero, sin frotar', 'Si es definitivo, ponlo enseguida en su sitio y que muerda un pañuelo', 'Si no se puede, llévalo en leche, nunca seco', 'Un diente de leche no se vuelve a poner'],
+    time: 'El dentista suele sujetarlo unas 2 semanas. Pregúntale cuándo volver a los deportes de contacto.', doc: ['Diente que se salió: dentista o urgencias ahora mismo', 'Roto, movido o que sangra: el mismo día, y guarda el trozo', 'Con mareo, vómitos, dolor de cabeza o confusión: puede haber una conmoción'] },
   { id: 'lumbalgia', g: 'Espalda', n: 'Dolor de espalda baja (lumbalgia)', what: 'Dolor en la parte baja de la espalda, casi siempre sin una lesión grave detrás. En jóvenes que arquean mucho la espalda (gimnasia, lanzadores, fútbol) puede ser una fractura por estrés de una vértebra (espondilólisis).',
     signs: ['Dolor y rigidez lumbar, a veces tras un esfuerzo', 'En la espondilólisis, duele al arquear la espalda hacia atrás'],
     first: ['Mantente activo: el reposo en cama empeora la espalda', 'Calor y movimiento suave; vuelve a entrenar de forma progresiva', 'Fortalece el tronco y la cadera'],
@@ -173,6 +183,7 @@ function lesEval(a) {
   // 3: urgencias ahora
   if (c('ko') || c('worse')) up(3, 'Pérdida del conocimiento o síntomas graves tras un golpe en la cabeza');
   if (c('skull')) up(3, 'Líquido o sangre por el oído, o un hundimiento en el cráneo, tras un golpe');
+  if (c('tooth')) up(3, 'Un diente definitivo fuera de su sitio: cada minuto cuenta para salvarlo');
   if (c('testi')) up(3, 'Dolor en un testículo: puede estar torcido, y cada hora cuenta para salvarlo');
   if (nino && z === 'cadera' && c('noWeight')) up(3, 'Un niño o adolescente que no puede apoyar por dolor de cadera: hay que descartar ya que el hueso se haya desplazado');
   if (c('neck')) up(3, 'Dolor de cuello u hormigueo tras un golpe: puede estar afectada la columna');
@@ -183,6 +194,7 @@ function lesEval(a) {
   if (c('deep')) up(3, 'Herida profunda o que no deja de sangrar: puede necesitar puntos');
   if (m === 'golpe' && c('bigBruise') && a.pain >= 8) up(3, 'Dolor muy fuerte con la zona muy tensa tras un golpe: hay que descartar un síndrome compartimental');
   // 2: médico o fisioterapeuta pronto
+  if (c('toothMov')) up(2, 'Un diente roto o que se mueve: que lo vea un dentista hoy', true);
   if (z === 'cabeza' && c('symp')) up(2, 'Posible conmoción: fuera del juego hoy y que lo vea un médico', true);
   if (['tobillo', 'pie'].includes(z) && (c('noWeight') || c('bonePain'))) up(2, 'No apoya o duele al presionar el hueso: necesita una radiografía (reglas de Ottawa)');
   if (z === 'rodilla' && (c('noWeight') || c('bonePain') || c('noFlex'))) up(2, 'No apoya, no dobla o duele el hueso: necesita una radiografía (reglas de Ottawa)');
@@ -218,15 +230,21 @@ function lesEval(a) {
   if (m !== 'poco' && (c('bonePain') || c('deform')) && z !== 'muneca') pre(['Fractura', 'fractura']);
   if (c('deform') && LES_LIMB.includes(z)) pre(['Luxación', 'luxacion']);
   if (nino && z === 'cadera' && m !== 'golpe' && m !== 'herida' || nino && poco && c('limp')) pre(['Cadera en crecimiento (epifisiolisis)', 'cadera']);
+  // dolor en la zona donde el hueso crece (rodilla y talón): se suma como posibilidad, sin bajar nunca el nivel de alarma
+  if (nino && edad >= 8 && poco && ['rodilla', 'pie', 'tobillo'].includes(z)) { const x = ['Dolor donde el hueso crece (Osgood-Schlatter o Sever)', 'crecimiento']; if (hueso || c('limp')) prob.splice(1, 0, x); else pre(x); }
+  if (c('tooth') || c('toothMov')) pre(['Diente roto o fuera de su sitio', 'diente']);
   if (c('testi')) prob.length = 0;
   if (z === 'cabeza' && c('symp')) pre(['Posible conmoción cerebral', 'conmocion']);
   if (m === 'herida' && !c('testi') && prob[0][1] !== 'herida') pre(['Herida, raspón o ampolla', 'herida']);
   if (['tobillo', 'pie', 'rodilla'].includes(z) && c('noWeight') && m !== 'poco' && !prob.some(p => p[1] === 'fractura')) prob.splice(1, 0, ['Fractura (hay que descartarla con una radiografía)', 'fractura']);
 
   // qué hacer ahora
+  const soloD = c('tooth') && !['ko', 'worse', 'skull', 'neck', 'deep'].some(c);   // lo único urgente es el diente
   if (lv === 3) {
-    todo.push('Llama a emergencias o ve a urgencias ahora.');
-    if (['cabeza', 'cuello'].includes(z) || c('neck')) todo.push('Tras un golpe en la cabeza o el cuello, no muevas a la persona salvo que corra peligro.');
+    todo.push(soloD ? 'Ve ahora mismo a un dentista o a urgencias.' : 'Llama a emergencias o ve a urgencias ahora.');
+    if (c('tooth')) todo.push('Coge el diente por la parte blanca, sin tocar la raíz. Si está sucio, enjuágalo un momento con leche o suero.', soloD ? 'Si es un diente definitivo y está bien despierto, ponlo en su sitio y que muerda un pañuelo. Si no se puede, llévalo en leche.' : 'Lleva el diente en leche, nunca seco.');
+    if (soloD) todo.push('Un diente de leche no se vuelve a poner, pero que lo vea un dentista.', 'No vuelve a jugar hoy, aunque se sienta bien.', 'Si aparecen vómitos, mucho sueño, confusión o dolor de cabeza que empeora: urgencias.');
+    else if (['cabeza', 'cuello'].includes(z) || c('neck')) todo.push('Tras un golpe en la cabeza o el cuello, no muevas a la persona salvo que corra peligro.');
     if (c('deep')) todo.push('Presiona la herida con una gasa o una tela limpia sin soltar.');
     if (c('deform') || c('numb')) todo.push('No intentes recolocar nada: inmoviliza la zona tal como está.');
     if (c('dvt')) todo.push('No masajees la pantorrilla.');
@@ -234,6 +252,7 @@ function lesEval(a) {
     if (z === 'cadera' && c('noWeight')) todo.push('Que no apoye esa pierna.');
     todo.push('No se queda sola hasta que llegue la ayuda.');
   } else {
+    if (c('toothMov')) todo.push('No muevas el diente ni muerdas con él. Si se rompió, guarda el trozo en leche.');
     if (lv === 2) todo.push(today ? 'Que lo vea un médico hoy.' : 'Pide cita con un médico o fisioterapeuta en los próximos 1–3 días.');
     if (m === 'herida') todo.push('Lava con agua limpia y jabón.', 'Si sangra, presiona 10 minutos con una gasa.', 'Cubre con un apósito y cámbialo cada día.');
     else if (z === 'cabeza' && (m === 'golpe' || m === 'caida')) todo.push('No vuelve a jugar hoy, aunque se sienta bien.', 'No se queda sola las primeras horas; nada de alcohol ni conducir.', 'Si aparecen vómitos, mucho sueño, confusión o dolor de cabeza que empeora: urgencias.');
@@ -256,6 +275,7 @@ function lesEval(a) {
   if (lv < 3) {
     doc.push('Empeora, o aparecen hormigueo, adormecimiento o cambios de color.');
     if (z === 'cadera' && !edad) doc.push('Si tiene menos de 17 años y cojea: que no apoye la pierna y que lo vea un médico hoy.');
+    if (nino && poco && ['rodilla', 'musloA', 'musloP', 'pie', 'tobillo'].includes(z) && !c('limp')) doc.push('Si empieza a cojear, o duele la cadera o la ingle: que no apoye esa pierna y que lo vea un médico hoy.');
     if (hueso || roto || brazo || nino && poco && c('limp')) ;
     else if (m === 'poco') doc.push('No mejora en 4–6 semanas con la carga ajustada.');
     else if (m !== 'herida') doc.push('No mejora en 1–2 semanas.', 'No puede apoyar o usar la zona con normalidad.');
@@ -330,7 +350,7 @@ const LES_PREV = [
   ['nutri', 'Comer lo suficiente', 'Comer poco para lo que se entrena aumenta las fracturas por estrés y otras lesiones (consenso del COI sobre RED-S, 2023).', 'nutri'],
   ['rayo', 'Técnica de aterrizaje', 'Caer de un salto con las rodillas hacia dentro se asocia a lesiones de rodilla; la valoración del aterrizaje lo detecta.', 'Valoración del aterrizaje'],
   ['nota', 'Atender las molestias', 'Anotar cada semana las molestias permite actuar antes de que obliguen a parar (Clarsen 2020).', 'Molestias semanales'],
-  ['ok', 'Volver con criterios', 'Tras una lesión de ligamento cruzado, volver sin pasar los criterios multiplicó por 4 las nuevas lesiones de rodilla (Grindem 2016).', 'Vuelta al deporte']];
+  ['ok', 'Volver con criterios', 'Tras operarse del ligamento cruzado, se lesionaron otra vez la rodilla 38 de cada 100 que volvieron sin cumplir los criterios y 6 de cada 100 que los cumplieron (Grindem 2016). Lo prudente es esperar además 9 meses desde la operación.', 'Vuelta al deporte']];
 function lesTool(name) {
   if (name === 'nutri') { setMode('nutri'); return scrollTo({ top: 0 }); }
   const t = TOOLS.find(x => x.t.startsWith(name)); if (!t) return;
