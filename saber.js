@@ -770,7 +770,7 @@ const SAB = [
 
   // lesiones y volver (bloque 4): no se mandan a la IA del entrenador
   { id: 'hueso', g: 'les', n: 2, ic: 'alerta', f: ['hoenig25', 'schroeder24', 'crunkhorn25', 'mountjoy23'], go: 's:lesion:0', k: 'fractura por estres fisura hueso punto dolor tibia metatarso correr impacto stress fracture bone stress injury running fratura por estresse osso ponto',
-    t: ['¿Tendón o hueso? Cuándo parar', 'Tendon or bone? When to stop', 'Tendão ou osso? Quando parar'],
+    t: ['¿Tendón o fractura por estrés?', 'Tendon pain or stress fracture?', 'Tendão ou fratura por estresse?'],
     r: ['Si duele un punto del hueso, para. Seguir corriendo puede convertir una fisura en una fractura.', 'If one spot on the bone hurts, stop. Running through it can turn a crack into a full fracture.', 'Se dói um ponto do osso, pare. Continuar correndo pode transformar uma fissura em fratura.'],
     h: [['Sospecha si empezó al subir la carga de golpe y duele al presionar el hueso, al apoyar, en reposo o de noche.', 'Que lo vea un médico. La radiografía puede salir normal al principio y hacer falta una resonancia.', 'En la cadera o la ingle es más grave: no apoyes esa pierna y ve al médico hoy.', 'Al volver, cada paso se hace sin ningún dolor. Revisa también si comes lo suficiente.'],
       ['Suspect it if it began when the load jumped and it hurts when you press the bone, put weight on it, rest or at night.', 'See a doctor. The X-ray can look normal at first and an MRI may be needed.', 'In the hip or groin it is more serious: don’t put weight on that leg and see a doctor today.', 'On the way back, every step is done with no pain at all. Also check that you eat enough.'],
