@@ -95,7 +95,7 @@ function srCumple(e) {
 }
 // el peso de hoy para cada serie, y por qué. cls: sube · igual · baja · rm (del 1RM) · nuevo (sin datos) · para
 function srProx(a, t) {
-  const nino = +a.age > 0 && +a.age < 12, menor = +a.age > 0 && +a.age < 18, H = srHist(a.id, t.ex), L = H[0], fr = srFreno(a, t.ex), O = { R: t.R.slice(), K: Array(t.n).fill(null), fr, L, nino, menor };
+  const nino = +a.age > 0 && +a.age < 12, menor = !esAdulto(a), H = srHist(a.id, t.ex), L = H[0], fr = srFreno(a, t.ex), O = { R: t.R.slice(), K: Array(t.n).fill(null), fr, L, nino, menor };
   const di = (cls, why) => Object.assign(O, { cls, why });
   if (menor && t.k === 'r' && !t.nk && !t.pc && !nino) O.R = O.R.map(r => Math.max(5, r));   // menores: al menos 5 repeticiones por serie
   if (fr?.para) return di('para', fr.t);

@@ -171,7 +171,9 @@ function gymLee() {
 function gymGenera(o0) {
   const o = { ...o0 }, A = entObjetivo(o.para), a1 = A[0], sport = sportOf(a1) || 'general';
   const ed = A.map(x => +x.age).filter(Boolean).sort((x, y) => x - y), cat = ed.length ? clCatDeEdad(ed[ed.length >> 1]) : 'adu';
-  const nino = clNino(cat), joven = ['sub14', 'sub16', 'sub18'].includes(cat), master = cat === 'mas', av = [];
+  const sinEdad = A.filter(x => !(+x.age > 0));   // sin edad no se dan cargas de adulto
+  const nino = clNino(cat), joven = ['sub14', 'sub16', 'sub18'].includes(cat) || sinEdad.length > 0, master = cat === 'mas' && !sinEdad.length, av = [];
+  if (sinEdad.length) av.push((sinEdad.length === 1 ? 'Falta la fecha de nacimiento de ' + sinEdad[0].name : 'Falta la fecha de nacimiento de ' + sinEdad.length + ' atletas') + ': la rutina usa los topes de menores de 18 (hasta el 80 % del 1RM y 5 repeticiones o más). Escríbela en su ficha.');
   if (nino) { o.mat = 'pc'; if (o.obj === 'fza' || o.obj === 'hip') o.obj = 'dep'; av.push('Niños: rutina con su propio peso. La técnica y el juego van antes que la carga (Lloyd 2014).'); }
   const men = !nino && !joven ? A.filter(x => x.age && +x.age < 18) : [];
   if (men.length) av.push(`Menores de 18 en el grupo (${men.map(x => x.name).join(', ')}): como máximo el 80 % del 1RM y 5 repeticiones por serie. Sus kilos ya están ajustados.`);
@@ -195,7 +197,7 @@ function gymGenera(o0) {
   else if (fa?.f === 'C') av.push('El plan está en periodo competitivo: una serie menos en cada ejercicio y nada cerca del fallo, para llegar fresco a las competencias.');
   else if (fa?.f === 'T') av.push('El plan está en puesta a punto: una serie menos en cada ejercicio, mismo peso y velocidad alta.');
   else if (fa?.f === 'X') av.push('El plan está en transición: una serie menos y cargas cómodas, porque es tiempo de recuperar.');
-  const metE = gymMetElige(o, { nino, menor: A.some(x => x.age && +x.age < 18) || joven });
+  const metE = gymMetElige(o, { nino, menor: A.some(x => !esAdulto(x)) || joven });
   if (metE[1]) av.push(metE[1]);
   const D = gymSplit(o).map((t, k) => {
     const [n, slots] = GYM_DIA[t], usados = new Set(), E = [];
@@ -218,7 +220,7 @@ function gymGenera(o0) {
     // ganar músculo: si sobra tiempo, una serie más en los ejercicios principales y secundarios (Schoenfeld 2017: más series, más músculo)
     if (o.obj === 'hip') E.filter(e => (e.rol === 'pri' || e.rol === 'sec') && e.s < 4).forEach(e => { if (est() + (e.w + e.d) / 60 <= o.min - 5) { e.s++; e.seg = e.s * (e.w + e.d) - e.d; } });
     while (est() > o.min) { const e = E.filter(x => x.s > 2).sort((x, y) => y.s - x.s || y.seg - x.seg)[0]; if (!e) break; e.s--; e.seg = e.s * (e.w + e.d) - e.d; }
-    gymMetodo(E, metE[0], o, { nino, menor: joven || A.length === 1 && a1?.age && +a1.age < 18 });
+    gymMetodo(E, metE[0], o, { nino, menor: joven || A.length === 1 && !esAdulto(a1) });
     return { t, l: gymLet(k), n, d: GYM_DIAS[o.dias][k], E, min: Math.ceil(est() / 5) * 5 };
   });
   // datos del deportista: bienestar de hoy y fuerza relativa
@@ -353,7 +355,7 @@ function gymRm(a, e) {
   const x = GYM_RMX[e.ex], base = x ? x[0] : e.k, f = GYM_RAT[e.ex]?.[1] || 1, b = base ? rmOf(a.id, base)?.kg : null;
   return rmOf(a.id, e.ex)?.kg || (b ? b * (x ? 1 : f) : null) || null;
 }
-const gymKg = (a, e) => { const rm = gymRm(a, e), p = Math.min(GYM_RMX[e.ex]?.[1] || e.pct, a.age && +a.age < 18 ? 80 : 100);
+const gymKg = (a, e) => { const rm = gymRm(a, e), p = Math.min(GYM_RMX[e.ex]?.[1] || e.pct, !esAdulto(a) ? 80 : 100);
   if (a.age && +a.age < 12) return 'Con su peso corporal'; return rm && p ? clKgTxt(Math.round(rm * p / 100 / 2.5) * 2.5) : null; };
 
 const gymP = p => String(p).replace('.', ',');
@@ -365,7 +367,7 @@ const GYM_FIN = { dro: 'Última serie: al terminar, baja el peso un 20 a 25 % y 
 function gymSerHtml(e, a) {
   let h = '';
   const varia = e.ser && (new Set(e.ser.map(x => x.r)).size > 1 || new Set(e.ser.map(x => x.p)).size > 1);
-  if (varia || e.blo) { const pc = e.k && e.ser.some(x => x.p), rm = a && pc ? gymRm(a, e) : null, menor = a?.age && +a.age < 18;
+  if (varia || e.blo) { const pc = e.k && e.ser.some(x => x.p), rm = a && pc ? gymRm(a, e) : null, menor = a && !esAdulto(a);
     h += `<dt>Serie por serie</dt><dd><table class="clEqT gymSer"><thead><tr><th>Serie</th><th>Repeticiones</th>${pc ? '<th>% del 1RM</th>' : ''}${rm ? '<th>Peso</th>' : ''}</tr></thead><tbody>`
       + e.ser.map((x, i) => `<tr><td>${i + 1}</td><td>${x.r}${e.blo ? ` (${e.blo})` : ''}</td>${pc ? `<td>${gymP(x.p)} %</td>` : ''}${rm ? `<td>${esc(clKgTxt(Math.round(rm * Math.min(x.p, menor ? 80 : 100) / 100 / 2.5) * 2.5))}</td>` : ''}</tr>`).join('')
       + `</tbody></table>${e.blo ? `<span class="mut">Cada serie en bloques de 2 repeticiones con 20 segundos de pausa entre bloques.</span>` : ''}</dd>`; }

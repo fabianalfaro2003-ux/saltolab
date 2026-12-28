@@ -335,26 +335,36 @@ function elegir(txt, ops) {
   });
   return MSG.q = MSG.q.then(run, run);
 }
-// ficha de un atleta en una sola ventana: nombre, peso y estatura (antes eran tres ventanas seguidas)
-function pedirFicha(a = {}, borra = false) {   // borra: con botón para borrar al atleta (devuelve 'borrar')
+// ficha de un atleta en una sola ventana: nombre, peso, estatura, sexo y fecha de nacimiento
+// yo: es la ficha propia (al unirse a un equipo o al crearla): sexo y fecha son obligatorios, porque de la edad dependen los cuidados de menores
+function pedirFicha(a = {}, borra = false, yo = false) {   // borra: con botón para borrar al atleta (devuelve 'borrar')
   const run = () => new Promise(res => {
     const d = $('#msgDlg'); if (!d) return res(null);
-    d.innerHTML = `<h2 class="msgTit">${a.id ? 'Editar atleta' : 'Nuevo atleta'}</h2>
+    d.innerHTML = `<h2 class="msgTit">${yo ? 'Tu ficha' : a.id ? 'Editar atleta' : 'Nuevo atleta'}</h2>
       <label class="msgLab">Nombre<input id="mfN" maxlength="60" autocomplete="off"></label>
       <div class="msgFila"><label class="msgLab">Peso (kg)<input id="mfKg" type="number" inputmode="decimal" step="any" min="20" max="250"></label>
       <label class="msgLab">Estatura (cm)<input id="mfCm" type="number" inputmode="decimal" step="any" min="100" max="230"></label></div>
+      <div class="msgFila"><label class="msgLab">Sexo<select id="mfS"><option value="">Sin indicar</option><option value="M">Hombre</option><option value="F">Mujer</option></select></label>
+      <label class="msgLab">Fecha de nacimiento<input id="mfB" type="date" min="1920-01-01" max="${dayKey(Date.now())}"></label></div>
+      <p class="mut" style="margin:6px 0 0;font-size:13px">${yo ? 'Con tu edad y tu sexo se ajustan las cargas, los cuidados y los valores de referencia.' : 'Sin fecha de nacimiento se aplican los cuidados de menores de 18 años.'}</p>
       <p class="msgErr" id="mfErr"></p>
       <div class="msgBtns"><button type="button" id="msgNo">Cancelar</button><button type="button" id="msgSi" class="mark set">Guardar</button></div>${borra ? '<button type="button" id="mfBorra" class="fichaBorra">Borrar atleta</button>' : ''}`;
     d.querySelector('#mfBorra')?.addEventListener('click', () => fin('borrar'));
-    const N = d.querySelector('#mfN'), K = d.querySelector('#mfKg'), C = d.querySelector('#mfCm'), E = d.querySelector('#mfErr');
-    N.value = a.name && a.name !== 'Atleta 1' ? a.name : (a.name === 'Atleta 1' ? '' : a.name ?? ''); K.value = a.kg ?? ''; C.value = a.cm ?? '';
+    const N = d.querySelector('#mfN'), K = d.querySelector('#mfKg'), C = d.querySelector('#mfCm'), S = d.querySelector('#mfS'), B = d.querySelector('#mfB'), E = d.querySelector('#mfErr');
+    S.value = a.sex === 'M' || a.sex === 'F' ? a.sex : ''; B.value = edadDe(a.birth) != null ? a.birth : '';
+    N.value = a.name && a.name !== 'Atleta 1' ? a.name : (a.name === 'Atleta 1' ? '' : a.name ?? ''); const ej = yo && a.name === 'Atleta 1' && a.kg === 75 && a.cm === 175;   // el atleta de ejemplo trae 75 kg y 175 cm: en la ficha propia se dejan en blanco para que escriba los suyos
+    K.value = ej ? '' : a.kg ?? ''; C.value = ej ? '' : a.cm ?? '';
     let hecho = false; const fin = v => { if (hecho) return; hecho = true; d.onclose = null; if (d.open) d.close(); res(v); };
     const ok = () => {
       const name = N.value.trim().slice(0, 60), kg = parseFloat(String(K.value).replace(',', '.')), cm = parseFloat(String(C.value).replace(',', '.'));
       if (!name) { E.textContent = msgTxt('Escribe el nombre.'); return N.focus(); }
       if (!(kg >= 20 && kg <= 250)) { E.textContent = msgTxt('Escribe un peso entre 20 y 250 kg.'); return K.focus(); }
       if (!(cm >= 100 && cm <= 230)) { E.textContent = msgTxt('Escribe una estatura entre 100 y 230 cm: la cámara la usa para medir.'); return C.focus(); }
-      fin({ name, kg, cm });
+      const sex = S.value, birth = B.value, ed = birth ? edadDe(birth) : null;
+      if (yo && !sex) { E.textContent = msgTxt('Elige tu sexo: cambia las fórmulas y los valores de referencia.'); return S.focus(); }
+      if (yo && !birth && !(a.age > 0)) { E.textContent = msgTxt('Escribe tu fecha de nacimiento.'); return B.focus(); }
+      if (birth && !(ed >= 5 && ed <= 99)) { E.textContent = msgTxt('Revisa la fecha de nacimiento: la edad debe quedar entre 5 y 99 años.'); return B.focus(); }
+      fin({ name, kg, cm, ...(sex ? { sex } : {}), ...(birth ? { birth, age: ed } : {}) });
     };
     d.querySelector('#msgSi').onclick = ok; d.querySelector('#msgNo').onclick = () => fin(null); d.onclose = () => d.open || fin(null);
     [N, K, C].forEach(i => i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
@@ -375,6 +385,8 @@ function edadDe(b) {
 // con fecha de nacimiento la edad sale de ella y avanza sola: de la edad dependen los cuidados para menores de 18
 const edadPon = () => db.athletes.forEach(a => { const n = edadDe(a.birth); if (n != null) a.age = n; });
 edadPon();
+// sin edad no se da por adulto: valen los cuidados de menores hasta que se escriba la fecha de nacimiento
+const esAdulto = a => +a?.age >= 18;
 let llenoAvisado = 0;
 const persistLocal = () => { edadPon();
   try { localStorage.setItem('saltolab', JSON.stringify(db)); }
@@ -409,8 +421,8 @@ function renderAthletes() {
   if ($('#athlete').selectedIndex < 0) $('#athlete').selectedIndex = 0;
   showAthPic();
 }
-async function askAthlete(a = {}) {   // una sola ventana con nombre, peso y estatura
-  const r = await pedirFicha(a); return r ? { ...a, ...r } : null;
+async function askAthlete(a = {}, yo = false) {   // una sola ventana con la ficha; yo: es la suya (sexo y fecha de nacimiento obligatorios)
+  const r = await pedirFicha(a, false, yo); return r ? { ...a, ...r } : null;
 }
 $('#addAthlete').onclick = async () => {
   const a = await askAthlete(); if (!a) return;
@@ -425,7 +437,7 @@ $('#addAthlete').onclick = async () => {
 $('#editAthlete').onclick = async () => {
   const x = athlete(), a = await pedirFicha(x, athBorrable(x)); if (!a) return;
   if (a === 'borrar') return athBorra(x);
-  Object.assign(x, a, { u: Date.now() }); const id = a.id; persist(); renderAthletes(); $('#athlete').value = id; refresh();
+  Object.assign(x, a, { u: Date.now() }); const id = x.id; persist(); renderAthletes(); $('#athlete').value = id; refresh();   // id de la ficha editada: la ventana no lo devuelve y el selector se quedaba en blanco, mostrando al primer atleta
 };
 $('#athlete').onchange = refresh;
 // borrar a un atleta: solo el entrenador principal, y nunca su propia ficha. Se borran su ficha y sus registros (también en los otros teléfonos
@@ -3846,8 +3858,8 @@ const fGet = () => JSON.parse(localStorage.getItem('saltolab_ayuno') || '{}'), f
 const hhmm = ms => { const m = Math.max(0, Math.round(ms / 6e4)); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`; };
 function renderFast() {
   const a = athlete(); if (!a) return;
-  const F = fGet(), me = F[a.id] ??= { hist: [] }, cur = me.start, minor = a.age > 0 && a.age < 18;
-  $('#fWarn').innerHTML = minor ? '<p><b>No se recomienda ayunar a menores de 18 años:</b> necesitan energía y proteína repartidas a lo largo del día para crecer y recuperarse.</p>'
+  const F = fGet(), me = F[a.id] ??= { hist: [] }, cur = me.start, minor = !esAdulto(a);
+  $('#fWarn').innerHTML = minor ? (a.age > 0 ? '' : '<p><b>Falta tu fecha de nacimiento.</b> Escríbela en tu perfil: el temporizador de ayuno es solo para mayores de 18 años.</p>') + '<p><b>No se recomienda ayunar a menores de 18 años:</b> necesitan energía y proteína repartidas a lo largo del día para crecer y recuperarse.</p>'
     : '<p class="mut" style="margin-top:0">El ayuno no mejora el rendimiento. Para perder grasa funciona parecido a comer algo menos cada día; en personas que entrenan sumó poco más de 1 kg (Hays y cols. 2025). Úsalo solo si te resulta más cómodo. No ayunes en días de entrenamiento intenso o doble sesión, reparte la proteína en 3–4 comidas y no lo hagas si estás embarazada, tomas medicinas para el azúcar o has tenido un trastorno de la alimentación.</p>';
   $('#fGo').classList.toggle('hide', minor && !cur); $('#fGoal').closest('label').classList.toggle('hide', minor || !!cur);
   if (cur) { const g = me.goal * 36e5, el = Date.now() - cur, p = Math.min(1, el / g), C = 2 * Math.PI * 52;
@@ -4873,7 +4885,7 @@ function todaySug(a) {
   const fv = fvNow(a), ok = has ? '<i class="dot g" aria-hidden="true"></i>Estado normal. ' : '';
   if (!fv) return has ? ok + 'Entrena según lo previsto.' : '';
   const rm = vbt1RM(a.id, 'Sentadilla'), blk = BLK[a.id] && dayKey(Date.now()) < BLK[a.id].end ? '' : '<br><button data-blk style="margin-top:6px;padding:4px 10px">Crear un bloque de 6 semanas para esto</button>';
-  const men = a.age > 0 && a.age < 18, pf = men ? 0.75 : 0.85;   // menores: hasta el 80 % del 1RM, como en Gimnasio
+  const men = !esAdulto(a), pf = men ? 0.75 : 0.85;   // menores: hasta el 80 % del 1RM, como en Gimnasio
   if (fv.FVimb < 10) return `${ok}<b>Hoy: potencia.</b> Saltos con carga ligera (20–40 % del 1RM), 4 × 5 lo más rápido posible. Tu perfil fuerza-velocidad está equilibrado.${blk}`;
   return fv.ratio < 1 ? `${ok}<b>Hoy: fuerza y saltos.</b> <span>${men ? 'Sentadilla con buena técnica (hasta el 80 % del 1RM), 3 × 5–6, y después 3 × 5 saltos rápidos.' : 'Sentadilla pesada (80–90 % del 1RM), 3 × 3–5, y después 3 × 5 saltos rápidos.'}</span> <span>Tu perfil muestra menos fuerza que velocidad (${fx(fv.FVimb, 0, '%')}).</span>${isFinite(rm) ? ` <span>Peso orientativo: ~${String(Math.round(rm * pf / 2.5) * 2.5).replace('.', LANG === 'en' ? '.' : ',')} kg (${pf * 100} % de tu 1RM estimado).</span>` : ''}${blk}`
     : `${ok}<b>Hoy: saltos y fuerza.</b> <span>Saltos sin carga y lanzamientos, 4 × 5 a máxima velocidad, y después 2 × 5 de sentadilla.</span> <span>Tu perfil muestra menos velocidad que fuerza (${fx(fv.FVimb, 0, '%')}).</span>${blk}`;
@@ -6339,7 +6351,7 @@ function eaCalc(a, now = Date.now()) {
   return { ffm, D, ea, lv: !isFinite(ea) ? null : ea >= 45 ? 2 : ea >= 30 ? 1 : 0 };
 }
 function renderEA() {
-  const a = athlete(), menor = a.age > 0 && a.age < 18, r = eaCalc(a), S = eaGet()[a.id] ?? {}, M = S.r ?? {};
+  const a = athlete(), menor = !esAdulto(a), r = eaCalc(a), S = eaGet()[a.id] ?? {}, M = S.r ?? {};
   const LV = [['r', 'Baja para lo que entrena'], ['y', 'Algo justa'], ['g', 'Adecuada']];
   let h;
   if (!(r.ffm > 0)) h = '<p class="mut" style="margin:0">Falta la masa libre de grasa: mide la composición corporal (% de grasa) para calcularla.</p><div class="row"><button data-eago="comp">Medir la composición corporal</button></div>';
@@ -6464,7 +6476,7 @@ function vidSube(url, blob, ext, onP) {
     x.onload = () => x.status < 300 ? ok() : ko(new Error('subida ' + x.status)); x.onerror = () => ko(new Error('red')); x.send(blob);
   });
 }
-const vidMenor = () => { const a = db.athletes.find(x => x.id === coach()?.aid) ?? athlete(); return !!(a?.age && a.age < 18); };
+const vidMenor = () => { const a = db.athletes.find(x => x.id === coach()?.aid) ?? athlete(); return !esAdulto(a); };   // sin edad también se pide la casilla del acudiente
 // lo que se envía: elegir, recortar, nota y botón
 function vidNuevo() {
   const box = $('#vdNew'), w = vidQuien(); if (!box) return;
@@ -6631,7 +6643,7 @@ function renderCalor() {
   if (!isFinite(W)) $('#hcOut').innerHTML = '<p class="mut" style="margin:0">Escribe la temperatura y la humedad del lugar (las da cualquier app del clima), o el WBGT si tienes un medidor.</p>';
   else {
     const lim = HC_LIM[it][ac ? 0 : 1], d = W - lim; let lv = d < -2 ? 0 : d < 0 ? 1 : d < 3 ? 2 : 3; const sube = !med && sol && lv < 3; if (sube) lv++;
-    const L = HC_LV[lv], a = athlete(), menor = a.age > 0 && a.age < 18;
+    const L = HC_LV[lv], a = athlete(), menor = !esAdulto(a);
     $('#hcOut').innerHTML = `<div class="stats"><div>${med ? 'WBGT medido' : 'WBGT estimado'}<b>${fx(W, 1, '°C')}</b></div><div>Límite para esta intensidad<b>${fx(lim, 0, '°C')}</b></div><div>Riesgo por calor<b><i class="dot ${L[0] === 'o' ? 'y' : L[0]}" aria-hidden="true"${L[0] === 'o' ? ' style="background:#ff9f43"' : ''}></i>${L[1]}</b></div></div>`
       + `<p style="margin:8px 0 0">${L[2]}</p>` + (W >= (ac && !menor ? 32 : 30) ? `<p style="margin:6px 0 0"><svg class="ic t ar" aria-hidden="true"><use href="#i-alerta"/></svg> <b>${med ? 'Suspende el entrenamiento al aire libre: con este WBGT muchas guías mandan parar.' : 'Con este calor muchas guías mandan suspender. El valor es estimado: si no puedes medirlo ni cambiar de hora o de lugar, no entrenes al aire libre.'}</b></p>` : '') + (sube ? '<p class="mut" style="margin:4px 0 0">Se subió un nivel porque es pleno sol y el WBGT es estimado.</p>' : '')
       + (!ac && lv >= 1 ? '<p class="mut" style="margin:4px 0 0">Sin aclimatación el cuerpo suda peor y se calienta antes: quien viene de tierra fría (Bogotá, Tunja, Pasto) necesita unas 2 semanas para adaptarse.</p>' : '')
@@ -7922,7 +7934,7 @@ function rtsEstado(a) {
   const f = rtsFases(a, inj); return ['fase:', f.nom[f.ph]];
 }
 function rtsCcHtml(a, inj) {
-  const c = inj.cc, menor = a.age > 0 && a.age < 18;
+  const c = inj.cc, menor = !esAdulto(a);
   let h = '<h2 style="margin:0 0 4px">Conmoción: vuelta al deporte en 6 pasos</h2><p class="mut" style="margin:0 0 8px">Cada paso dura al menos 24 horas. En los pasos 1 a 3 se aceptan síntomas leves (hasta 2 puntos más de 10) que pasan en menos de 1 hora. Desde el paso 4, sin síntomas. Ante cualquier señal de alarma, a urgencias.</p>';
   if (menor) h += '<p class="mut" style="margin:0 0 8px">En menores de edad la vuelta suele ser más lenta: primero el colegio, a ratos, luego media jornada y luego el día completo, y solo entonces volver a competir.</p>';
   if (!c) return h + '<div class="row"><button class="mark" data-cc="ini">Empezar el protocolo</button></div><p class="mut" id="ccMsg"></p>';
@@ -7937,7 +7949,7 @@ function rtsCcHtml(a, inj) {
   return h + '<p class="mut" id="ccMsg" style="margin:6px 0 0"></p>';
 }
 function ccAccion(a, inj, k) {
-  const now = Date.now(), menor = a.age > 0 && a.age < 18; let msg = '';
+  const now = Date.now(), menor = !esAdulto(a); let msg = '';
   if (k === 'ini') inj.cc = { s: 1, t: now, log: [] };
   else {
     const c = inj.cc, code = { ok: 0, leve: 1, mal: 2 }[k]; c.log = [...(c.log ?? []), [now, c.s, code]].slice(-40);
@@ -9388,11 +9400,11 @@ async function coachJoin(raw) {
   catch (e) { return $('#teamErr').textContent = /no válida/.test(e.message) ? 'Esa invitación no existe o fue desactivada. Pide una nueva a tu entrenador.' : 'No se pudo conectar (¿hay internet?).'; }
   let a = athlete();
   if (!await pregunta(`¿Unirte al equipo «${name}» como ${a.name}?\n\nTus mediciones de ${a.name}, tu ficha (edad, sexo, peso, estatura y deporte) y las lesiones que registres se enviarán a tu entrenador. Lo que comes solo si lo activas en «Mi equipo». Puedes cambiarlo cuando quieras.`)) return;
-  if (a.name === 'Atleta 1') { const b = await askAthlete(a); if (!b) return; Object.assign(a, b, { u: Date.now() }); persist(); renderAthletes();
+  if (a.name === 'Atleta 1' || !(a.age > 0) || !a.sex) { const b = await askAthlete(a, true); if (!b) return; Object.assign(a, b, { u: Date.now() }); persist(); renderAthletes();
     if (!me().name) { localStorage.setItem('saltolab_me', JSON.stringify({ ...me(), name: b.name })); showMe(); } }   // su nombre en el muro, igual que en el primer uso
   const tok = [...crypto.getRandomValues(new Uint8Array(24))].map(x => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join('');
   const prev = coach()?.tok || localStorage.getItem('saltolab_coach_prev');
-  try { await rpc('sl_join', { invite: code, athlete: a.id, token: tok, prev_token: prev, data: { name: a.name, kg: a.kg, cm: a.cm, ...(a.sex ? { sex: a.sex } : {}), ...(a.age ? { age: a.age } : {}), ...(okSport(a.sport) ? { sport: a.sport } : {}), ...(a.pos ? { pos: a.pos } : {}) } }); }
+  try { await rpc('sl_join', { invite: code, athlete: a.id, token: tok, prev_token: prev, data: { name: a.name, kg: a.kg, cm: a.cm, ...(a.sex ? { sex: a.sex } : {}), ...(a.age ? { age: a.age } : {}), ...(edadDe(a.birth) != null ? { birth: a.birth } : {}), ...(okSport(a.sport) ? { sport: a.sport } : {}), ...(a.pos ? { pos: a.pos } : {}) } }); }
   catch (e) { return $('#teamErr').textContent = /ya registrado/.test(e.message) ? `${a.name} ya está en ese equipo desde otro teléfono. Pide a tu entrenador que te envíe tu enlace de atleta.` : 'No se pudo unir: ' + e.message; }
   localStorage.removeItem('saltolab_coach_prev');
   setCoach({ tok, name, aid: a.id, pushedAt: 0 }); showCoach(); $('#teamErr').textContent = `¡Listo! Ya estás en «${name}». Enviando tus mediciones…`;
@@ -9672,7 +9684,7 @@ async function obDone() {
 async function pickPerf(k, data) {
   if (k === 'atleta' && !selfAth() && (db.groups?.length || db.athletes.length > 1)) {
     if (!await pregunta('Vas a usar Ímpetu como atleta. Se creará tu ficha personal, aparte de tus atletas: no se mezcla con sus datos ni sale en las comparaciones del equipo. Puedes volver a entrenador cuando quieras desde el botón de arriba a la derecha.')) return;
-    const m = me(), a = data || await askAthlete({ name: m.name || auth()?.name || '' }); if (!a) return;
+    const m = me(), a = data || await askAthlete({ name: m.name || auth()?.name || '' }, true); if (!a) return;
     const x = { ...a, id: uid(), u: Date.now(), ...(m.foto ? { foto: m.foto } : {}) };
     db.athletes.push(x); localStorage.setItem('saltolab_self', x.id); persist(); accSave().catch(() => {});
   }

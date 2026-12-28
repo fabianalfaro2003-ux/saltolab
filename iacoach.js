@@ -69,7 +69,7 @@ function icaGuarda(id, r) {
 const icaHuella = (q, D, tope) => { const s = q.trim().toLowerCase() + tope + LANG + JSON.stringify(D); let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
 
 // ---------- permiso la primera vez ----------
-const icaMenor = a => a.age > 0 && a.age < 18;
+const icaMenor = a => !esAdulto(a);   // sin edad también se pide el visto bueno del acudiente
 const icaPermiso = a => { const p = icaLee(ICA_OK, {}); return !!p.ok && (!icaMenor(a) || !!p.men?.includes(a.id)); };
 function icaPideHtml(a) {
   const yo = icaYo(a), men = icaMenor(a);

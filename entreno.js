@@ -507,18 +507,19 @@ function entSesion(p, a, ctx, nivel) {
   const k = sportOf(a) || 'general', t = SPORTS[k]?.t || 'pot', f = ctx?.f, r = p.rpe || 5, nuevo = nivel === 'nuevo';
   const baja = ctx?.desc || f === 'T' || f === 'X' ? 1 : 0, modo = ENT_MODO[k] || 'corriendo';
   let n, obj, int = entRpeTxt(r), rows, nota = '', plio = 0;
+  const men = !!a && !esAdulto(a), nino = +a?.age > 0 && +a.age < 12;   // menores o sin edad: hasta el 80 % del 1RM y 5 repeticiones o más; menores de 12, sin cargas
   if (p.type === 'Fuerza') {
-    if (nuevo) { n = 'Fuerza básica'; obj = 'Aprender los movimientos y hacer más fuertes los músculos y los tendones, con tu peso o con mancuernas.';
+    if (nuevo || nino) { n = 'Fuerza básica'; obj = 'Aprender los movimientos y hacer más fuertes los músculos y los tendones, con tu peso o con mancuernas.';
       rows = [['Sentadilla goblet', '3 × 10', 60], ['Puente de glúteos', '3 × 12', 60], ['Zancada hacia atrás', '2 × 8 por pierna', 60], ['Flexiones', '3 × 6–10', 60], ['Remo con mancuerna', '3 × 10 por brazo', 60], ['Plancha', '3 × 30 s', 60]];
       nota = 'Elige un peso con el que la última repetición cueste pero salga bien. Nunca llegues al fallo: si la técnica se rompe, para.'; }
-    else if (f === 'G' || (!f && r <= 6)) { n = 'Fuerza general'; obj = 'Ganar músculo y fuerza en todo el cuerpo para aguantar el entrenamiento que viene.';
+    else if (f === 'G' || (!f && r <= 6) || men && (f === 'E' || (!f && r <= 8))) { n = 'Fuerza general'; obj = 'Ganar músculo y fuerza en todo el cuerpo para aguantar el entrenamiento que viene.';
       rows = [['Sentadilla', '4 × 8 (≈70 % del 1RM)', 120], ['Peso muerto rumano', '3 × 8', 120], ['Zancada búlgara', '3 × 8 por pierna', 60], ['Press de banca', '3 × 8', 120], ['Dominadas', '3 × 6–8', 120], ['Nórdico', '2 × 5', 120], ['Plancha lateral', '2 × 30 s por lado', 60]];
       nota = 'Te deben quedar 2–3 repeticiones en reserva en cada serie.'; }
     else if (f === 'E' || (!f && r <= 8 && r > 6)) { n = 'Fuerza máxima'; obj = 'Subir la fuerza máxima: pocas repeticiones con mucho peso y descansos largos.';
       rows = [['Sentadilla', '4 × 4–5 (80–85 % del 1RM)', 180], ['Peso muerto rumano', '3 × 5', 120], ['Zancada búlgara', '3 × 6 por pierna', 120], ['Press de banca', '4 × 5', 180], ['Dominadas', '4 × 5', 120], ['Nórdico', '3 × 4', 120]];
       nota = 'Descansa de verdad entre series (2–3 min). Si la barra va muy lenta, baja un poco el peso.'; }
     else { n = 'Fuerza explosiva'; obj = 'Convertir la fuerza en potencia: mover cargas moderadas lo más rápido posible.';
-      rows = [[nivel === 'avanzado' ? 'Cargada colgante' : 'Salto con mancuernas', nivel === 'avanzado' ? '4 × 3' : '4 × 4 (10–20 % de tu peso)', 120], ['Sentadilla', '3 × 3 rápida (70–75 % del 1RM)', 180], ['Lanzamiento de balón medicinal', '3 × 5', 60], ['Dominadas', '3 × 4', 120], ['Nórdico', '2 × 4', 120]];
+      rows = [[nivel === 'avanzado' && !men ? 'Cargada colgante' : 'Salto con mancuernas', nivel === 'avanzado' && !men ? '4 × 3' : '4 × 4 (10–20 % de tu peso)', 120], ['Sentadilla', men ? '3 × 5 rápida (≈70 % del 1RM)' : '3 × 3 rápida (70–75 % del 1RM)', 180], ['Lanzamiento de balón medicinal', '3 × 5', 60], ['Dominadas', '3 × 4', 120], ['Nórdico', '2 × 4', 120]];
       nota = 'Cada repetición, a máxima velocidad. Cuando notes que va más lenta, termina la serie.'; }
     if (ENT_EXTRA[k]) rows.push(ENT_EXTRA[k]);
     if (f === 'C' && !nuevo) { rows = rows.slice(0, 4); nota += ' En temporada: lejos del partido (3–4 días antes) y sin llegar cansado.'; }

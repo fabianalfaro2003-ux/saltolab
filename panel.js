@@ -11,7 +11,7 @@ const PN_EJES = [
   { k: 'res', n: 'Resistencia', u: '', d: 1, ref: { M: [4, 13], F: [3, 11] } },
   { k: 'agi', n: 'Agilidad', u: 's', d: 2, ref: { M: [2.8, 2.15], F: [3, 2.4] } },
   { k: 'pot', n: 'Potencia', u: 'W/kg', d: 1, ref: { M: [35, 70], F: [28, 55] } }];
-const pnMenor = a => a?.age > 0 && a.age < 18;
+const pnMenor = a => !esAdulto(a);   // sin edad tampoco se muestran peso ni grasa
 const pnMax = (L, f) => { const v = L.map(f).filter(Number.isFinite); return v.length ? Math.max(...v) : NaN; };
 const pnMin = (L, f) => { const v = L.map(f).filter(Number.isFinite); return v.length ? Math.min(...v) : NaN; };
 // valor de cada área para un atleta (la mejor marca guardada)

@@ -174,7 +174,7 @@ const LES_PROB = {
 function lesEval(a) {
   const c = k => a.chk.includes(k), z = a.zone, m = a.mech;
   let lv = 1, today = false; const why = [], todo = [], doc = [];
-  const edad = +a.age || 0, nino = edad > 0 && edad < 17, poco = m === 'poco';
+  const edad = +a.age || 0, nino = !(edad >= 17), poco = m === 'poco';   // sin edad valen también las alarmas de niños y adolescentes
   // posible hueso (no tendón ni músculo): aquí no vale entrenar con dolor. Schroeder 2024, Crunkhorn 2025
   const hueso = poco && (LES_LOW.includes(z) || z === 'espalda') && (c('bonePain') || c('noWeight') || c('night') && ['pierna', 'pie', 'cadera', 'espalda', 'musloA', 'rodilla', 'tobillo'].includes(z) || z === 'cadera' && c('limp') || z === 'espalda' && c('archBack') && !(edad >= 30));
   const roto = m !== 'herida' && (c('tiptoe') || !poco && ['bonePain', 'noWeight', 'noUse', 'snuff', 'mallet'].some(c) || m === 'carrera' && c('pop'));
@@ -428,7 +428,12 @@ function lesAiShow(j) {
   return lv;
 }
 async function lesRun() {
-  const r = lesEval({ ...LES, age: athlete()?.age }); lesShow(r);
+  const at = athlete(); let edad = at?.age;
+  if (!(edad > 0)) {   // la orientación cambia en niños y adolescentes: sin edad se pregunta una vez y queda en la ficha
+    const v = parseInt(await pedir('¿Cuántos años tiene la persona lesionada? En niños y adolescentes la orientación cambia.', '', { tipo: 'num' }), 10);
+    if (v >= 5 && v <= 99) { edad = v; if (at) { at.age = v; at.u = Date.now(); persist(); } }
+  }
+  const r = lesEval({ ...LES, age: edad }); lesShow(r);
   $('#lesRes').scrollIntoView({ block: 'start', behavior: 'smooth' });
   if (!LES.img) return;
   $('#lesAi').innerHTML = '<p class="mut lesWait">Analizando la foto…</p>'; $('#lesGo').disabled = true;
