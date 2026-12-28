@@ -475,7 +475,7 @@ $('#athPic').onclick = async () => {
 let mode = 'jump', subSel = null;   // subSel: pantalla abierta de Progreso, Todo el equipo o Nutrición (null = menú)
 // ---------- rapidez: Entrenador (clases, técnica, gimnasio, guías), asistente, psicología y suplementos se cargan después de mostrar Hoy ----------
 // Así la app abre sin leer unos 570 KB de código que la primera pantalla no usa. Si se toca una de esas pantallas antes, se espera a que lleguen.
-const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri', 'partidos']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'partidos', 'asistente', 'psico', 'gym', 'registro', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'brinco', 'brinco-trajes', 'brinco-voz', 'mascota', 'charla', 'oido', 'oido-voz', 'opinion', 'cuotas', 'planes', 'saber', 'recorrido'] };
+const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri', 'partidos']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'partidos', 'asistente', 'psico', 'gym', 'registro', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'brinco', 'brinco-trajes', 'brinco-voz', 'mascota', 'charla', 'oido', 'oido-voz', 'opinion', 'cuotas', 'planes', 'plio', 'saber', 'recorrido'] };
 MODS.p = new Promise(ok => MODS.ok = ok);
 function modsCarga() {
   if (MODS.ini) return MODS.p; MODS.ini = 1; let n = MODS.L.length;
@@ -1016,7 +1016,7 @@ const TESTS = {
     help: 'Circuito de 10 × 5 m con 4 conos centrales en zigzag; sale tumbado boca abajo. Marca el primer movimiento y cuando cruza la llegada.' },
 };
 const sTest = () => $('#sTest').value;
-const EXTRA_TESTS = { tec: 'Nota técnica', broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance', grip: 'Prensión manual', nav: 'Course Navette', ift: '30-15 IFT', hrv: 'VFC (rMSSD)', less: 'LESS (aterrizaje)', tuck: 'Tuck jump', chrono: 'Cronómetro', ostrc: 'Molestias semanales (OSTRC)', psico: 'Perfil mental', postura: 'Postura con fotos', parq: 'Salud antes de entrenar', warm: 'Calentamiento preventivo', vstat: 'Estadísticas de voleibol', mat: 'Maduración', mjump: 'Saltos en un partido', part: 'Partido', enf: 'Enfermedad', kasr: 'Aterrizaje (rodillas)', sway: 'Equilibrio a una pierna', mbt: 'Lanzamiento de balón medicinal', disc: 'Lanzamiento de disco', cop: 'Copenhagen (aductores)', slb: 'Puente a una pierna', bronco: 'Test Bronco' };
+const EXTRA_TESTS = { tec: 'Nota técnica', broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance', grip: 'Prensión manual', nav: 'Course Navette', ift: '30-15 IFT', hrv: 'VFC (rMSSD)', less: 'LESS (aterrizaje)', tuck: 'Tuck jump', chrono: 'Cronómetro', ostrc: 'Molestias semanales (OSTRC)', psico: 'Perfil mental', postura: 'Postura con fotos', parq: 'Salud antes de entrenar', plio: 'Pliometría', warm: 'Calentamiento preventivo', vstat: 'Estadísticas de voleibol', mat: 'Maduración', mjump: 'Saltos en un partido', part: 'Partido', enf: 'Enfermedad', kasr: 'Aterrizaje (rodillas)', sway: 'Equilibrio a una pierna', mbt: 'Lanzamiento de balón medicinal', disc: 'Lanzamiento de disco', cop: 'Copenhagen (aductores)', slb: 'Puente a una pierna', bronco: 'Test Bronco' };
 const HOPS = { single: { name: 'Salto simple a una pierna', unit: 'cm' }, cmj1: { name: 'CMJ a una pierna', unit: 'cm' }, cross: { name: 'Triple salto cruzado', unit: 'cm' }, timed: { name: 'Salto 6 m cronometrado', unit: 's', time: true } };
 const MOB = { lunge: { name: 'Rodilla a la pared', unit: 'cm' }, lungeA: { name: 'Inclinación de la tibia', unit: '°' }, slr: { name: 'Elevación de pierna recta', unit: '°' } };
 // nota técnica (1–5) de un aspecto del deporte, guardada como «deporte:aspecto»
@@ -1046,6 +1046,7 @@ function testCells(x) {
   if (x.test === 'postura') { const n = typeof cuLee === 'function' && x.m ? cuLee(x.m).filter(i => i.lv).length : 0; return `<td><b>${n ? (n === 1 ? '1 punto para revisar' : n + ' puntos para revisar') : 'dentro de lo habitual'}</b></td><td>${x.b ? 'cintura ' + fx(x.b.cin, 0, 'cm') : ''}</td>`; }
   if (x.test === 'rm1') return `<td><b>${fx(x.kg, x.kg % 1 ? 1 : 0, 'kg')}</b></td><td>${x.tipo === 'r' ? 'estimado con repeticiones' : 'test directo'}${Array.isArray(x.a) ? ` · ${x.a.length} ${x.a.length === 1 ? 'intento' : 'intentos'}` : ''}</td>`;
   if (x.test === 'parq') return `<td><b>${x.ok ? 'apto' : x.med ? 'visto bueno médico' : 'consultar a un médico'}</b></td><td></td>`;
+  if (x.test === 'plio') return `<td><b><span>Etapa</span> ${x.et}</b></td><td></td>`;
   if (x.test === 'ostrc') return `<td><b>${x.v}/100</b></td><td>${x.sub ? '<svg class="ic t aw" aria-hidden="true"><use href="#i-alerta"/></svg>problema importante' : x.v ? 'problema leve' : 'sin problemas'}${x.v && OS_TP[x.tp] ? ` · <span>${OS_TP[x.tp].toLowerCase()}</span>` : ''}</td>`;
   if (x.test === 'enf') return `<td><b><span>${ENF_T[x.ex] ?? 'Enfermedad'}</span></b></td><td>${x.fb ? '<span>con fiebre</span> · ' : ''}${x.fin ? `${enfDias(x)} <span>días</span>` : '<span>sigue enfermo</span>'}</td>`;
   if (x.test === 'mat') return `<td><b>${x.off > 0 ? '+' : ''}${fx(x.off, 1, 'años')}</b></td><td>${matBand(x.off)}</td>`;
@@ -4970,7 +4971,7 @@ function renderHome() {
     : '<span><small>Somatotipo</small><b>¿Ectomorfo, mesomorfo o endomorfo?</b></span><em>Medir</em>';
   $('#hSoma').setAttribute('aria-label', so ? `Somatotipo: ${somaClass(so.soma)}` : 'Somatotipo: sin medir');
   $('#hSoma').onclick = () => { setMode('tools'); toolOpen(TOOLS.find(t => t.t.startsWith('Somatotipo'))); };
-  const TS = db.tests.filter(x => x.test !== 'parq' && x.test !== 'psico');   // los cuestionarios no son entrenar ni medir
+  const TS = db.tests.filter(x => x.test !== 'parq' && x.test !== 'psico' && x.test !== 'plio');   // los cuestionarios no son entrenar ni medir
   // racha: semanas seguidas (lunes a domingo) con algún registro; marcas personales de los últimos 14 días
   const wk = t => Math.floor((Date.parse(t) / 864e5 + 3) / 7), WK = new Set([db.jumps, db.sprints, TS, db.sessions, db.wellness].flatMap(L => L.filter(mine).map(x => wk(x.date))));
   let streak = 0, w = wk(new Date().toISOString()); if (!WK.has(w)) w--; while (WK.has(w)) streak++, w--;
@@ -5102,7 +5103,7 @@ const NUMS = { cfg: [], test: ['t', 'fps', 'rom', 'kg', 'v', 'n', 'd', 'freq', '
   sprint: ['fps', 'vmax', 'tau', 'err', 'F0', 'V0', 'Pmax', 'km', 'Sfv', 'd', 'tModel', 'ratio', 'FVimb'] };
 // campos propios de algunas mediciones (molestias, salud, psicología, postura, enfermedad): solo números, sí/no y textos cortos
 const BW_EJ = ['Sentadilla', 'Zancadas', 'Flexiones', 'Fondos', 'Dominadas'];   // ejercicios de Velocidad sin peso (velo.js)
-const T_LIBRE = { ostrc: ['q', 'sub', 'tp'], parq: ['ok', 'med'], psico: ['s', 'r'], postura: ['m', 'b', 'd'], enf: ['ex', 'fb'], rm1: ['ex', 'tipo', 'a'], vbw: ['ex', 'r', 'vm'], warm: [], mat: ['off', 'age'], mjump: ['h', 'max', 'dur'], vstat: ['name'], part: ['ev', 'sp', 'riv', 'gf', 'gc', 'loc', 'tn', 'min', 'tot', 'tit', 's', 'pm', 'pj', 'ln', 'yo'] };
+const T_LIBRE = { ostrc: ['q', 'sub', 'tp'], parq: ['ok', 'med'], plio: ['et', 'ini', 'fz', 'sa', 'dias', 'mat', 'ck'], psico: ['s', 'r'], postura: ['m', 'b', 'd'], enf: ['ex', 'fb'], rm1: ['ex', 'tipo', 'a'], vbw: ['ex', 'r', 'vm'], warm: [], mat: ['off', 'age'], mjump: ['h', 'max', 'dur'], vstat: ['name'], part: ['ev', 'sp', 'riv', 'gf', 'gc', 'loc', 'tn', 'min', 'tot', 'tit', 's', 'pm', 'pj', 'ln', 'yo'] };
 const tPlano = (x, n = 0) => n > 6 ? undefined : typeof x === 'number' ? (isFinite(x) ? x : undefined) : typeof x === 'boolean' ? x
   : typeof x === 'string' ? x.replace(/[<>"'`]/g, '').slice(0, 80) : Array.isArray(x) ? x.slice(0, 80).map(y => tPlano(y, n + 1) ?? null)
   : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).slice(0, 80).filter(([k]) => /^[\w-]{1,30}$/.test(k)).map(([k, v]) => [k, tPlano(v, n + 1)]).filter(([, v]) => v !== undefined)) : undefined;
@@ -5170,7 +5171,7 @@ function clean(kind, d, id, u) {
   if (kind === 'test' && T_LIBRE[d.test]) {   // resultados con forma propia: se copian limpios (antes se perdían al llegar a otro teléfono)
     const k = d.test; T_LIBRE[k].forEach(f => { const v = tPlano(d[f]); if (v !== undefined) o[f] = v; else delete o[f]; });
     if (k === 'enf') { o.fin = okDate(d.fin) ?? undefined; if (!o.fin) delete o.fin; }
-    const ok = k === 'ostrc' ? o.v >= 0 && o.v <= 100 : k === 'parq' ? typeof o.ok === 'boolean' : k === 'psico' ? !!o.s && typeof o.s === 'object'
+    const ok = k === 'ostrc' ? o.v >= 0 && o.v <= 100 : k === 'parq' ? typeof o.ok === 'boolean' : k === 'plio' ? [0, 1, 2, 3, 4].includes(o.et) && !!okDate(o.ini) && [1, 2, 3].includes(o.dias) && [0, 1, 2, 3].includes(o.fz) && [0, 1, 2].includes(o.sa) && [o.mat, o.ck].every(z => Array.isArray(z) && z.length < 9 && z.every(q => typeof q === 'string' && q.length < 9)) : k === 'psico' ? !!o.s && typeof o.s === 'object'
       : k === 'postura' ? !!o.m && typeof o.m === 'object' : k === 'enf' ? ['cab', 'pec', 'gen', 'gi', 'otra'].includes(o.ex) && (o.fb === undefined || typeof o.fb === 'boolean')
       : k === 'rm1' ? o.kg > 0 && typeof o.ex === 'string' && !!o.ex && (o.tipo === 'd' || o.tipo === 'r') && (o.a === undefined || Array.isArray(o.a))
       : k === 'vbw' ? o.v > 0 && o.v < 4 && o.n >= 1 && o.loss >= 0 && o.loss < 100 && BW_EJ.includes(o.ex) && (o.r === undefined || Array.isArray(o.r))
@@ -8902,6 +8903,7 @@ function renderToolHub() {
   const rec = q ? [] : [...new Set([...fo, ...(sp ? sp.tools : [])])].map(n => TOOLS.findIndex(x => x.t.startsWith(n))).filter(i => i >= 0);
   const hit = w => !q || nrm(w).includes(q) || nrm(w).split(' ').some(x => x.startsWith(q));
   const secs = [hit('entrenador entrenar entrenamiento plan planificar periodizar periodizacion macrociclo mesociclo microciclo temporada pretemporada rutina sesion coach') && ['entreno', 'brujula', 'Entrenador', 'Qué toca hoy y cómo hacerlo, y el macrociclo de la temporada según el deporte.'],
+    hit('pliometria pliometricos pliometrico saltos saltar salto potencia explosividad aterrizaje drop jump multisaltos progresion') && ['entreno:plio', 'sube', 'Pliometría', 'De la fuerza en el gimnasio a los saltos más exigentes, por etapas.'],
     $('#tabbar [data-mode="nutri"]').classList.contains('hide') && hit('nutricion comida calorias dieta menu ayuno agua') && ['nutri', 'nutri', 'Nutrición', 'Calorías, comidas, menú, agua y ayuno.'],
     hit('lesiones lesion prevencion prevenir dolor esguince torcedura golpe vendaje vendar esparadrapo kinesiotape tape primeros auxilios conmocion foto') && ['lesion', 'curita', 'Lesiones', 'Qué hacer, tipos, prevención, vendajes y orientación con foto.'],
     hit('psicologia psicologo mente mental mentalidad motivacion confianza concentracion ansiedad nervios presion test perfil habilidades') && ['psico', 'mente', 'Psicología del deporte', 'Test de habilidades mentales para tus jugadores y cómo entrenar la mente.'],
@@ -8920,7 +8922,8 @@ function renderToolHub() {
     const n = xs.length + (sci ? 1 : 0);
     return n ? `<h3>${cat}<small>${n}</small></h3><div class="tGrid">${xs.map(([x, i]) => tile(i, x.t)).join('')}${sci ? tile('sci', 'Ciencia: estudios y referencias') : ''}</div>` : '';
   }).join('') || '<p class="mut">No hay herramientas con ese nombre.</p>');
-  $$('[data-go]').forEach(b => b.onclick = () => { const was = mode; setMode(b.dataset.go); tabPon(was); scrollTo({ top: 0 }); });
+  $$('[data-go]').forEach(b => b.onclick = () => { const [m, v] = b.dataset.go.split(':'); if (v) return modsCarga().then(() => { ENT.v = v; ENT.msg = ''; vIr(m); });   // una pestaña de Entrenador
+    const was = mode; setMode(b.dataset.go); tabPon(was); scrollTo({ top: 0 }); });
   if ($('#depTile')) $('#depTile').onclick = () => depAbre();
   $$('[data-tool]').forEach(b => b.onclick = () => b.dataset.tool === 'sci' ? (setMode('sci'), scrollTo({ top: 0 })) : (toolUsada(TOOLS[+b.dataset.tool].t), toolOpen(TOOLS[+b.dataset.tool])));
   if (!q) cascada($('#toolCats'));

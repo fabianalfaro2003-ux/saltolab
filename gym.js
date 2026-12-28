@@ -398,6 +398,7 @@ function gymHtml() {
   if (salud.bloquea) return h + `<div class="vBtns izq"><button class="mark set" data-gsal>${entIco('corazon')}Responder el cuestionario de salud</button></div>`;
   h += `<div class="vBtns izq"><button id="gyVer" class="mark set">${entIco('play')}${GYM.r ? 'Rehacer la rutina' : esC ? 'Armar la rutina' : 'Armar mi rutina'}</button>${GYM.r ? `<button id="gyOtra">${entIco('rayo')}Cambiar ejercicios</button>` : ''}</div>`;
   if (GYM.r) h += gymVista(GYM.r, esC);
+  h += `<p class="entNota">${entIco('sube')}La fuerza es la base de los saltos. Cuando la tengas, sigue en Pliometría. <button data-ev="plio" class="entMini">Ver la progresión de saltos</button></p>`;
   return h + gymCamHtml(esC);
 }
 // ---------- revisar la técnica con la cámara (gesto.js): una serie grabada de lado, repetición a repetición ----------

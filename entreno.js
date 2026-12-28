@@ -506,7 +506,7 @@ const entMenos = (x, k) => x.replace(/^(\d+) ×/, (_, n) => `${Math.max(1, +n - 
 function entSesion(p, a, ctx, nivel) {
   const k = sportOf(a) || 'general', t = SPORTS[k]?.t || 'pot', f = ctx?.f, r = p.rpe || 5, nuevo = nivel === 'nuevo';
   const baja = ctx?.desc || f === 'T' || f === 'X' ? 1 : 0, modo = ENT_MODO[k] || 'corriendo';
-  let n, obj, int = entRpeTxt(r), rows, nota = '';
+  let n, obj, int = entRpeTxt(r), rows, nota = '', plio = 0;
   if (p.type === 'Fuerza') {
     if (nuevo) { n = 'Fuerza básica'; obj = 'Aprender los movimientos y hacer más fuertes los músculos y los tendones, con tu peso o con mancuernas.';
       rows = [['Sentadilla goblet', '3 × 10', 60], ['Puente de glúteos', '3 × 12', 60], ['Zancada hacia atrás', '2 × 8 por pierna', 60], ['Flexiones', '3 × 6–10', 60], ['Remo con mancuerna', '3 × 10 por brazo', 60], ['Plancha', '3 × 30 s', 60]];
@@ -523,12 +523,9 @@ function entSesion(p, a, ctx, nivel) {
     if (ENT_EXTRA[k]) rows.push(ENT_EXTRA[k]);
     if (f === 'C' && !nuevo) { rows = rows.slice(0, 4); nota += ' En temporada: lejos del partido (3–4 días antes) y sin llegar cansado.'; }
   } else if (p.type === 'Pliometría') {
-    const lvl = nuevo ? (f === 'G' || r <= 5 ? 0 : 1) : f === 'G' || (!f && r <= 5) ? 0 : f === 'E' || (!f && r <= 7) ? 1 : 2;
-    [n, obj, rows] = [
-      ['Saltos básicos', 'Aprender a saltar y, sobre todo, a aterrizar bien. Prepara tendones y tobillos.', [['Saltos a la comba', '3 × 30 s', 60], ['Saltitos de tobillo', '3 × 10', 60], ['Aterrizaje pegado', '3 × 5', 60], ['Sentadilla con salto', '3 × 5', 60]]],
-      ['Saltos de potencia', 'Saltar más alto y más lejos con aterrizajes estables.', [['Saltos al cajón', '4 × 5', 120], ['Salto horizontal', '3 × 4', 120], ['Saltos laterales a una pierna', '3 × 5 por pierna', 60], ['Saltitos de tobillo', '2 × 10', 60]]],
-      ['Saltos reactivos', 'Rebotar rápido del suelo, como en el deporte: poco tiempo de contacto y mucha altura.', [['Drop jump', '3 × 5 desde 30 cm', 120], ['Saltos de vallas bajas', '3 × 5', 120], ['Salto a una pierna hacia delante', '2 × 4 por pierna', 120]]]][lvl];
-    nota = 'Pocos saltos y de calidad. Aterriza suave, con las rodillas encima de la punta de los pies (nunca hacia dentro). Si te cansas y aterrizas mal, para.';
+    // la sesión sale de la etapa del atleta en «Pliometría» (plio.js): nunca pasa de lo que permiten su edad, su fuerza y sus lesiones
+    ({ n, obj, rows, nota } = pmEnt(p, a, f, nivel, baja ? (f === 'T' ? 2 : 1) : 0) || { n: 'Saltos básicos', obj: '', rows: [], nota: '' });
+    plio = 1;
   } else if (p.type === 'Velocidad') {
     if (t === 'res') { n = 'Cambios de ritmo'; obj = 'Mejorar la economía y la velocidad sin cansarte de más.'; rows = [['Progresivos', `6 × 20 s ${modo}`, 60]]; }
     else if (f === 'G' || (!f && r <= 5)) { n = 'Técnica de carrera y aceleraciones'; obj = 'Correr con buena técnica antes de ir al máximo.';
@@ -560,7 +557,7 @@ function entSesion(p, a, ctx, nivel) {
     n = f === 'X' ? 'Descanso activo' : 'Juego u otro deporte'; obj = 'Moverte sin presión: recuperar el cuerpo y la cabeza.';
     rows = [['Algo que te guste', `${p.min || 30} min a ritmo cómodo: nadar, bici, caminar o jugar con amigos`, 0]]; nota = '';
   }
-  if (baja && rows.length && !['Partido', 'Resistencia', 'Técnica', 'Otro'].includes(p.type)) rows = rows.map(([e, d, s]) => [e, entMenos(d, f === 'T' ? 2 : 1), s]);
+  if (baja && rows.length && !plio && !['Partido', 'Resistencia', 'Técnica', 'Otro'].includes(p.type)) rows = rows.map(([e, d, s]) => [e, entMenos(d, f === 'T' ? 2 : 1), s]);
   const pre = !baja || ['Partido', 'Descanso', 'Otro'].includes(p.type) ? '' : ctx?.desc ? (['Resistencia', 'Técnica'].includes(p.type) ? 'Semana de descarga: un poco menos de tiempo, misma calidad.' : 'Semana de descarga: una serie menos en cada ejercicio, misma técnica.')
     : f === 'T' ? (['Resistencia', 'Técnica'].includes(p.type) ? 'Puesta a punto: la mitad de tiempo, la misma intensidad.' : 'Puesta a punto: la mitad de series, la misma intensidad.') : '';
   return { n, obj, int, rows, nota, pre, warm: !['Descanso', 'Otro', 'Partido'].includes(p.type) };
@@ -569,7 +566,7 @@ function entSesion(p, a, ctx, nivel) {
 // ---------- pantalla ----------
 function entShow() { if (mode !== 'entreno') return; entDibuja(); }
 const ENT_TABS = { hoy: ['Hoy', 'inicio', 'Qué toca hoy, cómo hacerlo y por qué'], clase: ['Clase', 'pesa', 'Una sesión completa, ejercicio por ejercicio'],
-  gym: ['Gimnasio', 'rayo', 'Tu rutina de gimnasio por días de la semana'], plan: ['Plan', 'cal', 'La temporada planificada por fases'], aprende: ['Aprende', 'brujula', 'Lo que sabe un entrenador profesional'] };
+  gym: ['Gimnasio', 'rayo', 'Tu rutina de gimnasio por días de la semana'], plio: ['Pliometría', 'sube', 'De la fuerza a los saltos, por etapas'], plan: ['Plan', 'cal', 'La temporada planificada por fases'], aprende: ['Aprende', 'brujula', 'Lo que sabe un entrenador profesional'] };
 // el atleta entrena solo: su pestaña Clase es su sesión individual; el entrenador arma clases de grupo e individuales
 const entTabs = () => perf === 'coach' || esCoach() ? ENT_TABS : { ...ENT_TABS, clase: ['Mi sesión', 'pesa', 'Tu entrenamiento individual: en el gimnasio o con ejercicios de tu deporte'] };
 function entDibuja() {
@@ -584,10 +581,10 @@ function entDibuja() {
     + `<div class="entMarca" aria-hidden="true"><span class="entAnillo"></span><svg class="ic"><use href="#i-brujula"/></svg></div>`
     + `<div class="entTit"><small>${perf === 'coach' || esCoach() ? 'Tu asistente para planificar' : 'Tu entrenador personal'}</small><h2>${ENT_TABS[ENT.v][0] === 'Hoy' ? 'Entrenador' : esc(ENT_TABS[ENT.v][0])}</h2><p>${esc(ENT_TABS[ENT.v][2])}</p></div>`
     + `<svg class="entEcg" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><polyline points="${ecg}"/></svg></div>`
-    + `<nav class="seg entSeg" style="--n:${K.length};--i:${i0}"><span class="entInd" aria-hidden="true"></span>${K.map(b).join('')}</nav>`
-    + `<div class="entCuerpo${nueva ? ' entEntra' : ''}">${ENT.v === 'plan' ? entPlanHtml() : ENT.v === 'aprende' ? entAprendeHtml() : ENT.v === 'clase' ? clHtml() : ENT.v === 'gym' ? gymHtml() : entHoyHtml()}</div>`;
-  const nav = c.querySelector('.entSeg'); if (i0 !== i) requestAnimationFrame(() => requestAnimationFrame(() => nav.style.setProperty('--i', i)));
-  entEnlaza(c); if (ENT.v === 'clase') clEnlaza(c); if (ENT.v === 'gym') gymEnlaza(c);
+    + `<nav class="seg entSeg" style="--n:${K.length};--i:${i0};--c:${i0 % 3};--r:${Math.floor(i0 / 3)}"><span class="entInd" aria-hidden="true"></span>${K.map(b).join('')}</nav>`
+    + `<div class="entCuerpo${nueva ? ' entEntra' : ''}">${ENT.v === 'plan' ? entPlanHtml() : ENT.v === 'aprende' ? entAprendeHtml() : ENT.v === 'clase' ? clHtml() : ENT.v === 'gym' ? gymHtml() : ENT.v === 'plio' && typeof pmHtml === 'function' ? pmHtml() : entHoyHtml()}</div>`;
+  const nav = c.querySelector('.entSeg'); if (i0 !== i) requestAnimationFrame(() => requestAnimationFrame(() => { nav.style.setProperty('--i', i); nav.style.setProperty('--c', i % 3); nav.style.setProperty('--r', Math.floor(i / 3)); }));
+  entEnlaza(c); if (ENT.v === 'clase') clEnlaza(c); if (ENT.v === 'gym') gymEnlaza(c); if (ENT.v === 'plio' && typeof pmEnlaza === 'function') pmEnlaza(c);
 }
 const entIco = (ic, cl = '') => `<svg class="ic t${cl ? ' ' + cl : ''}" aria-hidden="true"><use href="#i-${ic}"/></svg>`;
 const entChip = f => `<span class="entChip" style="--fc:${ENT_FASES[f].c}">${esc(ENT_FASES[f].n)}</span>`;
@@ -622,7 +619,7 @@ function entHoyHtml() {
       + `<p><b>Para qué:</b> ${esc(S.obj)}</p>`
       + (p.type !== 'Descanso' ? `<div class="entDatos"><span><small>Duración</small><b>${p.min ? `${p.min} min` : '—'}</b></span><span><small>Esfuerzo</small><b>${p.rpe ? `${p.rpe}/10` : '—'}</b></span></div><p class="mut">${esc(S.int)}</p>` : '')
       + (S.warm ? `<details class="entPaso"><summary><b>1. Calentamiento</b><small>10–15 min</small></summary><p>Trote suave, movilidad de cadera y tobillos, y 3–4 aceleraciones progresivas. El calentamiento preventivo (FIFA 11+) reduce las lesiones si lo haces 2 o más veces por semana.</p><button class="entMini" data-eir="calent">Abrir el calentamiento preventivo</button></details>` : '')
-      + rows.map(([ex, d, s], i) => `<details class="entPaso"${st.nivel === 'nuevo' && i === 0 ? ' open' : ''}><summary><b>${S.warm ? i + 2 : i + 1}. ${esc(ex)}</b><small><span>${esc(d)}</span>${s ? `<span> · descanso ${s >= 120 ? s / 60 + ' min' : s + ' s'}</span>` : ''}</small></summary>${ejFoto(ex)}${ejVideo(ex)}<p>${esc(ENT_EJ[ex] || (rt ? 'Ejercicio de la rutina de tu entrenador.' : d))}</p></details>`).join('')
+      + rows.map(([ex, d, s], i) => `<details class="entPaso"${st.nivel === 'nuevo' && i === 0 ? ' open' : ''}><summary><b>${S.warm ? i + 2 : i + 1}. ${esc(ex)}</b><small><span>${esc(d)}</span>${s ? `<span> · descanso ${s >= 120 ? s / 60 + ' min' : s + ' s'}</span>` : ''}</small></summary>${ejFoto(ex) || ejAnim(ex)}${ejVideo(ex)}<p>${esc(ENT_EJ[ex] || (rt ? 'Ejercicio de la rutina de tu entrenador.' : d))}</p></details>`).join('')
       + (S.warm ? `<details class="entPaso"><summary><b>${rows.length + 2}. Vuelta a la calma</b><small>5–10 min</small></summary><p>Trote o pedaleo muy suave y estiramientos suaves de lo que más trabajaste. Bebe agua.</p></details>` : '')
       + (S.nota || S.pre ? `<p class="entNota">${entIco('nota')}${S.pre ? `<b>${esc(S.pre)}</b> ` : ''}${esc(S.nota)}</p>` : '')
       + (p.type !== 'Descanso' && !done ? `<div class="vBtns izq"><button class="mark set" data-egs>${entIco('play')}Empezar la sesión guiada</button><button data-eclase>${entIco('pesa')}Ver la clase completa de hoy</button></div>` : '')
@@ -825,7 +822,7 @@ function entGuiada(a) {
   const rows = rt ? rt.rows.map(([ex, s, r, pc]) => [ex, `${s} × ${r}${pc ? ` al ${pc} % del 1RM` : ''}`, 120]) : S.rows;
   const sr = typeof srTxt === 'function' && (rt || p.type === 'Fuerza');   // con series que anotar (registro.js)
   if (typeof srPend === 'function' && srPend(a)) return;
-  const paso = ([ex, d, s], i) => [ex, `${ejFoto(ex)}${ejVideo(ex)}<b>${esc(d)}</b><br>${esc(ENT_EJ[ex] || '')}${s ? `<br><span class="mut">Descanso entre series: ${s >= 120 ? s / 60 + ' min' : s + ' s'}.</span>` : ''}`, s >= 60 ? Math.round(s / 60) * 60 : 0, 0, '', !sr ? undefined : rt ? srRt(a, rt.rows[i], p.rpe) : srTxt(a, [ex, d, s], p.rpe) || undefined];
+  const paso = ([ex, d, s], i) => [ex, `${ejFoto(ex) || ejAnim(ex)}${ejVideo(ex)}<b>${esc(d)}</b><br>${esc(ENT_EJ[ex] || '')}${s ? `<br><span class="mut">Descanso entre series: ${s >= 120 ? s / 60 + ' min' : s + ' s'}.</span>` : ''}`, s >= 60 ? Math.round(s / 60) * 60 : 0, 0, '', !sr ? undefined : rt ? srRt(a, rt.rows[i], p.rpe) : srTxt(a, [ex, d, s], p.rpe) || undefined];
   if (GS?.aid !== a.id || GS.ent !== td) GS = { aid: a.id, ent: td, type: p.type, t0: Date.now(), i: 0, end: 0, S: [
     ...(S.warm ? [['Calentamiento', 'Trote suave, movilidad de cadera y tobillos, y 3–4 aceleraciones progresivas.', 600]] : []),
     ...(['Fuerza', 'Pliometría', 'Velocidad'].includes(p.type) ? [['CMJ de control', '3 saltos con la cámara. Si bajan más de lo normal, la app te avisa y conviene bajar la carga.', 0, 1]] : []),

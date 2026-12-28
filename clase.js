@@ -308,7 +308,7 @@ function clFisico(o, D) {
     const ex = ENT_EXTRA?.[k];
     if (ex) F.push(clFila({ ex: ex[0], b: 'fis', s: 2, n: 8, rep: ex[1], w: 3, pr: 0, i: .6, d: 45, int: 'Controlado', carga: 'Peso corporal o banda', man: 'Prevención específica', por: `Protege la zona que más se lesiona en ${SPORTS[k].n.toLowerCase()}.`, dw: 'Descanso corto: ejercicio de baja carga.' }));
   } else if (o.obj === 'potencia') {
-    const cont = [40, 60, 90, 110][iLv] * (mas ? .7 : 1) * (inf ? .6 : 1), dj = [0, 0, 30, 40][iLv];
+    const cont = [40, 60, 90, 110][iLv] * (mas ? .7 : 1) * (inf ? .6 : 1), dj = juv ? 0 : [0, 0, 30, 40][iLv];   // sin drop jumps en clases de menores (plio.js: solo desde los 16, en su propia etapa)
     const dw = 'Cada salto debe salir al máximo: con 1,5–2 min recuperas más del 90 % de la fosfocreatina.';
     const pl = (ex, s, n, rep, i, man, por, x = {}) => clFila({ ex, b: 'fis', s, n, rep, w: 1, pr: 5, i, d: 120, int: 'Máxima altura o distancia, aterrizaje estable', carga: 'Peso corporal', man, por, dw, ...x });
     if (inf || iLv === 0) {
