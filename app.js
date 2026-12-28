@@ -534,9 +534,15 @@ function tabPon(was) { tabHist.push([was, tabPon.s]); tabPon.s = null; history.p
 function tabVuelve() { const [m, s] = tabHist.pop() ?? ['home']; setMode(m); if (s != null) subOpen(s, false); scrollTo({ top: 0 }); }
 const hAbierto = k => k === 'cam' ? !$('#cam').classList.contains('hide') : k === 'tool' ? mode === 'tools' && toolSel : k === 'sub' ? subSel != null
   : k === 'red' ? mode === 'red' && RED.pila.length : k === 'pt' ? mode === 'partidos' && PT.pila.length : true;
+// la cámara en vivo, la grabación GPS y el lector de códigos tapan toda la pantalla sin ser ventanas: «atrás» las cierra igual que su botón
+const H_CAPAS = { live: 'liveClose', recScr: 'recBack', scanBox: 'scanClose' }, hCapa = () => Object.keys(H_CAPAS).find(k => !$('#' + k).classList.contains('hide'));
+for (const k in H_CAPAS) { let ve = false; new MutationObserver(() => { const v = !$('#' + k).classList.contains('hide'); if (v === ve) return; ve = v;
+  if (v) history.pushState({ capa: 1 }, ''); else if (HPILA.at(-1) === 'capa') { HPILA.pop(); history.back(); }   // cerrada con su botón: su marca se quita
+}).observe($('#' + k), { attributes: true, attributeFilter: ['class'] }); }
 addEventListener('popstate', e => {
   const n = e.state?.n || 0; if (n > HPILA.length) { e.stopImmediatePropagation(); return history.go(HPILA.length - n); }   // «adelante»: no se usa
   const q = HPILA.splice(n), t = q.filter(k => k === 'tab').length; if (!q.length) return e.stopImmediatePropagation();
+  if (q.at(-1) === 'capa') { e.stopImmediatePropagation(); const k = hCapa(); if (k) $('#' + H_CAPAS[k]).click(); return; }
   if (t) { e.stopImmediatePropagation();
     const d = [...$$('dialog[open]')].at(-1);   // navegadores que no cierran solos la ventana abierta
     if (d) { const c = new Event('cancel', { cancelable: true }); d.dispatchEvent(c); if (!c.defaultPrevented) d.close(); return history.pushState({ tab: 1 }, ''); }
