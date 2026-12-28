@@ -2,7 +2,6 @@
 // Quien la pide no necesita ninguna clave: GitHub firma quién es (OIDC) y aquí se comprueba.
 // La clave PÚBLICA (age1…) está en la descripción de la tabla public.copias: sirve para cifrar y no para abrir. La que abre las copias la tiene solo el dueño.
 import pg from "npm:pg@8.23.1";
-import { to as copia_a } from "npm:pg-copy-streams@7.0.0";
 import { Encrypter } from "npm:age-encryption@0.3.1";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@6.2.19";
 
@@ -91,7 +90,9 @@ async function conecta() {
   await c.connect(); return c;
 }
 const pide = async (c: pg.Client, q: string, v: unknown[] = []): Promise<Fila[]> => (await c.query(q, v)).rows;
-const conBase = async <T>(f: (c: pg.Client) => Promise<T>) => { const c = await conecta(); try { return await f(c); } finally { await c.end(); } };
+const espera = <T>(p: Promise<T>, ms: number, que: string) => { let t: number; return Promise.race([p, new Promise<never>((_, no) => { t = setTimeout(() => no(new Error("se colgó: " + que)), ms); })]).finally(() => clearTimeout(t)); };
+const cierra = (c: pg.Client) => espera(c.end(), 2000, "cerrar").catch(() => {});   // nunca se espera más a que la base cuelgue
+const conBase = async <T>(f: (c: pg.Client) => Promise<T>) => { const c = await conecta(); try { return await f(c); } finally { await cierra(c); } };
 
 async function esGithub(req: Request) {
   const t = (req.headers.get("authorization") ?? "").replace(/^Bearer /i, "");
@@ -114,12 +115,16 @@ async function* datos(filas: Record<string, number>) {
       const cols = (await pide(c, `select a.attname::text n from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace s on s.oid = c.relnamespace
         where s.nspname = $1 and c.relname = $2 and a.attnum > 0 and not a.attisdropped and a.attgenerated = '' order by a.attnum`, [e, t])).map((x) => x.n as string);
       yield te.encode(`\nCOPY ${id(e)}.${id(t)} (${cols.map(id).join(", ")}) FROM stdin;\n`);
-      const q = cols.map((x) => e === "auth" && VACIAS.includes(x) ? `''::text as ${id(x)}` : id(x)).join(", ");
-      let n = 0;
-      for await (const b of c.query(copia_a(`copy (select ${q} from ${id(e)}.${id(t)}) to stdout`))) {
-        const u = new Uint8Array(b); for (let i = u.indexOf(10); i >= 0; i = u.indexOf(10, i + 1)) n++;   // en este formato, un salto de línea = una fila
-        yield u;
+      // Las filas salen ya escritas como las escribe COPY, por tandas con un cursor. (COPY por flujo se quedaba colgado en este servidor.)
+      const q = cols.map((x) => e === "auth" && VACIAS.includes(x) ? "''" : `coalesce(replace(replace(replace(replace(${id(x)}::text, '\\', '\\\\'), chr(10), '\\n'), chr(13), '\\r'), chr(9), '\\t'), '\\N')`).join(" || chr(9) || ");
+      await c.query(`declare tanda no scroll cursor for select ${q || "''"} l from ${id(e)}.${id(t)}`);
+      let n = 0, cuantas = 50;
+      for (;;) {
+        const L = await pide(c, `fetch ${cuantas} from tanda`);
+        if (L.length) { const u = te.encode(L.map((x) => x.l).join("\n") + "\n"); n += L.length; yield u; cuantas = Math.max(10, Math.min(5000, Math.floor(1e6 * L.length / u.length))); }
+        else break;
       }
+      await c.query("close tanda");
       yield te.encode("\\.\n"); filas[e + "." + t] = n;
     };
     const [{ h }] = await pide(c, `select now()::text h`);
@@ -133,7 +138,7 @@ async function* datos(filas: Record<string, number>) {
     for (const x of await pide(c, `select format('select cron.schedule(%L, %L, %L);', jobname, schedule, command) s from cron.job where active and jobname is not null order by jobname`)) s += x.s + "\n";
     yield te.encode(s + `\n-- fin ${JSON.stringify(filas)}\n`);
     await c.query("commit");
-  } finally { await c.end().catch(() => {}); }
+  } finally { await cierra(c); }
 }
 
 // Las fotos de Comunidad y de los perfiles, en un tar normal.
@@ -158,7 +163,7 @@ async function manda(tipo: string, clave: string, gen: (f: Record<string, number
   const copia = crypto.randomUUID(), filas: Record<string, number> = {}; let bytes = 0;
   const e = new Encrypter(); e.addRecipient(clave);
   const it = gen(filas);
-  const claro = new ReadableStream<Uint8Array>({ async pull(c) { try { const { value, done } = await it.next(); done ? c.close() : c.enqueue(value); } catch (x) { console.error("copia", tipo, String((x as Error)?.message ?? x)); c.error(x); } }, async cancel() { await it.return(undefined); } });
+  const claro = new ReadableStream<Uint8Array>({ async pull(c) { try { const { value, done } = await espera(it.next(), 25000, tipo); done ? c.close() : c.enqueue(value); } catch (x) { console.error("copia", tipo, String((x as Error)?.message ?? x)); c.error(x); } }, async cancel() { await it.return(undefined); } });
   const cifrado = await e.encrypt(tipo === "datos" ? claro.pipeThrough(new CompressionStream("gzip") as unknown as TransformStream<Uint8Array, Uint8Array>) : claro);
   // La copia solo queda apuntada si salió entera. Quien la recibe confirma después que la guardó.
   const cuenta = new TransformStream<Uint8Array, Uint8Array>({ transform(b, c) { bytes += b.length; c.enqueue(b); }, async flush() { await conBase((c) => c.query("insert into public.copias (id, tipo, bytes, filas) values ($1, $2, $3, $4)", [copia, tipo, bytes, filas])); } });
