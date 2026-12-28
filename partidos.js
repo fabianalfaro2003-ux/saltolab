@@ -562,7 +562,7 @@ function ptEscribe(ev) {
 // partido en juego: una pastilla en las demás pestañas para volver a él
 function ptPildora() {
   let b = $('#ptPil'); const V = PT.vivo, si = !!V && mode !== 'partidos'; if (!si) { b?.remove(); clearInterval(PT.tp); PT.tp = null; return; }
-  if (!b) { b = document.createElement('button'); b.id = 'ptPil'; b.onclick = () => { const was = mode; PT.pila = [['ini', {}]]; PT.v = V.fin ? 'edita' : 'vivo'; if (V.fin && PT.ed?.id !== V.id) PT.ed = ptEdDeVivo(V); setMode('partidos'); tabHist.push(was); scrollTo({ top: 0 }); }; document.body.append(b); }
+  if (!b) { b = document.createElement('button'); b.id = 'ptPil'; b.onclick = () => { const was = mode; PT.pila = [['ini', {}]]; PT.v = V.fin ? 'edita' : 'vivo'; if (V.fin && PT.ed?.id !== V.id) PT.ed = ptEdDeVivo(V); setMode('partidos'); tabPon(was); scrollTo({ top: 0 }); }; document.body.append(b); }
   const pinta = () => { const W = PT.vivo; if (!W) return ptPildora(); const st = ptD(W.mt.sp).st && !W.fin ? W.per[W.p] : [W.mt.gf, W.mt.gc]; b.innerHTML = `${ptI('trofeo')}<b translate="no">${st[0]}–${st[1]}</b><span>${W.fin ? 'Sin guardar' : `<span translate="no">${ptMMSS(ptClk(W))}</span>`}</span>`; };
   pinta(); PT.tp ??= setInterval(pinta, 1000);
 }
@@ -572,7 +572,7 @@ function ptUltimo() {
   const r = ptFilas(e.id).find(x => x.athlete === a.id);
   return `<button class="ptUlt" data-ptult="${esc(e.id)}">${ptI('trofeo')}<span><b>Último partido</b><small>${ptRivH(e.mt)}${r && ptJugo(r) ? ` · <span>Jugaste ${ptMin(r.min)} min</span>` : ''}</small></span>${ptMarca(e.mt)}</button>`;
 }
-function ptAbre(v, o) { const was = mode; PT.pila = v ? [['ini', {}]] : []; PT.v = v ?? 'ini'; PT.o = o ?? {}; setMode('partidos'); if (was !== mode) tabHist.push(was); scrollTo({ top: 0 }); }
+function ptAbre(v, o) { const was = mode; PT.pila = v ? [['ini', {}]] : []; PT.v = v ?? 'ini'; PT.o = o ?? {}; setMode('partidos'); if (was !== mode) tabPon(was); scrollTo({ top: 0 }); }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-ptult], [data-ptabre]'); if (b) b.dataset.ptult ? ptAbre('ver', { id: b.dataset.ptult }) : ptAbre(); });
 
 (() => {

@@ -31,6 +31,7 @@ function salAbre(a, forzar = false) {
   const d = $('#salDlg'); if (!d || !a) return;
   Object.assign(SAL, { a, r: [], fase: 'q', x: null, forzar }); salDibuja();
   if (!d.open) d.showModal();
+  const t = $('#salTit'); t.tabIndex = -1; t.focus({ preventScroll: true });   // si no, el primer «Sí» sale rodeado, como si ya estuviera elegido
 }
 function salDibuja() {
   const d = $('#salDlg'), a = SAL.a, yo = salYo(a); if (!d || !a) return;
@@ -110,6 +111,7 @@ function salTool() {
   $('#salResp').onclick = () => salAbre(a);
 }
 $('#salDlg')?.addEventListener('cancel', e => { if (SAL.forzar) e.preventDefault(); });   // al entrar a la app no se puede saltar con Escape
+$('#salDlg')?.addEventListener('close', () => setTimeout(() => { const d = $('#salDlg'); if (!d.open && SAL.forzar && SAL.fase === 'q') d.showModal(); }, 0));   // atrás dos veces: vuelve a salir con lo ya respondido
 document.addEventListener('change', e => { if (e.target?.id === 'athlete') { salTool(); salAviso(); } });
 setInterval(() => { salRevisa(); salAviso(); if (mode === 'tools') salTool(); }, 2000);
 setTimeout(() => { salTool(); salAviso(); }, 0);

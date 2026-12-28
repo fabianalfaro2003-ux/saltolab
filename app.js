@@ -66,7 +66,7 @@ async function editSport(a, guia = true) {
 }
 // abre Más › Tu deporte (deporte.js llega después de abrir Hoy)
 function depAbre(tab) {
-  const was = mode; setMode('tools'); if (mode !== was) tabHist.push(was);
+  const was = mode; setMode('tools'); if (mode !== was) tabPon(was);
   const t = TOOLS.find(x => x.t === 'Tu deporte'); if (t) toolOpen(t);
   modsCarga().then(() => { if (typeof DEPV === 'object') { DEPV.sp = null; if (tab) DEPV.tab = tab; } if (typeof depDibuja === 'function') depDibuja(); });
 }
@@ -504,7 +504,7 @@ function setMode(m) {
   if (!MODS.listo && MODS.de.has(m)) { MODS.quiere = m; modsCarga().then(() => { if (MODS.quiere === m) { MODS.quiere = null; setMode(m); } }); return; }   // su archivo aún no llega
   MODS.quiere = null;
   if (m !== mode) lineChart.vistas?.clear();   // al volver a Progreso las líneas se dibujan otra vez
-  if (m !== mode) subSel = null;
+  if (m !== mode) { tabPon.s = subSel; subSel = null; }
   if (MEASURE.includes(m)) lastMeasure = m;
   const prev = mode; mode = m; fnPinta(m);
   $$('nav.seg button').forEach(x => x.classList.toggle('on', x.dataset.mode === m));
@@ -524,9 +524,27 @@ function setMode(m) {
   if (typeof ptShow === 'function') ptShow();   // Partidos: también al salir (reloj y pastilla del partido en juego)
   particulas(); rcMira();
 }
-const tabHist = [];   // pestañas visitadas, para que el botón «atrás» del teléfono vuelva a la anterior
+// ---------- botón «atrás» del teléfono: vuelve a la pantalla anterior, también en el navegador y en la app instalada desde la web ----------
+// Cada pantalla, herramienta o sección abierta deja una marca en el historial ({ tab }, { tool }, { sub }…). HPILA dice qué hay apilado y n, a qué
+// altura va cada marca: así se sabe qué se está cerrando. Este popstate se registra antes que los demás y decide a quién le toca.
+const tabHist = [], HPILA = [];   // tabHist: [pantalla, sección abierta] de donde se viene
+{ const pon = history.pushState.bind(history); history.pushState = (s, t, u) => { HPILA.push(Object.keys(s || {})[0]); pon({ ...s, n: HPILA.length }, t, u); }; }
+if (history.state?.n) history.go(-history.state.n);   // al recargar no queda nada abierto: se vuelve al principio del historial
+function tabPon(was) { tabHist.push([was, tabPon.s]); tabPon.s = null; history.pushState({ tab: 1 }, ''); }
+function tabVuelve() { const [m, s] = tabHist.pop() ?? ['home']; setMode(m); if (s != null) subOpen(s, false); scrollTo({ top: 0 }); }
+const hAbierto = k => k === 'cam' ? !$('#cam').classList.contains('hide') : k === 'tool' ? mode === 'tools' && toolSel : k === 'sub' ? subSel != null
+  : k === 'red' ? mode === 'red' && RED.pila.length : k === 'pt' ? mode === 'partidos' && PT.pila.length : true;
+addEventListener('popstate', e => {
+  const n = e.state?.n || 0; if (n > HPILA.length) { e.stopImmediatePropagation(); return history.go(HPILA.length - n); }   // «adelante»: no se usa
+  const q = HPILA.splice(n), t = q.filter(k => k === 'tab').length; if (!q.length) return e.stopImmediatePropagation();
+  if (t) { e.stopImmediatePropagation();
+    const d = [...$$('dialog[open]')].at(-1);   // navegadores que no cierran solos la ventana abierta
+    if (d) { const c = new Event('cancel', { cancelable: true }); d.dispatchEvent(c); if (!c.defaultPrevented) d.close(); return history.pushState({ tab: 1 }, ''); }
+    tabHist.splice(tabHist.length - t + 1); return tabVuelve(); }
+  if (!hAbierto(q[0])) { e.stopImmediatePropagation(); if (n) history.back(); }   // eso ya se cerró de otra forma: se sigue con lo de debajo
+});
 $$('nav button').forEach(b => b.onclick = () => {
-  const was = mode, pa = navPos(); setMode(b.dataset.mode); if (mode !== was) { tabHist.push(was); tabHist.splice(0, tabHist.length - 30); desliza(pa, navPos()); }
+  const was = mode, pa = navPos(); setMode(b.dataset.mode); if (mode !== was) { if (!tabPon.no) tabPon(was); desliza(pa, navPos()); }
   if (b.closest('#tabbar')) { if (b.dataset.mode === 'tools' && was === 'tools' && toolSel) toolOpen(null); scrollTo({ top: 0 }); }
   if (b.dataset.mode === was && subSel != null) subOpen(null);
 });
@@ -536,8 +554,7 @@ if (window.Capacitor?.isNativePlatform?.() && Capacitor.Plugins?.App) { let last
   Capacitor.Plugins.App.addListener('backButton', () => {
     const d = [...$$('dialog[open]')].at(-1);
     if (d) { const e = new Event('cancel', { cancelable: true }); d.dispatchEvent(e); if (!e.defaultPrevented) return d.close(); }   // las que hay que responder la primera vez no se cierran
-    else if (history.state?.cam || history.state?.tool || history.state?.sub || history.state?.red || history.state?.pt && mode === 'partidos') return history.back();
-    else if (tabHist.length) { setMode(tabHist.pop()); return scrollTo({ top: 0 }); }
+    else if (HPILA.length) return history.back();
     if (Date.now() - last < 2000) return Capacitor.Plugins.App.exitApp();
     last = Date.now();
     const t = Object.assign(document.createElement('div'), { className: 'backToast', role: 'status', textContent: T('Vuelve a pulsar atrás para salir') });
@@ -8889,7 +8906,7 @@ function renderToolHub() {
     const n = xs.length + (sci ? 1 : 0);
     return n ? `<h3>${cat}<small>${n}</small></h3><div class="tGrid">${xs.map(([x, i]) => tile(i, x.t)).join('')}${sci ? tile('sci', 'Ciencia: estudios y referencias') : ''}</div>` : '';
   }).join('') || '<p class="mut">No hay herramientas con ese nombre.</p>');
-  $$('[data-go]').forEach(b => b.onclick = () => { const was = mode; setMode(b.dataset.go); tabHist.push(was); scrollTo({ top: 0 }); });
+  $$('[data-go]').forEach(b => b.onclick = () => { const was = mode; setMode(b.dataset.go); tabPon(was); scrollTo({ top: 0 }); });
   if ($('#depTile')) $('#depTile').onclick = () => depAbre();
   $$('[data-tool]').forEach(b => b.onclick = () => b.dataset.tool === 'sci' ? (setMode('sci'), scrollTo({ top: 0 })) : (toolUsada(TOOLS[+b.dataset.tool].t), toolOpen(TOOLS[+b.dataset.tool])));
   if (!q) cascada($('#toolCats'));
@@ -8902,7 +8919,7 @@ $('#sciBack').onclick = () => { setMode('tools'); scrollTo({ top: 0 }); };
 
 // ---------- pantallas vacías con guía: qué hacer primero cuando aún no hay datos ----------
 function esCoach() { return !$('#tabbar [data-mode="cmp"]').classList.contains('hide'); }
-function vIr(m) { if (m !== mode) { const was = mode; setMode(m); tabHist.push(was); } scrollTo({ top: 0 }); }
+function vIr(m) { if (m !== mode) { const was = mode; setMode(m); tabPon(was); } scrollTo({ top: 0 }); }
 const VACIO_ACC = {
   medir: () => vIr('jump'),
   cmj: () => { vIr('jump'); const t = $('#type'); if (t && t.value !== 'CMJ' && [...t.options].some(o => o.value === 'CMJ')) { t.value = 'CMJ'; t.dispatchEvent(new Event('change')); } },
@@ -9422,7 +9439,7 @@ function renderCoachCard() {
   $('#ccNext').innerHTML = next.length ? `<p class="mut" style="margin:10px 0 2px">Próximos días</p><p style="margin:0">${next.map(p => `${DN[new Date(p.date).getDay()]} ${+dayKey(p.date).slice(8)}: ${esc(p.type)}${p.rt ? ' · ' + esc(db.routines.find(r => r.id === p.rt)?.name ?? '') : ''}`).join(' · ')}</p>` : '';
   const comp = db.events.filter(e => e.type === 'Competición' && evEnt(e) && dayKey(e.end ?? e.date) >= td).sort((x, y) => x.date < y.date ? -1 : 1);
   $('#ccComp').innerHTML = compLista(comp, 3) + (comp.length ? '<button id="ccCal" style="margin-top:8px"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span>Ver el calendario</span></button>' : '');
-  if (comp.length) $('#ccCal').onclick = () => { const was = mode; setMode('tools'); if (mode !== was) tabHist.push(was); toolOpen(TOOLS.find(t => t.t.startsWith('Calendario de temporada'))); };
+  if (comp.length) $('#ccCal').onclick = () => { const was = mode; setMode('tools'); if (mode !== was) tabPon(was); toolOpen(TOOLS.find(t => t.t.startsWith('Calendario de temporada'))); };
   if (typeof ptUltimo === 'function') $('#ccComp').insertAdjacentHTML('beforeend', ptUltimo());
   const notes = db.notes.filter(n => n.athlete === c.aid).sort((x, y) => x.date < y.date ? 1 : -1).slice(0, 5), seen = c.seen ?? 0;
   $('#ccMsgs').innerHTML = notes.length ? `<p class="mut" style="margin:10px 0 2px">Mensajes</p>` + notes.map(n => { const vd = n.ref && db.videos.some(v => v.id === n.ref);
@@ -9466,7 +9483,8 @@ function applyPerf(k) {
   renderAthletes(); const me = selfAth();
   if (k === 'atleta' && me) $('#athlete').value = me.id;
   else if (k === 'coach' && me && athlete() === me) { const o = db.athletes.find(a => a !== me); if (o) $('#athlete').value = o.id; }
-  showAthPic(); bar.querySelector(`[data-mode="${P.tabs[0]}"]`).click();
+  showAthPic(); tabPon.no = 1; bar.querySelector(`[data-mode="${P.tabs[0]}"]`).click(); tabPon.no = 0;
+  tabHist.length = 0; if (HPILA.length) history.go(-HPILA.splice(0).length);   // al abrir la app o cambiar de perfil se empieza en Hoy, sin nada detrás
 }
 // ---------- primer uso: para qué se usa la app; según eso se ordenan pestañas y herramientas (todas siguen disponibles) ----------
 const OB_FOCUS = {
@@ -9601,7 +9619,10 @@ function startOb() {
   if (document.body.classList.contains('ath')) return;
   const o = obGet() || {}; obA = { ...o, goals: [...(o.goals || [])], focus: Object.fromEntries(Object.entries(o.focus || {}).map(([g, f]) => [g, obArr(f)])) }; $('#perfDlg').close(); obEn = -1; $('#obDlg').open || $('#obDlg').showModal(); obShow(0);
 }
-$('#obDlg').addEventListener('cancel', e => { if (!perf) e.preventDefault(); });   // la primera vez hay que responder
+// la primera vez hay que responder: «atrás» vuelve a la pregunta anterior. Si el navegador la cierra igual (atrás dos veces), vuelve a salir
+$('#obDlg').addEventListener('cancel', e => { if (perf) return; e.preventDefault(); if (obEn > 0) obShow(obEn - 1); });
+$('#obDlg').addEventListener('close', () => setTimeout(() => { if (perf || $('#obDlg').open || $('#loginDlg').open || !(noAcc() || auth()) || document.body.classList.contains('ath')) return;
+  $('#obDlg').showModal(); obShow(Math.max(0, obEn - 1)); }, 0));
 $('#obRedo').onclick = startOb;
 async function obDone() {
   const o = { goals: obA.goals, role: obA.role, focus: Object.fromEntries(obA.goals.map(g => [g, obArr(obA.focus[g])]).filter(([, f]) => f.length)),
@@ -9766,6 +9787,7 @@ $('#accSend').onclick = async () => {
   finally { $('#accSend').disabled = false; }
 };
 $('#loginDlg').addEventListener('cancel', e => { if (!noAcc()) e.preventDefault(); });   // la primera vez hay que elegir: cuenta o sin cuenta
+$('#loginDlg').addEventListener('close', () => setTimeout(() => { if (!perf) showAcc(); }, 0));   // cerrada sin elegir (atrás dos veces): vuelve a salir
 $('#accSkip').onclick = () => { localStorage.setItem('saltolab_noacc', '1'); $('#accMsg').textContent = ''; $('#loginDlg').close(); if (!perf) startOb(); };
 fetch(`${SB_URL}/auth/v1/settings`, { headers: { apikey: SB_KEY } }).then(r => r.json()).then(j => $('#accGoogleRow').classList.toggle('hide', !j.external?.google)).catch(() => {});
 $('#accGoogle').onclick = () => { accPide('google'); $('#accMsg').textContent = 'Abriendo Google…';
@@ -9844,7 +9866,7 @@ $('#meMBk').onclick = () => meTool('Copia de seguridad');
   const fab = $('#fab'), menu = $('#fabMenu'); if (!fab || !menu) return;
   const ACC = { cmj: VACIO_ACC.cmj, sprint: () => vIr('sprint'), gps: VACIO_ACC.gps, bienestar: VACIO_ACC.bienestar, atleta: VACIO_ACC.atleta,
     equipo: () => $('#teamBtn').click(), red: () => vIr('red'), entreno: () => vIr('entreno'),
-    calent: () => { if (mode !== 'tools') tabHist.push(mode); lesTool('Calentamiento preventivo'); scrollTo({ top: 0 }); } };
+    calent: () => { if (mode !== 'tools') { const was = mode; setMode('tools'); tabPon(was); } lesTool('Calentamiento preventivo'); scrollTo({ top: 0 }); } };
   menu.addEventListener('beforetoggle', e => { if (e.newState !== 'open') return;
     menu.querySelector('[data-fab="atleta"]').classList.toggle('hide', !esCoach());
     $('#fabEqL').textContent = $('#teamLbl').textContent;

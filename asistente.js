@@ -398,7 +398,7 @@ function asisIr(a) {
   if (k === 'opi') return typeof opAbre === 'function' && opAbre();
   if (k === 'me') return setTimeout(() => $('#meMenu').showPopover?.(), 50);
   if (k === 'login') return auth() ? setTimeout(() => $('#meMenu').showPopover?.(), 50) : $('#loginDlg').showModal();
-  if (k === 't') { if (was !== 'tools') tabHist.push(was); lesTool(a.slice(2)); return scrollTo({ top: 0 }); }
+  if (k === 't') { if (was !== 'tools') { setMode('tools'); tabPon(was); } lesTool(a.slice(2)); return scrollTo({ top: 0 }); }
   if (k === 's') { vIr(x); if (/^\d+$/.test(y)) return subOpen(+y);   // la guía usa el número de la tarjeta (los títulos cambian con el idioma)
     const i = subCards(x).findIndex(c => h2txt(c.querySelector('h2')).replace(/^\d+/, '').startsWith(a.split(':').slice(2).join(':'))); if (i >= 0) subOpen(i); return; }
   if (k === 'e') { ENT.v = x; if (mode === 'entreno') entShow(); else vIr('entreno'); return; }

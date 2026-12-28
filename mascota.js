@@ -25,7 +25,7 @@ const masSvg = (p, cls) => BRINCO.svg(p, cls);
 
 // ---------- lo que hay para hoy, con los datos de la app ----------
 const masEnt = () => localStorage.getItem('saltolab_perfil') === 'coach' || !perf && esCoach();
-const masTool = t => { const x = TOOLS.find(y => y.t.startsWith(t)); if (!x) return; if (mode !== 'tools') { const was = mode; setMode('tools'); tabHist.push(was); } toolOpen(x); };
+const masTool = t => { const x = TOOLS.find(y => y.t.startsWith(t)); if (!x) return; if (mode !== 'tools') { const was = mode; setMode('tools'); tabPon(was); } toolOpen(x); };
 const masEntreno = v => { if (typeof ENT !== 'object') return; ENT.v = v; ENT.msg = ''; if (mode === 'entreno') entShow(); else vIr('entreno'); };
 const masDias = d => Math.round((Date.parse(dayKey(d) + 'T12:00') - Date.parse(dayKey(Date.now()) + 'T12:00')) / 864e5);
 const masEnDias = n => n === 0 ? mL('hoy', 'today', 'hoje') : n === 1 ? mL('mañana', 'tomorrow', 'amanhã') : mL(`en ${n} días`, `in ${n} days`, `em ${n} dias`);
