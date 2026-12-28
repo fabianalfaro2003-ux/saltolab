@@ -21,7 +21,8 @@ const srSig = (x, d, u = '') => `${x > 0 ? '+' : x < 0 ? '−' : ''}${fx(Math.ab
 // ---------- qué se pide en cada ejercicio ----------
 // ejercicios que normalmente van sin peso: el peso queda escondido detrás de «Añadir peso»
 const SR_SIN = new Set(['Plancha', 'Plancha lateral', 'Sentadilla isométrica en pared', 'Nórdico', 'Copenhagen', 'Dead bug', 'Bird dog', 'Rueda abdominal', 'Elevación de piernas colgado', 'Elevación de talones',
-  'Rotación externa con banda', 'Face pull', 'Press Pallof', 'Puente de glúteos', 'Lanzamiento de balón medicinal', 'Saltos al cajón', 'Sentadilla con salto', 'Salto horizontal', 'Saltos a la comba', 'Saltitos de tobillo', 'Drop jump', 'Zancada hacia atrás']);
+  'Rotación externa con banda', 'Face pull', 'Press Pallof', 'Puente de glúteos', 'Lanzamiento de balón medicinal', 'Saltos al cajón', 'Sentadilla con salto', 'Salto horizontal', 'Saltos a la comba', 'Saltitos de tobillo', 'Drop jump', 'Zancada hacia atrás',
+  'Zancada lateral', 'Curl femoral deslizante', 'Remo con banda', 'Curl de bíceps con banda', 'Extensión de tríceps con banda', 'Elevación de puntas de pie', 'Paso lateral con banda']);
 const srPat = ex => (typeof GYM_EJ === 'object' && Object.entries(GYM_EJ).find(([, m]) => m && Object.values(m).flat().includes(ex))?.[0])
   || (/salto|cargada|arranque|push press|lanzamiento|swing/i.test(ex) ? 'pot' : /sentadilla|prensa|zancada|cuádri|rodilla|subida/i.test(ex) ? 'rodilla' : /muerto|puente|hip|glút|femoral|nórdico|isquio/i.test(ex) ? 'cadera'
     : /press|flexion|fondos|empuj/i.test(ex) ? 'empuje' : /remo|domin|jal[oó]n|tir[oó]n|curl/i.test(ex) ? 'tiron' : '');
