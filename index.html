@@ -671,6 +671,7 @@
   #entApp nav.entSeg { position:relative; background:color-mix(in srgb, var(--bg) 70%, transparent); border:1px solid var(--line); border-radius:14px; padding:4px; display:flex; }
   #entApp .entInd { position:absolute; top:4px; bottom:4px; left:4px; width:calc((100% - 8px) / var(--n)); transform:translateX(calc(var(--i) * 100%)); border-radius:10px; background:var(--eg); box-shadow:0 4px 16px color-mix(in srgb, var(--eb) 40%, transparent); transition:transform .45s cubic-bezier(.2,.9,.25,1.15); }
   #entApp nav.entSeg button { position:relative; z-index:1; background:none; box-shadow:none; transition:color .3s; } #entApp nav.entSeg button.on { color:#1a1020; background:none; }
+  #entApp nav.entSeg button { white-space:normal; line-height:1.15; align-content:start; } @media (max-width:420px) { #entApp nav.entSeg button { font-size:12px; padding-inline:0; } } @media (max-width:389px) { #entApp nav.entSeg button { font-size:11px; letter-spacing:-.02em; } } @media (max-width:339px) { #entApp nav.entSeg button { font-size:10px; } }
   #entApp button.mark.set { background:var(--eg); border-color:transparent; color:#1a1020; box-shadow:0 4px 18px color-mix(in srgb, var(--eb) 35%, transparent); }
   #entApp .entCuerpo { display:grid; gap:10px; min-width:0; }
   #entApp :is(.entEst, .entSes) { background:color-mix(in srgb, var(--raise) 82%, transparent); backdrop-filter:blur(6px); border-color:color-mix(in srgb, var(--eb) 22%, var(--line)); }
@@ -911,6 +912,13 @@
   .gymSer th, .gymSer td { text-align:center; }
   .gymNotas { margin:4px 0 8px; padding-left:20px; font-size:14px; } .gymNotas li { margin:3px 0; }
   .gymDesc { margin:4px 0; }
+  .ejMus { display:flex; flex-wrap:wrap; gap:4px 6px; align-items:center; margin:2px 0 4px; } .ejMus > b, .ejMus > small { font-size:12px; font-weight:700; color:var(--mut); } .ejMus > span { display:contents; }
+  .ejMus i { font-style:normal; font-size:12.5px; padding:2px 8px; border-radius:99px; border:1px solid var(--line); background:color-mix(in srgb, var(--acc) 20%, var(--raise)); } .ejMus span i { background:var(--raise); color:var(--mut); }
+  .gymVol { border:1px solid var(--line); border-radius:14px; padding:4px 12px; margin:10px 0; background:var(--raise); } .gymVol > summary { cursor:pointer; min-height:44px; display:grid; align-content:center; gap:1px; } .gymVol > summary small { color:var(--mut); }
+  .gymVf { display:grid; grid-template-columns:minmax(96px, 34%) 1fr 34px; gap:8px; align-items:center; font-size:13.5px; margin:5px 0; } .gymVf i { height:8px; border-radius:99px; background:color-mix(in srgb, var(--mut) 22%, transparent); overflow:hidden; }
+  .gymVf u { display:block; height:100%; border-radius:99px; background:var(--acc); } .gymVf b { font-family:var(--num); text-align:right; } .gymVol p { margin:6px 0; } .gymCred { font-size:12px; }
+  .gymAlt { margin:8px 0 0; } .gymAlt > summary { cursor:pointer; min-height:44px; display:inline-flex; align-items:center; gap:8px; padding:0 14px; border:1px solid var(--line); border-radius:12px; background:var(--raise); font-weight:600; list-style:none; } .gymAlt > summary::-webkit-details-marker { display:none; }
+  .gymAlt > summary svg { width:18px; height:18px; } .gymAlt > div { display:grid; gap:6px; } .gymAlt > div button { display:grid; gap:2px; justify-items:start; text-align:left; width:100%; min-height:48px; } .gymAlt small { display:flex; flex-wrap:wrap; gap:0 8px; color:var(--mut); font-weight:400; } .gymAlt em { font-style:normal; color:var(--tx); }
   .ejAnim svg { display:block; width:100%; height:auto; max-height:240px; } .ejAnim figcaption { font-size:12px; color:var(--mut); text-align:center; }
   .eaM { fill:none; stroke:currentColor; stroke-width:4.2; stroke-linecap:round; stroke-linejoin:round; } .eaM.f { opacity:.45; }
   .eaH { fill:currentColor; } .eaB, .eaDb { fill:var(--vc, var(--acc)); stroke:var(--vc, var(--acc)); stroke-width:3.5; stroke-linecap:round; }

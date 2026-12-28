@@ -524,7 +524,7 @@ Object.assign(RCT, {
     s: 'Entrenar fuerza con un plan pensado para tu deporte.',
     u: 'Elige días, objetivo y material. Haz la sesión guiada y anota las cargas.',
     m: 'La fuerza, la potencia y la prevención de lesiones.',
-    p: [['#gySem', 'Los días de la semana.'], ['#gyVer', 'La rutina de cada día.'], ['#gyPlan', 'Pásala al planificador del equipo.'], ['#gyCam', 'Graba una serie de lado y la app te dice qué corregir en cada repetición.']] },
+    p: [['#gySem', 'Los días de la semana.'], ['#gyVer', 'La rutina de cada día.'], ['.gymVol', 'Cuántas series hace cada músculo en la semana.'], ['#gyPlan', 'Pásala al planificador del equipo.'], ['#gyCam', 'Graba una serie de lado y la app te dice qué corregir en cada repetición.']] },
   'entreno:plan': { t: 'Plan de temporada', ic: 'cal',
     f: 'Pon la fecha de inicio y tus competencias, y la app arma la temporada.',
     q: 'El macrociclo: la temporada planificada por fases hasta tus competencias.',
