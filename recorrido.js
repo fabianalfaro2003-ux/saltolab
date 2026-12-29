@@ -434,6 +434,13 @@ Object.assign(RCT, {
     u: 'Primero la comida. Si añades un suplemento, pruébalo en entrenamientos, nunca por primera vez en una competencia.',
     m: 'El rendimiento con seguridad, sin riesgo de dopaje.',
     p: [['#supBox', 'Cada suplemento con su nivel de evidencia, la dosis y en qué días.']] },
+  'nutri:6': { t: 'Tu nutricionista', ic: 'atleta',
+    f: 'Responde tu valoración y mira qué comer hoy según lo que entrenas. Si tienes una enfermedad o la comida te angustia, eso lo lleva un profesional.',
+    q: 'Los pasos de una consulta de nutrición deportiva: tu valoración, lo que necesitas hoy según lo que entrenas y la revisión de tu semana.',
+    s: 'Saber qué cambiar primero, en vez de mirar solo calorías: comer suficiente, repartir la proteína y cargar carbohidratos los días fuertes.',
+    u: 'Mira «Lo de hoy» antes de entrenar para ver qué comer antes, durante y después. Una vez por semana abre la revisión y trabaja una sola prioridad.',
+    m: 'La recuperación, la energía en las sesiones fuertes y la constancia con lo que comes.',
+    p: [['#nuBox details', 'Tu valoración: cómo comes y si hay algo que deba llevar un profesional.'], ['#nuDiaC', 'El tipo de día sale de tu plan; puedes cambiarlo.'], ['#nuBox .nuT', 'Qué comer antes, durante y después de la sesión de hoy.'], ['#nuBox .nuK:nth-of-type(3)', 'La revisión de tu semana, con tu prioridad.']] },
 
   lesion: { t: 'Lesiones', ic: 'curita',
     f: 'Qué hacer si algo te duele y cómo volver a entrenar sin recaer.',
