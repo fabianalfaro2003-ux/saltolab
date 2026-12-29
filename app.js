@@ -4704,8 +4704,9 @@ function rtPaso(now, dt) {   // mueve a los corredores; devuelve true cuando ya 
   return !vivo && !calma;
 }
 function rtDibuja(now) {
-  const cv = $('#rtEsc'), W = cv.clientWidth, H = 214; if (!W) return;
-  const dpr = Math.min(2, devicePixelRatio || 1); if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const cv = $('#rtEsc'), Wc = cv.clientWidth, H = 214; if (!Wc) return;
+  const z = Math.min(1.6, Math.max(1, Wc / 380)), W = Wc / z, alto = Math.round(H * z) + 'px'; if (cv.style.height !== alto) cv.style.height = alto;   // en pantallas anchas la escena crece entera, no se estira
+  const dpr = Math.min(2, devicePixelRatio || 1) * z; if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const g = cv.getContext('2d'), Y0 = 88, CAR = 42, X0 = 56, X1 = W - 44, t = now / 1000, st = RT.st;
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); g.lineCap = 'round';
   // la grada: una franja translúcida (el color de la zona se ve a través) con público que salta cuando ganas
