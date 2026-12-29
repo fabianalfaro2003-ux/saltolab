@@ -45,13 +45,15 @@ function r1Previo(a, ex) {
 function r1Puertas(a) {
   const ed = r1Edad(a), [sal] = typeof salEstado === 'function' && typeof salUlt === 'function' ? salEstado(salUlt(a.id)) : ['ok'];
   const yo = perf === 'atleta', les = db.injuries.filter(x => x.athlete === a.id && injActive(x));
-  return { ed, sal, yo, les, bloq: ed === 'n' || sal === 'med' || (sal === 'sin' && yo) };
+  const cab = les.some(x => x.zone === 'Cabeza');   // golpe en la cabeza sin el alta: ningún esfuerzo máximo, ni con casilla
+  return { ed, sal, yo, les, cab, bloq: cab || ed === 'n' || sal === 'med' || (sal === 'sin' && yo) };
 }
 function r1Prep(a) {
   const p = r1Puertas(a), ex = r1Ex(), pr = ex && r1Previo(a, ex), seg = R1F.ex === 'Otro' ? 'a' : R1_EJ[R1F.ex]?.[2] ?? 'a';
   let h = `<p class="mut" style="margin:0 0 8px">Un 1RM medido de verdad es la base más exacta para calcular los kilos de las rutinas. Ímpetu te guía paso a paso: calentamiento, intentos subiendo de peso y los descansos con su cronómetro.</p>`;
   if (!(+a.age > 0)) h += `<div class="row" style="margin-top:0"><label>Edad de <span translate="no">${esc(a.name)}</span><select id="r1Edad"><option value="">Elige</option><option value="a"${R1F.edad === 'a' ? ' selected' : ''}>18 años o más</option><option value="m"${R1F.edad === 'm' ? ' selected' : ''}>Entre 12 y 17 años</option><option value="n"${R1F.edad === 'n' ? ' selected' : ''}>Menos de 12 años</option></select></label></div>`;
   if (p.ed === 'n') return h + `<p class="r1Av">${r1Ico('escudo')}<span>Antes de los 12 años Ímpetu no propone tests con carga. A esta edad la fuerza se trabaja con el propio peso y con juegos; para medirla sirven el salto horizontal, el CMJ o la prensión manual.</span></p>`;
+  if (p.cab) return h + `<p class="r1Av">${r1Ico('alerta', 'aw')}<span>Hay una lesión de cabeza activa. Con un golpe en la cabeza no se hace un esfuerzo máximo: primero se completan los 6 pasos de vuelta al deporte y un médico da el alta. Cuando la tenga, márcala en «Vuelta al deporte» y podrás hacer el test.</span></p><div class="row"><button data-lesvuelta>Abrir los 6 pasos de vuelta al deporte</button></div>`;
   if (p.sal === 'med') return h + `<p class="r1Av">${r1Ico('alerta', 'aw')}<span>El cuestionario de salud dice que consulte a un médico antes de entrenar fuerte. Con el visto bueno médico, márcalo en el cuestionario y podrás hacer el test.</span></p><div class="row"><button id="r1Sal">Abrir el cuestionario de salud</button></div>`;
   if (p.sal === 'sin' && p.yo) return h + `<p class="r1Av">${r1Ico('corazon', 'aw')}<span>Antes de un esfuerzo máximo, responde el cuestionario de salud. Es un minuto y se repite una vez al año.</span></p><div class="row"><button id="r1Sal" class="mark set">Responder el cuestionario</button></div>`;
   if (p.ed === 'm') h += `<p class="r1Av">${r1Ico('escudo')}<span>Para menores de 18 años Ímpetu no hace intentos de 1 repetición máxima: hace un test de 6 a 12 repeticiones y calcula el 1RM con ellas. Siempre con un entrenador al lado.</span></p>`;
@@ -93,6 +95,7 @@ function r1Enlaza(a) {
   if (g) msg();
 }
 function r1Empieza(a) {
+  if (r1Puertas(a).bloq) return r1Dibuja();
   const tipo = r1Edad(a) === 'm' ? 'r' : 'd', inc = +R1F.inc || 2.5, est = +R1F.est, red = x => Math.max(inc, Math.round(x / inc) * inc);
   const cal = R1_CAL[tipo].map(([p, n, d]) => [red(est * p), n, d]);
   R1 = { aid: a.id, ex: r1Ex(), sup: r1Sup(), tipo, est, inc, cal, f: 'gen', i: 0, int: [], sig: red(est * (tipo === 'd' ? 1 : 0.7)), t: 0, av: 0, d0: new Date().toISOString() };

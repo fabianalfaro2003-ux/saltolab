@@ -317,7 +317,7 @@ function clFisico(o, D) {
       F.push(pl('Sentadilla con salto', 3, 5, '3 × 5', .95, 'Explosiva', 'Primer salto de potencia con buen aterrizaje.'));
       F.push(pl('Salto horizontal', 3, 4, '3 × 4', .95, 'Explosiva horizontal', 'Potencia hacia delante, como al arrancar.'));
     } else {
-      if (gym && iLv >= 2) F.push(clFila({ ex: 'Contraste: sentadilla + saltos al cajón', b: 'fis', s: [0, 0, 3, 4][iLv], n: 5, rep: `${[0, 0, 3, 4][iLv]} × (3 sentadillas al ${iLv === 3 ? 87 : 85} % + 5 saltos)`, w: 2.5, pr: 0, i: .97, d: 240, int: 'La sentadilla pesada pero rápida; los saltos al máximo', carga: `Barra al ${iLv === 3 ? 87 : 85} % del 1RM${clKg(D, 'Sentadilla', iLv === 3 ? 87 : 85) ? ` (≈ ${clKg(D, 'Sentadilla', iLv === 3 ? 87 : 85)} kg)` : ''} + peso corporal`, man: 'Potenciación post-activación', por: 'La serie pesada activa al máximo el sistema nervioso y los saltos posteriores salen más potentes (Seitz y Haff 2016).', dw: 'Entre 3 y 4 min: la potenciación es mayor cuando la fatiga ya ha bajado.' }));
+      if (gym && iLv >= 2) F.push(clFila({ ex: 'Contraste: sentadilla + saltos al cajón', b: 'fis', s: [0, 0, 3, 4][iLv], n: 5, rep: `${[0, 0, 3, 4][iLv]} × (${juv ? 5 : 3} sentadillas al ${juv ? 80 : iLv === 3 ? 87 : 85} % + 5 saltos)`, w: 2.5, pr: 0, i: .97, d: 240, int: 'La sentadilla pesada pero rápida; los saltos al máximo', carga: `Barra al ${juv ? 80 : iLv === 3 ? 87 : 85} % del 1RM${clKg(D, 'Sentadilla', juv ? 80 : iLv === 3 ? 87 : 85) ? ` (≈ ${clKg(D, 'Sentadilla', juv ? 80 : iLv === 3 ? 87 : 85)} kg)` : ''} + peso corporal`, man: 'Potenciación post-activación', por: 'La serie pesada activa al máximo el sistema nervioso y los saltos posteriores salen más potentes (Seitz y Haff 2016).', dw: 'Entre 3 y 4 min: la potenciación es mayor cuando la fatiga ya ha bajado.' }));
       if (gym) F.push(clFila({ ex: iLv === 3 ? 'Cargada colgante' : 'Sentadilla con salto con barra', b: 'fis', s: 4, n: 3, rep: '4 × 3', w: 2, pr: 0, i: .95, d: 150, int: 'Máxima velocidad. Con encoder: pérdida de velocidad menor al 10 %', carga: iLv === 3 ? 'Barra, 70–80 % del 1RM de cargada' : 'Barra, 20–30 % del 1RM de sentadilla', man: 'Fuerza explosiva', por: 'Mover una carga moderada lo más rápido posible desarrolla la potencia.', dw: '2–3 min: la calidad manda; sin fatiga la barra va más rápida.' }));
       else if (man) F.push(clFila({ ex: 'Salto con mancuernas', b: 'fis', s: 4, n: 4, rep: '4 × 4', w: 1.5, pr: 3, i: .95, d: 120, int: 'Máxima altura', carga: 'Mancuernas del 10–20 % del peso corporal', man: 'Fuerza explosiva', por: 'Saltar con poca carga mejora la potencia sin la técnica de la halterofilia.', dw }));
       if (man) F.push(clFila({ ex: 'Lanzamiento de balón medicinal', b: 'fis', s: 3, n: 5, rep: '3 × 5', w: 1.5, pr: 10, i: .95, d: 90, int: 'Máxima distancia', carga: 'Balón de 3–5 kg', man: 'Potencia de todo el cuerpo', por: 'Une piernas, tronco y brazos en un gesto explosivo.', dw }));
@@ -495,9 +495,18 @@ const clPreg = o => clFila({ ex: 'Preguntas al grupo', preg: 1, b: 'tec', s: 1, 
 
 // ---------- la clase completa ----------
 const CL_FZ_N = { G: 'Fuerza general', E: 'Fuerza máxima', P: 'Fuerza explosiva', T: 'Fuerza explosiva', C: 'Fuerza de mantenimiento' };
+// para quién es la clase, si se sabe: un deportista, un equipo o todos
+const clQuienes = o => o.para === 'todos' || /^g:/.test(o.para || '') ? entObjetivo(o.para) : o.a ? [o.a] : /^a:/.test(o.para || '') ? entObjetivo(o.para) : o.quien ? db.athletes.filter(x => x.id === o.quien) : [];
+const clAdulta = cat => ['adu', 'mas'].includes(clCat(cat).b);
+// menores y deportistas sin fecha de nacimiento entre los que harán una clase de categoría adulta
+const clSinAdulto = (cat, A) => clAdulta(cat) ? A.filter(x => !esAdulto(x)) : [];
 function clGenera(o0) {
   // categoría de edad (sub-8 … máster): o.cat guarda la categoría y o.edad el grupo que usa el generador físico
-  const o = { ...o0 }; o.cat = o.cat || o.edad || 'adu'; o.edad = clCat(o.cat).b;
+  const o = { ...o0 }; o.cat = o.cat || o.edad || 'adu';
+  // sin edad se aplican los cuidados de menores, igual que en Gimnasio: la clase se arma como Sub-18 (o con la categoría de su edad si es un solo deportista)
+  const Q0 = clQuienes(o), jov = clSinAdulto(o.cat, Q0), catPed = o.cat;
+  if (jov.length) o.cat = Q0.length === 1 && +Q0[0].age > 0 ? clCatDeEdad(+Q0[0].age) : 'sub18';
+  o.edad = clCat(o.cat).b;
   o.ind = o.tipo === 'ind'; if (o.ind) o.jug = 1; else delete o.tipo;   // sesión individual: un solo deportista, sin compañeros ni rivales
   const asp = o.asp && clAspDe(o.sport, o.asp); if (!asp) o.asp = '';
   const integ = !!(asp && o.mod === 'int' && CL_INT[o.obj]); if (!integ) o.mod = 'sep';
@@ -539,6 +548,11 @@ function clGenera(o0) {
   B.push({ k: 'cal2', n: 'Vuelta a la calma', f: clCalma(o, calma) });
   if (o.ind) B.forEach(b => b.f.forEach(f => { f.solo = true; }));
   const av0 = [...notas];
+  if (jov.length) { const sinF = jov.filter(x => !(+x.age > 0)), tope = 'sin cargas de más del 80 % del 1RM ni saltos desde altura';
+    av0.push(Q0.length === 1 && !sinF.length ? `${Q0[0].name} tiene ${+Q0[0].age} años: armé la clase con su categoría (${clCat(o.cat).n}) en lugar de ${clCat(catPed).n}.`
+      : sinF.length === 1 ? `Falta la fecha de nacimiento de ${sinF[0].name}: armé la clase como Sub-18, ${tope}. Escríbela en su ficha.`
+      : sinF.length ? `Falta la fecha de nacimiento de ${sinF.length} deportistas: armé la clase como Sub-18, ${tope}. Escríbela en su ficha.`
+      : `En el grupo hay menores de 18 años (${jov.length}): armé la clase como Sub-18, ${tope}.`); }
   if (o.ind) av0.push(o.edad === 'inf' ? 'Sesión individual para un niño: que un adulto esté cerca y que sea más juego que ejercicio.'
     : 'Sesión individual: todo se hace solo. Si un ejercicio pide una pared, una portería, un aro o un saco, búscalo antes de empezar.');
   if (cat.t) av0.push(cat.t);
@@ -1130,6 +1144,8 @@ function clEnlaza(c) {
   on('#clComp', async () => { const t = clTexto(CL.r); try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); CL.msg = 'Clase copiada: pégala donde quieras.'; entDibuja(); } } catch {} });
   on('#clPlanif', async () => {
     const R = CL.r, d = $('#clFecha').value, para = $('#clParaP')?.value || 'a:' + athlete()?.id, A = entObjetivo(para), u = Date.now(); if (!d || !A.length) return;
+    const jv = clSinAdulto(R.o.cat || R.o.edad, A);
+    if (jv.length) return aviso(`Esta clase es de categoría adulta y ${jv.length === 1 ? jv[0].name + ' es menor de 18 años o no tiene fecha de nacimiento' : jv.length + ' de esos deportistas son menores de 18 años o no tienen fecha de nacimiento'}. Ármala otra vez eligiendo a quién va: saldrá con los cuidados de menores.`);
     const ya = A.filter(a => db.plans.some(p => p.id === planId(d, a.id))).length;
     if (ya && !await pregunta(`${ya} ${ya === 1 ? 'atleta ya tiene' : 'atletas ya tienen'} algo ese día en el Planificador semanal. ¿Reemplazarlo por esta clase?`)) return;
     // la clase completa viaja con el plan (sin los datos de cada atleta): el atleta la ve igual en su app
