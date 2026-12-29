@@ -269,9 +269,28 @@
   #tmBox[data-ph=work] { background:color-mix(in srgb, var(--acc) 18%, var(--card)); } #tmBox[data-ph=rest] { background:#3a2a1d; } #tmBox[data-ph=prep] { background:#1d2a3a; }
   #tmPhase { font-size:18px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; }
   #tmTime { font-size:72px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.1; }
-  #rtPad { margin-top:10px; height:170px; border-radius:12px; display:grid; place-items:center; text-align:center; padding:10px;
-    font-size:20px; font-weight:700; background:var(--raise); cursor:pointer; user-select:none; touch-action:manipulation; }
-  #rtPad[data-st=wait] { background:#7a2329; } #rtPad[data-st=go] { background:#2f9e6b; color:#0b281b; }
+  /* Tiempo de reacción, minijuego «Duelo de salida». La zona NO lleva transición de color: el verde tiene que aparecer de golpe, es la señal que se mide */
+  #rtPad { margin-top:8px; min-height:248px; border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; text-align:center; padding:12px 10px 10px;
+    background:var(--raise); color:var(--tx); cursor:pointer; user-select:none; -webkit-user-select:none; touch-action:manipulation; -webkit-tap-highlight-color:transparent; overflow:hidden; }
+  #rtPad[data-st=marks], #rtPad[data-st=set] { background:#7a2329; color:#fff; } #rtPad[data-st=go] { background:#2f9e6b; color:#0b281b; }
+  #rtPad[data-st=nula] { background:color-mix(in srgb, var(--bad) 22%, var(--raise)); }
+  #rtMsg { font-size:26px; font-weight:800; line-height:1.15; font-variant-numeric:tabular-nums; } #rtSub { font-size:14px; font-weight:600; min-height:18px; } #rtPie { font-size:12px; opacity:.75; min-height:16px; }
+  .rtLuces { display:flex; gap:8px; margin-bottom:2px; } .rtLuces i { width:14px; height:14px; border-radius:50%; background:color-mix(in srgb, currentColor 18%, transparent); }
+  #rtPad[data-st=marks] .rtLuces i:first-child, #rtPad[data-st=set] .rtLuces i:nth-child(-n+2) { background:#ff7a70; box-shadow:0 0 8px #ff7a70; }
+  #rtPad[data-st=go] .rtLuces i { background:#eafff3; box-shadow:0 0 8px #eafff3; }
+  .rtPista { width:100%; display:grid; gap:5px; margin-top:6px; }
+  .rtCarril { display:grid; grid-template-columns:78px minmax(0,1fr); align-items:center; gap:8px; font-size:12px; font-weight:600; }
+  .rtNom { text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; opacity:.85; }
+  .rtVia { position:relative; display:block; height:24px; border-radius:12px; background:color-mix(in srgb, currentColor 10%, transparent); border-right:3px dashed color-mix(in srgb, currentColor 45%, transparent); }
+  .rtCorr { position:absolute; top:1px; left:calc(var(--p, 0) * (100% - 22px)); width:22px; height:22px; border-radius:50%; display:grid; place-items:center; background:#5b6f68; color:#fff; }
+  .rtCorr .ic { width:15px; height:15px; } .rtCarril.yo .rtCorr { background:var(--acc); color:var(--onacc); } .rtCarril.fan { opacity:.6; } .rtCarril.fan .rtCorr { background:var(--gold); color:#3a2a00; }
+  #rtPad[data-st=go] .rtCarril.yo .rtCorr { background:#0b281b; color:#eafff3; }
+  #rtPad[data-st=res] .rtCorr, #rtPad[data-st=fin] .rtCorr { transition:left .9s cubic-bezier(.2,.7,.2,1); }
+  .rtRonda { display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-size:13px; font-weight:600; color:var(--mut); }
+  #rtMed { display:flex; gap:5px; } #rtMed i { width:12px; height:12px; border-radius:50%; background:var(--line2); } #rtMed i.si { background:var(--acc); } #rtMed i.no { background:var(--bad); opacity:.7; }
+  #rtFin { margin-top:8px; border-radius:12px; padding:12px; background:color-mix(in srgb, var(--acc) 12%, var(--card)); border:1px solid color-mix(in srgb, var(--acc) 35%, transparent); text-align:center; }
+  #rtFin b { display:block; font-size:18px; } #rtFin span { display:block; margin-top:4px; font-size:14px; } #rtFin .rtNuevo { color:var(--gold); font-weight:700; }
+  #rtFin[data-m=oro] { background:color-mix(in srgb, var(--gold) 16%, var(--card)); border-color:color-mix(in srgb, var(--gold) 50%, transparent); }
   .gbar { height:10px; background:var(--line); border-radius:5px; overflow:hidden; margin-top:6px; } .gbar i { display:block; height:100%; background:var(--acc); }
   #report { display:none; }
   @media print { #tabbar, #toolBack, #subBack, #subHub { display:none !important; }
@@ -3274,14 +3293,30 @@
     </section>
     <section class="card">
       <h2>Tiempo de reacción</h2>
-      <div id="rtPad" data-st="idle" role="button" tabindex="0">Toca aquí para empezar</div>
+      <p class="mut" style="margin:0"><b>Duelo de salida</b> · Gana la salida a 5 rivales, cada uno más rápido que el anterior.</p>
+      <div class="rtRonda"><span id="rtRon">Carrera 1 de 5</span><span id="rtMed" role="img" aria-label="Carreras ganadas"><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div id="rtPad" data-st="idle" role="button" tabindex="0">
+        <div class="rtLuces" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div id="rtMsg" aria-live="assertive">Toca aquí para empezar</div>
+        <div id="rtSub"></div>
+        <div class="rtPista" aria-hidden="true">
+          <div class="rtCarril yo"><span class="rtNom">Tú</span><span class="rtVia"><span class="rtCorr"><svg class="ic"><use href="#i-correr"/></svg></span></span></div>
+          <div class="rtCarril riv"><span class="rtNom" id="rtRivN">Brisa</span><span class="rtVia"><span class="rtCorr"><svg class="ic"><use href="#i-correr"/></svg></span></span></div>
+          <div class="rtCarril fan hide" id="rtFan"><span class="rtNom">Tu récord</span><span class="rtVia"><span class="rtCorr"><svg class="ic"><use href="#i-correr"/></svg></span></span></div>
+        </div>
+        <div id="rtPie"></div>
+      </div>
+      <div id="rtFin" class="hide" role="status"></div>
       <div class="stats">
         <div>Último<b id="oRtLast">—</b></div>
         <div>Mejor<b id="oRtBest">—</b></div>
         <div>Promedio<b id="oRtAvg">—</b></div>
         <div>Intentos<b id="oRtN">0 de 5</b></div>
+        <div>Carreras ganadas<b id="oRtWin">0 de 5</b></div>
+        <div>Tu récord (promedio)<b id="oRtRec">—</b></div>
       </div>
-      <p class="mut" style="margin:8px 0 0">Cuando la zona se ponga verde, toca lo más rápido posible. Si tocas antes, no cuenta. La pantalla táctil suma unos 30–80 ms: compara siempre con el mismo teléfono. Valores típicos: 200–300 ms.</p>
+      <p class="mut hide" id="rtHist" style="margin:8px 0 0"></p>
+      <p class="mut" style="margin:8px 0 0">Cuando la zona se ponga verde, toca lo más rápido posible. Tu tiempo de reacción es el promedio de las 5 carreras. Si tocas antes del verde es salida nula: no cuenta y se repite. La pantalla táctil suma unos 30–80 ms: compara siempre con el mismo teléfono. Valores típicos: 200–300 ms. Tu récord se guarda solo en este teléfono.</p>
     </section>
     <section class="card">
       <h2>Valores de referencia</h2>

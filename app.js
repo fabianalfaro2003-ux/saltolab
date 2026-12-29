@@ -4598,27 +4598,94 @@ function calcDots() {
   $('#oDots').textContent = fx(CALC.dots($('#tSex').value, kg, t), 1); $('#oDotsRel').textContent = fx(t / kg, 2, '× peso');
 }
 
-// ---------- tiempo de reacción ----------
-const RT = { st: 'idle', t0: 0, timer: 0, times: [] };
-function rtShow(txt) {
-  const ts = RT.times, pad = $('#rtPad'); pad.dataset.st = RT.st; pad.textContent = txt;
-  $('#oRtLast').textContent = ts.length ? ts.at(-1) + ' ms' : '—';
-  $('#oRtBest').textContent = ts.length ? Math.min(...ts) + ' ms' : '—';
-  $('#oRtAvg').textContent = ts.length ? Math.round(ts.reduce((a, b) => a + b, 0) / ts.length) + ' ms' : '—';
-  $('#oRtN').textContent = `${ts.length} de 5`;
+// ---------- tiempo de reacción: minijuego «Duelo de salida» ----------
+// La medida es la de siempre: espera al azar, la zona se pone verde y se cuenta el tiempo desde ese cuadro hasta el toque. El juego solo la viste:
+// cinco carreras, cada una contra un rival que reacciona más rápido; el promedio de las cinco es el tiempo de reacción.
+// La señal es solo visual (el verde): ningún sonido suena con ella, porque el oído reacciona antes que la vista y cambiaría lo que se mide.
+const RT_RIV = [['Brisa', 430], ['Ráfaga', 390], ['Chispa', 350], ['Centella', 315], ['Relámpago', 285]];   // rival de cada carrera y su reacción media en ms (±20 al azar)
+const RT_KEY = 'saltolab_reac', RT_MIN = 100, RT_MAX = 2000;   // menos de 100 ms es adelantarse (la regla de la salida nula en atletismo); 2 s sin tocar no cuenta
+const RT = { st: 'idle', t0: 0, timer: 0, times: [], gan: [], rv: 0, aid: null, hasta: 0 };
+const rtDb = () => { try { return JSON.parse(localStorage.getItem(RT_KEY)) || {}; } catch { return {}; } };
+const rtMio = () => rtDb()[athlete().id] || null;   // { m: mejor promedio, u: mejor toque, n: partidas, f: fecha del récord, h: últimos promedios }
+const rtMedia = ts => Math.round(ts.reduce((x, y) => x + y, 0) / ts.length);
+function rtTxt(msg, sub = '', pie = '') { $('#rtPad').dataset.st = RT.st; $('#rtMsg').textContent = msg; $('#rtSub').textContent = sub; $('#rtPie').textContent = pie; }   // lo mínimo: es lo único que se toca al dar la señal
+function rtCifras() {
+  const ts = RT.times, n = ts.length, rec = rtMio(), hecha = RT.st === 'res' || RT.st === 'fin';
+  $('#oRtLast').textContent = n ? ts.at(-1) + ' ms' : '—';
+  $('#oRtBest').textContent = n ? Math.min(...ts) + ' ms' : '—';
+  $('#oRtAvg').textContent = n ? rtMedia(ts) + ' ms' : '—';
+  $('#oRtN').textContent = `${n} de 5`;
+  $('#oRtWin').textContent = `${RT.gan.filter(Boolean).length} de 5`;
+  $('#oRtRec').textContent = rec ? rec.m + ' ms' : '—';
+  $('#rtRon').textContent = RT.st === 'fin' ? 'Fin del duelo' : ['Carrera 1 de 5', 'Carrera 2 de 5', 'Carrera 3 de 5', 'Semifinal', 'Final'][hecha ? n - 1 : Math.min(n, 4)];
+  $('#rtRivN').textContent = RT_RIV[hecha ? n - 1 : Math.min(n, 4)][0];   // el rival de la carrera en juego (o de la que acaba de correrse)
+  [...$('#rtMed').children].forEach((x, i) => { x.className = i < RT.gan.length ? (RT.gan[i] ? 'si' : 'no') : ''; });
+  if (!hecha) $('#rtFan').classList.toggle('hide', !rec);   // el carril del récord se decide al empezar la carrera: no aparece de golpe al guardarse el primero
+  const hi = rec?.h || []; $('#rtHist').classList.toggle('hide', hi.length < 2);
+  if (hi.length >= 2) $('#rtHist').textContent = `Tus últimos duelos (promedio): ${hi.join(' · ')} ms`;
 }
-$('#rtPad').addEventListener('pointerdown', e => {
+function rtPinta(msg, sub, pie) { rtTxt(msg, sub, pie); rtCifras(); }
+function rtPista(yo = 0, riv = 0, fan = 0) { [['.yo', yo], ['.riv', riv], ['.fan', fan]].forEach(([c, p]) => $(`#rtPad .rtCarril${c} .rtCorr`).style.setProperty('--p', p)); }
+function rtNueva() { RT.times = []; RT.gan = []; RT.aid = athlete().id; $('#rtFin').classList.add('hide'); }
+function rtNula(msg, sub) {
+  clearTimeout(RT.timer); RT.st = 'nula'; RT.hasta = performance.now() + 350; rtPista();
+  rtPinta(msg, sub, 'No cuenta · toca para repetir la salida'); sonido('error'); navigator.vibrate?.(120);
+}
+function rtSale() {   // «A tus marcas», «Listos…» (espera al azar) y la señal
+  const k = RT.times.length;
+  RT.rv = RT_RIV[k][1] + Math.round(Math.random() * 40 - 20);   // el rival ya tiene su tiempo antes de la señal: no depende del tuyo
+  RT.st = 'marks'; RT.t0 = 0; rtPista(); rtPinta('A tus marcas', '', 'Espera el verde…'); sonido('marca');
+  const r = $('#rtPad').getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 100) $('#rtPad').scrollIntoView({ block: 'center', behavior: 'smooth' });   // la pista entera a la vista (abajo están la barra y el botón «+»), antes de la señal
+  RT.timer = setTimeout(() => {
+    RT.st = 'set'; rtTxt('Listos…', '', 'Espera el verde…');
+    RT.timer = setTimeout(() => {
+      RT.st = 'go'; rtTxt('¡YA!', '', '¡Toca!'); requestAnimationFrame(() => RT.t0 = performance.now());
+      RT.timer = setTimeout(() => { if (RT.st === 'go') rtNula('Te quedaste en la salida', 'Pasaron 2 segundos sin tocar.'); }, RT_MAX + 50);
+    }, 1500 + Math.random() * 2500);
+  }, 900);
+}
+function rtLlega(ms) {   // un toque válido: el tiempo cuenta y se corre la carrera
+  const k = RT.times.length, [nom] = RT_RIV[k], rv = RT.rv, rec = rtMio(), gana = ms <= rv;
+  RT.times.push(ms); RT.gan.push(gana); RT.st = RT.times.length >= 5 ? 'fin' : 'res'; RT.hasta = performance.now() + 600;
+  const ts = [ms, rv, ...(rec ? [rec.m] : [])], t1 = Math.min(...ts), p = t => Math.max(.25, 1 - (t - t1) * .004);   // el primero llega a la meta; cada 10 ms de retraso, un 4 % de pista
+  rtPinta(`${ms} ms`, gana ? (ms === rv ? `Empate con ${nom}: la carrera es tuya` : `Le ganaste a ${nom} por ${rv - ms} ms`) : `${nom} te ganó por ${ms - rv} ms`,
+    RT.st === 'fin' ? 'Toca para jugar otro duelo' : 'Toca para la siguiente carrera');
+  $('#rtPad').offsetWidth; rtPista(p(ms), p(rv), rec ? p(rec.m) : 0);   // desde la salida, con la transición del estado nuevo
+  sonido('despegue'); setTimeout(() => sonido(gana ? 'marcaDespegue' : 'marcaAterrizaje'), 380);
+  if (RT.st === 'fin') rtFin();
+}
+function rtFin() {   // medalla, promedio y récord (el récord se guarda solo en este teléfono)
+  const ts = RT.times, m = rtMedia(ts), g = RT.gan.filter(Boolean).length, db0 = rtDb(), id = RT.aid ?? athlete().id, v = db0[id], nuevo = !v || m < v.m;
+  db0[id] = { m: v ? Math.min(v.m, m) : m, u: Math.min(v?.u ?? 9999, ...ts), n: (v?.n || 0) + 1, f: nuevo ? new Date().toISOString().slice(0, 10) : v.f, h: [...(v?.h || []), m].slice(-8) };
+  try { localStorage.setItem(RT_KEY, JSON.stringify(db0)); } catch {}
+  const med = g === 5 ? ['oro', 'Medalla de oro: ganaste las 5 carreras'] : g === 4 ? ['plata', 'Medalla de plata: ganaste 4 de 5 carreras'] : g === 3 ? ['bronce', 'Medalla de bronce: ganaste 3 de 5 carreras']
+    : ['', g === 0 ? 'Sin medalla esta vez: no ganaste ninguna carrera' : g === 1 ? 'Sin medalla esta vez: ganaste 1 de 5 carreras' : 'Sin medalla esta vez: ganaste 2 de 5 carreras'];
+  const f = $('#rtFin'); f.dataset.m = med[0]; f.classList.remove('hide');
+  f.innerHTML = `<b>${med[0] ? '<svg class="ic t" aria-hidden="true"><use href="#i-medalla"/></svg>' : ''}${med[1]}</b><span>Tu tiempo de reacción: ${m} ms</span>`
+    + (nuevo && v ? `<span class="rtNuevo">¡Nuevo récord! Antes: ${v.m} ms</span>` : nuevo ? '<span class="rtNuevo">Primer récord guardado</span>' : `<span>Tu récord: ${v.m} ms</span>`);
+  rtCifras();   // el récord nuevo, en las cifras
+  setTimeout(() => sonido(nuevo && v ? 'record' : g === 5 ? 'logro' : 'listo'), 900);
+}
+function rtToca(e) {
   e.preventDefault();
-  if (RT.st === 'wait') { clearTimeout(RT.timer); RT.st = 'idle'; return rtShow('Muy pronto · toca para repetir'); }
+  const n0 = performance.now(), t = e.timeStamp > 0 && e.timeStamp <= n0 && n0 - e.timeStamp < 250 ? e.timeStamp : n0;   // la hora del toque que da el teléfono; si no es fiable, la de ahora
+  if (RT.st === 'marks' || RT.st === 'set') return rtNula('Salida nula', 'Tocaste antes del verde.');
   if (RT.st === 'go') {
-    RT.times.push(Math.round(performance.now() - RT.t0)); RT.st = 'idle';
-    return rtShow(RT.times.length >= 5 ? `¡Listo! Promedio ${Math.round(RT.times.reduce((a, b) => a + b, 0) / 5)} ms · toca para otra serie`
-      : `${RT.times.at(-1)} ms · toca para el siguiente`);
+    clearTimeout(RT.timer);
+    if (!RT.t0 || t - RT.t0 < RT_MIN) return rtNula('Salida nula', 'Menos de 100 ms: te adelantaste a la señal.');
+    if (t - RT.t0 > RT_MAX) return rtNula('Te quedaste en la salida', 'Pasaron 2 segundos sin tocar.');
+    return rtLlega(Math.round(t - RT.t0));
   }
-  if (RT.times.length >= 5) RT.times = [];
-  RT.st = 'wait'; rtShow('Espera el verde…');
-  RT.timer = setTimeout(() => { RT.st = 'go'; rtShow('¡TOCA!'); requestAnimationFrame(() => RT.t0 = performance.now()); }, 1500 + Math.random() * 2500);
-});
+  if (n0 < RT.hasta) return;   // un doble toque no se salta el resultado
+  if (RT.times.length >= 5 || RT.aid !== athlete().id) rtNueva();
+  rtSale();
+}
+function rtAtl() {   // al cambiar de atleta: su récord y un duelo nuevo (si no hay una salida en marcha)
+  if (RT.aid === athlete().id || ['marks', 'set', 'go'].includes(RT.st)) return;
+  rtNueva(); RT.st = 'idle'; rtPista(); rtPinta('Toca aquí para empezar');
+}
+$('#rtPad').addEventListener('pointerdown', rtToca);
+$('#rtPad').addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) rtToca(e); });
 
 // ---------- pitidos para Course Navette y Yo-Yo IR1 ----------
 // Cada evento termina con un pitido: { s: duración, run, stage/level, k/n (ida dentro de la etapa), dist acumulada al acabarlo }
@@ -5149,7 +5216,7 @@ function renderHome() {
     so ? so.soma[1] : H3REF[1],
     isFinite(kgN / cmN) && kgN > 0 ? ectoHC(kgN, cmN) : so ? so.soma[2] : H3REF[2]] : null, cmN);
 }
-function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); renderEA(); renderCalor(); renderJov(); renderRecu(); renderVid(); renderHcd(); renderEnf(); if (typeof r1Dibuja === 'function') r1Dibuja(); if (typeof vwDibuja === 'function') vwDibuja(); if (typeof srDibuja === 'function') srDibuja(); } renderRemind(); renderWall(); }
+function refresh() { if (mode === 'home') renderHome(); showAthPic(); applySport(); if (mode === 'gps') renderActs(athlete()); syncTestUI(); calcJump(); if (mode === 'sprint') calcSprint(); calcFV(); renderHist(); if (mode === 'prog') { renderProgress(); renderReady(); renderLoadPerf(); } if (mode === 'cmp' || $('#teamDlg').open) renderGroups(); if (mode === 'cmp') { renderEqLista(); renderWeek(); renderCompare(); renderTeam(); renderQS(); renderRadar(); renderGC(); renderAtt(); } if (mode === 'nutri') renderNutri(); if (mode === 'tools') { fillTools(); rtAtl(); renderRefs(); calcHorizontal(); calcField(); renderPlan(); renderRoutine(); renderRTS(); renderEA(); renderCalor(); renderJov(); renderRecu(); renderVid(); renderHcd(); renderEnf(); if (typeof r1Dibuja === 'function') r1Dibuja(); if (typeof vwDibuja === 'function') vwDibuja(); if (typeof srDibuja === 'function') srDibuja(); } renderRemind(); renderWall(); }
 
 // app instalable y offline; pedir almacenamiento persistente para que el teléfono no borre los datos
 // Si al abrir se descarga una versión nueva, recargar una vez para mostrarla (no en la primera instalación).
@@ -8634,8 +8701,8 @@ const GUIDE = {
   rast: { mat: 'Recta de 35 m, conos y cronómetro (mejor fotocélulas o el cronómetro de grupo).',
     pasos: ['Calienta 10 min con algún sprint corto.', 'Haz 6 sprints de 35 m al máximo.', 'Entre sprints hay solo 10 s de pausa: se hacen yendo y volviendo.'],
     app: 'Escribe los 6 tiempos en segundos. La app calcula la potencia y el índice de fatiga con el peso del atleta.' },
-  react: { pasos: ['Siéntate cómodo, con el teléfono en la mano o sobre la mesa.', 'Toca la zona para empezar y espera a que se ponga verde.', 'Toca lo más rápido posible. Son 5 intentos.'],
-    app: 'Se guarda solo. Compara siempre con el mismo teléfono.' },
+  react: { pasos: ['Siéntate cómodo, con el teléfono en la mano o sobre la mesa.', 'Toca la zona para empezar: verás «A tus marcas» y «Listos…». Espera a que se ponga verde.', 'Toca lo más rápido posible. Son 5 carreras, cada una contra un rival más rápido; el promedio de las 5 es tu tiempo de reacción.', 'Si tocas antes del verde es salida nula: no cuenta y se repite.'],
+    app: 'Tu récord se guarda solo en este teléfono. Compara siempre con el mismo teléfono.' },
   broad: { mat: 'Cinta métrica en el suelo y una línea de salida. Suelo que no resbale.',
     pasos: ['Salto horizontal: pies juntos detrás de la línea, balancea los brazos y salta lo más lejos posible.', 'Cae con los dos pies y sin irte hacia atrás.', 'Mide desde la línea hasta el talón más cercano.', 'Triple salto: tres saltos seguidos con la misma pierna y aguanta el aterrizaje 2 s.', 'Mejor de 2–3 intentos.'],
     app: 'Escribe la distancia en cm de cada prueba y guarda.',
@@ -9056,7 +9123,7 @@ const TOOL_D = {   // ícono y para qué sirve cada herramienta (por el comienzo
   'Intervalos según velocidad': ['diana', 'Distancias de cada serie según su velocidad.'],
   'Test RAST': ['rayo', 'Sprints repetidos: potencia y fatiga.'],
   'Test Bronco': ['correr', '1200 m de ida y vuelta: resistencia intermitente.'],
-  'Tiempo de reacción': ['toque', 'Toca la pantalla al ver la señal.'],
+  'Tiempo de reacción': ['toque', 'Minijuego: gana la salida a tus rivales y mide tu reacción.'],
   'Valoración del aterrizaje': ['alerta', 'LESS y Tuck Jump: riesgo al caer de un salto.'],
   'Vuelta al deporte': ['bandera', 'Fases tras una lesión, conmoción en 6 pasos y carga para volver.'],
   'Y-Balance': ['brujula', 'Equilibrio y alcance en tres direcciones.'],
