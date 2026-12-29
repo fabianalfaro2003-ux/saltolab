@@ -1024,6 +1024,7 @@ function clVista(R, esC) {
     + (R.mn ? `<p class="entNota">${entIco('nota')}De Mis clases: <b translate="no">${esc(R.mn)}</b></p>` : '')
     + (R.auto ? `<div class="clHoy clHoyV"><p><b>Por qué esta clase hoy</b></p>${clAutoHtml(R.auto)}</div>` : '')
     + (CL_ENS[R.o.ens] && R.B.some(b => b.f.some(f => f.fz)) ? `<details class="entPaso clEns"><summary>${entIco('brujula')}<b>${esc(CL_ENS[R.o.ens][0])}</b> <small class="mut">${esc(CL_ENS[R.o.ens][1])}</small></summary><p>${esc(CL_ENS[R.o.ens][2])}</p>${typeof sabBoton === 'function' ? sabBoton('juego') : ''}</details>` : '')
+    + (esC && typeof rpClase === 'function' ? rpClase(R) : '')
     + (R.avisos.length ? R.avisos.map(t => `<p class="entAviso">${entIco('alerta', 'aw')}${esc(t)}</p>`).join('') : '');
   let num = 0;
   if (CL.ed) {

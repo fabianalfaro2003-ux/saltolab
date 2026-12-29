@@ -91,7 +91,7 @@ const ICA_CSS = `#icaDlg { padding:0 !important; width:min(560px, calc(100vw - 2
 .icaCard { padding:12px 14px; border-radius:16px; background:var(--raise); border:1px solid var(--line); line-height:1.45; font-size:15px; }
 .icaCard p { margin:0 0 8px; } .icaCard p:last-child { margin-bottom:0; } .icaCard ul, .icaCard ol { margin:4px 0 10px; padding-left:20px; } .icaCard li { margin:4px 0; }
 .icaCard h4 { margin:10px 0 2px; font-size:13px; color:var(--mut); font-weight:600; } .icaCard .chk { display:flex; gap:8px; align-items:flex-start; margin:0 0 8px; }
-.icaT { display:flex; align-items:center; gap:6px; margin-bottom:6px; } .icaPeq { font-size:12.5px; }
+.icaT { display:flex; align-items:center; gap:6px; margin-bottom:6px; } .icaPeq { font-size:12.5px; } .icaPre { margin:10px 0; padding:8px 10px; border-left:3px solid var(--acc); border-radius:0 8px 8px 0; background:var(--raise); }
 .icaNiv { display:flex; align-items:center; gap:10px; margin:0 0 8px; font-weight:700; font-size:18px; } .icaNiv i { width:14px; height:14px; border-radius:50%; flex:none; background:var(--c); box-shadow:0 0 0 5px color-mix(in srgb, var(--c) 22%, transparent); margin:0 4px; }
 .icaNiv.g { --c:var(--ok); } .icaNiv.y { --c:var(--gold); } .icaNiv.o { --c:var(--warn); } .icaNiv.r { --c:var(--bad); }
 .icaCard details { margin-top:8px; font-size:13.5px; } .icaCard summary { cursor:pointer; color:var(--mut); } .icaCard details p { margin:6px 0 0; }
@@ -122,7 +122,7 @@ const icaChipsHtml = (a, ya = []) => { const L = icaChips(a).map(q => T(q)).filt
 function icaRes(r, a) {
   const n = ICA_N[r.nivel], L = (t, A, o) => A?.length ? `<h4>${t}</h4><${o} translate="no">${A.map(x => `<li>${esc(x)}</li>`).join('')}</${o}>` : '';
   return (n ? `<p class="icaNiv ${n[0]}"><i aria-hidden="true"></i><span>${n[icaYo(a) ? 1 : 2]}</span></p>` : '') + `<p translate="no">${esc(r.respuesta)}</p>` + L('Por qué', r.porque, 'ul') + L('Qué hacer', r.hacer, 'ol')
-    + (r.falta ? `<p class="mut" translate="no">${esc(r.falta)}</p>` : '') + '<p class="mut icaPeq">Respuesta de la IA (Claude) con tus registros: puede equivocarse. No es un diagnóstico; con dolor o síntomas, consulta a un profesional de la salud.</p>';
+    + (r.pregunta ? `<p class="icaPre" translate="no"><b>${T(icaYo(a) ? 'Para pensar' : 'Para preguntarle')}:</b> ${esc(r.pregunta)}</p>` : '') + (r.falta ? `<p class="mut" translate="no">${esc(r.falta)}</p>` : '') + '<p class="mut icaPeq">Respuesta de la IA (Claude) con tus registros: puede equivocarse. No es un diagnóstico; con dolor o síntomas, consulta a un profesional de la salud.</p>';
 }
 // los datos, tal como van: en palabras de la app y solo los que hay
 const ICA_D = { atleta: 'Perfil', semaforo: 'Disponibilidad', salto_cmj_cm: 'Saltos CMJ', otras_marcas: 'Otras marcas', sesiones_14_dias: 'Sesiones de 14 días', carga: 'Carga', bienestar: 'Sueño y bienestar', vfc: 'VFC', molestias_semana: 'Molestias de la semana', lesiones: 'Lesiones', enfermedad: 'Enfermedad', salud: 'Cuestionario de salud', plan_7_dias: 'Plan de 7 días', fase: 'Fase', dias_para_competir: 'Días para competir' };

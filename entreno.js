@@ -651,6 +651,7 @@ function entHoyHtml() {
       + (p.type !== 'Descanso' && !done && (rows.length || p.type !== 'Pliometría') ? `<div class="vBtns izq"><button class="mark set" data-egs>${entIco('play')}Empezar la sesión guiada</button><button data-eclase>${entIco('pesa')}Ver la clase completa de hoy</button></div>` : '')
       + '</div>';
   }
+  if (typeof rpHoy === 'function') h += rpHoy(a);
   // esta semana
   const L = eLunes(td), wk = [...Array(7).keys()].map(i => eMas(L, i));
   h += `<h3 class="entH3">${yo ? 'Tu semana' : 'Su semana'}</h3><div class="entSem">` + wk.map((d, i) => {

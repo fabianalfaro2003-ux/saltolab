@@ -491,7 +491,7 @@ $('#athPic').onclick = async () => {
 let mode = 'jump', subSel = null;   // subSel: pantalla abierta de Progreso, Todo el equipo o Nutrición (null = menú)
 // ---------- rapidez: Entrenador (clases, técnica, gimnasio, guías), asistente, psicología y suplementos se cargan después de mostrar Hoy ----------
 // Así la app abre sin leer unos 570 KB de código que la primera pantalla no usa. Si se toca una de esas pantallas antes, se espera a que lleguen.
-const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri', 'partidos']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'partidos', 'asistente', 'psico', 'gym', 'registro', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'brinco', 'brinco-trajes', 'brinco-voz', 'mascota', 'charla', 'oido', 'oido-voz', 'opinion', 'cuotas', 'planes', 'plio', 'saber', 'recorrido'] };
+const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri', 'partidos']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'partidos', 'asistente', 'psico', 'gym', 'registro', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'brinco', 'brinco-trajes', 'brinco-voz', 'mascota', 'charla', 'oido', 'oido-voz', 'opinion', 'cuotas', 'planes', 'plio', 'repaso', 'saber', 'recorrido'] };
 MODS.p = new Promise(ok => MODS.ok = ok);
 function modsCarga() {
   if (MODS.ini) return MODS.p; MODS.ini = 1; let n = MODS.L.length;
@@ -5182,7 +5182,7 @@ function clean(kind, d, id, u) {
     if (kind === 'cmt') o.txt = String(d.txt ?? '').slice(0, 280).trim(); return o.act && o.date && (kind === 'kudo' || o.txt) ? o : null; }
   if (kind === 'chal') { o.name = String(d.name ?? '').slice(0, 40); o.m = CH_M[d.m] ? d.m : 'km'; o.type = AC_T.includes(d.type) ? d.type : ''; o.from = okDate(d.from); o.to = okDate(d.to); return o.name && o.from && o.to ? o : null; }
   if (kind === 'cfg') { const k = CFG_KEYS[String(id).replace(/^cfg_/, '').replace(/^mis_[\w-]+$/, 'mis')]; if (!k || d.k !== k || typeof d.v !== 'string' || d.v.length > 400000) return null; try { o.v = JSON.stringify(cfgLimpia(JSON.parse(d.v))); } catch { return null; } o.k = k; return o; }
-  if (kind === 'group') { o.name = String(d.name ?? '').slice(0, 40); if (okSport(d.sport)) o.sport = d.sport; if (okFoto(d.foto)) o.foto = d.foto; if ('club' in d) o.club = okId(d.club) ?? ''; return o.name ? o : null; }
+  if (kind === 'group') { o.name = String(d.name ?? '').slice(0, 40); if (okSport(d.sport)) o.sport = d.sport; if (okFoto(d.foto)) o.foto = d.foto; if ('club' in d) o.club = okId(d.club) ?? ''; { const S = stdOk(d.std); if (S.length) o.std = S; } return o.name ? o : null; }
   if (kind === 'club') { o.name = String(d.name ?? '').slice(0, 40); if (okFoto(d.foto)) o.foto = d.foto; return o.name ? o : null; }
   o.athlete = okId(d.athlete); o.date = okDate(d.date);
   if (!o.athlete || !o.date) return null;
@@ -5288,6 +5288,8 @@ const LISTS = { athlete: () => db.athletes, jump: () => db.jumps, sprint: () => 
   seg: () => db.segs, kudo: () => db.kudos, cmt: () => db.cmts, chal: () => db.chals, post: () => db.posts, cfg: () => db.cfgs, video: () => db.videos };
 // planificación guardada en el teléfono que también viaja a los otros teléfonos del equipo (y a la cuenta, que usa la misma sincronización)
 const CFG_MAX = 190000;   // el servidor guarda hasta 200 KB por planificación
+// estándares del equipo (repaso.js): hasta 5 frases cortas que el equipo escribe; van dentro del equipo y así le llegan a cada atleta
+function stdOk(L) { return (Array.isArray(L) ? L : []).map(x => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, 90)).filter(Boolean).slice(0, 5); }   // función: clean() la usa desde el arranque
 const CFG_KEYS = { ent: 'saltolab_ent', mis: 'saltolab_misclases', pt: 'saltolab_plantec', gym: 'saltolab_gym', asp: 'saltolab_claspvisto', del: 'saltolab_cfgdel' };
 // clases guardadas y macrociclos que se borraron: { mis: { id: cuándo }, macros: { para: cuándo } }. Sin esto, al juntar dos teléfonos volvía lo borrado
 const cfgBor = () => { try { return JSON.parse(localStorage.getItem(CFG_KEYS.del) || '{}') || {}; } catch { return {}; } };
@@ -9464,7 +9466,7 @@ async function coachSync() {
     // un partido que el entrenador borró o al que ya no lo convoca: sus cifras también salen de aquí
     { const ya = new Set(got.map(r => r.id)), n = db.tests.length; db.tests = db.tests.filter(x => x.test !== 'part' || x.yo || ya.has(x.id)); ch ||= db.tests.length !== n; }
     const g = got.find(r => r.kind === 'group')?.data;
-    setCoach({ ...coach(), from: ids, ...(g ? { name: String(g.name || coach().name).slice(0, 40), gfoto: okFoto(g.foto) ? g.foto : undefined } : {}) }); showCoach();
+    setCoach({ ...coach(), from: ids, ...(g ? { name: String(g.name || coach().name).slice(0, 40), gfoto: okFoto(g.foto) ? g.foto : undefined, std: stdOk(g.std).length ? stdOk(g.std) : undefined } : {}) }); showCoach();
     if (ch) { persistLocal(); refresh(); }
     renderCoachCard(); loadTW();
     syncState('Sincronizado'); accSave().catch(() => {}); pushSave().catch(() => {});
