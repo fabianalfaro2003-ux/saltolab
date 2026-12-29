@@ -4602,12 +4602,166 @@ function calcDots() {
 // La medida es la de siempre: espera al azar, la zona se pone verde y se cuenta el tiempo desde ese cuadro hasta el toque. El juego solo la viste:
 // cinco carreras, cada una contra un rival que reacciona más rápido; el promedio de las cinco es el tiempo de reacción.
 // La señal es solo visual (el verde): ningún sonido suena con ella, porque el oído reacciona antes que la vista y cambiaría lo que se mide.
+// La escena (pista, grada y corredores) se dibuja en un lienzo transparente: el cielo es el fondo de la zona, que es lo que se pone verde.
+// Mientras se espera la señal («Listos…») el dibujo está quieto y no corre ningún bucle: nada compite con el cuadro del verde.
 const RT_RIV = [['Brisa', 430], ['Ráfaga', 390], ['Chispa', 350], ['Centella', 315], ['Relámpago', 285]];   // rival de cada carrera y su reacción media en ms (±20 al azar)
 const RT_KEY = 'saltolab_reac', RT_MIN = 100, RT_MAX = 2000;   // menos de 100 ms es adelantarse (la regla de la salida nula en atletismo); 2 s sin tocar no cuenta
-const RT = { st: 'idle', t0: 0, timer: 0, times: [], gan: [], rv: 0, aid: null, hasta: 0 };
+const RT = { st: 'idle', t0: 0, timer: 0, times: [], gan: [], rv: 0, aid: null, hasta: 0, cor: [], fx: [], raf: 0, ult: 0, vis: true, viva: 0, tmin: null, falsa: false, fiesta: 0, k: 0 };
 const rtDb = () => { try { return JSON.parse(localStorage.getItem(RT_KEY)) || {}; } catch { return {}; } };
 const rtMio = () => rtDb()[athlete().id] || null;   // { m: mejor promedio, u: mejor toque, n: partidas, f: fecha del récord, h: últimos promedios }
 const rtMedia = ts => Math.round(ts.reduce((x, y) => x + y, 0) / ts.length);
+
+// --- los personajes: dibujados aquí con líneas y círculos, sin imágenes. Son propios de Ímpetu ---
+// est (peinado): 0 corto con cinta, 1 coleta, 2 afro, 3 puntas, 4 gorra hacia atrás, 5 cresta y gafas
+const rtOsc = h => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * .7).toString(16).padStart(2, '0')).join('');   // el brazo y la pierna de atrás, más oscuros
+const rtLook = o => ({ ...o, pielO: rtOsc(o.piel), panO: rtOsc(o.pan) });
+const RT_YO = rtLook({ piel: '#e0a878', cam: '#73e2a7', pan: '#14503c', pelo: '#2b2118', zap: '#ffffff', est: 0, cinta: '#ffffff' });
+const RT_FAN = rtLook({ piel: '#ffffff', cam: '#ffffff', pan: '#ffffff', pelo: '#ffffff', zap: '#ffffff', est: 0 });   // el fantasma de tu récord
+const RT_LOOK = [
+  { piel: '#f1c6a0', cam: '#67d4f0', pan: '#1f4f73', pelo: '#6b4423', zap: '#ffffff', est: 1 },
+  { piel: '#8d5a3c', cam: '#ff8a5c', pan: '#5a2413', pelo: '#1c1410', zap: '#ffe9a8', est: 2 },
+  { piel: '#f0c39e', cam: '#ffd166', pan: '#6b4a00', pelo: '#c2452d', zap: '#ffffff', est: 3 },
+  { piel: '#c98d62', cam: '#b48cff', pan: '#3a2670', pelo: '#22180f', zap: '#ffffff', est: 4 },
+  { piel: '#6e4530', cam: '#ff5a6e', pan: '#5a0f1c', pelo: '#eef0f5', zap: '#ffd166', est: 5, gafas: 1 }].map(rtLook);
+// una postura: [inclinación, muslo 1, rodilla 1, muslo 2, rodilla 2, brazo 1, codo 1, brazo 2, codo 2, salto]. Ángulos desde la vertical hacia abajo; positivo = hacia delante
+const RT_POSE = {
+  pie: [.06, .1, .1, -.1, .06, .18, .35, -.18, .25, 0],
+  marcas: [1.25, 1.15, 2.05, .25, 1.95, .12, 0, -.05, 0, 0],
+  listos: [1.6, .95, 1.45, 0, 1, .1, 0, -.05, 0, 0],
+  gana: [-.1, .14, .1, -.14, .08, 2.2, .3, -2.25, -.3, 0],
+  pierde: [.75, .18, .3, -.1, .25, .45, .1, .3, .1, 0],
+  nula: [.1, .15, .1, -.1, .1, 1.3, 1.9, -.25, .9, 0] };
+const rtZancada = (ph, u) => { const s = Math.sin(ph), c = Math.cos(ph);   // la carrera: muy inclinado al salir de los tacos, más erguido después
+  return [.85 - .5 * u, .95 * s + .25, .25 + 1.45 * Math.max(0, c), -.95 * s + .25, .25 + 1.45 * Math.max(0, -c), -s, 1.5, s, 1.5, 2.2 * Math.abs(c)]; };
+const rtSeg = (g, x1, y1, x2, y2, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+function rtCabeza(g, lk, cara = 0, vel = 0) {   // centrada en 0,0, mirando a la derecha. cara: 0 seria, 1 contenta, 2 triste
+  const R = 5.6; g.lineCap = 'round';
+  if (lk.est === 2) { g.fillStyle = lk.pelo; g.beginPath(); g.arc(-1.2, -1.8, 7.8, 0, 7); g.fill(); }
+  if (lk.est === 1) { g.strokeStyle = lk.pelo; g.lineWidth = 3; g.beginPath(); g.moveTo(-4.6, -2); g.quadraticCurveTo(-9 - vel * 2, -3 - vel * 2, -11.5 - vel * 1.5, 2.5 - vel * 4); g.stroke(); }
+  g.fillStyle = lk.piel; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill();
+  g.fillStyle = lk.est === 4 ? lk.cam : lk.pelo;
+  if (lk.est !== 5) { g.beginPath(); g.arc(-.5, -.6, R + .5, Math.PI * .92, Math.PI * 1.86); g.closePath(); g.fill(); }
+  if (lk.est === 3) { g.beginPath(); for (const [a, b] of [[-4.5, -4], [-1.5, -5.2], [1.6, -5]]) { g.moveTo(a - 1.6, b + 1.2); g.lineTo(a - .4, b - 4.2); g.lineTo(a + 1.8, b + 1); } g.fill(); }
+  if (lk.est === 4) rtSeg(g, -4.6, -2.6, -9.2, -1.6, 2.2, lk.cam);
+  if (lk.est === 5) { g.beginPath(); g.moveTo(-5.2, -2.4); g.quadraticCurveTo(-1, -11.5, 4.4, -4); g.quadraticCurveTo(0, -6.6, -5.2, -2.4); g.fill(); }
+  if (lk.cinta) rtSeg(g, -5.3, -2.2, 5, -2.9, 1.7, lk.cinta);
+  if (lk.gafas) rtSeg(g, .6, -.9, 5.2, -1.1, 2.4, '#11151a');
+  else { g.fillStyle = '#1c1612'; g.beginPath(); g.arc(2.7, -.5, .95, 0, 7); g.fill(); }
+  g.strokeStyle = '#1c1612'; g.lineWidth = .9; g.beginPath();
+  if (cara === 1) g.arc(2.6, 1.6, 1.9, .15, 2.2); else if (cara === 2) g.arc(3, 4, 1.7, -2.3, -.9); else { g.moveTo(2.6, 2.6); g.lineTo(4.4, 2.5); }
+  g.stroke();
+}
+function rtFig(g, x, y, s, lk, P, cara = 0, vel = 0) {   // un corredor de perfil con los pies en (x, y)
+  const [L, a1, k1, a2, k2, b1, e1, b2, e2, salto] = P, MU = 11, PI = 11, TR = 13, BR = 7.5, AN = 7;
+  const pierna = (a, k) => { const kx = MU * Math.sin(a), ky = MU * Math.cos(a), f = a - k; return [kx, ky, kx + PI * Math.sin(f), ky + PI * Math.cos(f)]; };
+  const p1 = pierna(a1, k1), p2 = pierna(a2, k2), base = Math.max(p1[1], p1[3], p2[1], p2[3]), hx = TR * Math.sin(L), hy = -TR * Math.cos(L);
+  const pata = (p, piel, pan) => { rtSeg(g, 0, 0, p[0], p[1], 4.6, piel); rtSeg(g, 0, 0, p[0] * .6, p[1] * .6, 5.8, pan); rtSeg(g, p[0], p[1], p[2], p[3], 3.8, piel); rtSeg(g, p[2], p[3] - .6, p[2] + 3.2, p[3] - .3, 3.6, lk.zap); };
+  const brazo = (b, e, piel) => { const cx = hx + BR * Math.sin(b), cy = hy + BR * Math.cos(b), f = b + e; rtSeg(g, hx, hy, cx, cy, 3.4, piel); rtSeg(g, cx, cy, cx + AN * Math.sin(f), cy + AN * Math.cos(f), 3, piel); };
+  g.save(); g.translate(x, y - (base + salto) * s - 2 * s); g.scale(s, s); g.lineCap = 'round';
+  brazo(b2, e2, lk.pielO); pata(p2, lk.pielO, lk.panO);
+  rtSeg(g, 0, 0, hx, hy, 7.2, lk.cam);
+  pata(p1, lk.piel, lk.pan); brazo(b1, e1, lk.piel);
+  const c = L * .55; g.translate(hx + 7.4 * Math.sin(c), hy - 7.4 * Math.cos(c)); rtCabeza(g, lk, cara, vel);
+  g.restore();
+}
+// --- la carrera ---
+const RT_DUR = matchMedia('(prefers-reduced-motion: reduce)').matches ? 60 : 1150, RT_QUIETO = RT_DUR < 100;
+function rtCarrera() {   // los corredores, en la salida. t = su tiempo de reacción en ms (el tuyo se sabe al tocar)
+  const k = Math.min(RT.times.length, 4), rec = rtMio();
+  const c = (q, lane, s, lk, nom, t) => ({ q, lane, s, lk, nom, t, p: 0, e: 1, t0: 0, ph: lane * 1.7, P: RT_POSE.pie.slice(), fin: 0, u: 0 });
+  RT.k = k; RT.tmin = null; RT.falsa = false; RT.fiesta = 0; RT.fx = [];
+  RT.cor = [...(rec ? [c('fan', 0, 1.3, RT_FAN, 'Tu récord', rec.m)] : []), c('riv', 1, 1.45, RT_LOOK[k], RT_RIV[k][0], RT.rv || null), c('yo', 2, 1.6, RT_YO, 'Tú', null)];
+}
+const rtDe = q => RT.cor.find(c => c.q === q);
+function rtPaso(now, dt) {   // mueve a los corredores; devuelve true cuando ya no hay nada que animar
+  let vivo = false; const st = RT.st, corre = RT.t0 > 0 && (['go', 'res', 'fin'].includes(st) || st === 'nula' && !RT.falsa), t = now / 1000;   // en una salida nula nadie corre
+  for (const c of RT.cor) {
+    if (corre && !c.t0 && c.t != null && !(st === 'nula' && c.q === 'yo') && now - RT.t0 >= c.t) {   // sale de los tacos cuando le toca: el rival, a su tiempo; tú, al tocar
+      c.t0 = now; RT.tmin ??= c.t; c.e = Math.max(.25, 1 - (c.t - RT.tmin) * .004);   // el primero llega a la meta; cada 10 ms de retraso, un 4 % de pista
+      for (let i = 0; i < 5; i++) RT.fx.push({ k: 0, c, dx: -6 - i * 3, dy: -2 - (i % 3) * 3, v: .5 + i * .06, n: 0 });
+    }
+    let T, sp = 16, pObj = c.p, vaiven = false;   // vaiven: el festejo y el rebote de espera no cuentan como «algo por animar» (duran lo que dura la calma)
+    if (c.t0 && c.u < 1) {
+      c.u = Math.min(1, (now - c.t0) / RT_DUR); c.p = c.e * c.u * c.u * (3 - 2 * c.u); c.ph += dt * (11 + 13 * c.u); T = rtZancada(c.ph, c.u); sp = 26; vivo = true;
+      if (c.u >= 1) { c.fin = now; if (c.q === 'yo' && RT.gan.at(-1) && !RT_QUIETO) { RT.fiesta = 1; for (let i = 0; i < 26; i++) RT.fx.push({ k: 1, x: .5 + (i % 13 - 6) * .07, y: 30 + (i % 5) * 6, vx: (i % 7 - 3) * 14, vy: -30 - (i * 37 % 50), col: ['#73e2a7', '#ffd166', '#67d4f0', '#ff8a5c', '#ffffff'][i % 5], n: 0, g: i * .4 }); } }
+    } else if (c.fin) {
+      const gano = st !== 'nula' && !!RT.gan.at(-1), feliz = c.q === 'yo' ? gano : c.q === 'riv' && !gano;   // sin tocar en 2 s (nula), el rival llegó solo
+      T = c.q === 'fan' ? RT_POSE.pie : feliz ? RT_POSE.gana.map((v, i) => i === 9 && !RT_QUIETO ? 4 * Math.abs(Math.sin(t * 7 + c.lane)) : v) : RT_POSE.pierde; c.cara = c.q === 'fan' ? 0 : feliz ? 1 : 2; vaiven = feliz && c.q !== 'fan';
+    } else if (st === 'marks') T = RT_POSE.marcas;
+    else if (st === 'set' || st === 'go' || (st === 'res' || st === 'fin') && !c.t0) T = RT_POSE.listos;
+    else if (st === 'nula' && c.q === 'yo') { T = RT.falsa ? RT_POSE.nula : RT_POSE.pierde; pObj = RT.falsa ? .09 : 0; c.cara = 2; }
+    else { T = RT_QUIETO ? RT_POSE.pie : RT_POSE.pie.map((v, i) => i === 9 ? 1.3 * Math.abs(Math.sin(t * 3.2 + c.lane * 1.3)) : i === 5 || i === 7 ? v + .12 * Math.sin(t * 3.2 + c.lane) : v); c.cara = 0; vaiven = true; }
+    if (!c.t0) { c.p += (pObj - c.p) * Math.min(1, dt * 9); if (Math.abs(pObj - c.p) > .002) vivo = true; }
+    const f = Math.min(1, dt * sp); let d = 0;
+    for (let i = 0; i < 10; i++) { const x = T[i] - c.P[i]; c.P[i] += x * f; d = Math.max(d, Math.abs(x)); }
+    if (d > (vaiven ? .5 : .012)) vivo = true;
+  }
+  for (const p of RT.fx) { p.n += dt; if (p.k === 1) { p.vy += 190 * dt; p.x += p.vx * dt / 300; p.y += p.vy * dt; } }
+  RT.fx = RT.fx.filter(p => p.n < (p.k === 1 ? 1.6 : p.v)); if (RT.fx.length) vivo = true;
+  if (RT.fiesta > 0) { RT.fiesta = Math.max(0, RT.fiesta - dt * .35); vivo = true; }
+  if (st === 'go' || corre && RT.cor.some(c => !c.t0 && c.t != null && !(st === 'nula' && c.q === 'yo'))) vivo = true;   // alguien está por salir
+  const calma = ['idle', 'res', 'fin', 'nula'].includes(st) && !RT_QUIETO && now < RT.viva;   // el rebote de espera, solo un rato después de cada toque
+  return !vivo && !calma;
+}
+function rtDibuja(now) {
+  const cv = $('#rtEsc'), W = cv.clientWidth, H = 214; if (!W) return;
+  const dpr = Math.min(2, devicePixelRatio || 1); if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const g = cv.getContext('2d'), Y0 = 88, CAR = 42, X0 = 56, X1 = W - 44, t = now / 1000, st = RT.st;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); g.lineCap = 'round';
+  // la grada: una franja translúcida (el color de la zona se ve a través) con público que salta cuando ganas
+  g.fillStyle = 'rgba(6,10,10,.26)'; g.beginPath(); g.moveTo(0, Y0 - 10); g.lineTo(0, 36); g.quadraticCurveTo(W / 2, 12, W, 36); g.lineTo(W, Y0 - 10); g.fill();
+  const PUB = ['#f3f7f5', '#ffd166', '#67d4f0', '#ff8a5c', '#b48cff', '#73e2a7'];
+  for (let f = 0; f < 3; f++) for (let i = 0, n = Math.floor(W / 12); i <= n; i++) {
+    const h = (i * 7 + f * 13) % 11, y = 38 + f * 13 + 6 - Math.sin(Math.PI * i / n) * 11 * (1 - f * .25) - (RT.fiesta > 0 ? RT.fiesta * 4 * Math.abs(Math.sin(t * 9 + h)) : 0);
+    g.globalAlpha = .55 + (h % 3) * .12; g.fillStyle = PUB[h % 6]; g.beginPath(); g.arc(i * 12 + (f % 2) * 6, y, 3.7, 0, 7); g.fill(); g.fillRect(i * 12 + (f % 2) * 6 - 3.2, y + 3, 6.4, 6);   // cabeza y hombros
+  }
+  g.globalAlpha = 1;
+  // la valla, con el nombre de la app
+  g.fillStyle = '#0d1917'; g.fillRect(0, Y0 - 12, W, 12); g.font = '700 8px Inter, system-ui, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center';
+  for (let x = 34, i = 0; x < W; x += 84, i++) { g.fillStyle = i % 2 ? '#67d4f0' : '#73e2a7'; g.fillText('ÍMPETU', x, Y0 - 5.6); }
+  // la pista: tres carriles, la línea de salida y la meta a cuadros
+  g.fillStyle = '#c9573f'; g.fillRect(0, Y0, W, H - Y0); g.fillStyle = 'rgba(255,255,255,.06)'; for (let x = (W % 46) - 46; x < W; x += 46) g.fillRect(x, Y0, 23, H - Y0);
+  g.fillStyle = 'rgba(255,255,255,.9)'; for (let i = 0; i <= 3; i++) g.fillRect(0, Y0 + i * CAR - (i === 3 ? 2 : 1), W, 2);
+  g.fillRect(X0 + 15, Y0, 3, H - Y0);
+  for (let y = Y0, j = 0; y < H; y += 5, j++) for (let i = 0; i < 2; i++) { g.fillStyle = (i + j) % 2 ? '#14181a' : '#ffffff'; g.fillRect(X1 + 12 + i * 5, y, 5, 5); }
+  // el nombre de cada corredor, pintado en su carril
+  g.font = '800 10px Inter, system-ui, sans-serif'; g.textAlign = 'left';
+  for (const c of RT.cor) { g.fillStyle = c.q === 'yo' ? '#d9ffe9' : c.q === 'fan' ? '#ffe9a8' : '#ffffff'; g.globalAlpha = c.q === 'yo' ? 1 : .8; g.fillText(typeof T === 'function' ? T(c.nom) : c.nom, X0 + 48, Y0 + CAR * (c.lane + 1) - 9); }
+  g.globalAlpha = 1; g.textAlign = 'center';
+  if (RT.falsa) { const x = W - 22, y = Y0 + 2; rtSeg(g, x, y, x, y - 40, 2.4, '#f3f7f5'); g.fillStyle = '#ff4d4d'; g.beginPath(); g.moveTo(x - 1, y - 40); g.lineTo(x - 22, y - 33 + Math.sin(t * 8) * 2); g.lineTo(x - 1, y - 25); g.fill(); }   // bandera roja: salida nula
+  // los corredores, del carril del fondo al de delante
+  for (const c of RT.cor) {
+    const x = X0 + c.p * (X1 - X0), y = Y0 + CAR * (c.lane + 1) - 9, corre = c.t0 && c.u < 1, vel = corre ? c.u : 0;
+    g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x + 2, y + 1.5, 11 * c.s, 2.6 * c.s, 0, 0, 7); g.fill();
+    if (!c.t0 && ['marks', 'set', 'go', 'res', 'fin'].includes(st) || st === 'nula' && !c.t0 && !RT.falsa) { g.fillStyle = '#2a3136'; g.beginPath(); g.moveTo(x - 15 * c.s, y + 1); g.lineTo(x - 6 * c.s, y + 1); g.lineTo(x - 7 * c.s, y - 6 * c.s); g.fill(); g.beginPath(); g.moveTo(x - 6 * c.s, y + 1); g.lineTo(x + 3 * c.s, y + 1); g.lineTo(x + 2 * c.s, y - 5 * c.s); g.fill(); }   // los tacos de salida
+    if (corre) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1.8; for (let i = 0; i < 3; i++) { const yy = y - (12 + i * 9) * c.s, l = (12 + ((i * 5 + c.lane * 3) % 9)) * vel, xx = x - (13 + i * 3) * c.s; g.beginPath(); g.moveTo(xx, yy); g.lineTo(xx - l, yy); g.stroke(); } }
+    if (c.q === 'fan') { g.globalAlpha = .45; rtFig(g, x, y, c.s, c.lk, c.P, 0, vel); g.globalAlpha = 1; } else rtFig(g, x, y, c.s, c.lk, c.P, c.cara || 0, vel);
+    if (c.q === 'yo' && !corre) { const alto = (c.P[0] > 1 ? 30 : 52) * c.s + (c.P[9] || 0) * c.s + 8 + (RT_QUIETO ? 0 : 2 * Math.sin(t * 5)), mx = x + (c.P[0] > 1 ? 14 : 2); g.fillStyle = '#d9ffe9'; g.beginPath(); g.moveTo(mx - 5, y - alto - 7); g.lineTo(mx + 5, y - alto - 7); g.lineTo(mx, y - alto); g.fill(); }   // la flecha que te señala
+  }
+  for (const p of RT.fx) {
+    if (p.k === 1) { g.globalAlpha = Math.max(0, 1 - p.n / 1.6); g.fillStyle = p.col; g.save(); g.translate(p.x * W, p.y); g.rotate(p.n * 9 + p.g); g.fillRect(-2, -1.2, 4, 2.4); g.restore(); }
+    else { const c = p.c, x = X0 + (p.dx - p.n * 26) * c.s, y = Y0 + CAR * (c.lane + 1) - 9 + (p.dy - p.n * 8) * c.s, u = p.n / p.v; g.globalAlpha = .55 * (1 - u); g.fillStyle = '#f0e2d6'; g.beginPath(); g.arc(x, y, (2 + u * 5) * c.s, 0, 7); g.fill(); }   // polvo al salir de los tacos
+  }
+  g.globalAlpha = 1;
+}
+function rtCaras() {   // los cinco rivales, arriba: ganado, perdido, el de ahora y los que faltan
+  const cv = $('#rtMed'), dpr = Math.min(2, devicePixelRatio || 1), W = 140, H = 28; if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  const g = cv.getContext('2d'), n = RT.gan.length, hecha = RT.st === 'res' || RT.st === 'fin', k = hecha ? n - 1 : Math.min(n, 4);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  RT_LOOK.forEach((lk, i) => {
+    const x = 14 + i * 28, ya = i < n, col = ya ? (RT.gan[i] ? '#3ecf8e' : '#ff6b6b') : i === k && RT.st !== 'fin' ? '#ffd166' : 'rgba(140,160,152,.5)';
+    g.globalAlpha = ya || i === k ? 1 : .62; g.fillStyle = 'rgba(20,30,28,.55)'; g.beginPath(); g.arc(x, 14, 12, 0, 7); g.fill();
+    g.save(); g.beginPath(); g.arc(x, 14, 12, 0, 7); g.clip(); g.translate(x - .5, 16.5); g.scale(1.5, 1.5); rtSeg(g, -1, 9, -1, 7, 9, lk.cam); rtCabeza(g, lk, ya ? (RT.gan[i] ? 2 : 1) : 0); g.restore();
+    g.globalAlpha = 1; g.strokeStyle = col; g.lineWidth = i === k || ya ? 2.2 : 1.4; g.beginPath(); g.arc(x, 14, 12, 0, 7); g.stroke();
+  });
+}
+function rtCuadro(now) {
+  RT.raf = 0; const dt = Math.min(.05, RT.ult ? (now - RT.ult) / 1000 : .016); RT.ult = now;
+  const quieto = rtPaso(now, dt); rtDibuja(now);
+  if (!quieto && RT.vis && !document.hidden) RT.raf = requestAnimationFrame(rtCuadro); else RT.ult = 0;
+}
+function rtAnima(rato = 10000) { RT.viva = performance.now() + rato; if (!RT.raf) RT.raf = requestAnimationFrame(rtCuadro); }
+
 function rtTxt(msg, sub = '', pie = '') { $('#rtPad').dataset.st = RT.st; $('#rtMsg').textContent = msg; $('#rtSub').textContent = sub; $('#rtPie').textContent = pie; }   // lo mínimo: es lo único que se toca al dar la señal
 function rtCifras() {
   const ts = RT.times, n = ts.length, rec = rtMio(), hecha = RT.st === 'res' || RT.st === 'fin';
@@ -4619,39 +4773,36 @@ function rtCifras() {
   $('#oRtRec').textContent = rec ? rec.m + ' ms' : '—';
   $('#rtRon').textContent = RT.st === 'fin' ? 'Fin del duelo' : ['Carrera 1 de 5', 'Carrera 2 de 5', 'Carrera 3 de 5', 'Semifinal', 'Final'][hecha ? n - 1 : Math.min(n, 4)];
   $('#rtRivN').textContent = RT_RIV[hecha ? n - 1 : Math.min(n, 4)][0];   // el rival de la carrera en juego (o de la que acaba de correrse)
-  [...$('#rtMed').children].forEach((x, i) => { x.className = i < RT.gan.length ? (RT.gan[i] ? 'si' : 'no') : ''; });
-  if (!hecha) $('#rtFan').classList.toggle('hide', !rec);   // el carril del récord se decide al empezar la carrera: no aparece de golpe al guardarse el primero
+  rtCaras();
   const hi = rec?.h || []; $('#rtHist').classList.toggle('hide', hi.length < 2);
   if (hi.length >= 2) $('#rtHist').textContent = `Tus últimos duelos (promedio): ${hi.join(' · ')} ms`;
 }
 function rtPinta(msg, sub, pie) { rtTxt(msg, sub, pie); rtCifras(); }
-function rtPista(yo = 0, riv = 0, fan = 0) { [['.yo', yo], ['.riv', riv], ['.fan', fan]].forEach(([c, p]) => $(`#rtPad .rtCarril${c} .rtCorr`).style.setProperty('--p', p)); }
 function rtNueva() { RT.times = []; RT.gan = []; RT.aid = athlete().id; $('#rtFin').classList.add('hide'); }
-function rtNula(msg, sub) {
-  clearTimeout(RT.timer); RT.st = 'nula'; RT.hasta = performance.now() + 350; rtPista();
-  rtPinta(msg, sub, 'No cuenta · toca para repetir la salida'); sonido('error'); navigator.vibrate?.(120);
+function rtNula(msg, sub, falsa) {
+  clearTimeout(RT.timer); RT.st = 'nula'; RT.hasta = performance.now() + 350; RT.falsa = !!falsa;
+  rtPinta(msg, sub, 'No cuenta · toca para repetir la salida'); sonido('error'); navigator.vibrate?.(120); rtAnima();
 }
 function rtSale() {   // «A tus marcas», «Listos…» (espera al azar) y la señal
   const k = RT.times.length;
   RT.rv = RT_RIV[k][1] + Math.round(Math.random() * 40 - 20);   // el rival ya tiene su tiempo antes de la señal: no depende del tuyo
-  RT.st = 'marks'; RT.t0 = 0; rtPista(); rtPinta('A tus marcas', '', 'Espera el verde…'); sonido('marca');
+  RT.st = 'marks'; RT.t0 = 0; rtCarrera(); rtPinta('A tus marcas', '', 'Espera el verde…'); sonido('marca'); rtAnima();
   const r = $('#rtPad').getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 100) $('#rtPad').scrollIntoView({ block: 'center', behavior: 'smooth' });   // la pista entera a la vista (abajo están la barra y el botón «+»), antes de la señal
   RT.timer = setTimeout(() => {
-    RT.st = 'set'; rtTxt('Listos…', '', 'Espera el verde…');
+    RT.st = 'set'; rtTxt('Listos…', '', 'Espera el verde…'); rtAnima();   // se agachan y el dibujo se queda quieto hasta la señal
     RT.timer = setTimeout(() => {
-      RT.st = 'go'; rtTxt('¡YA!', '', '¡Toca!'); requestAnimationFrame(() => RT.t0 = performance.now());
+      RT.st = 'go'; rtTxt('¡YA!', '', '¡Toca!'); requestAnimationFrame(() => RT.t0 = performance.now()); rtAnima();
       RT.timer = setTimeout(() => { if (RT.st === 'go') rtNula('Te quedaste en la salida', 'Pasaron 2 segundos sin tocar.'); }, RT_MAX + 50);
     }, 1500 + Math.random() * 2500);
   }, 900);
 }
-function rtLlega(ms) {   // un toque válido: el tiempo cuenta y se corre la carrera
-  const k = RT.times.length, [nom] = RT_RIV[k], rv = RT.rv, rec = rtMio(), gana = ms <= rv;
+function rtLlega(ms) {   // un toque válido: el tiempo cuenta y tu corredor sale de los tacos
+  const k = RT.times.length, [nom] = RT_RIV[k], rv = RT.rv, gana = ms <= rv;
   RT.times.push(ms); RT.gan.push(gana); RT.st = RT.times.length >= 5 ? 'fin' : 'res'; RT.hasta = performance.now() + 600;
-  const ts = [ms, rv, ...(rec ? [rec.m] : [])], t1 = Math.min(...ts), p = t => Math.max(.25, 1 - (t - t1) * .004);   // el primero llega a la meta; cada 10 ms de retraso, un 4 % de pista
+  rtDe('yo').t = ms;
   rtPinta(`${ms} ms`, gana ? (ms === rv ? `Empate con ${nom}: la carrera es tuya` : `Le ganaste a ${nom} por ${rv - ms} ms`) : `${nom} te ganó por ${ms - rv} ms`,
     RT.st === 'fin' ? 'Toca para jugar otro duelo' : 'Toca para la siguiente carrera');
-  $('#rtPad').offsetWidth; rtPista(p(ms), p(rv), rec ? p(rec.m) : 0);   // desde la salida, con la transición del estado nuevo
-  sonido('despegue'); setTimeout(() => sonido(gana ? 'marcaDespegue' : 'marcaAterrizaje'), 380);
+  sonido('despegue'); setTimeout(() => sonido(gana ? 'marcaDespegue' : 'marcaAterrizaje'), 380); rtAnima();
   if (RT.st === 'fin') rtFin();
 }
 function rtFin() {   // medalla, promedio y récord (el récord se guarda solo en este teléfono)
@@ -4669,10 +4820,10 @@ function rtFin() {   // medalla, promedio y récord (el récord se guarda solo e
 function rtToca(e) {
   e.preventDefault();
   const n0 = performance.now(), t = e.timeStamp > 0 && e.timeStamp <= n0 && n0 - e.timeStamp < 250 ? e.timeStamp : n0;   // la hora del toque que da el teléfono; si no es fiable, la de ahora
-  if (RT.st === 'marks' || RT.st === 'set') return rtNula('Salida nula', 'Tocaste antes del verde.');
+  if (RT.st === 'marks' || RT.st === 'set') return rtNula('Salida nula', 'Tocaste antes del verde.', true);
   if (RT.st === 'go') {
     clearTimeout(RT.timer);
-    if (!RT.t0 || t - RT.t0 < RT_MIN) return rtNula('Salida nula', 'Menos de 100 ms: te adelantaste a la señal.');
+    if (!RT.t0 || t - RT.t0 < RT_MIN) return rtNula('Salida nula', 'Menos de 100 ms: te adelantaste a la señal.', true);
     if (t - RT.t0 > RT_MAX) return rtNula('Te quedaste en la salida', 'Pasaron 2 segundos sin tocar.');
     return rtLlega(Math.round(t - RT.t0));
   }
@@ -4682,10 +4833,13 @@ function rtToca(e) {
 }
 function rtAtl() {   // al cambiar de atleta: su récord y un duelo nuevo (si no hay una salida en marcha)
   if (RT.aid === athlete().id || ['marks', 'set', 'go'].includes(RT.st)) return;
-  rtNueva(); RT.st = 'idle'; rtPista(); rtPinta('Toca aquí para empezar');
+  rtNueva(); RT.st = 'idle'; RT.rv = 0; RT.t0 = 0; rtCarrera(); rtPinta('Toca aquí para empezar'); rtAnima();
 }
 $('#rtPad').addEventListener('pointerdown', rtToca);
 $('#rtPad').addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) rtToca(e); });
+if (typeof IntersectionObserver === 'function') { RT.vis = false; new IntersectionObserver(es => { RT.vis = es.some(x => x.isIntersecting); if (!RT.vis) return; if (!RT.cor.length) rtAtl(); rtAnima(); }).observe($('#rtPad')); }   // solo se anima a la vista; la primera vez coloca a los corredores
+document.addEventListener('visibilitychange', () => { if (!document.hidden && RT.vis) rtAnima(3000); });
+addEventListener('resize', () => { if (RT.vis && !['set', 'go'].includes(RT.st)) rtAnima(1000); });
 
 // ---------- pitidos para Course Navette y Yo-Yo IR1 ----------
 // Cada evento termina con un pitido: { s: duración, run, stage/level, k/n (ida dentro de la etapa), dist acumulada al acabarlo }
