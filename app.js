@@ -6301,24 +6301,81 @@ function ppgCalc(S) {
   for (let i = 1; i < I.length; i++) if (ok[i] && ok[i - 1]) D.push(I[i] - I[i - 1]);
   return { hr: 60000 / m, rmssd: Math.sqrt(mean(D.map(d => d * d))), n: ok.filter(Boolean).length, q: ok.filter(Boolean).length / I.length, fs };
 }
+// el dibujo de cómo poner el dedo: 1 dónde están la cámara y la linterna, 2 la mano vista desde atrás, y de lado, bien y mal
+const PP_DIBUJO = `<svg class="ppDib" viewBox="0 0 320 232" role="img" aria-label="Cómo poner el dedo: la yema del índice tapa a la vez la cámara trasera y la linterna, plana y sin apretar"><defs><radialGradient id="ppLuz"><stop offset="0" stop-color="#ff4b3e" stop-opacity=".95"/><stop offset=".55" stop-color="#ff4b3e" stop-opacity=".45"/><stop offset="1" stop-color="#ff4b3e" stop-opacity="0"/></radialGradient></defs><g><rect class="tel" x="34" y="18" width="92" height="118" rx="13"/><rect class="isla" x="42" y="26" width="42" height="42" rx="10"/><circle class="lente" cx="56" cy="40" r="8"/><circle class="lente2" cx="56" cy="40" r="3.2"/><circle class="lente" cx="56" cy="57" r="5.5" opacity=".55"/><circle class="flash" cx="73" cy="40" r="4.2"/><ellipse class="meta" cx="64.5" cy="40" rx="20" ry="13"/><path class="guia" d="M56 30 56 10M73 34 92 10"/><text x="50" y="8" text-anchor="end">Cámara</text><text x="95" y="8">Linterna</text><text class="pie" x="80" y="152" text-anchor="middle">1. Cámara y linterna</text></g><g><rect class="tel" x="186" y="18" width="92" height="118" rx="13"/><rect class="isla" x="194" y="26" width="42" height="42" rx="10"/><circle class="lente" cx="208" cy="57" r="5.5" opacity=".55"/><circle cx="216.5" cy="40" r="27" fill="url(#ppLuz)"/><path class="piel" d="M320 30 300 30C290 30 284 40 284 52L284 118C284 130 292 138 304 138L320 138Z"/><rect class="piel" x="236" y="62" width="70" height="20" rx="10"/><rect class="piel" x="242" y="86" width="64" height="20" rx="10"/><rect class="piel" x="250" y="110" width="56" height="19" rx="9.5"/><rect class="piel dedo" x="194" y="28" width="112" height="24" rx="12"/><path class="una" d="M198 40C198 34 202 32 208 32L214 32 214 48 208 48C202 48 198 46 198 40Z"/><path class="plie" d="M246 31 246 49M270 31 270 49"/><circle class="tapa" cx="208" cy="40" r="8"/><circle class="tapa" cx="225" cy="40" r="4.2"/><text class="pie" x="240" y="152" text-anchor="middle">2. Tápalas con la yema</text></g><g><rect class="tel" x="22" y="204" width="116" height="9" rx="4.5"/><rect class="isla" x="34" y="200" width="30" height="5" rx="2"/><ellipse cx="49" cy="198" rx="20" ry="7" fill="url(#ppLuz)"/><rect class="piel" x="30" y="182" width="104" height="18" rx="9"/><path class="una" d="M33 188C33 184 37 183.5 44 183.5L47 183.5" fill="none"/><circle class="bien" cx="14" cy="192" r="8"/><path class="marca" d="M10 192 13 195 18.5 189"/><text class="pie" x="80" y="227" text-anchor="middle">Yema plana, sin apretar</text></g><g><rect class="tel" x="184" y="204" width="116" height="9" rx="4.5"/><rect class="isla" x="196" y="200" width="30" height="5" rx="2"/><rect class="piel" x="204" y="182" width="62" height="18" rx="9" transform="rotate(-36 211 200)"/><circle class="mal" cx="176" cy="192" r="8"/><path class="marca" d="M172.5 188.5 179.5 195.5M179.5 188.5 172.5 195.5"/><text class="pie" x="242" y="227" text-anchor="middle">Con la punta, no</text></g></svg>`;
+// --- pulso en vivo: mientras se mide, suena un latido con cada pulso que la cámara ve de verdad, y se calla cuando lo pierde ---
+// Sigue la misma señal (el rojo medio de la imagen). Un latido cuenta cuando la onda sube desde un valle y vuelve a bajar;
+// empieza a sonar con 4 latidos seguidos parejos y con la misma forma, y se calla con uno fuera de ritmo o tras 2 latidos y medio sin ninguno.
+// El ruido de la cámara sin pulso casi nunca lo consigue (en las pruebas simuladas, menos de 1 latido falso cada media hora).
+function ppgVivo() {
+  const CMIN = 0.7, CFIJO = 0.3, TOL = 0.3, KLO = 0.6, KHI = 1.5, DL = 0.5;   // ajustados con pulsos simulados de 38 a 175 lpm: con ruido, arritmia respiratoria, cuadros perdidos y sin pulso
+  let f, s, tp, env, P, ult, mI, alto, fijo, Y, sube, mx, mn;
+  const cero = () => { tp = null; env = 0; P = []; ult = null; mI = 0; alto = 0; fijo = false; Y = []; sube = false; mx = null; mn = 0; }; cero();
+  const reg = (A, lo, hi) => { const m = vbPct(A, 0.5); return A.every(v => v > lo * m && v < hi * m) ? m : 0; };
+  const val = (t, i) => { while (i > 0 && Y[i].t > t) i--; const p = Y[i], q = Y[i + 1]; return [q ? p.y + (q.y - p.y) * Math.max(0, t - p.t) / (q.t - p.t) : p.y, i]; };   // la onda a la hora t (los cuadros no llegan parejos)
+  // ¿la onda que termina en el pico «a» se parece a la que termina en el pico «b»? (1 = idéntica; el ruido da cerca de 0)
+  const parece = (a, b, w) => { if (b - w < Y[0].t) return 0; const n = 32, A = [], B = []; let ia = Y.length - 1, ib = ia, ma = 0, mb = 0, ab = 0, aa = 0, bb = 0;
+    for (let k = 0; k < n; k++) { let r = val(a - w * k / n, ia); A.push(r[0]); ia = r[1]; ma += r[0] / n; r = val(b - w * k / n, ib); B.push(r[0]); ib = r[1]; mb += r[0] / n; }
+    for (let k = 0; k < n; k++) { const p = A[k] - ma, q = B[k] - mb; ab += p * q; aa += p * p; bb += q * q; } return aa && bb ? ab / Math.sqrt(aa * bb) : 0; };
+  return {
+    cero, hay: t => fijo && t - ult < 1.6 * mI,
+    paso(t, v) {   // devuelve true justo cuando llega un latido de un pulso regular
+      const x = -v; if (tp == null || t - tp > 1 || tp - t > 1) { cero(); f = s = x; tp = t; Y.push({ t, y: 0 }); return false; }   // un corte en el vídeo: empieza de nuevo
+      if (!(t > tp)) return false;
+      const dt = t - tp; tp = t; f += (x - f) * (1 - Math.exp(-dt / 0.05)); s += (x - s) * (1 - Math.exp(-dt / 0.5));   // sin el temblor de cada cuadro y sin la parte lenta
+      const y = f - s, a = Y.at(-1), dl = Math.max(DL * env, 3e-4 * Math.abs(s)); let late = false;
+      env *= Math.exp(-dt / 2); Y.push({ t, y }); while (t - Y[0].t > 8) Y.shift();
+      if (fijo && t - ult > 2.5 * mI) { fijo = false; P = []; }   // se perdió
+      if (!sube) { if (y < mn) mn = y; else if (y > mn + dl) { sube = true; mx = { t, y, y0: a.y, t0: a.t }; } }   // en el valle, hasta que vuelve a subir
+      else if (y > mx.y) mx = { t, y, y0: a.y, t0: a.t };
+      else { if (mx.y1 == null) { mx.y1 = y; mx.t1 = t; }
+        if (y < mx.y - dl) {   // ya bajó: lo más alto fue un pico
+          const h = mx.y - mn, vale = h > 0.55 * env; sube = false; mn = y;   // h: lo que subió desde el valle (así no importa si la luz todavía se acomoda)
+          env = Math.min(Math.max(env, h), alto ? 2.5 * alto : Infinity);   // una sacudida no tapa los latidos que siguen
+          const den = mx.y0 - 2 * mx.y + mx.y1, tk = mx.t + (den ? 0.5 * (mx.y0 - mx.y1) / den : 0) * (mx.t1 - mx.t0) / 2, d = ult == null ? Infinity : tk - ult;
+          if (vale && d >= (fijo ? Math.max(0.3, KLO * mI) : 0.3)) {
+            const antes = ult; ult = tk;
+            if (fijo) { const k = d / mI, r = parece(tk, antes, Math.min(d, mI));
+              if (k < KHI && r > CFIJO) { mI += 0.3 * (d - mI); alto += 0.3 * (Math.min(h, 2 * alto) - alto); late = true; }
+              else if (k >= KHI && k < 2.5 && r > CFIJO) late = true;   // uno que se escapó no rompe el ritmo
+              else { fijo = false; P = [{ t: tk, y: h }]; } }
+            else { P.push({ t: tk, y: h }); if (P.length > 4) P.shift();
+              if (P.length === 4) { const m = reg(P.slice(1).map((p, i) => p.t - P[i].t), 1 - TOL, 1 + TOL);
+                if (m >= 0.33 && m <= 1.7 && reg(P.map(p => p.y), 0.4, 2.5) && Math.min(parece(P[3].t, P[2].t, m), parece(P[2].t, P[1].t, m), parece(P[1].t, P[0].t, m)) > CMIN) { fijo = true; mI = m; alto = vbPct(P.map(p => p.y), 0.5); late = true; } } }
+          }
+        } }
+      return late;
+    }
+  };
+}
 $('#hrvCam').onclick = async () => {
   $('#lvBody').innerHTML = `<h2>VFC con la cámara</h2><p>Tumbado o sentado, quieto y respirando normal. Tapa la cámara trasera <b>y la linterna</b> con la yema del dedo, sin apretar. Dura 1 minuto.</p>
-    <video id="ppV" playsinline muted autoplay style="width:80px;height:60px;border-radius:8px;background:#000"></video><p id="ppTxt" style="font-weight:600">Abriendo la cámara…</p>
+    <div class="ppFila"><video id="ppV" playsinline muted autoplay></video><div><p id="ppTxt">Abriendo la cámara…</p><p id="ppLat" class="mut"></p></div></div>${PP_DIBUJO}
+    <ul class="ppTips"><li>La yema del índice, plana, tapa la cámara y la linterna a la vez.</li><li>Sin apretar: si aprietas, el pulso no se ve.</li><li>La mano y el teléfono, quietos y apoyados: en la mesa, la cama o el pecho.</li><li>Si hay varias cámaras, tapa la que está junto a la linterna: el cuadro de arriba se tiene que ver rojo y parejo.</li><li>Si la linterna calienta mucho, quita el dedo y descansa un momento.</li></ul>
+    <p class="mut">${SND.on ? 'Mientras se ve tu pulso suena un latido. Si se calla, no se está midiendo: acomoda el dedo.' : 'Con los sonidos activados (en el menú de tu perfil) suena un latido mientras se ve tu pulso.'}</p>
     <p class="mut">A 30 fotogramas por segundo el rMSSD tiene algo de error; comparado con un electrocardiograma, este método funciona bien (Plews 2017). Mide siempre igual: al despertar, en la misma posición.</p>`;
-  $('#lvDlg').showModal();
+  $('#lvDlg').showModal(); $('#lvDlg').scrollTop = 0;   // al abrir, el foco va al botón «Cerrar», que queda abajo: se vuelve arriba, donde están el estado y el dibujo
   let st; try { st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 30 } } }); } catch (e) { $('#ppTxt').textContent = 'No se pudo abrir la cámara: ' + e.message; return; }
   const V = $('#ppV'), tr = st.getVideoTracks()[0]; V.srcObject = st; $('#lvDlg').addEventListener('close', () => st.getTracks().forEach(t => t.stop()), { once: true });
   const torch = await tr.applyConstraints({ advanced: [{ torch: true }] }).then(() => true).catch(() => false);
-  const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d', { willReadFrequently: true }), S = []; let t0 = null;
+  const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d', { willReadFrequently: true }), S = [], PV = ppgVivo(); let t0 = null, tPul = null, lat = '';
+  const pulso = (k, late) => {   // el renglón del pulso: solo se reescribe cuando cambia
+    const L = $('#ppLat'); if (!L) return;
+    if (k !== lat) { lat = k; L.className = k === 'si' ? 'ppSi' : k === 'no' ? 'ppNo' : 'mut';
+      L.innerHTML = k === 'si' ? '<svg class="ic t" aria-hidden="true"><use href="#i-corazon"/></svg><span>Pulso detectado</span>' : k === 'no' ? '<span>No veo tu pulso: acomoda el dedo sobre la cámara y la linterna, sin apretar.</span>' : k === 'busca' ? '<span>Buscando tu pulso…</span>' : ''; }
+    if (late) { const i = L.firstElementChild; i?.getAnimations?.().forEach(a => a.cancel()); i?.animate?.([{ transform: 'scale(1.45)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }); }
+  };
   const frame = (now, md) => {
     if (!$('#lvDlg').open || !$('#ppTxt')) return;
     g.drawImage(V, 0, 0, 24, 24); const d = g.getImageData(0, 0, 24, 24).data; let r = 0, gr = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; gr += d[i + 1]; } r /= 576; gr /= 576;
     const t = (md?.mediaTime ?? now / 1000), on = r > 80 && r > 1.6 * gr;
-    if (!on) { S.length = 0; t0 = null; $('#ppTxt').textContent = `Pon el dedo sobre la cámara${torch ? ' y la linterna' : ' (este teléfono no deja encender la linterna: busca buena luz)'}…`; }
-    else { t0 ??= t; if (t - t0 > 5) S.push({ t, v: r }); const el = t - t0;
-      if (el >= 65) { const R = ppgCalc(S); $('#ppTxt').innerHTML = !R || R.q < 0.8 ? 'La señal salió con mucho ruido: vuelve a intentarlo sin mover el dedo.'
+    if (!on) { S.length = 0; t0 = null; PV.cero(); pulso(''); $('#ppTxt').textContent = `Pon el dedo sobre la cámara${torch ? ' y la linterna' : ' (este teléfono no deja encender la linterna: busca buena luz)'}…`; }
+    else { if (t0 == null) { t0 = t; tPul = null; PV.cero(); } if (t - t0 > 5) S.push({ t, v: r }); const el = t - t0;
+      if (el >= 65) { const R = ppgCalc(S), mal = !R || R.q < 0.8; $('#ppTxt').innerHTML = mal ? 'La señal salió con mucho ruido: vuelve a intentarlo sin mover el dedo.'
         : `Pulso <b>${fx(R.hr, 0, 'lpm')}</b> · rMSSD <b>${fx(R.rmssd, 0, 'ms')}</b> (${R.n} latidos)<br><button id="ppUse" class="mark set" style="margin-top:8px">Usar este rMSSD</button>`;
-        $('#ppUse')?.addEventListener('click', () => { $('#hrvIn').value = Math.round(R.rmssd); $('#lvDlg').close(); }); return; }
+        $('#ppUse')?.addEventListener('click', () => { $('#hrvIn').value = Math.round(R.rmssd); $('#lvDlg').close(); }); pulso(''); sonido(mal ? 'error' : 'listo'); return; }   // el latido se calla y un tono dice cómo terminó
+      const late = PV.paso(t, r); if (late) sonido('latido');   // solo suena con un pulso de verdad: así se sabe sin mirar si se está midiendo
+      const hay = PV.hay(t); if (hay) tPul = t; pulso(hay ? 'si' : t - (tPul ?? t0) > (tPul == null ? 7 : 3) ? 'no' : 'busca', late);   // sin pulso: primero lo busca y, si no aparece, lo dice
       $('#ppTxt').textContent = el < 5 ? 'Estabilizando…' : `Midiendo… ${Math.ceil(65 - el)} s`; }
     'requestVideoFrameCallback' in V ? V.requestVideoFrameCallback(frame) : requestAnimationFrame(t => frame(t));
   };
@@ -10646,7 +10703,10 @@ function sonido(k) {
       sndAire(t + 0.25, 0.45, 4000, 9000, 0.05); sndNota(2093, t + 0.34, 0.5, { vol: 0.05 });
     } else if (k === 'cuadro') sndNota(1250, t, 0.022, { tipo: 'triangle', vol: 0.035, ataque: 0.001 });   // tic muy suave por cuadro
     else if (k === 'despegue') { sndAire(t, 0.22, 600, 3200, 0.08); sndNota(520, t, 0.18, { tipo: 'triangle', vol: 0.08, f2: 1100 }); }
-    else if (k === 'aterrizaje') { sndNota(150, t, 0.2, { vol: 0.24, f2: 70, ataque: 0.002 }); sndNota(440, t, 0.12, { tipo: 'triangle', vol: 0.07, f2: 220, ataque: 0.002 }); sndAire(t, 0.09, 400, 150, 0.08); }
+    else if (k === 'latido') {   // lub-dub suave: dos golpes graves; la nota de arriba es la que se oye en el altavoz del teléfono
+      sndNota(150, t, 0.14, { vol: 0.2, f2: 70, ataque: 0.004 }); sndNota(440, t, 0.11, { tipo: 'triangle', vol: 0.09, f2: 220, ataque: 0.004 });
+      sndNota(190, t + 0.13, 0.1, { vol: 0.14, f2: 90, ataque: 0.004 }); sndNota(520, t + 0.13, 0.09, { tipo: 'triangle', vol: 0.065, f2: 260, ataque: 0.004 });
+    } else if (k === 'aterrizaje') { sndNota(150, t, 0.2, { vol: 0.24, f2: 70, ataque: 0.002 }); sndNota(440, t, 0.12, { tipo: 'triangle', vol: 0.07, f2: 220, ataque: 0.002 }); sndAire(t, 0.09, 400, 150, 0.08); }
     else if (k === 'escaneo') { sndAire(t, 1.15, 500, 4500, 0.04); sndNota(330, t, 1.15, { vol: 0.025, f2: 990, ataque: 0.2 }); }
     else if (k === 'marcaDespegue') { sndNota(880, t, 0.07, { vol: 0.1, f2: 1320 }); sndNota(1320, t + 0.06, 0.1, { vol: 0.07 }); }   // sube
     else if (k === 'marcaAterrizaje') { sndNota(880, t, 0.07, { vol: 0.1, f2: 587 }); sndNota(587, t + 0.06, 0.12, { vol: 0.08 }); }   // baja

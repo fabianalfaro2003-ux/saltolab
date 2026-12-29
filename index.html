@@ -247,6 +247,20 @@
   dl.kv { margin:10px 0 0; display:grid; grid-template-columns:1fr 1fr; gap:0 16px; } dl.kv div { display:flex; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid var(--line); font-size:13px; color:var(--mut); } dl.kv b { color:var(--tx); font-weight:600; white-space:nowrap; }
   .stats div { background:var(--raise); border-radius:8px; padding:8px; font-size:13px; color:var(--mut); } .stats b { display:block; font-size:18px; color:var(--tx); }
   .mut { color:var(--mut); font-size:13px; }
+  /* pulso con la cámara: el dibujo de cómo poner el dedo y el renglón que dice si se ve el pulso */
+  .ppDib { display:block; width:100%; max-width:380px; height:auto; margin:6px auto; }
+  .ppDib text { font-size:11px; fill:var(--mut); } .ppDib .pie { font-size:11.5px; fill:var(--tx); font-weight:600; }
+  .ppDib .tel { fill:var(--raise); stroke:var(--line2); stroke-width:1.5; } .ppDib .isla { fill:var(--card); stroke:var(--line2); stroke-width:1.2; }
+  .ppDib .lente { fill:#0b1110; stroke:var(--mut); stroke-width:1.5; } .ppDib .lente2 { fill:#2b4a5a; } .ppDib .flash { fill:#ffd166; stroke:var(--mut); stroke-width:1; }
+  .ppDib .meta { fill:none; stroke:var(--acc); stroke-width:1.5; stroke-dasharray:4 3; } .ppDib .guia { fill:none; stroke:var(--mut); stroke-width:1; }
+  .ppDib .piel { fill:color-mix(in srgb, #e8b090 78%, var(--card)); stroke:color-mix(in srgb, #7a4a34 70%, var(--tx)); stroke-width:1.3; stroke-linejoin:round; }
+  .ppDib .una { fill:color-mix(in srgb, #fff 55%, #e8b090); stroke:color-mix(in srgb, #7a4a34 70%, var(--tx)); stroke-width:1; } .ppDib .plie { fill:none; stroke:color-mix(in srgb, #7a4a34 55%, transparent); stroke-width:1; stroke-linecap:round; }
+  .ppDib .tapa { fill:none; stroke:color-mix(in srgb, #7a2a1c 70%, transparent); stroke-width:1; stroke-dasharray:2.5 2.5; }
+  .ppDib .bien { fill:var(--ok); } .ppDib .mal { fill:var(--bad); } .ppDib .marca { fill:none; stroke:var(--card); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .ppTips { margin:6px 0 10px; padding-left:18px; font-size:13.5px; line-height:1.4; } .ppTips li { margin:2px 0; }
+  .ppFila { display:flex; gap:10px; align-items:center; margin:10px 0; padding:8px; border-radius:10px; background:var(--raise); } .ppFila p { margin:0; } #ppV { width:80px; height:60px; border-radius:8px; background:#000; flex:none; object-fit:cover; }
+  #ppTxt { font-weight:600; } #ppLat { min-height:20px; margin-top:4px; font-size:13px; } #ppLat .ic { margin-right:5px; }
+  #ppLat.ppSi { color:var(--ok); font-weight:600; } #ppLat.ppSi .ic { color:var(--bad); fill:color-mix(in srgb, var(--bad) 35%, transparent); } #ppLat.ppNo { color:var(--warn); }
   table { width:100%; border-collapse:collapse; font-size:13px; } td,th { padding:6px 4px; border-bottom:1px solid var(--line); text-align:left; }
   .hide { display:none !important; }
   .tools { grid-column:1/-1; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); gap:16px; align-items:start; }
