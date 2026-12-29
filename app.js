@@ -427,6 +427,9 @@ async function askAthlete(a = {}, yo = false) {   // una sola ventana con la fic
 }
 $('#addAthlete').onclick = async () => {
   const a = await askAthlete(); if (!a) return;
+  if (db.rol && db.cgrps) { const G = db.groups.filter(g => db.cgrps.includes(g.id));
+    if (!G.length) return aviso('Todavía no llegó la lista de tus equipos. Conéctate a internet, espera a que sincronice y vuelve a intentarlo.');
+    const g = G.length === 1 ? G[0].id : await elegir('¿A cuál de tus equipos entra?', G.map(x => [x.id, grpNom(x)])); if (!g) return; a.grp = g; }
   const id = uid();
   db.athletes.push({ ...a, id, u: Date.now() });
   // el «Atleta 1» de ejemplo que trae la app nueva se quita al añadir el primero de verdad (solo si nadie lo tocó)
@@ -4937,6 +4940,8 @@ function renderEquipoHoy(on, AL) {
       const comp = db.events.filter(e => e.type === 'Competición' && !e.mt?.fin && dayKey(e.date) >= td && A.some(x => evToca(e, x))).sort((x, y) => x.date < y.date ? -1 : 1)[0];
       if (comp) { const dd = Math.round((Date.parse(dayKey(comp.date) + 'T12:00') - Date.parse(td + 'T12:00')) / 864e5);
         L.push(`<li>${ic('trofeo')}<span><span>Próxima competición:</span> ${comp.name ? `<b translate="no">${esc(comp.name)}</b>` : '<b>Competición</b>'} <span>${dd === 0 ? 'hoy' : dd === 1 ? 'mañana' : `en ${dd} días`}</span></span></li>`); }
+      const sinMac = typeof entFaltanDe === 'function' ? entFaltanDe(A) : [];   // entraron después de aplicar el macrociclo (entreno.js)
+      if (sinMac.length) L.push(`<li>${ic('cal')}<span><span>Sin las sesiones del macrociclo:</span> ${nom(sinMac)} <button class="vdLnk" data-heq="macro">Dárselas</button></span></li>`);
       if (typeof srHoy === 'function') L.push(srHoy(A));   // quién no registró la sesión de ayer y quién entrenó más duro (registro.js)
       if (typeof mqHoy === 'function') L.push(mqHoy(A));   // cuántos pagaron la mensualidad (solo el entrenador principal)
       const nombre = g ? `<b translate="no">${esc(g.name)}</b>` : `<b>${nm}</b>`, aviso = al.length ? `<em class="hEqAl">${al.length} ${al.length === 1 ? 'alerta' : 'alertas'}</em>` : '';
@@ -4957,6 +4962,7 @@ function renderEquipoHoy(on, AL) {
     else if (k === 'atleta') $('#addAthlete').click();
     else if (k === 'invitar') { $('#teamErr').textContent = ''; showTeam(); showCoach(); renderGroups(); $('#teamDlg').showModal(); }
     else if (k === 'clase' && typeof ENT === 'object') { ENT.v = 'clase'; ENT.msg = ''; vIr('entreno'); }
+    else if (k === 'macro' && typeof entCompletaTodo === 'function') { const n = entCompletaTodo(); if (n) aviso(n === 1 ? 'Listo: 1 atleta tiene ya las sesiones que quedan del macrociclo.' : `Listo: ${n} atletas tienen ya las sesiones que quedan del macrociclo.`); }
     else if (k === 'videos') vidIr(); });
 }
 function renderHome() {
@@ -7728,8 +7734,17 @@ $('#bkFile').onchange = async e => {
     if (!['Ímpetu', 'SaltoLab'].includes(j?.app) || !j.data || typeof j.data !== 'object') throw new Error('el archivo no es una copia de Ímpetu');
     const rows = Object.keys(LISTS).flatMap(k => (Array.isArray(j.data[k]) ? j.data[k] : []).map(x => ({ id: x?.id, kind: k, data: x, u: +x?.u || 1 })))
       .concat((Array.isArray(j.deleted) ? j.deleted : []).filter(d => LISTS[d?.kind]).map(d => ({ id: d.id, kind: d.kind, deleted: true, u: +d.u || 1 })));
-    merge(rows); db.pushedAt = 0; persist(); renderAthletes(); refresh(); if (typeof mqRestaura === 'function') mqRestaura(j.cuotas);
-    $('#bkMsg').textContent = `Copia restaurada ✓ · ${rows.length} registros en el archivo; ahora tienes ${Object.values(LISTS).reduce((n, g) => n + g().length, 0)} en total.`;
+    // lo que está en la copia y se borró después en este teléfono: no vuelve solo (gana el borrado, que es lo más reciente)
+    const borr = db.ro ? [] : rows.filter(r => { if (r.deleted || !r.id || LISTS[r.kind]().some(x => x.id === r.id)) return false; const t = db.deleted.find(d => d.id === r.id); return !!t && t.u >= r.u; });
+    merge(rows); let vuelven = 0;
+    if (borr.length) { const nA = borr.filter(r => r.kind === 'athlete').length;
+      if (await pregunta(`Registros de esta copia que se borraron después en este teléfono: ${borr.length}${nA ? ` (atletas entre ellos: ${nA})` : ''}. ¿Recuperarlos también? Si los borraste a propósito, déjalos borrados.`, { si: 'Recuperarlos', no: 'Dejarlos borrados' })) {
+        // vuelven como una edición nueva, para que ganen al borrado aquí y en el equipo
+        const u0 = Math.max(Date.now(), ...borr.map(r => db.deleted.find(d => d.id === r.id)?.u ?? 0)) + 1, n0 = Object.values(LISTS).reduce((n, g) => n + g().length, 0);
+        merge(borr.map(r => ({ ...r, u: u0 }))); vuelven = Object.values(LISTS).reduce((n, g) => n + g().length, 0) - n0; } }
+    db.pushedAt = 0; persist(); renderAthletes(); refresh(); if (typeof mqRestaura === 'function') mqRestaura(j.cuotas);
+    $('#bkMsg').textContent = `Copia restaurada ✓ · ${rows.length} registros en el archivo; ahora tienes ${Object.values(LISTS).reduce((n, g) => n + g().length, 0)} en total.`
+      + (vuelven ? ` Recuperados de los que se habían borrado: ${vuelven}.` : borr.length ? ` Siguen borrados, como elegiste: ${borr.length}.` : '');
   } catch (err) { $('#bkMsg').textContent = 'No se pudo restaurar: ' + err.message; }
 };
 bkInfo();
@@ -9416,10 +9431,20 @@ async function coachJoin(raw) {
   try { await rpc('sl_join', { invite: code, athlete: a.id, token: tok, prev_token: prev, data: { name: a.name, kg: a.kg, cm: a.cm, ...(a.sex ? { sex: a.sex } : {}), ...(a.age ? { age: a.age } : {}), ...(edadDe(a.birth) != null ? { birth: a.birth } : {}), ...(okSport(a.sport) ? { sport: a.sport } : {}), ...(a.pos ? { pos: a.pos } : {}) } }); }
   catch (e) { return $('#teamErr').textContent = /ya registrado/.test(e.message) ? `${a.name} ya está en ese equipo desde otro teléfono. Pide a tu entrenador que te envíe tu enlace de atleta.` : 'No se pudo unir: ' + e.message; }
   localStorage.removeItem('saltolab_coach_prev');
-  setCoach({ tok, name, aid: a.id, pushedAt: 0, from: coach()?.from ?? [] }); showCoach(); $('#teamErr').textContent = `¡Listo! Ya estás en «${name}». Enviando tus mediciones…`;
+  setCoach({ tok, name, aid: a.id, pushedAt: 0, from: coach()?.from ?? [], ficha: fichaYo(a) }); showCoach(); $('#teamErr').textContent = `¡Listo! Ya estás en «${name}». Enviando tus mediciones…`;
   await coachSync(); $('#teamErr').textContent = `¡Listo! Ya estás en «${name}».`;
 }
 let cSyncing = false;
+// Lo que el atleta manda de su ficha a su entrenador: peso, estatura, sexo, fecha de nacimiento (o edad) y puesto. El nombre de la lista lo decide el entrenador.
+const fichaYo = a => a ? Object.fromEntries([['kg', +a.kg > 0 ? +a.kg : null], ['cm', +a.cm > 0 ? +a.cm : null], ['sex', a.sex === 'M' || a.sex === 'F' ? a.sex : null], ['birth', edadDe(a.birth) != null ? a.birth : null], ['age', +a.age > 0 ? +a.age : null], ['pos', a.pos ? String(a.pos).slice(0, 30) : null]].filter(([, v]) => v != null)) : {};
+// Se manda solo lo que cambió desde la última vez. La primera vez desde un teléfono que ya estaba unido, solo rellena lo que le falta a la ficha del equipo.
+// Con un servidor que todavía no tiene esta función no pasa nada: se intenta en la próxima sincronización.
+async function fichaEnvia() {
+  const c = coach(), a = c && db.athletes.find(x => x.id === c.aid); if (!a) return;
+  const F = fichaYo(a), P = c.ficha, d = P ? Object.fromEntries(Object.entries(F).filter(([k, v]) => v !== P[k])) : F;
+  if (!Object.keys(d).length) { if (!P) setCoach({ ...c, ficha: F }); return; }
+  try { await rpc('sl_athlete_ficha', { token: c.tok, data: d, vacios: !P }); setCoach({ ...coach(), ficha: F }); } catch (e) { if (/no válido/.test(e.message)) throw e; }
+}
 async function coachSync() {
   const c = coach(); if (!c || cSyncing || !navigator.onLine) return; cSyncing = true;
   try {
@@ -9428,6 +9453,7 @@ async function coachSync() {
       .concat(db.deleted.filter(d => K.includes(d.kind) && d.u > c.pushedAt).map(d => ({ id: d.id, kind: d.kind, deleted: true, u: d.u })));
     for (let i = 0; i < rows.length; i += 400) await rpc('sl_athlete_push_rows', { token: c.tok, rows: rows.slice(i, i + 400) });
     setCoach({ ...c, pushedAt: t });
+    await fichaEnvia();
     // lo que el entrenador le midió: entra con el mismo id de atleta (gana la edición más reciente)
     const got = await rpcTodo('sl_athlete_pull', { token: c.tok }, 'u.asc,id.asc'), ids = got.filter(r => C_FROM.includes(r.kind)).map(r => r.id);
     // una competición que había salido de su app (cambió de equipo) y ahora le vuelve a tocar: entra otra vez

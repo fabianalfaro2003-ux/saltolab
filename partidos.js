@@ -102,7 +102,7 @@ function ptTabla(t) {
   const pon = (a, b, x, y) => [[a, x, y], [b, y, x]].forEach(([q, f, c]) => { q.j++; q.f += f; q.c += c; q[f > c ? 'g' : f < c ? 'p' : 'e']++;
     // voleibol (FIVB): 3-0 y 3-1 dan 3 puntos; 3-2 da 2 al que gana y 1 al que pierde
     q.pts += D.st ? (Math.abs(x - y) >= 2 ? (f > c ? 3 : 0) : f > c ? 2 : f < c ? 1 : 0) : f > c ? P[0] : f < c ? P[2] : P[1]; });
-  t.M.filter(m => m.mt.fin && (!m.mt.ron || m.mt.ron === PT_RON[0])).forEach(m => pon(fila('*', ptNos(m), 1), fila(nrm(m.mt.riv || 'Rival').trim(), m.mt.riv || 'Rival'), m.mt.gf, m.mt.gc));
+  t.M.filter(m => m.mt.fin && (!m.mt.ron || m.mt.ron === PT_RON[0])).forEach(m => pon(fila('*' + (m.grp || ''), ptNos(m), 1), fila(nrm(m.mt.riv || 'Rival').trim(), m.mt.riv || 'Rival'), m.mt.gf, m.mt.gc));   // una fila por cada equipo propio que juega el torneo
   (t.ev?.to?.o ?? []).forEach(([a, b, x, y]) => pon(fila(nrm(a).trim(), a), fila(nrm(b).trim(), b), x, y));
   return { sp, P, D, L: [...R.values()].sort((a, b) => b.pts - a.pts || (b.f - b.c) - (a.f - a.c) || b.f - a.f) };
 }
@@ -243,8 +243,14 @@ function ptLeeF() {
 const ptISO = d => new Date(d + 'T12:00').toISOString();
 const ptMt = f => ({ riv: f.riv, sp: f.sp, loc: f.loc, pn: f.pn, pm: f.pm, en: f.en, gf: 0, gc: 0, ...(f.h ? { h: f.h } : {}), ...(f.tor ? { tor: f.tor, tn: f.tn } : {}), ...(f.tor && f.ron ? { ron: f.ron } : {}) });
 const ptNom = m => ('vs. ' + (m.riv || 'Rival')).slice(0, 40);
+// quien solo lleva algunos equipos no puede guardar un partido «para todos» (el servidor lo rechaza y se perdía): va al equipo de la mayoría de sus jugadores
+function ptGrpAyu(o) {
+  if (!(db.rol && db.cgrps) || o.grp) return o.grp; const c = {};
+  Object.keys(o.pl ?? {}).forEach(id => { const g = db.athletes.find(a => a.id === id)?.grp; if (db.cgrps.includes(g)) c[g] = (c[g] || 0) + 1; });
+  return Object.entries(c).sort((x, y) => y[1] - x[1])[0]?.[0] ?? db.cgrps.find(g => ptGrp(g)) ?? '';
+}
 function ptPonEv(o) {   // guarda el partido en el calendario (nuevo o el mismo)
-  const u = Date.now(), co = ptEsC(), i = db.events.findIndex(e => e.id === o.id), e = { id: o.id, u, athlete: co ? 'equipo' : ptYo().id, ...(co && o.grp ? { grp: o.grp } : {}), ...(db.rol ? { by: db.cid } : {}), date: ptISO(o.date), end: ptISO(o.date), type: 'Competición', name: ptNom(o.mt), mt: o.mt };
+  const u = Date.now(), co = ptEsC(), grp = co ? ptGrpAyu(o) : '', i = db.events.findIndex(e => e.id === o.id), e = { id: o.id, u, athlete: co ? 'equipo' : ptYo().id, ...(co && grp ? { grp } : {}), ...(db.rol ? { by: db.cid } : {}), date: ptISO(o.date), end: ptISO(o.date), type: 'Competición', name: ptNom(o.mt), mt: o.mt };
   if (i >= 0) { if (db.events[i].by) e.by = db.events[i].by; db.events[i] = e; } else db.events.push(e); return e;
 }
 const ptPlantel = grp => ptEsC() ? db.athletes.filter(a => a.id !== selfId() && (!grp || a.grp === grp)) : [ptYo()];

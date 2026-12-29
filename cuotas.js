@@ -28,7 +28,9 @@ function mqLimpia(d, id, u) {   // solo entran campos conocidos y válidos (tamb
       g: Object.fromEntries(Object.entries(x.g && typeof x.g === 'object' ? x.g : {}).slice(0, 60).filter(([k, v]) => okId(k) && mqVal(v) != null).map(([k, v]) => [k, mqVal(v)])) }));
     return id === 'cfg' && o.desde && o.vals.length ? o : null; }
   o.athlete = okId(d.athlete); if (!o.athlete) return null;
-  if (d.t === 'atl') { o.desde = mqMesOk(d.desde); o.vals = (Array.isArray(d.vals) ? d.vals : []).slice(-60).filter(x => mqMesOk(x?.m)).map(x => ({ m: x.m, v: mqVal(x.v) })); return o.desde ? o : null; }
+  if (d.t === 'atl') { o.desde = mqMesOk(d.desde); o.vals = (Array.isArray(d.vals) ? d.vals : []).slice(-60).filter(x => mqMesOk(x?.m)).map(x => ({ m: x.m, v: mqVal(x.v) }));
+    if (Array.isArray(d.eq)) { const E = d.eq.slice(-36).filter(x => mqMesOk(x?.m) && (x.g === '' || okId(x.g))).map(x => ({ m: x.m, g: x.g })); if (E.length) o.eq = E; }
+    return o.desde ? o : null; }
   o.m = mqMesOk(d.m); if (!o.m) return null;
   if (d.t === 'no') return o;
   if (d.t === 'pago') { o.v = mqVal(d.v); o.date = /^\d{4}-\d{2}-\d{2}$/.test(d.date ?? '') ? d.date : null; if (MQ_VIA[d.via]) o.via = d.via; const n = String(d.nota ?? '').slice(0, 120).trim(); if (n) o.nota = n; return o.v > 0 && o.date ? o : null; }
@@ -83,14 +85,24 @@ const mqGente = () => { const s = selfId(); return db.athletes.filter(a => a.id 
 // cada atleta empieza a contar el mes en que aparece: quien llega en marzo no debe enero ni febrero
 function mqAltas() {
   if (!mqVe() || !mqCfg() || db.team && !(MQ.team === db.team && MQ.pull)) return false;   // con equipo, primero se baja lo que ya hay
-  let ch = false; const hoy = mqHoyM(); mqGente().forEach(a => { if (!mqAtl(a.id) && mqPon({ id: 'a_' + a.id, t: 'atl', athlete: a.id, desde: hoy, vals: [] })) ch = true; });
+  let ch = false; const hoy = mqHoyM(); mqGente().forEach(a => { const g = a.grp && okId(a.grp) ? a.grp : '';
+    if (!mqAtl(a.id)) { if (mqPon({ id: 'a_' + a.id, t: 'atl', athlete: a.id, desde: hoy, vals: [], eq: [{ m: hoy, g }] })) ch = true; return; }
+    // el equipo de cada mes: la primera vez se anota el de hoy desde que empezó a pagar; un cambio de equipo vale desde este mes
+    // (o desde el siguiente si este ya tiene un pago anotado), y los meses anteriores se quedan con la cuota del equipo que tenía
+    const at = mqAtl(a.id), E = at.eq ?? [];
+    if (!E.length) { if (mqPon({ ...at, eq: [{ m: at.desde, g }] })) ch = true; return; }
+    const ult = [...E].sort((x, y) => x.m < y.m ? 1 : -1)[0]; if (ult.g === g) return;
+    const m = MQ.L.some(x => x.t === 'pago' && x.athlete === a.id && x.m === hoy) ? mqSuma(hoy, 1) : hoy;
+    if (mqPon({ ...at, eq: [...E.filter(x => x.m < m), { m, g }] })) ch = true; });
   if (ch) mqLocal(); return ch;
 }
 const mqVigente = (vals, m) => vals.filter(x => x.m <= m).sort((x, y) => x.m < y.m ? 1 : -1)[0];
+// en qué equipo estaba ese mes (id, o '' sin equipo); sin historial, el de hoy
+const mqGrpEn = (a, m, at = mqAtl(a.id)) => { const E = at?.eq; if (!E?.length) return a.grp; return (mqVigente(E, m) ?? [...E].sort((x, y) => x.m < y.m ? -1 : 1)[0]).g; };
 function mqDebe(a, m) {   // cuánto le toca ese mes: su valor propio, el de su equipo o el general
   const p = mqVigente(mqAtl(a.id)?.vals ?? [], m); if (p && p.v != null) return p.v;
   const C = mqCfg(), v = mqVigente(C.vals, m) ?? [...C.vals].sort((x, y) => x.m < y.m ? -1 : 1)[0];
-  return v.g[a.grp] ?? v.b;
+  return v.g[mqGrpEn(a, m)] ?? v.b;
 }
 function mqEst(a, m) {   // k: 'ok' pagó, 'parte' abonó, 'falta', 'no' no paga, 'na' todavía no entraba
   const P = MQ.L.filter(x => x.t === 'pago' && x.athlete === a.id && x.m === m).sort((x, y) => x.date < y.date ? -1 : 1), p = P.reduce((s, x) => s + x.v, 0), v = mqDebe(a, m), at = mqAtl(a.id);
@@ -99,6 +111,11 @@ function mqEst(a, m) {   // k: 'ok' pagó, 'parte' abonó, 'falta', 'no' no paga
 }
 const mqTarde = m => { const h = mqHoyM(); return m < h || m === h && +dayKey(Date.now()).slice(8) > mqCfg().dia; };
 function mqAtras(a, m) { const L = [], d = mqAtl(a.id)?.desde; if (!d) return L; for (let x = d; x < m && L.length < 60; x = mqSuma(x, 1)) if (mqEst(a, x).r > 0) L.push(x); return L; }
+// pagos de ese mes de atletas que ya no están (borrados): con un equipo elegido, solo los de quien estaba en él
+function mqFuera(T0, m, S) {
+  const ids = new Set(T0.map(a => a.id));
+  return MQ.L.filter(x => x.t === 'pago' && x.m === m && !ids.has(x.athlete) && (!MQ.g || (MQ.g === '_' ? !db.groups.some(g => g.id === mqGrpEn({}, m, mqAtl(x.athlete))) : S?.has(mqGrpEn({}, m, mqAtl(x.athlete)))))).reduce((s, x) => s + x.v, 0);
+}
 function mqRes(A, m) { const E = A.map(a => mqEst(a, m)), pagan = E.filter(e => ['ok', 'parte', 'falta'].includes(e.k)); return { E, n: pagan.length, ok: pagan.filter(e => e.k === 'ok').length, rec: E.reduce((s, e) => s + e.p, 0), falta: E.reduce((s, e) => s + e.r, 0) }; }
 
 // ---------- de un vistazo: tarjeta en Equipo y línea en el día del equipo (Hoy), sin nombres ni valores en Hoy ----------
@@ -197,6 +214,7 @@ function mqVLista() {
   const G = db.groups, T0 = mqGente(), sinG = G.length && T0.some(a => !G.some(g => g.id === a.grp)); const S = grpSet(MQ.g); if (MQ.g && MQ.g !== '_' && !S) MQ.g = '';
   const A = T0.filter(a => !MQ.g ? true : MQ.g === '_' ? !G.some(g => g.id === a.grp) : S.has(a.grp)), m = MQ.m, R = mqRes(A, m), t = mqTarde(m);
   const F = R.E.filter(e => e.k === 'falta' || e.k === 'parte'), O = R.E.filter(e => e.k === 'ok'), N = R.E.filter(e => e.k === 'no');
+  const fuera = mqFuera(T0, m, S);
   const fila = (e, sub, der) => `<div class="mqFila"><button type="button" data-mq="atleta" data-a="${esc(e.a.id)}"><span class="av">${avHtml(e.a.foto, e.a.name)}</span><span><b>${esc(e.a.name)}</b><small>${sub}</small></span></button>${der}</div>`;
   const otros = e => { const s = mqAtrasTxt(mqAtras(e.a, m)); return s ? `<br><span class="mqMal">${s}</span>` : ''; };
   const falta = F.map(e => fila(e, (e.k === 'parte' ? mqL(`Abonó ${mqPlata(e.p)}, faltan ${mqPlata(e.r)}`, `Paid ${mqPlata(e.p)}, ${mqPlata(e.r)} left`, `Pagou ${mqPlata(e.p)}, faltam ${mqPlata(e.r)}`) : mqPlata(e.v)) + otros(e),
@@ -204,7 +222,7 @@ function mqVLista() {
   const pago = O.map(e => { const u = e.P.at(-1); return fila(e, `${mqPlata(e.p)} · ${mqDia(u.date)}${u.via ? ' · ' + MQ_VIA[u.via] : ''}${otros(e)}`, mqIc('ok')); }).join('');
   const gr = (tx, n, c = '') => `<h3 class="mqGr"><b class="${c}">${tx}</b><span>${n}</span></h3>`;
   return mqNavM() + (G.length ? `<select class="mqEq" id="mqEq" aria-label="${mqL('Equipo', 'Team', 'Equipe')}"><option value="">${mqL('Todos los equipos', 'All teams', 'Todas as equipes')}</option>${grpOps(MQ.g, { club: c => c.name })}${sinG ? `<option value="_"${MQ.g === '_' ? ' selected' : ''}>${mqL('Sin equipo', 'No team', 'Sem equipe')}</option>` : ''}</select>` : '')
-    + `<div class="mqRes" style="margin-top:8px"><b>${R.n ? mqL(`${R.ok} de ${R.n} pagaron`, `${R.ok} of ${R.n} paid`, `${R.ok} de ${R.n} pagaram`) : mqL('Nadie paga este mes', 'Nobody pays this month', 'Ninguém paga este mês')}</b>${mqBarra(R)}<p><span>${mqL('Recibido', 'Received', 'Recebido')} <b>${mqPlata(R.rec)}</b></span><span>${mqL('Falta', 'Still due', 'Falta')} <b>${mqPlata(R.falta)}</b></span></p></div>`
+    + `<div class="mqRes" style="margin-top:8px"><b>${R.n ? mqL(`${R.ok} de ${R.n} pagaron`, `${R.ok} of ${R.n} paid`, `${R.ok} de ${R.n} pagaram`) : mqL('Nadie paga este mes', 'Nobody pays this month', 'Ninguém paga este mês')}</b>${mqBarra(R)}<p><span>${mqL('Recibido', 'Received', 'Recebido')} <b>${mqPlata(R.rec + fuera)}</b></span><span>${mqL('Falta', 'Still due', 'Falta')} <b>${mqPlata(R.falta)}</b></span></p>${fuera ? `<p class="mqNota" style="margin:4px 0 0">${mqL(`Incluye ${mqPlata(fuera)} de atletas que ya no están en tu lista.`, `Includes ${mqPlata(fuera)} from athletes who are no longer on your list.`, `Inclui ${mqPlata(fuera)} de atletas que já não estão na sua lista.`)}</p>` : ''}</div>`
     + (F.length ? gr(t ? mqL('Atrasados', 'Overdue', 'Atrasados') : mqL('Faltan por pagar', 'Haven’t paid yet', 'Falta pagar'), F.length, t ? 'mqMal' : 'mqPen') + (!t && m === mqHoyM() ? `<p class="mqNota">${mqL(`Tienen hasta el día ${mqCfg().dia}.`, `They have until day ${mqCfg().dia}.`, `Têm até o dia ${mqCfg().dia}.`)}</p>` : '') + falta : '')
     + (O.length ? gr(mqL('Pagaron', 'Paid', 'Pagaram'), O.length, 'mqBien') + pago : '')
     + (N.length ? gr(mqL('No pagan este mes', 'Not paying this month', 'Não pagam este mês'), N.length) + N.map(e => fila(e, otros(e).replace('<br>', '') || mqL('Sin mensualidad', 'No fee', 'Sem mensalidade'), '')).join('') : '')
@@ -230,7 +248,7 @@ function mqVAtl(a) {
       <p class="mqErr" role="alert"></p><button class="mark set">${mqL('Guardar', 'Save', 'Salvar')}</button></form></details>`
     + (e.P.length || e.k === 'na' || e.k === 'no' && !no ? '' : `<button type="button" class="mqGrande" data-mq="${no ? 'sipaga' : 'nopaga'}">${no ? mqL('Este mes sí paga', 'They do pay this month', 'Este mês paga, sim') : mqL('Este mes no paga', 'Not paying this month', 'Este mês não paga')}</button>`);
 }
-function mqDebeEq(a, m) { const C = mqCfg(), v = mqVigente(C.vals, m) ?? [...C.vals].sort((x, y) => x.m < y.m ? -1 : 1)[0]; return v.g[a.grp] ?? v.b; }
+function mqDebeEq(a, m) { const C = mqCfg(), v = mqVigente(C.vals, m) ?? [...C.vals].sort((x, y) => x.m < y.m ? -1 : 1)[0]; return v.g[mqGrpEn(a, m)] ?? v.b; }
 function mqVCfg() {
   const C = mqCfg(), v = C && [...C.vals].sort((x, y) => x.m < y.m ? 1 : -1)[0], h = mqHoyM(), G = grpOrden(), fut = v && v.m > h;
   return (C ? '' : `<p style="margin:0 0 16px;line-height:1.5">${mqL('Pon cuánto se paga al mes y anota quién va pagando. Es solo un registro: Ímpetu no cobra ni mueve dinero.', 'Set how much is paid each month and note who pays. It’s only a record: Ímpetu doesn’t charge or move money.', 'Defina quanto se paga por mês e anote quem vai pagando. É só um registro: o Ímpetu não cobra nem movimenta dinheiro.')}</p>`)
@@ -275,7 +293,7 @@ function mqEnvia(ev) {
   if (f.dataset.f === 'atl') {
     const tp = q('[name="mqTp"]:checked').value, v = tp === 'eq' ? null : tp === 'cero' ? 0 : mqNum(q('#mqOtro').value); if (tp === 'otro' && !(v > 0)) return mal(mqL('Escribe su valor al mes.', 'Write their monthly amount.', 'Escreva o valor dele por mês.'), q('#mqOtro'));
     const at = mqAtl(MQ.a), ant = mqVigente(at?.vals ?? [], MQ.m), vals = (ant?.v ?? null) === v ? at?.vals ?? [] : [...(at?.vals ?? []).filter(x => x.m < MQ.m), { m: MQ.m, v }];   // sin cambios en el valor no se toca su historial
-    mqPon({ id: 'a_' + MQ.a, t: 'atl', athlete: MQ.a, desde: q('#mqDes').value, vals }); mqGuarda(); mqPinta(); $('#mqDlg .mqCu').scrollTop = 0; return mqAviso(mqL('Guardado', 'Saved', 'Salvo'));
+    mqPon({ id: 'a_' + MQ.a, t: 'atl', athlete: MQ.a, desde: q('#mqDes').value, vals, eq: mqAtl(MQ.a)?.eq }); mqGuarda(); mqPinta(); $('#mqDlg .mqCu').scrollTop = 0; return mqAviso(mqL('Guardado', 'Saved', 'Salvo'));
   }
   const b = mqNum(q('#mqB').value); if (!(b > 0)) return mal(mqL('Escribe cuánto se paga al mes.', 'Write how much is paid each month.', 'Escreva quanto se paga por mês.'), q('#mqB'));
   const C = mqCfg(), g = {}; grpOrden().forEach((x, i) => { const n = mqNum(q('#mqG' + i)?.value); if (n != null && n !== b) g[x.id] = n; });

@@ -302,24 +302,49 @@ function entFaseDe(a, day) {
 }
 
 // --- guardar en el planificador y el calendario ---
+function entExtra(G, ses) {
+  const semDe = new Map(G.S.flatMap(s => s.ses.map(z => [z, s]))), cDias = new Set(G.C.map(c => c.d)), P = typeof clMacroP === 'function' ? clMacroP(G) : null;
+  return new Map(ses.map(z => { const s = semDe.get(z), x = { f: s?.f, ...(s?.desc ? { ds: 1 } : {}) };
+    if (cDias.has(eMas(z.d, 1))) x.cd = -1; else if (cDias.has(z.d)) x.cd = 0; else if (cDias.has(eMas(z.d, -1))) x.cd = 1;
+    if (P && s) try { const o = clMacroO(G, s, z, P); if (o) { const { quien, ...co } = o; x.co = co; x.cw = clMacroWhy(G, s, z, o).slice(0, 8).map(([k, t]) => [k, String(t).slice(0, 200)]); } } catch {}
+    return [z, x]; }));
+}
+// Atletas que entraron al equipo después de aplicar su macrociclo: no tienen ninguna de sus sesiones.
+// Cuenta solo el macrociclo de un equipo o de todos, a quien no estaba cuando se aplicó y no tiene nada planificado en los días que quedan.
+function entFaltan(para) {
+  const m = entSt().macros[para]; if (!m?.ids || !/^(todos$|g:)/.test(para) || (typeof db === 'object' && (db.rol || db.ro))) return [];
+  let G; try { G = entGenCache(m); } catch { return []; }
+  const hoy = dayKey(Date.now()), fut = G.S.flatMap(s => s.ses).filter(z => z.d >= hoy); if (!fut.length) return [];
+  const puestos = new Set(m.ids.p), todas = G.S.flatMap(s => s.ses);
+  return entObjetivo(para).filter(a => entMacroDe(a, fut[0].d) === G && !todas.some(z => puestos.has(planId(z.d, a.id))) && !fut.some(z => db.plans.some(p => p.id === planId(z.d, a.id))));
+}
+const entFaltanDe = A => { const ids = new Set(A.map(a => a.id)); return [...new Set(Object.keys(entSt().macros).flatMap(entFaltan))].filter(a => ids.has(a.id)); };
+// les pone las sesiones que quedan desde hoy, sin tocar lo que ya tengan planificado ni a los demás atletas
+function entCompleta(para) {
+  const F = entFaltan(para); if (!F.length) return 0;
+  const st = entSt(), m = st.macros[para], G = entGenCache(m), hoy = dayKey(Date.now()), u = Date.now(), ses = G.S.flatMap(s => s.ses).filter(z => z.d >= hoy), extra = entExtra(G, ses);
+  m.ids.x ||= {};   // cuándo se puso cada sesión añadida después: al quitar el macrociclo se sabe si alguien la cambió
+  F.forEach(a => ses.forEach(z => { const id = planId(z.d, a.id); if (db.plans.some(x => x.id === id)) return;
+    db.plans.push({ id, u, athlete: a.id, date: new Date(z.d + 'T12:00').toISOString(), type: z.type, min: z.min, rpe: z.rpe, ...extra.get(z) });
+    db.deleted = db.deleted.filter(x => x.id !== id); m.ids.p.push(id); m.ids.x[id] = u; }));
+  entGuarda(st); persist(); refresh();
+  return F.length;
+}
+const entCompletaTodo = () => Object.keys(entSt().macros).reduce((n, k) => n + entCompleta(k), 0);
 async function entAplica(G) {
   if (typeof db === 'object' && db.rol) return 'Solo el entrenador principal puede aplicar el macrociclo. Puedes verlo y generar una vista previa.';
   const o = G.o, st = entSt(), prev = st.macros[o.para], A = entObjetivo(o.para), u = Date.now();
   if (!A.length) return 'No hay atletas para este plan.';
   // lo que puso el macrociclo anterior de este grupo (y nadie cambió después) se quita
   if (prev?.ids) {
-    prev.ids.p.forEach(id => { const i = db.plans.findIndex(x => x.id === id); if (i >= 0 && db.plans[i].u <= prev.apl) { db.plans.splice(i, 1); db.deleted.push({ id, kind: 'plan', u }); } });
+    prev.ids.p.forEach(id => { const i = db.plans.findIndex(x => x.id === id); if (i >= 0 && db.plans[i].u <= (prev.ids.x?.[id] ?? prev.apl)) { db.plans.splice(i, 1); db.deleted.push({ id, kind: 'plan', u }); } });
     prev.ids.e.forEach(id => { const i = db.events.findIndex(x => x.id === id); if (i >= 0) { db.events.splice(i, 1); db.deleted.push({ id, kind: 'event', u }); } });
   }
   const ses = G.S.flatMap(s => s.ses), choca = A.reduce((n, a) => n + ses.filter(z => db.plans.some(p => p.id === planId(z.d, a.id))).length, 0);
   const pisa = !choca || await pregunta(`Hay ${choca} días que ya tienen algo en el Planificador semanal. ¿Los reemplaza el macrociclo o se quedan como están y el macrociclo rellena el resto?`, { si: 'Reemplazarlos', no: 'Rellenar el resto' });
   const ids = { p: [], e: [] };
   // lo que el atleta necesita para ver en su teléfono la misma clase y el mismo «por qué» que el entrenador: fase, descarga, competición cerca y opciones de la clase
-  const semDe = new Map(G.S.flatMap(s => s.ses.map(z => [z, s]))), cDias = new Set(G.C.map(c => c.d)), P = typeof clMacroP === 'function' ? clMacroP(G) : null;
-  const extra = new Map(ses.map(z => { const s = semDe.get(z), x = { f: s?.f, ...(s?.desc ? { ds: 1 } : {}) };
-    if (cDias.has(eMas(z.d, 1))) x.cd = -1; else if (cDias.has(z.d)) x.cd = 0; else if (cDias.has(eMas(z.d, -1))) x.cd = 1;
-    if (P && s) try { const o = clMacroO(G, s, z, P); if (o) { const { quien, ...co } = o; x.co = co; x.cw = clMacroWhy(G, s, z, o).slice(0, 8).map(([k, t]) => [k, String(t).slice(0, 200)]); } } catch {}
-    return [z, x]; }));
+  const extra = entExtra(G, ses);
   A.forEach(a => ses.forEach(z => {
     const id = planId(z.d, a.id), i = db.plans.findIndex(x => x.id === id); if (i >= 0 && !pisa) return;
     const p = { id, u, athlete: a.id, date: new Date(z.d + 'T12:00').toISOString(), type: z.type, min: z.min, rpe: z.rpe, ...extra.get(z) };
@@ -342,7 +367,7 @@ async function entQuita(para) {
   const st = entSt(), m = st.macros[para]; if (!m) return;
   if (!await pregunta('¿Quitar este macrociclo? Se borran del Planificador y del Calendario las sesiones y fases que puso y que nadie cambió después.')) return;
   const u = Date.now();
-  m.ids?.p.forEach(id => { const i = db.plans.findIndex(x => x.id === id); if (i >= 0 && db.plans[i].u <= m.apl) { db.plans.splice(i, 1); db.deleted.push({ id, kind: 'plan', u }); } });
+  m.ids?.p.forEach(id => { const i = db.plans.findIndex(x => x.id === id); if (i >= 0 && db.plans[i].u <= (m.ids.x?.[id] ?? m.apl)) { db.plans.splice(i, 1); db.deleted.push({ id, kind: 'plan', u }); } });
   m.ids?.e.forEach(id => { const i = db.events.findIndex(x => x.id === id); if (i >= 0) { db.events.splice(i, 1); db.deleted.push({ id, kind: 'event', u }); } });
   cfgBorra('macros', para); delete st.macros[para]; entGuarda(st); ENT_C.clear(); ENT.prev = null; ENT.f = null; persist(); refresh(); entDibuja();
 }
@@ -680,6 +705,8 @@ function entPlanHtml() {
     + `</div>` + entCompsHtml(f, t)
     + `<div class="vBtns izq"><button class="mark set" id="entVer">Ver el plan</button>${guardado ? '<button id="entQuitar">Quitar el macrociclo</button>' : ''}</div>`;
   if (ENT.msg) h += `<p class="entMsg">${ENT.msg}</p>`;
+  const nuevos = guardado && esC ? entFaltan(f.para) : [];
+  if (nuevos.length) h += `<p class="entAviso">${entIco('alerta', 'aw')}<span>${nuevos.length === 1 ? `<b translate="no">${esc(nuevos[0].name)}</b> <span>entró al equipo después de aplicar este macrociclo y no tiene sus sesiones.</span>` : `<b>${nuevos.length}</b> <span>atletas entraron al equipo después de aplicar este macrociclo y no tienen sus sesiones.</span>`}</span></p><div class="vBtns izq"><button id="entNuevos">Darles las sesiones que quedan</button></div>`;
   const G = ENT.prev || (guardado && entGenCache(guardado));
   if (!ENT.prev && typeof srBloqueHtml === 'function') h += srBloqueHtml(f.para);   // ¿funcionó la etapa? (registro.js)
   if (G) h += entVista(G, !ENT.prev && !!guardado);
@@ -803,6 +830,7 @@ function entEnlaza(c) {
     ENT.prev = null; ENT.f = null; ENT.msg = err || `Listo: ${ns} sesiones en el Planificador semanal y ${G.fases.length} fases en el Calendario de temporada.`;
     if (!err && typeof sonido === 'function') sonido('sesion'); entDibuja(); });
   on('#entQuitar', () => entQuita(entForm().para));
+  on('#entNuevos', () => { const n = entCompleta(entForm().para); ENT.msg = n ? `Listo: ${n === 1 ? '1 atleta tiene' : n + ' atletas tienen'} ya las sesiones que quedan del macrociclo.` : ''; if (n && typeof sonido === 'function') sonido('sesion'); entDibuja(); });
   const gVista = () => ENT.prev || entGenCache(entSt().macros[entForm().para]);
   on('#entXls', () => { const G = gVista(); if (G) entDescarga(G); });
   on('#entPdf', () => { const G = gVista(); if (G) entImprime(G); });
