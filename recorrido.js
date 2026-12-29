@@ -441,6 +441,13 @@ Object.assign(RCT, {
     u: 'Mira «Lo de hoy» antes de entrenar para ver qué comer antes, durante y después. Una vez por semana abre la revisión y trabaja una sola prioridad.',
     m: 'La recuperación, la energía en las sesiones fuertes y la constancia con lo que comes.',
     p: [['#nuBox details', 'Tu valoración: cómo comes y si hay algo que deba llevar un profesional.'], ['#nuDiaC', 'El tipo de día sale de tu plan; puedes cambiarlo.'], ['#nuBox .nuT', 'Qué comer antes, durante y después de la sesión de hoy.'], ['#nuBox .nuK:nth-of-type(3)', 'La revisión de tu semana, con tu prioridad.']] },
+  'nutri:7': { t: 'Tu dieta', ic: 'nutri',
+    f: 'Elige un tipo de dieta o usa la personalizada, que sale de tu objetivo, tu deporte y tu tipo de cuerpo. Cambia el reparto de lo que comes, no las calorías.',
+    q: 'Los tipos de dieta que puedes seguir y una dieta hecha para ti según tu objetivo, tu deporte y tu tipo de cuerpo.',
+    s: 'Que la proteína, los carbohidratos y las grasas de tu objetivo se ajusten a lo que buscas y a lo que entrenas.',
+    u: 'Revisa tu objetivo, tu deporte y tu tipo de cuerpo, y toca «Usar mi dieta personalizada». Si prefieres otra, ábrela, mira para quién sirve y elígela.',
+    m: 'La energía para entrenar, el músculo y la constancia con una forma de comer que sí puedes seguir.',
+    p: [['#dtBox .dtAhora', 'La dieta que usas ahora y cómo reparte tu objetivo de hoy.'], ['#dtBox .dtPer', 'Tu dieta personalizada: sale de tu objetivo, tu deporte y tu tipo de cuerpo.'], ['#dtBox .dtT', 'Los otros tipos de dieta: toca uno para ver qué es y elegirlo.']] },
 
   lesion: { t: 'Lesiones', ic: 'curita',
     f: 'Qué hacer si algo te duele y cómo volver a entrenar sin recaer.',

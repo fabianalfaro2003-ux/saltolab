@@ -550,7 +550,7 @@ $('#athPic').onclick = async () => {
 let mode = 'jump', subSel = null;   // subSel: pantalla abierta de Progreso, Todo el equipo o Nutrición (null = menú)
 // ---------- rapidez: Entrenador (clases, técnica, gimnasio, guías), asistente, psicología y suplementos se cargan después de mostrar Hoy ----------
 // Así la app abre sin leer unos 570 KB de código que la primera pantalla no usa. Si se toca una de esas pantallas antes, se espera a que lleguen.
-const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri', 'partidos']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'partidos', 'asistente', 'psico', 'gym', 'registro', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'brinco', 'brinco-trajes', 'brinco-voz', 'mascota', 'charla', 'oido', 'oido-voz', 'opinion', 'cuotas', 'planes', 'plio', 'repaso', 'nutricionista', 'saber', 'recorrido', 'glosa'] };
+const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri', 'partidos']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'partidos', 'asistente', 'psico', 'gym', 'registro', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'brinco', 'brinco-trajes', 'brinco-voz', 'mascota', 'charla', 'oido', 'oido-voz', 'opinion', 'cuotas', 'planes', 'plio', 'repaso', 'nutricionista', 'dieta', 'saber', 'recorrido', 'glosa'] };
 MODS.p = new Promise(ok => MODS.ok = ok);
 function modsCarga() {
   if (MODS.ini) return MODS.p; MODS.ini = 1; let n = MODS.L.length;
@@ -3541,7 +3541,9 @@ const N_NOBAJA = { edad: 'Para una meta de perder grasa hace falta la edad: aña
   salud: 'El cuestionario de salud pide consultar a un médico. Hasta entonces no se recorta la comida: el objetivo es mantener el peso.',
   clin: 'Por lo que marcaste en tu valoración, Ímpetu no recorta la comida: el objetivo es mantener el peso. Las cantidades las ajusta tu médico o tu nutricionista.' };
 // con «day», el objetivo de ese día: el tipo de día (descanso, normal, fuerte, competición) y el ajuste del seguimiento lo mueven (nuAjusta, nutricionista.js)
-const nTarget = (a, day) => { const T = macroTarget(a.sex ?? 'M', a.kg, a.cm, a.age || 25, a.act || 1.55, nObj(a)); return day && typeof nuAjusta === 'function' ? nuAjusta(a, day, T) : T; };
+// antes, el tipo de dieta elegido reparte esas calorías entre proteína, grasas y carbohidratos (dtAplica, dieta.js); sin elegir nada, el reparto de siempre
+const nBase = a => macroTarget(a.sex ?? 'M', a.kg, a.cm, a.age || 25, a.act || 1.55, nObj(a));
+const nTarget = (a, day) => { let T = nBase(a); if (typeof dtAplica === 'function') T = dtAplica(a, T); return day && typeof nuAjusta === 'function' ? nuAjusta(a, day, T) : T; };
 // bebida de un día sin entrenar, en ml: agua adecuada según la edad y el sexo (EFSA 2010), de la que la bebida pone el 80 %; en cuerpos grandes, 28 ml/kg
 const nAgua = a => { const F = a.sex === 'F', e = a.age > 0 ? a.age : 25, b = 0.8 * (e < 9 ? 1600 : e < 14 ? (F ? 1900 : 2100) : F ? 2000 : 2500); return Math.round((e < 18 ? b : Math.max(b, 28 * (a.kg || 0))) / 50) * 50; };
 const nWaterRec = (id, day) => db.waters.find(x => x.athlete === id && dayKey(x.date) === day);
@@ -3609,6 +3611,7 @@ function renderNutri() {
   $('#nWeek').innerHTML = days.map(d => { const k = nSum(nFoods(a.id, d)).kcal, h = Math.min(100, k / (T.kcal * 1.3) * 100) || 0;
     return `<div title="${fx(k, 0)} kcal"><small>${k ? fx(k / 1000, 1) + 'k' : ''}</small><i class="${!k ? 'none' : k > T.kcal * 1.1 ? 'over' : ''}" style="height:${h}%"></i>${new Date(d + 'T12:00').toLocaleDateString(LOC, { weekday: 'narrow' })}</div>`; }).join('');
   if (typeof nuPinta === 'function') nuPinta(a, day);   // tipo de día, frutas y verduras, proteína por comida y «Tu nutricionista»
+  if (typeof dtPinta === 'function') dtPinta(a, day);   // «Tu dieta»: tipos de dieta y dieta personalizada (dieta.js)
 }
 const nTras = () => { if (typeof nuTrasBuscar === 'function') nuTrasBuscar(); };   // corregir un producto o añadir el que no está (nutricionista.js)
 function nSearch() {
@@ -4199,7 +4202,7 @@ document.addEventListener('click', e => {
 document.addEventListener('error', e => { const i = e.target; if (!(i instanceof HTMLImageElement) || !i.hasAttribute('data-wm')) return;
   if (i.dataset.r) return i.closest('figure')?.remove();
   i.dataset.r = 1; const s = i.src; setTimeout(() => { i.src = ''; i.src = s; }, 1500); }, true);
-const recOk = (r, meal, used) => r.m.includes(meal) && !used.has(r.id) && r.i.every(([n]) => !nBad(n));
+const recOk = (r, meal, used) => r.m.includes(meal) && !used.has(r.id) && r.i.every(([n]) => !nBad(n)) && (typeof dtRecOk !== 'function' || dtRecOk(r));
 function planRecipe(meal, T, r) {   // escala la receta a las calorías de la comida
   const need = T.kcal * NSHARE[meal], base = planTot(r.i).kcal, k = Math.min(2, Math.max(0.5, need / base));
   return r.i.map(([n, g]) => { const f = FOOD_BY.get(n), u = f[5] <= 50 && /unidad|rebanada/.test(f[6]);
@@ -4235,7 +4238,7 @@ function planMeal(meal, T, avoid) {
   const sh = NSHARE[meal], need = { kcal: T.kcal * sh, p: T.prot * sh, f: T.fatG * sh }, key = { p: 'p', f: 'f', c: 'kcal', e: 'kcal' };
   const used = new Set([avoid]), okF = n => !nBad(n) && !used.has(n);
   const slot = (role, C) => { if (!C.length) return null; const f = FOOD_BY.get(pick(C)); used.add(f[0]); return { role, f, g: role === 'x' ? f[5] : 0 }; };
-  const S = NPLAN[meal].map(([role, L]) => { let C = L.filter(okF); if (!C.length && role !== 'x') C = NFALL[role].filter(okF); return slot(role, C); }).filter(Boolean);
+  const S = NPLAN[meal].map(([role, L]) => { let C = L.filter(okF); if (!C.length && role !== 'x') C = NFALL[role].filter(okF); if (role !== 'x' && typeof dtPrefiere === 'function') C = dtPrefiere(role, C, okF); return slot(role, C); }).filter(Boolean);
   const val = (f, k) => f[{ kcal: 1, p: 2, f: 3 }[k]] / 100;
   const solve = () => { for (let it = 0; it < 8; it++)   // cada hueco cubre lo que le falta a su nutriente, contando lo que aportan los demás
     for (const s of S) if (s.role !== 'x') {
