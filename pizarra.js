@@ -1,8 +1,9 @@
 // ---------- Pizarra táctica: jugadas y posiciones de cada deporte de equipo ----------
-// Campo a escala (metros), fichas que se arrastran, flechas de carrera y de pase, jugadas por pasos que se pueden ver animadas.
+// Campo a escala (metros), fichas que se arrastran, flechas de carrera y de pase, jugadas por pasos que se pueden ver animadas,
+// deshacer y rehacer, y pantalla completa: para editar con el campo grande y para mostrar la jugada a los jugadores.
 // Las jugadas se guardan en este teléfono (localStorage 'saltolab_pizarra', por deporte). Depende de app.js (esc, $, pedir, pregunta, aviso, sonido).
 const PZ_KEY = 'saltolab_pizarra';
-const PZ = { sp: '', j: null, i: 0, modo: 'mover', arr: null, fl: null, anim: 0 };
+const PZ = { sp: '', j: null, i: 0, modo: 'mover', arr: null, fl: null, anim: 0, full: false, ver: false, rot: false, lento: false, masAb: false, sel: null, hist: [], re: [], mod: false };
 const pzT = s => s;   // el diccionario de la página traduce al mostrar
 const PZ_COL = { a: '#2e8bff', b: '#ff5a4e', o: '#ffffff', linea: 'rgba(255,255,255,.85)', carrera: '#ffffff', pase: '#ffd23f' };
 // campos: ancho y alto en metros, color del suelo y líneas
@@ -101,7 +102,7 @@ function pzNueva(sp, f = 0) {
 }
 function pzOpciones(sp, sel) {
   const o = (v, n) => `<option value="${v}"${v === sel ? ' selected' : ''}>${esc(pzT(n))}</option>`, L = PZ_LIB[sp] || [];
-  const g = (n, h) => h ? `<optgroup label="${esc(pzT(n))}">${h}</optgroup>` : '';
+  const g = (n, h) => h ? `<optgroup label="${esc(pzT(n))}" data-tr>${h}</optgroup>` : '';
   return g('Formaciones', PZ_FORM[sp].map((F, i) => o('f:' + i, F.n)).join(''))
     + g('Estructuras', L.map((E, i) => E.t === 'e' ? o('l:' + i, E.n) : '').join(''))
     + g('Jugadas', L.map((E, i) => E.t === 'j' ? o('l:' + i, E.n) : '').join(''));
@@ -111,107 +112,273 @@ function pzDesc(sp, j) {
   return (k === 'f' ? PZ_FORM[sp][+i] : PZ_LIB[sp]?.[+i])?.d || '';
 }
 const pzCarga = (sp, v) => { const [k, i] = v.split(':'); return k === 'l' ? pzDeLib(sp, +i) : pzNueva(sp, +i); };
-function pzDibuja(sp) {
-  if (PZ.anim) pzPara();
-  const box = document.getElementById('pzBox'); if (!box || !pzHay(sp)) return;
-  if (PZ.sp !== sp || !PZ.j) Object.assign(PZ, { sp, j: pzNueva(sp), i: 0 });
-  const M = pzGuardadas()[sp] || [], j = PZ.j;
-  box.innerHTML = `<p class="mut depGrpD">${esc(pzT('Mueve las fichas, dibuja carreras y pases, y añade pasos para contar la jugada. Se guarda en este teléfono.'))}</p>`
-    + `<div class="pzTop"><label>${esc(pzT('Ya hechas'))}<select id="pzForm">${pzOpciones(sp, j.lb ?? 'f:' + j.f)}</select></label>`
-    + `<label>${esc(pzT('Mis jugadas'))}<select id="pzMis"><option value="">${esc(pzT(M.length ? 'Elige una jugada' : 'Todavía no hay'))}</option>${M.map(x => `<option value="${esc(x.id)}"${x.id === j.id ? ' selected' : ''} translate="no">${esc(x.n)}</option>`).join('')}</select></label></div>`
-    + `<div class="pzModos" role="group" aria-label="${esc(pzT('Qué hace tu dedo'))}">${[['mover', 'mano', 'Mover'], ['carrera', 'correr', 'Carrera'], ['pase', 'flecha', 'Pase'], ['borrar', 'no', 'Borrar']].map(([k, ic, n]) =>
-      `<button data-pzm="${k}" aria-pressed="${PZ.modo === k}"><svg class="ic" aria-hidden="true"><use href="#i-${ic}"/></svg><span>${esc(pzT(n))}</span></button>`).join('')}</div>`
-    + (pzDesc(sp, j) ? `<p class="pzDesc">${esc(pzT(pzDesc(sp, j)))}</p>` : '')
-    + `<div class="pzCampo">${pzSvg()}</div>`
-    + `<div class="pzPasos"><button id="pzAnt" aria-label="${esc(pzT('Paso anterior'))}"${PZ.i ? '' : ' disabled'}>‹</button><span><span>${esc(pzT('Paso'))}</span> <b id="pzNum">${PZ.i + 1}</b> <span>${esc(pzT('de'))}</span> <b>${j.pasos.length}</b></span>`
-    + `<button id="pzSig" aria-label="${esc(pzT('Paso siguiente'))}"${PZ.i < j.pasos.length - 1 ? '' : ' disabled'}>›</button>`
-    + `<button id="pzMasP" class="mark"><svg class="ic" aria-hidden="true"><use href="#i-mas"/></svg><span>${esc(pzT('Paso'))}</span></button>`
-    + `<button id="pzVer" class="mark set"${j.pasos.length > 1 ? '' : ' disabled'}><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>${esc(pzT('Ver jugada'))}</span></button></div>`
-    + `<p class="pzTxt" id="pzTxt" aria-live="polite">${esc(pzT(j.pasos[PZ.i].t || (j.pasos.length < 2 && j.lb?.startsWith('f:') ? 'Una formación muestra dónde se coloca cada uno. Para verla en movimiento, elige una estructura o una jugada.' : '')))}</p>`
-    + `<p class="mut pzAyuda">${esc(pzT('«+ Paso» copia este paso y mueve cada ficha hasta el final de su flecha: así se arma la jugada.'))}</p>`
-    + `<div class="vBtns izq pzMas"><button id="pzMasA"><span>${esc(pzT('+ Jugador'))}</span> <i class="pzPt a"></i></button><button id="pzMasB"><span>${esc(pzT('+ Rival'))}</span> <i class="pzPt b"></i></button>`
-    + `<button id="pzLimpia">${esc(pzT('Quitar flechas'))}</button><button id="pzGuarda" class="mark set"><svg class="ic" aria-hidden="true"><use href="#i-ok"/></svg>${esc(pzT('Guardar jugada'))}</button>`
-    + `<button id="pzImg"><svg class="ic" aria-hidden="true"><use href="#i-descargar"/></svg>${esc(pzT('Descargar imagen'))}</button>`
-    + `<button id="pzNueva">${esc(pzT('Nueva jugada'))}</button>${M.some(x => x.id === j.id) ? `<button id="pzBorra" class="peligro">${esc(pzT('Borrar jugada'))}</button>` : ''}</div>`;
-  pzEnlaza();
+// ---------- estado: deshacer, rehacer y cambios sin guardar ----------
+const pzL = (es, en, pt) => typeof LANG !== 'string' || LANG === 'es' ? es : LANG === 'en' ? en : pt;   // textos nuevos: ya salen en su idioma
+const PZ_IC = {
+  mover: '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
+  pase: '<circle cx="5.5" cy="18.5" r="2.5"/><path d="M9 15 20 4M13 4h7v7"/>',
+  goma: '<path d="M8 20 3.5 15.5a1.5 1.5 0 0 1 0-2.1L13 4a1.5 1.5 0 0 1 2.1 0l5 5a1.5 1.5 0 0 1 0 2.1L11.5 20H8ZM9 8l7 7M8 20h12"/>',
+  deshacer: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  rehacer: '<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
+  basura: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  texto: '<path d="M4 20h4L19 9l-4-4L4 16v4ZM13 7l4 4"/>',
+  puntos: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
+  pantalla: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  principio: '<path d="M6 5v14M19 5 9 12l10 7V5Z"/>',
+  ant: '<path d="m15 5-7 7 7 7"/>', sig: '<path d="m9 5 7 7-7 7"/>'
+};
+const pzIc = k => PZ_IC[k] ? `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${PZ_IC[k]}</svg>` : `<svg class="ic" aria-hidden="true"><use href="#i-${k}"/></svg>`;
+const pzPaso = () => PZ.j.pasos[PZ.i];
+const pzRad = () => { const C = PZ_CAMPO[PZ.sp]; return Math.max(C.w, C.h) / 38; };
+const pzDist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const pzEsMia = () => (pzGuardadas()[PZ.sp] || []).some(x => x.id === PZ.j.id);
+const pzSinGuardar = () => PZ.mod && (PZ.j.pasos.length > 1 || PZ.j.pasos.some(P => P.fl.length) || pzEsMia());
+const pzFoto = () => JSON.stringify({ tok: PZ.j.tok, pasos: PZ.j.pasos, i: PZ.i });
+// antes de cada cambio se guarda cómo estaba la jugada: «Deshacer» vuelve a esa foto
+function pzAntes(foto) { PZ.hist.push(foto || pzFoto()); if (PZ.hist.length > 60) PZ.hist.shift(); PZ.re = []; PZ.mod = true; }
+function pzDeshace(re) {
+  const de = re ? PZ.re : PZ.hist, a = re ? PZ.hist : PZ.re; if (!de.length || PZ.anim) return;
+  a.push(pzFoto()); const s = JSON.parse(de.pop());
+  PZ.j.tok = s.tok; PZ.j.pasos = s.pasos; PZ.i = Math.min(s.i, s.pasos.length - 1); PZ.sel = null; PZ.mod = true; pzPinta();
 }
-function pzSvg(pos, tenue) {
-  const C = PZ_CAMPO[PZ.sp], j = PZ.j, P = j.pasos[PZ.i], r = Math.max(C.w, C.h) / 38, m = r * 1.6;
+function pzPon(j) { if (PZ.anim) pzPara(); Object.assign(PZ, { j, i: 0, sel: null, hist: [], re: [], mod: false, arr: null, fl: null }); }
+const pzQuitaTok = id => { PZ.j.tok = PZ.j.tok.filter(t => t.id !== id); PZ.j.pasos.forEach(x => delete x.pos[id]); if (PZ.sel === id) PZ.sel = null; };
+
+// ---------- lo que se ve: normal (dentro de «Tu deporte»), pantalla completa para editar y pantalla completa para mostrar ----------
+function pzTit() {
+  const j = PZ.j; if (j.n) return `<b translate="no">${esc(j.n)}</b>`;
+  const [k, i] = (j.lb || '').split(':'), n = (k === 'l' ? PZ_LIB[PZ.sp]?.[+i] : PZ_FORM[PZ.sp][+i || 0])?.n;
+  return `<b>${esc(pzT(n || 'Pizarra táctica'))}</b>`;
+}
+function pzHtmlElige() {
+  const sp = PZ.sp, j = PZ.j, M = pzGuardadas()[sp] || [], mia = M.some(x => x.id === j.id);
+  return `<div class="pzTop"><label>${esc(pzT('Ya hechas'))}<select id="pzForm">${mia ? '<option value="" selected hidden>—</option>' : ''}${pzOpciones(sp, mia ? '' : j.lb ?? 'f:' + j.f)}</select></label>`
+    + `<label>${esc(pzT('Mis jugadas'))}<select id="pzMis"><option value="">${esc(pzT(M.length ? 'Elige una jugada' : 'Todavía no hay'))}</option>${M.map(x => `<option value="m:${esc(x.id)}"${x.id === j.id ? ' selected' : ''} translate="no">${esc(x.n)}</option>`).join('')}</select></label></div>`;
+}
+function pzHtmlHerr() {
+  const M = [['mover', 'mover', pzT('Mover')], ['carrera', 'correr', pzT('Carrera')], ['pase', 'pase', pzL('Pase', 'Pass', 'Passe')], ['borrar', 'goma', pzT('Borrar')]];
+  return `<div class="pzHerr"><div class="pzModos" role="group" aria-label="${esc(pzT('Qué hace tu dedo'))}">${M.map(([k, ic, n]) =>
+    `<button data-pzm="${k}" aria-pressed="${PZ.modo === k}">${pzIc(ic)}<span>${esc(n)}</span></button>`).join('')}</div>`
+    + `<div class="pzHist"><button id="pzDes" aria-label="${esc(pzT('Deshacer'))}" title="${esc(pzT('Deshacer'))}"${PZ.hist.length ? '' : ' disabled'}>${pzIc('deshacer')}</button>`
+    + `<button id="pzRe" aria-label="${esc(pzL('Rehacer', 'Redo', 'Refazer'))}" title="${esc(pzL('Rehacer', 'Redo', 'Refazer'))}"${PZ.re.length ? '' : ' disabled'}>${pzIc('rehacer')}</button></div></div>`;
+}
+const pzHtmlVerBt = () => `<button id="pzVer" class="mark set"${PZ.j.pasos.length > 1 ? '' : ' disabled'}><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>${esc(pzT('Ver jugada'))}</span></button>`;
+function pzHtmlPasos(corto) {
+  const n = PZ.j.pasos.length, q = pzL('Quitar este paso', 'Remove this step', 'Remover este passo');
+  return `<div class="pzPasos"><button id="pzAnt" aria-label="${esc(pzT('Paso anterior'))}"${PZ.i ? '' : ' disabled'}>‹</button>`
+    + (corto ? `<span class="pzCnt"><b id="pzNum">${PZ.i + 1}</b> / <b>${n}</b></span>` : `<span><span>${esc(pzT('Paso'))}</span> <b id="pzNum">${PZ.i + 1}</b> <span>${esc(pzT('de'))}</span> <b>${n}</b></span>`)
+    + `<button id="pzSig" aria-label="${esc(pzT('Paso siguiente'))}"${PZ.i < n - 1 ? '' : ' disabled'}>›</button>`
+    + `<button id="pzMasP" class="mark"><svg class="ic" aria-hidden="true"><use href="#i-mas"/></svg><span>${esc(pzT('Paso'))}</span></button>`
+    + `<button id="pzQuitaP" aria-label="${esc(q)}" title="${esc(q)}"${n > 1 ? '' : ' disabled'}>${pzIc('basura')}</button>`
+    + (corto ? '' : pzHtmlVerBt()) + `</div>`;
+}
+function pzHtmlSel() {
+  const t = PZ.j.tok.find(x => x.id === PZ.sel); if (!t) return '';
+  return `<div class="pzSel"><span class="pzSelN"><i class="pzPt ${t.e === 'b' ? 'b' : 'a'}"></i><b translate="no">${esc(t.n)}</b></span><button id="pzSelN">${esc(pzL('Cambiar número', 'Change number', 'Mudar número'))}</button>`
+    + `<button id="pzSelQ">${esc(pzL('Quitar ficha', 'Remove piece', 'Remover peça'))}</button><button id="pzSelX" aria-label="${esc(pzT('Cerrar'))}">×</button></div>`;
+}
+function pzHtmlTxt(conBoton) {
+  const P = pzPaso(), j = PZ.j, t = P.t || (j.pasos.length < 2 && j.lb?.startsWith('f:') && !PZ.full ? 'Una formación muestra dónde se coloca cada uno. Para verla en movimiento, elige una estructura o una jugada.' : '');
+  return `<p class="pzTxt" id="pzTxt" aria-live="polite"${P.tp ? ' translate="no"' : ''}>${esc(pzT(t))}</p>`
+    + (conBoton ? `<button id="pzTxtB" class="pzTxtB">${pzIc('texto')}<span>${esc(P.t ? pzL('Cambiar el texto del paso', 'Change the step text', 'Mudar o texto do passo') : pzL('Escribir qué pasa en este paso', 'Write what happens in this step', 'Escrever o que acontece neste passo'))}</span></button>` : '');
+}
+function pzHtmlAcc() {   // lo que se usa menos: fichas nuevas, copia, imagen, empezar de cero
+  const mia = pzEsMia(), b = (id, h, c = '') => `<button id="${id}"${c && ` class="${c}"`}>${h}</button>`;
+  return b('pzMasA', `<span>${esc(pzT('+ Jugador'))}</span> <i class="pzPt a"></i>`) + b('pzMasB', `<span>${esc(pzT('+ Rival'))}</span> <i class="pzPt b"></i>`)
+    + b('pzLimpia', esc(pzT('Quitar flechas')))
+    + (mia ? b('pzCopia', esc(pzL('Guardar una copia', 'Save a copy', 'Salvar uma cópia'))) + b('pzNom', esc(pzL('Cambiar el nombre', 'Rename', 'Mudar o nome'))) : '')
+    + b('pzImg', `<svg class="ic" aria-hidden="true"><use href="#i-descargar"/></svg>${esc(pzT('Descargar imagen'))}`)
+    + b('pzNueva', esc(pzT('Nueva jugada'))) + (mia ? b('pzBorra', esc(pzT('Borrar jugada')), 'peligro') : '');
+}
+const pzHtmlGuarda = () => `<button id="pzGuarda" class="mark${PZ.full ? '' : ' set'}"><svg class="ic" aria-hidden="true"><use href="#i-ok"/></svg><span>${esc(PZ.full ? pzL('Guardar', 'Save', 'Salvar') : pzT('Guardar jugada'))}</span></button>`;
+function pzHtmlInl() {
+  const sp = PZ.sp, j = PZ.j;
+  return `<p class="mut depGrpD">${esc(pzT('Mueve las fichas, dibuja carreras y pases, y añade pasos para contar la jugada. Se guarda en este teléfono.'))}</p>`
+    + pzHtmlElige()
+    + `<div class="pzAbre"><button id="pzFullB">${pzIc('expandir')}<span>${esc(pzT('Pantalla completa'))}</span></button>`
+    + `<button id="pzPres" class="mark set">${pzIc('pantalla')}<span>${esc(pzL('Mostrar a los jugadores', 'Show the players', 'Mostrar aos jogadores'))}</span></button></div>`
+    + (pzDesc(sp, j) ? `<p class="pzDesc">${esc(pzT(pzDesc(sp, j)))}</p>` : '')
+    + pzHtmlHerr() + `<div class="pzCampo"></div>` + pzHtmlSel() + pzHtmlPasos(false)
+    + `<div class="pzTxtL">${pzHtmlTxt(true)}</div>`
+    + `<p class="mut pzAyuda"><span>${esc(pzT('«+ Paso» copia este paso y mueve cada ficha hasta el final de su flecha: así se arma la jugada.'))}</span> <span>${esc(pzL('Toca una ficha para cambiarle el número o quitarla. En «Pase», la flecha sale del balón.', 'Tap a piece to change its number or remove it. With “Pass”, the arrow starts at the ball.', 'Toque numa peça para mudar o número ou removê-la. Em «Passe», a seta sai da bola.'))}</span></p>`
+    + `<div class="vBtns izq pzMas">${pzHtmlGuarda()}${pzHtmlAcc()}</div>`;
+}
+function pzHtmlFull() {
+  const mas = pzL('Más opciones', 'More options', 'Mais opções');
+  return `<div class="pzF pzFE"><div class="pzCampo"></div><div class="pzFLado">`
+    + `<div class="pzFTop">${pzTit()}<button id="pzPres" class="mark set">${pzIc('pantalla')}<span>${esc(pzL('Mostrar', 'Show', 'Mostrar'))}</span></button>`
+    + `<button id="pzMasBt" aria-label="${esc(mas)}" title="${esc(mas)}" aria-expanded="${!!PZ.masAb}">${pzIc('puntos')}</button></div>`
+    + `<div class="pzFTxt">${PZ.sel ? pzHtmlSel() : pzHtmlTxt(true)}</div>`
+    + `<div class="pzFBar">${pzHtmlHerr()}${pzHtmlPasos(true)}<div class="pzFAcc">${pzHtmlVerBt()}${pzHtmlGuarda()}</div></div></div>`
+    + (PZ.masAb ? `<button class="pzFVelo" id="pzVelo" aria-label="${esc(pzT('Cerrar'))}"></button><div class="pzFMas" role="group" aria-label="${esc(mas)}">${pzHtmlElige()}<div class="pzFOps">${pzHtmlAcc()}</div></div>` : '') + `</div>`;
+}
+function pzHtmlVer() {   // para mostrar a los jugadores: solo el campo, el texto del paso y botones grandes
+  const sp = PZ.sp, j = PZ.j, n = j.pasos.length, M = pzGuardadas()[sp] || [], mia = M.some(x => x.id === j.id), ini = pzL('Volver al principio', 'Back to the start', 'Voltar ao início'), el = pzL('Elegir jugada', 'Choose a play', 'Escolher jogada');
+  return `<div class="pzF pzFV"><div class="pzCampo"></div><div class="pzFLado">`
+    + `<div class="pzFTop"><select id="pzElige" aria-label="${esc(el)}">${M.length ? `<optgroup label="${esc(pzT('Mis jugadas'))}" data-tr>${M.map(x => `<option value="m:${esc(x.id)}"${x.id === j.id ? ' selected' : ''} translate="no">${esc(x.n)}</option>`).join('')}</optgroup>` : ''}${pzOpciones(sp, mia ? '' : j.lb ?? 'f:' + j.f)}</select>`
+    + `<button id="pzEdit">${pzIc('editar')}<span>${esc(pzL('Editar', 'Edit', 'Editar'))}</span></button></div>`
+    + `<div class="pzFTxt">${n > 1 ? `<small class="pzCnt2"><span>${esc(pzT('Paso'))}</span> <b id="pzNum">${PZ.i + 1}</b> <span>${esc(pzT('de'))}</span> <b>${n}</b></small>` : ''}${pzHtmlTxt(false)}</div>`
+    + `<div class="pzFCtl"><button id="pzIni" aria-label="${esc(ini)}" title="${esc(ini)}"${PZ.i ? '' : ' disabled'}>${pzIc('principio')}</button>`
+    + `<button id="pzAnt" aria-label="${esc(pzT('Paso anterior'))}"${PZ.i ? '' : ' disabled'}>${pzIc('ant')}</button>${pzHtmlVerBt()}`
+    + `<button id="pzSig" aria-label="${esc(pzT('Paso siguiente'))}"${PZ.i < n - 1 ? '' : ' disabled'}>${pzIc('sig')}</button>`
+    + `<button id="pzLento" aria-pressed="${!!PZ.lento}"${n > 1 ? '' : ' disabled'}>${esc(pzL('Lento', 'Slow', 'Lento'))}</button></div></div></div>`;
+}
+const pzTapada = () => `<p class="mut pzTapada">${esc(pzL('La pizarra está abierta en pantalla completa.', 'The board is open in full screen.', 'A prancheta está aberta em tela cheia.'))}</p>`;
+// en pantalla completa el campo se gira si así se ve más grande (un campo alargado en un teléfono de pie)
+function pzMide() {
+  const c = document.querySelector('.pzCampo'), C = PZ_CAMPO[PZ.sp]; if (!PZ.full || !c) { PZ.rot = false; return; }
+  const m = pzRad() * 1.6, W = C.w + 2 * m, H = C.h + 2 * m, w = c.clientWidth, h = c.clientHeight; if (!w || !h) return;
+  PZ.rot = Math.min(w / H, h / W) > Math.min(w / W, h / H) * 1.05;
+}
+function pzPinta() {
+  if (PZ.anim) pzPara();
+  const inl = document.getElementById('pzBox'), f = document.getElementById('pzFullIn');
+  if (PZ.full && f) { if (inl) inl.innerHTML = pzTapada(); f.innerHTML = PZ.ver ? pzHtmlVer() : pzHtmlFull(); }
+  else { if (!inl) return; inl.innerHTML = pzHtmlInl(); }
+  pzMide(); const c = document.querySelector('.pzCampo'); if (c) c.innerHTML = pzSvg(); pzEnlaza();
+}
+function pzDibuja(sp) {
+  if (!pzHay(sp)) return; const box = document.getElementById('pzBox'); if (!box && !PZ.full) return;
+  if (PZ.sp !== sp || !PZ.j) { if (PZ.full) pzCierraFull(); PZ.sp = sp; pzPon(pzNueva(sp)); }
+  if (PZ.full) { if (box && !box.firstChild) box.innerHTML = pzTapada(); return; }   // la app redibuja «Tu deporte» por debajo: la pantalla completa no se toca
+  pzPinta();
+}
+function pzSvg(pos, tenue, o = {}) {
+  const C = PZ_CAMPO[PZ.sp], j = PZ.j, P = j.pasos[PZ.i], r = Math.max(C.w, C.h) / 38, m = r * 1.6, rot = o.rot ?? (PZ.full && PZ.rot), sel = 'sel' in o ? o.sel : PZ.ver ? null : PZ.sel;
   pos ??= P.pos;
-  const fl = (pos === P.pos ? P.fl : tenue ? P.fl : []).map((f, k) => pzFlecha(f, k, r)).join('');
-  const tk = j.tok.filter(t => pos[t.id]).map(t => { const [x, y] = pos[t.id];
+  const fl = (pos === P.pos ? P.fl : tenue ? P.fl : []).map((f, k) => pzFlecha(f, k, r)).join(''), giro = rot ? ' transform="rotate(90)"' : '';
+  const tk = [...j.tok.filter(t => t.e !== 'o'), ...j.tok.filter(t => t.e === 'o')].filter(t => pos[t.id]).map(t => { const [x, y] = pos[t.id];   // el balón, encima de todos
     return t.e === 'o' ? `<g class="pzTok" data-t="o" transform="translate(${x} ${y})"><circle r="${r * .55}" fill="#fff" stroke="#222" stroke-width="${r * .12}"/></g>`
-      : `<g class="pzTok" data-t="${t.id}" transform="translate(${x} ${y})"><circle r="${r}" fill="${PZ_COL[t.e]}" stroke="#fff" stroke-width="${r * .14}"/><text text-anchor="middle" dy="${r * .38}" font-size="${r * 1.05}" font-weight="700" fill="#fff" font-family="system-ui,sans-serif" style="font:700 ${r * 1.05}px system-ui,sans-serif;fill:#fff;stroke:none">${esc(t.n)}</text></g>`; }).join('');
-  return `<svg id="pzSvg" viewBox="${-m} ${-m} ${C.w + 2 * m} ${C.h + 2 * m}" role="img" aria-label="${esc(pzT('Pizarra táctica'))}" xmlns="http://www.w3.org/2000/svg">`
+      : `<g class="pzTok" data-t="${esc(t.id)}" transform="translate(${x} ${y})">${t.id === sel ? `<circle r="${r * 1.5}" fill="none" stroke="#ffd23f" stroke-width="${r * .22}"/>` : ''}<circle r="${r}" fill="${PZ_COL[t.e]}" stroke="#fff" stroke-width="${r * .14}"/><text${giro} text-anchor="middle" dy="${r * .38}" font-size="${r * 1.05}" font-weight="700" fill="#fff" font-family="system-ui,sans-serif" style="font:700 ${r * (String(t.n).length > 2 ? .8 : 1.05)}px system-ui,sans-serif;fill:#fff;stroke:none">${esc(t.n)}</text></g>`; }).join('');
+  const vb = rot ? `${-m} ${-m} ${C.h + 2 * m} ${C.w + 2 * m}` : `${-m} ${-m} ${C.w + 2 * m} ${C.h + 2 * m}`;
+  return `<svg id="pzSvg" viewBox="${vb}" role="img" aria-label="${esc(pzT('Pizarra táctica'))}" xmlns="http://www.w3.org/2000/svg">`
     + `<defs><marker id="pzFc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="${PZ_COL.carrera}"/></marker>`
     + `<marker id="pzFp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="${PZ_COL.pase}"/></marker></defs>`
-    + `<rect x="${-m}" y="${-m}" width="${C.w + 2 * m}" height="${C.h + 2 * m}" fill="${C.s}"/>`
-    + `<g fill="none" stroke="${PZ_COL.linea}" stroke-width="${Math.max(C.w, C.h) / 300}">${C.l()}</g><g id="pzFl"${tenue ? ' opacity=".35"' : ''}>${fl}</g><g id="pzTk">${tk}</g></svg>`;
+    + `<g id="pzG"${rot ? ` transform="matrix(0 -1 1 0 0 ${C.w})"` : ''}><rect x="${-m}" y="${-m}" width="${C.w + 2 * m}" height="${C.h + 2 * m}" fill="${C.s}"/>`
+    + `<g fill="none" stroke="${PZ_COL.linea}" stroke-width="${Math.max(C.w, C.h) / 300}">${C.l()}</g><g id="pzFl"${tenue ? ' opacity=".35"' : ''}>${fl}</g><g id="pzTk">${tk}</g></g></svg>`;
 }
 function pzFlecha(f, k, r) {
   const [x1, y1] = f.a, [x2, y2] = f.b, w = Math.max(r * .22, .08);
   return f.k === 'p' ? `<line data-f="${k}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${PZ_COL.pase}" stroke-width="${w}" marker-end="url(#pzFp)"/>`
     : `<line data-f="${k}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${PZ_COL.carrera}" stroke-width="${w}" stroke-dasharray="${r * .6} ${r * .4}" marker-end="url(#pzFc)"/>`;
 }
-const pzRedibuja = () => { const c = document.querySelector('.pzCampo'); if (c) { c.innerHTML = pzSvg(); pzCampoEnlaza(); } };
+function pzBotones() { const d = $('#pzDes'), re = $('#pzRe'); if (d) d.disabled = !PZ.hist.length; if (re) re.disabled = !PZ.re.length; }
+const pzRedibuja = () => { const c = document.querySelector('.pzCampo'); if (c) { c.innerHTML = pzSvg(); pzCampoEnlaza(); } pzBotones(); };
+
+// ---------- el dedo sobre el campo ----------
+const pzDentro = ([x, y]) => { const C = PZ_CAMPO[PZ.sp], m = pzRad() * 1.6; return [Math.round(Math.max(-m, Math.min(C.w + m, x)) * 10) / 10, Math.round(Math.max(-m, Math.min(C.h + m, y)) * 10) / 10]; };
 function pzPunto(e) {
   const s = $('#pzSvg'), pt = s.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
-  const q = pt.matrixTransform(s.getScreenCTM().inverse()), C = PZ_CAMPO[PZ.sp], m = Math.max(C.w, C.h) / 38 * 1.6;
-  return [Math.round(Math.max(-m, Math.min(C.w + m, q.x)) * 10) / 10, Math.round(Math.max(-m, Math.min(C.h + m, q.y)) * 10) / 10];
+  const q = pt.matrixTransform($('#pzG').getScreenCTM().inverse());
+  return pzDentro([q.x, q.y]);
+}
+const pzEscala = () => { const M = $('#pzG')?.getScreenCTM(); return M ? Math.hypot(M.a, M.b) || 1 : 1; };   // píxeles de pantalla por metro de campo
+// la ficha más cercana al dedo, aunque no se toque justo encima (los dedos son más anchos que las fichas)
+function pzCercaTok(p, soloJug) {
+  const P = pzPaso(), tol = Math.max(pzRad() * 1.5, 26 / pzEscala()); let m = null, md = tol;
+  for (const t of PZ.j.tok) { const q = P.pos[t.id]; if (!q || (soloJug && t.e === 'o')) continue; const d = pzDist(q, p); if (d < md) { md = d; m = t.id; } }
+  return m;
+}
+function pzCercaFl(p) {
+  const P = pzPaso(), tol = Math.max(pzRad() * .9, 18 / pzEscala()); let m = -1, md = tol;
+  P.fl.forEach((f, k) => { const [x1, y1] = f.a, dx = f.b[0] - x1, dy = f.b[1] - y1, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((p[0] - x1) * dx + (p[1] - y1) * dy) / L)) : 0,
+    d = Math.hypot(p[0] - x1 - t * dx, p[1] - y1 - t * dy); if (d < md) { md = d; m = k; } });
+  return m;
 }
 function pzCampoEnlaza() {
   const s = $('#pzSvg'); if (!s) return;
   s.onpointerdown = e => {
-    if (PZ.anim) return;
-    const g = e.target.closest('.pzTok'), fe = e.target.closest('[data-f]'), P = PZ.j.pasos[PZ.i], p = pzPunto(e);
+    if (PZ.anim || PZ.ver || PZ.arr || PZ.fl) return;
+    const P = pzPaso(), p = pzPunto(e), r = pzRad(), id = pzCercaTok(p);
     if (PZ.modo === 'borrar') {
-      if (fe) { P.fl.splice(+fe.dataset.f, 1); pzRedibuja(); }
-      else if (g && g.dataset.t !== 'o') { const id = g.dataset.t; PZ.j.tok = PZ.j.tok.filter(t => t.id !== id); PZ.j.pasos.forEach(x => delete x.pos[id]); pzRedibuja(); }
-      return;
+      const k = pzCercaFl(p), encima = id && id !== 'o' && pzDist(P.pos[id], p) <= r * 1.1;
+      if (k >= 0 && !encima) { pzAntes(); P.fl.splice(k, 1); pzRedibuja(); }
+      else if (id && id !== 'o') { pzAntes(); pzQuitaTok(id); pzRedibuja(); }
+      e.preventDefault(); return;
     }
-    if (PZ.modo === 'mover') { if (!g) return; PZ.arr = g.dataset.t; }
-    else { const a = g ? [...P.pos[g.dataset.t]] : p; PZ.fl = { k: PZ.modo === 'pase' ? 'p' : 'c', a, b: a }; }
+    if (PZ.modo === 'mover') {
+      if (!id) { if (PZ.sel) { PZ.sel = null; pzPinta(); } return; }
+      const q = P.pos[id], o = P.pos.o, lleva = id !== 'o' && o && pzDist(q, o) <= r * 1.3, pega = (k, c) => P.fl.filter(f => f.k === k && pzDist(f.a, c) <= r * .5);
+      // quien lleva el balón se mueve con él, y las flechas que salen de la ficha la siguen
+      PZ.arr = { id, foto: pzFoto(), p0: p, d: [q[0] - p[0], q[1] - p[1]], mov: false, o: lleva ? [o[0] - q[0], o[1] - q[1]] : null, fl: pega(id === 'o' ? 'p' : 'c', q), flo: lleva ? pega('p', o) : [] };
+    } else {
+      const jug = pzCercaTok(p, true), o = P.pos.o;
+      let a = jug ? [...P.pos[jug]] : p;
+      if (PZ.modo === 'pase') {   // el pase sale del balón (o de donde acaba el pase anterior de este paso), salvo que el dedo empiece sobre otro jugador
+        const ult = P.fl.filter(f => f.k === 'p').at(-1)?.b, de = ult || o;
+        if (de && (!jug || pzDist(P.pos[jug], de) <= r * 1.3)) a = [...de];
+      }
+      PZ.fl = { k: PZ.modo === 'pase' ? 'p' : 'c', a, b: a };
+    }
     s.setPointerCapture(e.pointerId); e.preventDefault();
   };
   s.onpointermove = e => {
-    const P = PZ.j.pasos[PZ.i];
-    if (PZ.arr) { P.pos[PZ.arr] = pzPunto(e); const g = s.querySelector(`[data-t="${PZ.arr}"]`); if (g) g.setAttribute('transform', `translate(${P.pos[PZ.arr].join(' ')})`); }
-    else if (PZ.fl) { PZ.fl.b = pzPunto(e); const r = Math.max(PZ_CAMPO[PZ.sp].w, PZ_CAMPO[PZ.sp].h) / 38; $('#pzFl').innerHTML = P.fl.map((f, k) => pzFlecha(f, k, r)).join('') + pzFlecha(PZ.fl, -1, r); }
+    const P = pzPaso(), r = pzRad();
+    if (PZ.arr) {
+      const A = PZ.arr, q = pzPunto(e); if (!A.mov && pzDist(q, A.p0) < Math.max(r * .25, 6 / pzEscala())) return;
+      A.mov = true; const n = pzDentro([q[0] + A.d[0], q[1] + A.d[1]]); P.pos[A.id] = n; A.fl.forEach(f => { f.a = [...n]; });
+      const pon = (id, c) => s.querySelector(`[data-t="${id}"]`)?.setAttribute('transform', `translate(${c.join(' ')})`); pon(A.id, n);
+      if (A.o) { P.pos.o = pzDentro([n[0] + A.o[0], n[1] + A.o[1]]); A.flo.forEach(f => { f.a = [...P.pos.o]; }); pon('o', P.pos.o); }
+      if (A.fl.length || A.flo.length) $('#pzFl').innerHTML = P.fl.map((f, k) => pzFlecha(f, k, r)).join('');
+    } else if (PZ.fl) { PZ.fl.b = pzPunto(e); $('#pzFl').innerHTML = P.fl.map((f, k) => pzFlecha(f, k, r)).join('') + pzFlecha(PZ.fl, -1, r); }
   };
   s.onpointerup = s.onpointercancel = () => {
-    const P = PZ.j.pasos[PZ.i], C = PZ_CAMPO[PZ.sp];
-    if (PZ.fl && Math.hypot(PZ.fl.b[0] - PZ.fl.a[0], PZ.fl.b[1] - PZ.fl.a[1]) > Math.max(C.w, C.h) / 40) P.fl.push(PZ.fl);
-    const habia = PZ.fl; PZ.arr = null; PZ.fl = null; if (habia) pzRedibuja();
+    const P = pzPaso(), C = PZ_CAMPO[PZ.sp], r = pzRad();
+    if (PZ.arr) { const A = PZ.arr; PZ.arr = null;
+      if (A.mov) { pzAntes(A.foto); pzBotones(); }
+      else if (A.id !== 'o') { PZ.sel = PZ.sel === A.id ? null : A.id; pzPinta(); }   // un toque sin arrastrar: elegir la ficha
+      return; }
+    if (!PZ.fl) return;
+    const f = PZ.fl; PZ.fl = null;
+    if (pzDist(f.a, f.b) > Math.max(C.w, C.h) / 40) {
+      if (f.k === 'p') {   // el pase termina junto a quien lo recibe, o donde acaba su carrera
+        const tol = Math.max(r * 1.3, 22 / pzEscala()), c = P.fl.find(x => x.k === 'c' && pzDist(x.b, f.b) <= tol), jug = pzCercaTok(f.b, true);
+        if (c) f.b = [c.b[0] + r * .8, c.b[1] + r * .8];
+        else if (jug && pzDist(P.pos[jug], f.a) > r * 1.3) f.b = [P.pos[jug][0] + r * .8, P.pos[jug][1] + r * .8];
+      }
+      pzAntes(); P.fl.push(f);
+    }
+    pzRedibuja();
   };
 }
-// el paso siguiente: cada ficha que empieza una flecha va hasta su final (el balón sigue los pases)
+// el paso siguiente: cada ficha va hasta el final de su flecha (o de sus flechas, si una empieza donde acaba la otra);
+// el balón sigue los pases y, si nadie lo pasa, se va con quien lo lleva
 function pzSiguiente(P) {
-  const pos = JSON.parse(JSON.stringify(P.pos)), C = PZ_CAMPO[PZ.sp], r = Math.max(C.w, C.h) / 38, cerca = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= r * 1.3;
-  P.fl.forEach(f => {
-    const ids = Object.keys(P.pos).filter(id => (f.k === 'p') === (id === 'o') && cerca(P.pos[id], f.a));
-    const id = ids.sort((x, y) => Math.hypot(P.pos[x][0] - f.a[0], P.pos[x][1] - f.a[1]) - Math.hypot(P.pos[y][0] - f.a[0], P.pos[y][1] - f.a[1]))[0];
-    if (id) pos[id] = [...f.b];
-    else if (f.k === 'p' && pos.o && cerca(P.pos.o, f.a)) pos.o = [...f.b];
-  });
+  const pos = JSON.parse(JSON.stringify(P.pos)), tol = pzRad() * 1.3, usada = new Set(), suya = {};
+  const cadena = (c, k) => { for (let n = 0; n < 12; n++) { const x = P.fl.findIndex((f, y) => f.k === k && !usada.has(y) && pzDist(c, f.a) <= tol); if (x < 0) break; usada.add(x); c = P.fl[x].b; } return c; };
+  P.fl.forEach((f, x) => { if (f.k !== 'c') return; let m = null, md = tol;
+    for (const id in P.pos) if (id !== 'o') { const d = pzDist(P.pos[id], f.a); if (d <= md) { md = d; m = id; } }
+    if (m && !(m in suya)) { suya[m] = x; usada.add(x); } });
+  for (const id in suya) pos[id] = [...cadena(P.fl[suya[id]].b, 'c')];
+  const o = P.pos.o;
+  if (o) {
+    const fin = cadena(o, 'p');
+    if (fin !== o) pos.o = [...fin];
+    else { let m = null, md = tol; for (const id in P.pos) if (id !== 'o') { const d = pzDist(P.pos[id], o); if (d <= md) { md = d; m = id; } }
+      if (m) pos.o = [pos[m][0] + o[0] - P.pos[m][0], pos[m][1] + o[1] - P.pos[m][1]]; }
+  }
   return { pos, fl: [] };
 }
 const pzQuieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function pzPara() { PZ.anim = 0; PZ.tok = (PZ.tok || 0) + 1; clearTimeout(PZ.guarda); }
 // «Ver jugada»: mueve las fichas de un paso al siguiente. La pulsa la persona y el movimiento es la jugada misma,
 // así que se anima también con «reducir movimiento»; con esa opción solo se evita que empiece sola.
-function pzVer() {
+// hasta: paso en el que para (sin él, llega al final); corto: sin la pausa inicial (al avanzar un solo paso mientras se explica)
+function pzVer(hasta, corto) {
   const j = PZ.j, n = j.pasos.length, sp = PZ.sp;
-  if (PZ.anim) { pzPara(); pzDibuja(sp); return; }   // segunda pulsación: parar donde va
+  if (PZ.anim) { pzPara(); pzPinta(); return; }   // segunda pulsación: parar donde va
   if (n < 2) return;
-  if (PZ.i >= n - 1) PZ.i = 0;
-  const desde = PZ.i, mov = 1300, quieto = 700, seg = mov + quieto, total = seg * (n - 1 - desde);
-  const tok = PZ.tok = (PZ.tok || 0) + 1; PZ.anim = 1;
+  if (hasta == null) { if (PZ.i >= n - 1) PZ.i = 0; hasta = n - 1; }
+  if (hasta <= PZ.i || hasta > n - 1) return;
+  const lento = PZ.lento ? 2 : 1, desde = PZ.i, mov = 1300 * lento, quieto = corto ? 120 : 700 * lento, seg = mov + quieto, total = seg * (hasta - desde);
+  const tok = PZ.tok = (PZ.tok || 0) + 1; PZ.anim = 1; PZ.sel = null;
   const bt = $('#pzVer'); if (bt) { bt.classList.remove('set'); bt.innerHTML = `<svg class="ic" aria-hidden="true"><use href="#i-parar"/></svg><span>${esc(pzT('Parar'))}</span>`; }
-  ['#pzAnt', '#pzSig', '#pzMasP'].forEach(q => { const x = $(q); if (x) x.disabled = true; });
+  ['#pzAnt', '#pzSig', '#pzMasP', '#pzQuitaP', '#pzIni', '#pzDes', '#pzRe', '#pzLento', '#pzTxtB'].forEach(q => { const x = $(q); if (x) x.disabled = true; });
   const c0 = document.querySelector('.pzCampo'), rc = c0?.getBoundingClientRect();
-  if (rc && (rc.top < 0 || rc.bottom > innerHeight)) c0.scrollIntoView({ block: 'center', behavior: pzQuieto() ? 'auto' : 'smooth' });
-  const fin = () => { if (PZ.tok !== tok) return; pzPara(); PZ.i = n - 1; if (document.getElementById('pzBox')) pzDibuja(sp); };
-  const pon = i => { const tx = $('#pzTxt'), nu = $('#pzNum'); if (tx) tx.textContent = pzTx(j.pasos[i].t || ''); if (nu) nu.textContent = i + 1; };
+  if (!PZ.full && rc && (rc.top < 0 || rc.bottom > innerHeight)) c0.scrollIntoView({ block: 'center', behavior: pzQuieto() ? 'auto' : 'smooth' });
+  const fin = () => { if (PZ.tok !== tok) return; pzPara(); PZ.i = hasta; if (document.getElementById('pzBox') || PZ.full) pzPinta(); };
+  const pon = i => { const tx = $('#pzTxt'), nu = $('#pzNum'), P = j.pasos[i]; if (nu) nu.textContent = i + 1;
+    if (tx) { if (P.tp) tx.setAttribute('translate', 'no'); else tx.removeAttribute('translate'); tx.textContent = P.tp ? P.t : pzTx(P.t || ''); } };
   PZ.guarda = setTimeout(fin, total + 3000);   // por si el navegador pausa la animación
   let ini = null, va = -1;
   const paso = t => {
@@ -221,7 +388,7 @@ function pzVer() {
       if (ini === null) ini = t;   // el primer cuadro marca el comienzo: su hora puede ser anterior a la pulsación
       const el = Math.max(0, t - ini); if (el >= total) return fin();
       // cada paso: una pausa corta con sus flechas y su texto, y luego el movimiento hasta el paso siguiente
-      const k = Math.min(n - 2, desde + Math.floor(el / seg)), s = el - (k - desde) * seg;
+      const k = Math.min(hasta - 1, desde + Math.floor(el / seg)), s = el - (k - desde) * seg;
       if (va !== k) { va = k; PZ.i = k; pon(k); }
       if (s < quieto) { if (c.dataset.k !== String(k)) { c.dataset.k = k; c.innerHTML = pzSvg(); } }
       else {
@@ -236,48 +403,117 @@ function pzVer() {
   requestAnimationFrame(paso);
 }
 async function pzImagen() {
-  const s = $('#pzSvg'); if (!s) return;
-  const x = new XMLSerializer().serializeToString(s), url = URL.createObjectURL(new Blob([x], { type: 'image/svg+xml' })), im = new Image();
+  const C = PZ_CAMPO[PZ.sp], m = pzRad() * 1.6, W = C.w + 2 * m, H = C.h + 2 * m;
+  const x = pzSvg(undefined, false, { rot: false, sel: null }), url = URL.createObjectURL(new Blob([x], { type: 'image/svg+xml' })), im = new Image();
   im.onload = () => {
-    const vb = s.viewBox.baseVal, es = 1600 / vb.width, c = document.createElement('canvas'); c.width = 1600; c.height = Math.round(vb.height * es);
+    const c = document.createElement('canvas'); c.width = 1600; c.height = Math.round(H * 1600 / W);
     c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
     c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `jugada-${PZ.sp}${PZ.j.n ? '-' + PZ.j.n.replace(/[^\w-]+/g, '_') : ''}.png`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
   };
   im.onerror = () => { URL.revokeObjectURL(url); aviso(pzT('No pude crear la imagen en este teléfono.')); };
   im.src = url;
 }
+// guardar: la primera vez pide el nombre; después guarda sin preguntar. copia: la guarda aparte, con otro nombre
+async function pzGuarda(copia, nombre) {
+  const j = PZ.j, sp = PZ.sp; let ya = pzEsMia();
+  if (copia || nombre || !ya || !j.n) {
+    const n = (await pedir(pzT('Nombre de la jugada'), copia && j.n ? j.n + ' 2' : j.n || ''))?.trim(); if (!n || PZ.j !== j) return;
+    if (copia) { j.id = pzId(); ya = false; }
+    j.n = n.slice(0, 40);
+  }
+  const G = pzGuardadas(), L = (G[sp] ??= []), i = L.findIndex(x => x.id === j.id), c = JSON.parse(JSON.stringify(j));
+  if (i >= 0) L[i] = c; else L.unshift(c);
+  G[sp] = L.slice(0, 40);
+  try { localStorage.setItem(PZ_KEY, JSON.stringify(G)); } catch { return aviso(pzL('No se pudo guardar: este teléfono no tiene espacio libre para la app.', 'It could not be saved: this phone has no free space for the app.', 'Não foi possível salvar: este celular não tem espaço livre para o app.')); }
+  PZ.mod = false; PZ.masAb = false; if (typeof sonido === 'function') sonido('guardado'); pzPinta();
+  const b = $('#pzGuarda span'); if (b) { const era = b.textContent; b.textContent = pzL('Guardada', 'Saved', 'Salva'); setTimeout(() => { if (b.isConnected) b.textContent = era; }, 1800); }
+}
+
+// ---------- pantalla completa ----------
+// Es una capa de la propia página (#pzFull, en index.html): así funciona también en iPhone, que no deja poner en pantalla completa
+// una parte de la página. En un navegador de Android o de computador se pide además la pantalla completa de verdad, que esconde la barra de direcciones.
+function pzPantalla(on) {
+  try {
+    const app = window.Capacitor?.isNativePlatform?.() || matchMedia('(display-mode: standalone)').matches;   // instalada ya no tiene barras
+    if (on && !app && !document.fullscreenElement) { PZ.fs = 1; document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => { PZ.fs = 0; }); }
+    else if (!on) { if (PZ.fs && document.fullscreenElement) document.exitFullscreen?.()?.catch(() => {}); PZ.fs = 0; }
+  } catch { PZ.fs = 0; }
+}
+async function pzDespierta(on) {   // la pantalla no se apaga mientras se explica la jugada
+  try { if (on) { if (!PZ.wl || PZ.wl.released) PZ.wl = await navigator.wakeLock?.request('screen'); } else { const w = PZ.wl; PZ.wl = null; await w?.release(); } } catch { PZ.wl = null; }
+}
+function pzAbreFull(ver) {
+  const d = document.getElementById('pzFull'); if (!d || !PZ.j) return;
+  if (PZ.anim) pzPara();
+  Object.assign(PZ, { full: true, ver: !!ver, sel: null, masAb: false }); if (ver) PZ.i = 0;
+  d.classList.remove('hide'); document.documentElement.classList.add('pzLleno');
+  pzPantalla(true); pzDespierta(true); pzPinta();
+}
+function pzCierraFull() {
+  const d = document.getElementById('pzFull'); if (!PZ.full) return;
+  if (PZ.anim) pzPara();
+  Object.assign(PZ, { full: false, ver: false, masAb: false, rot: false });
+  if (d) { d.classList.add('hide'); document.getElementById('pzFullIn').innerHTML = ''; }
+  document.documentElement.classList.remove('pzLleno'); pzPantalla(false); pzDespierta(false);
+  if (document.getElementById('pzBox')) pzPinta();
+}
+document.getElementById('pzFullX')?.addEventListener('click', pzCierraFull);
+addEventListener('resize', () => { if (!PZ.full) return; clearTimeout(PZ.tr);
+  PZ.tr = setTimeout(() => { if (!PZ.full) return; pzMide(); if (!PZ.anim && !PZ.arr && !PZ.fl) pzRedibuja(); }, 120); });
+document.addEventListener('visibilitychange', () => { if (PZ.full && document.visibilityState === 'visible') pzDespierta(true); });
+addEventListener('keydown', e => {   // con teclado (un computador conectado a un proyector): Escape sale; al mostrar, las flechas cambian de paso y el espacio la reproduce
+  if (!PZ.full || document.querySelector('dialog[open]') || e.target.closest?.('input, select, textarea')) return;
+  if (e.key === 'Escape') { if (PZ.masAb) { PZ.masAb = false; pzPinta(); } else pzCierraFull(); }
+  else if (PZ.ver && (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === ' ')) { e.preventDefault(); $(e.key === ' ' ? '#pzVer' : e.key === 'ArrowRight' ? '#pzSig' : '#pzAnt')?.click(); }
+});
+
 function pzEnlaza() {
   pzCampoEnlaza();
-  const j = PZ.j, sp = PZ.sp;
-  document.querySelectorAll('[data-pzm]').forEach(b => b.onclick = () => { PZ.modo = b.dataset.pzm; document.querySelectorAll('[data-pzm]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
-  $('#pzForm').onchange = async e => {
-    const v = e.target.value, guardada = (pzGuardadas()[sp] || []).some(x => x.id === j.id), propia = !j.lb?.startsWith('l:') && (j.pasos.length > 1 || j.pasos[0].fl.length);
-    if (propia && !guardada && !await pregunta(pzT('¿Abrir otra en la pizarra? Lo que no hayas guardado se pierde.'), { si: pzT('Abrir') })) { e.target.value = j.lb ?? 'f:' + j.f; return; }
-    Object.assign(PZ, { j: pzCarga(sp, v), i: 0 }); pzDibuja(sp);
-    if (PZ.j.pasos.length > 1 && !pzQuieto()) setTimeout(() => { if (PZ.j?.lb === v && !PZ.anim) pzVer(); }, 500);
+  const j = PZ.j, sp = PZ.sp, n = j.pasos.length, on = (q, f) => { const x = $(q); if (x) x.onclick = f; }, cierraMas = () => { PZ.masAb = false; };
+  document.querySelectorAll('[data-pzm]').forEach(b => b.onclick = () => { PZ.modo = b.dataset.pzm; if (PZ.sel) { PZ.sel = null; return pzPinta(); }
+    document.querySelectorAll('[data-pzm]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  // abrir otra jugada: una ya hecha (f: formación, l: estructura o jugada) o una mía (m:)
+  const abre = async v => {
+    if (!v) return;
+    if (pzSinGuardar() && !await pregunta(pzT('¿Abrir otra en la pizarra? Lo que no hayas guardado se pierde.'), { si: pzT('Abrir') })) return pzPinta();
+    if (v.startsWith('m:')) { const x = (pzGuardadas()[sp] || []).find(y => y.id === v.slice(2)); if (!x) return pzPinta(); pzPon(JSON.parse(JSON.stringify(x))); }
+    else pzPon(pzCarga(sp, v));
+    cierraMas(); pzPinta();
+    if (!PZ.ver && !v.startsWith('m:') && PZ.j.pasos.length > 1 && !pzQuieto()) setTimeout(() => { if (PZ.j?.lb === v && !PZ.anim && !PZ.mod) pzVer(); }, 500);
   };
-  $('#pzMis').onchange = e => { const x = (pzGuardadas()[sp] || []).find(y => y.id === e.target.value); if (x) { Object.assign(PZ, { j: JSON.parse(JSON.stringify(x)), i: 0 }); pzDibuja(sp); } };
-  $('#pzAnt').onclick = () => { if (PZ.i) { PZ.i--; pzDibuja(sp); } };
-  $('#pzSig').onclick = () => { if (PZ.i < j.pasos.length - 1) { PZ.i++; pzDibuja(sp); } };
-  $('#pzMasP').onclick = () => { if (j.pasos.length >= 12) return aviso(pzT('Una jugada puede tener hasta 12 pasos.')); j.pasos.splice(PZ.i + 1, 0, pzSiguiente(j.pasos[PZ.i])); PZ.i++; pzDibuja(sp); };
-  $('#pzVer').onclick = pzVer;
-  const anade = e => { const C = PZ_CAMPO[sp], n = j.tok.filter(t => t.e === e).length; if (n >= 20) return;
-    const id = e + pzId(); j.tok.push({ id, e, n: String(n + 1) }); j.pasos.forEach(P => { P.pos[id] = [C.w * (e === 'a' ? .4 : .6), C.h * .5]; }); pzRedibuja(); };
-  $('#pzMasA').onclick = () => anade('a'); $('#pzMasB').onclick = () => anade('b');
-  $('#pzLimpia').onclick = () => { j.pasos[PZ.i].fl = []; pzRedibuja(); };
-  $('#pzImg').onclick = pzImagen;
-  $('#pzNueva').onclick = async () => { if ((j.pasos.length > 1 || j.pasos[0].fl.length) && !(pzGuardadas()[sp] || []).some(x => x.id === j.id) && !await pregunta(pzT('¿Empezar una jugada nueva? Lo que no hayas guardado se pierde.'), { si: pzT('Empezar') })) return;
-    Object.assign(PZ, { j: pzNueva(sp, Math.max(0, j.f)), i: 0 }); pzDibuja(sp); };
-  $('#pzGuarda').onclick = async () => {
-    const n = (await pedir(pzT('Nombre de la jugada'), j.n || ''))?.trim(); if (!n) return;
-    j.n = n.slice(0, 40); const G = pzGuardadas(), L = (G[sp] ??= []), i = L.findIndex(x => x.id === j.id);
-    if (i >= 0) L[i] = JSON.parse(JSON.stringify(j)); else L.unshift(JSON.parse(JSON.stringify(j)));
-    G[sp] = L.slice(0, 40); localStorage.setItem(PZ_KEY, JSON.stringify(G));
-    if (typeof sonido === 'function') sonido('guardado'); pzDibuja(sp);
-  };
-  if ($('#pzBorra')) $('#pzBorra').onclick = async () => {
+  ['#pzForm', '#pzMis', '#pzElige'].forEach(q => { const x = $(q); if (x) x.onchange = e => abre(e.target.value); });
+  on('#pzAnt', () => { if (PZ.i && !PZ.anim) { PZ.i--; PZ.sel = null; pzPinta(); } });
+  on('#pzSig', () => { if (PZ.anim || PZ.i >= n - 1) return; if (PZ.ver) pzVer(PZ.i + 1, true); else { PZ.i++; PZ.sel = null; pzPinta(); } });
+  on('#pzIni', () => { PZ.i = 0; pzPinta(); });
+  on('#pzMasP', () => { if (n >= 12) return aviso(pzT('Una jugada puede tener hasta 12 pasos.')); pzAntes(); j.pasos.splice(PZ.i + 1, 0, pzSiguiente(j.pasos[PZ.i])); PZ.i++; PZ.sel = null; pzPinta(); });
+  on('#pzQuitaP', () => { if (n < 2) return; pzAntes(); j.pasos.splice(PZ.i, 1); PZ.i = Math.min(PZ.i, j.pasos.length - 1); PZ.sel = null; pzPinta(); });
+  on('#pzVer', () => pzVer());
+  on('#pzLento', () => { PZ.lento = !PZ.lento; pzPinta(); });
+  on('#pzDes', () => pzDeshace()); on('#pzRe', () => pzDeshace(true));
+  const anade = e => { const C = PZ_CAMPO[sp], k = j.tok.filter(t => t.e === e).length; if (k >= 20) return;
+    pzAntes(); const id = e + pzId(); j.tok.push({ id, e, n: String(k + 1) }); j.pasos.forEach(P => { P.pos[id] = [C.w * (e === 'a' ? .4 : .6), C.h * (.5 + (k % 5 - 2) * .07)]; }); cierraMas(); pzPinta(); };
+  on('#pzMasA', () => anade('a')); on('#pzMasB', () => anade('b'));
+  on('#pzLimpia', () => { if (j.pasos[PZ.i].fl.length) { pzAntes(); j.pasos[PZ.i].fl = []; } cierraMas(); pzPinta(); });
+  on('#pzImg', pzImagen);
+  on('#pzNueva', async () => { if (pzSinGuardar() && !await pregunta(pzT('¿Empezar una jugada nueva? Lo que no hayas guardado se pierde.'), { si: pzT('Empezar') })) return;
+    pzPon(pzNueva(sp, Math.max(0, j.f))); cierraMas(); pzPinta(); });
+  on('#pzGuarda', () => pzGuarda()); on('#pzCopia', () => pzGuarda(true)); on('#pzNom', () => pzGuarda(false, true));
+  on('#pzBorra', async () => {
     if (!await pregunta(pzT('¿Borrar esta jugada guardada?'))) return;
     const G = pzGuardadas(); G[sp] = (G[sp] || []).filter(x => x.id !== j.id); localStorage.setItem(PZ_KEY, JSON.stringify(G));
-    Object.assign(PZ, { j: pzNueva(sp, Math.max(0, j.f)), i: 0 }); pzDibuja(sp);
-  };
+    pzPon(pzNueva(sp, Math.max(0, j.f))); cierraMas(); pzPinta();
+  });
+  // la ficha elegida con un toque: cambiarle el número o quitarla
+  on('#pzSelN', async () => { const t = j.tok.find(x => x.id === PZ.sel); if (!t) return;
+    const v = await pedir(pzL('Número o iniciales de la ficha (hasta 3 letras)', 'Number or initials for the piece (up to 3 characters)', 'Número ou iniciais da peça (até 3 letras)'), t.n); if (v == null || PZ.j !== j) return;
+    pzAntes(); t.n = v.trim().slice(0, 3); pzPinta(); });
+  on('#pzSelQ', () => { if (!PZ.sel) return; pzAntes(); pzQuitaTok(PZ.sel); pzPinta(); });
+  on('#pzSelX', () => { PZ.sel = null; pzPinta(); });
+  on('#pzTxtB', async () => { const P = pzPaso();
+    const v = await pedir(pzL('Qué pasa en este paso. Se lee al mostrar la jugada.', 'What happens in this step. It shows while the play runs.', 'O que acontece neste passo. Aparece ao mostrar a jogada.'), P.tp ? P.t : pzTx(P.t || '')); if (v == null || PZ.j !== j) return;
+    pzAntes(); const s = v.trim().replace(/\s+/g, ' ').slice(0, 140); if (s) { P.t = s; P.tp = 1; } else { delete P.t; delete P.tp; } pzPinta(); });
+  on('#pzFullB', () => pzAbreFull(false));
+  on('#pzPres', () => { if (!PZ.full) return pzAbreFull(true); Object.assign(PZ, { ver: true, sel: null, masAb: false, i: 0 }); pzPinta(); });
+  on('#pzEdit', () => { PZ.ver = false; pzPinta(); });
+  on('#pzMasBt', () => { PZ.masAb = !PZ.masAb; pzPinta(); }); on('#pzVelo', () => { cierraMas(); pzPinta(); });
 }

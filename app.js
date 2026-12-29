@@ -550,9 +550,9 @@ function tabPon(was) { tabHist.push([was, tabPon.s]); tabPon.s = null; history.p
 function tabVuelve() { const [m, s] = tabHist.pop() ?? ['home']; setMode(m); if (s != null) subOpen(s, false); scrollTo({ top: 0 }); }
 const hAbierto = k => k === 'cam' ? !$('#cam').classList.contains('hide') : k === 'tool' ? mode === 'tools' && toolSel : k === 'sub' ? subSel != null
   : k === 'red' ? mode === 'red' && RED.pila.length : k === 'pt' ? mode === 'partidos' && PT.pila.length : true;
-// la cámara en vivo, la grabación GPS y el lector de códigos tapan toda la pantalla sin ser ventanas: «atrás» las cierra igual que su botón
-const H_CAPAS = { live: 'liveClose', recScr: 'recBack', scanBox: 'scanClose' }, hCapa = () => Object.keys(H_CAPAS).find(k => !$('#' + k).classList.contains('hide'));
-for (const k in H_CAPAS) { let ve = false; new MutationObserver(() => { const v = !$('#' + k).classList.contains('hide'); if (v === ve) return; ve = v;
+// la cámara en vivo, la grabación GPS, el lector de códigos y la pizarra en pantalla completa tapan toda la pantalla sin ser ventanas: «atrás» las cierra igual que su botón
+const H_CAPAS = { live: 'liveClose', recScr: 'recBack', scanBox: 'scanClose', pzFull: 'pzFullX' }, hCapa = () => Object.keys(H_CAPAS).find(k => $('#' + k + ':not(.hide)'));
+for (const k in H_CAPAS) { if (!$('#' + k)) continue; let ve = false; new MutationObserver(() => { const v = !$('#' + k).classList.contains('hide'); if (v === ve) return; ve = v;
   if (v) history.pushState({ capa: 1 }, ''); else if (HPILA.at(-1) === 'capa') { HPILA.pop(); history.back(); }   // cerrada con su botón: su marca se quita
 }).observe($('#' + k), { attributes: true, attributeFilter: ['class'] }); }
 addEventListener('popstate', e => {
@@ -5070,7 +5070,7 @@ if ('serviceWorker' in navigator && !window.Capacitor?.isNativePlatform?.()) {
   let reloaded = false;
   const reload = () => { if (!reloaded) { reloaded = true; location.reload(); } };
   // ocupado: con un vídeo cargado, la cámara, una grabación GPS, un cronómetro o una ventana abierta no se recarga sola
-  const ocupado = () => !!(v.src || LIVE.on || REC.on || GS || GC.t0 || !$('#cam').classList.contains('hide') || (typeof r1Ocupado === 'function' && r1Ocupado()) || TM.running || BP.on || MT.on || WUS.i >= 0 || GPS.w != null || (typeof PT === 'object' && PT.vivo) || document.querySelector('dialog[open]') || document.activeElement?.matches('input, textarea, select'));
+  const ocupado = () => !!(v.src || LIVE.on || REC.on || GS || GC.t0 || !$('#cam').classList.contains('hide') || (typeof r1Ocupado === 'function' && r1Ocupado()) || TM.running || BP.on || MT.on || WUS.i >= 0 || GPS.w != null || (typeof PT === 'object' && PT.vivo) || !!$('#pzFull:not(.hide)') || document.querySelector('dialog[open]') || document.activeElement?.matches('input, textarea, select'));
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController) return;
     if (!ocupado()) return reload();
@@ -10124,7 +10124,7 @@ const AVQ = { cola: [], t: 0, sale: 0 };
 const avBrinco = () => typeof MAS === 'object' && MAS.cfg.on && typeof BRINCO === 'object';
 function avOcupado() {
   const foco = document.activeElement;
-  return document.hidden || !!$('dialog[open], #intro, #splash, #masGlobo') || !!popAbierto(':not(#rcTip)') || document.body.classList.contains('vFull') || !!(LIVE.on || REC.on || GS || GC.t0 || TM.running) || !$('#cam').classList.contains('hide')
+  return document.hidden || !!$('dialog[open], #intro, #splash, #masGlobo') || !!popAbierto(':not(#rcTip)') || document.body.classList.contains('vFull') || !!$('#pzFull:not(.hide)') || !!(LIVE.on || REC.on || GS || GC.t0 || TM.running) || !$('#cam').classList.contains('hide')
     || (typeof r1Ocupado === 'function' && r1Ocupado()) || (mode === 'partidos' && typeof PT === 'object' && !!PT.vivo) || (mode === 'cuerpo' && typeof CU === 'object' && CU.v === 'cam') || !!(v.src && v.offsetParent)
     || [...$$('video')].some(x => x.srcObject || !x.paused && !x.muted) || !!foco?.matches('textarea, input:not([type=checkbox], [type=radio], [type=range], [type=button], [type=file])');
 }
