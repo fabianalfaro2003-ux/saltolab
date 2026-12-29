@@ -860,7 +860,7 @@ Object.assign(RCT, {
     m: 'La resistencia y los cambios de dirección.',
     p: [['#brM', 'Tu tiempo en minutos y segundos.'], ['#brSave', 'Guarda el resultado.']] },
   'h:Tiempo de reacción': { t: 'Tiempo de reacción', ic: 'toque',
-    f: 'Un duelo de salidas: toca en cuanto la zona se ponga verde.',
+    f: 'Un duelo de salidas: toca en cuanto el cielo se ponga verde y tu corredor saldrá de los tacos.',
     q: 'Un minijuego de 5 carreras contra rivales cada vez más rápidos: toca la pantalla en cuanto veas el verde y mide tu tiempo de reacción.',
     s: 'Medir y entrenar la reacción ante un estímulo visual.',
     u: 'Hazlo descansado, uno o dos duelos, y fíjate en el promedio. La fatiga y el mal sueño lo empeoran.',
