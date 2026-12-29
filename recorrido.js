@@ -1,5 +1,6 @@
 // ---------- Explicaciones de primera vez: cada pantalla y herramienta se explica sola la primera vez que se abre ----------
-// La primera vez sale UNA frase (campo f) en un globo que no tapa ni bloquea nada: se va con «Entendido», al tocar otra cosa o al cambiar de pantalla.
+// La primera vez sale UNA frase (campo f) escrita arriba de la pantalla, como una ficha más: no flota, así que no tapa ningún botón ni campo
+// (antes era un globo fijo sobre la barra de abajo y caía encima del botón principal de cada pantalla nueva). Se va con «Entendido» o al cambiar de pantalla.
 // Lo completo está detrás de «Cómo se usa», de ⚙ › «Explicar esta pantalla» y de Brinco: una ficha con cuatro respuestas (para qué es, para qué
 // sirve, cómo usarla en el entrenamiento y qué mejora) y un paseo que ilumina cada parte.
 // Lo visto queda en saltolab_rcVisto; «No mostrar más explicaciones» pone saltolab_rcOff.
@@ -39,25 +40,29 @@ function rcVer() {
   if (!k || RCX.tip || rcApagado() || document.visibilityState === 'hidden' || rcVistos().has(k)) return;
   const e = rcDe(k); if (!e) return;
   if (rcEspera(k)) { RCX.r = setTimeout(rcVer, 900); return; }
+  if (!document.querySelector('dialog[open]') && !rcArriba()) return;   // con la página bajada la frase quedaría fuera de la vista y movería lo que se está leyendo: sale al volver arriba
   rcTip(k, e);
 }
+// la frase va al principio de <main>: solo se escribe si ese principio está a la vista
+const rcArriba = () => { const m = document.querySelector('main'); return rcVisible(m) && m.getBoundingClientRect().top >= 0; };
 // una cosa a la vez: si Brinco está hablando o va a dar la bienvenida, la frase sale después
 function rcEspera(k) {
   if ($('#masGlobo') && !document.querySelector('dialog[open]')) return true;
   if (k !== 'home' || typeof MAS === 'undefined' || !MAS.entra || !MAS.cfg.on || !MAS.cfg.bien) return false;
   RCX.h ??= Date.now(); return Date.now() - RCX.h < 8000;   // por si la bienvenida no llega
 }
-// la frase de la primera vez. En una pantalla va en un popover sobre la barra de abajo (encima de Brinco, como si la dijera él);
-// en una ventana abierta va escrita dentro, bajo su título, para no tapar sus botones ni sus avisos
+// la frase de la primera vez va escrita dentro de lo que se ve, nunca encima: en una pantalla, al principio de <main>;
+// en una ventana abierta, bajo su título. Así no tapa botones, campos ni avisos
 const RC_SITIO = '.asisHead, #teamTitle, .pnTop, .mqCab, .gcCab';
 function rcTip(k, e) {
   rcCss(); const w = [...document.querySelectorAll('dialog[open]')].at(-1), g = document.createElement('div');
   const mas = !w && typeof MAS !== 'undefined' && MAS.cfg.on && rcVisible($('#masFab'));
-  g.id = 'rcTip'; g.setAttribute('role', 'status'); g.className = w ? 'enVent' : mas ? 'conMas' : '';
+  g.id = 'rcTip'; g.setAttribute('role', 'status'); g.className = w ? 'enVent' : 'enPag';
   g.innerHTML = `<p>${esc(e.f || e.q)}</p><div class="rcTb"><button type="button" class="rcSi" id="rcOk">Entendido</button><button type="button" id="rcComo">Cómo se usa</button></div>`;
   rcTr(g); RCX.tip = k;
   if (w) { const s = w.querySelector(RC_SITIO); s ? s.after(g) : w.append(g); w.addEventListener('close', rcTipFin, { once: true }); }
-  else { g.setAttribute('popover', 'manual'); document.body.append(g); g.showPopover?.(); }
+  else document.querySelector('main').prepend(g);
+  RCX.mas = mas;
   RCX.v = setTimeout(() => rcVisto(k), 2000);   // si se va antes de poder leerla, no cuenta como vista
   g.querySelector('#rcOk').onclick = () => { rcVisto(k); rcTipFin(); };
   g.querySelector('#rcComo').onclick = () => rcAbre(k, e, false);
@@ -65,7 +70,7 @@ function rcTip(k, e) {
 }
 function rcTipFin() {
   clearTimeout(RCX.v); clearTimeout(RCX.r); RCX.tip = null; const g = $('#rcTip'); if (!g) return;
-  const mas = g.className === 'conMas'; g.remove(); if (mas && typeof masPose === 'function') masPose();
+  const mas = RCX.mas; RCX.mas = false; g.remove(); if (mas && typeof masPose === 'function') masPose();
 }
 
 function rcCss() {
@@ -101,15 +106,13 @@ function rcCss() {
 .rcBur .rcFin { margin-top:8px; color:var(--mut); font-size:13px; }
 .rcBur .rcBtns { margin-top:12px; } .rcBur .rcBtns button { min-height:42px; }
 .rcX { position:absolute; top:6px; right:6px; width:36px; height:36px; min-height:0 !important; padding:0 !important; display:grid; place-items:center; background:none !important; border:0 !important; color:var(--mut); }
-#rcTip { position:fixed; z-index:62; inset:auto; left:calc(14px + env(safe-area-inset-left)); bottom:calc(16px + env(safe-area-inset-bottom)); margin:0; width:max-content; max-width:min(340px, calc(100vw - 100px)); padding:12px 14px; overflow:visible; border-radius:18px; background:var(--card); color:var(--tx); border:1px solid color-mix(in srgb, var(--acc) 45%, transparent); box-shadow:0 12px 32px rgba(0,0,0,.38); }
-#rcTip:popover-open { animation:rcTip .28s cubic-bezier(.2,1.2,.4,1) backwards; transform-origin:20px 100%; }
-@keyframes rcTip { from { opacity:0; transform:translateY(10px) scale(.94); } }
-#rcTip.conMas { bottom:calc(104px + env(safe-area-inset-bottom)); border-bottom-left-radius:6px; }
-#rcTip.enVent { position:relative; left:auto; bottom:auto; flex:none; z-index:2; width:auto; max-width:560px; margin:12px 0; padding:10px 12px; border-radius:14px; background:color-mix(in srgb, var(--acc) 9%, var(--card)); box-shadow:none; } :is(#asisDlg, #icaDlg, #pnDlg) > #rcTip.enVent { margin:12px 14px 0; }
-@media (max-width:860px) { #rcTip:not(.enVent) { left:calc(10px + env(safe-area-inset-left)); bottom:calc(88px + env(safe-area-inset-bottom)); max-width:min(340px, calc(100vw - 84px)); } #rcTip.conMas { bottom:calc(162px + env(safe-area-inset-bottom)); } }
+#rcTip { position:relative; z-index:2; flex:none; grid-column:1/-1; box-sizing:border-box; width:auto; margin:12px 0; padding:10px 12px; border-radius:14px; background:color-mix(in srgb, var(--acc) 9%, var(--card)); color:var(--tx); border:1px solid color-mix(in srgb, var(--acc) 45%, transparent); }
+#rcTip.enVent { max-width:560px; } :is(#asisDlg, #icaDlg, #pnDlg) > #rcTip.enVent { margin:12px 14px 0; }
+#rcTip.enPag { order:-1; margin:0; animation:rcBaja .28s ease backwards; }
+@keyframes rcBaja { from { opacity:0; transform:translateY(-6px); } }
 #rcTip p { margin:0; font-size:15px; line-height:1.4; text-wrap:pretty; }
 #rcTip .rcTb { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; } #rcTip .rcTb button { min-height:44px; padding:6px 14px; font-size:14px; } #rcTip .rcTb .rcSi { background:var(--acc); color:var(--onacc); border-color:var(--acc); font-weight:700; }
-@media (prefers-reduced-motion: reduce) { #rcHueco, .rcBur { transition:none; } #rcHueco::after, .rcFicha, #rcTip:popover-open { animation:none; } }
+@media (prefers-reduced-motion: reduce) { #rcHueco, .rcBur { transition:none; } #rcHueco::after, .rcFicha, #rcTip.enPag { animation:none; } }
 html[data-tema="claro"] #rcDlg .rcVelo { background:rgba(10,20,20,.45); } html[data-tema="claro"] #rcHueco { box-shadow:0 0 0 200vmax rgba(10,20,20,.5); }`;
   document.head.append(s);
 }
@@ -192,7 +195,7 @@ function rcColoca() {
   b.style.left = x - ox + 'px'; b.style.top = y - oy + 'px';
 }
 addEventListener('resize', () => rcColoca());
-addEventListener('scroll', () => { clearTimeout(RCX.t); RCX.t = setTimeout(rcColoca, 60); }, true);
+addEventListener('scroll', () => { clearTimeout(RCX.t); RCX.t = setTimeout(rcColoca, 60); clearTimeout(RCX.s); RCX.s = setTimeout(() => { if (!RCX.tip && !$('#rcDlg')?.open) rcVer(); }, 400); }, true);   // al volver arriba sale la frase que estaba esperando
 function rcCierra() { const d = $('#rcDlg'); if (d?.open) d.close(); RCX.i = -1; RCX.pasos = []; }
 
 // ⚙ › «Explicar esta pantalla» y «Explicaciones: activadas / desactivadas»
@@ -210,7 +213,7 @@ async function rcAlterna() {
 }
 rcBtnTxt();
 // cambiar de pestaña dentro de Entrenador, Psicología o Comunidad, o abrir una ventana, también puede ser una pantalla nueva
-addEventListener('click', e => { if (e.target.closest?.('#rcDlg, #rcTip')) return; if ($('#rcTip')?.className !== 'enVent') rcTipFin(); clearTimeout(RCX.c); RCX.c = setTimeout(rcVer, 500); }, true);
+addEventListener('click', e => { if (e.target.closest?.('#rcDlg, #rcTip')) return; clearTimeout(RCX.c); RCX.c = setTimeout(rcVer, 500); }, true);
 setTimeout(rcVer, 1400); setTimeout(rcVer, 3200);   // la pantalla con la que abre la app (después del logo de entrada)
 
 // ---------- textos de cada pantalla ----------

@@ -773,7 +773,7 @@ function clOpHtml() {
   const P = CL.op && CL.op.para === para ? CL.op : null;
   if (P) h += `<div class="clOpRes"><p class="clOpYo">${entIco('nota')}<span><b>Mi opinión.</b> ${(P.tx || [P.txt]).map(t => `<span>${esc(t)}</span>`).join(' ')}</span></p>`
     + `<p class="clOpH">Lo que veo en el equipo</p><ul class="clPor">${P.V.map(([i, t]) => `<li>${entIco(i)}<span>${esc(t)}</span></li>`).join('')}</ul>`
-    + `<div class="clOpOs">${P.op.map((x, i) => `<div class="clOpO"><small>${esc(x.t)}</small><b>${esc(CL_OBJ[x.o.obj][0])} · ${x.o.min} min</b>`
+    + `<div class="clOpOs">${P.op.map((x, i) => `<div class="clOpO"><small>${esc(x.t)}</small><b>${esc(CL_OBJ[x.o.obj][0])} · ${clMinReal(x.o, null)} min</b>`
       + `<span class="mut">${esc(clAspDe(x.o.sport, x.o.asp)?.n || '')}${CL_INT[x.o.obj] ? ` · ${x.o.mod === 'int' ? 'técnica y físico juntos' : 'técnica y físico por separado'}` : ''}</span>`
       + clAutoHtml(x) + `<button data-clop="${i}"${i ? '' : ' class="mark set"'}>${entIco('play')}Armar esta clase</button></div>`).join('')}</div>`
     + (P.sem.length ? `<p class="clOpH">La semana hasta la competición</p><ul class="clSem">${P.sem.map(([d, t]) => `<li><b>${esc(eFecha(d, { weekday: 'short', day: 'numeric' }))}</b><span>${esc(t)}</span></li>`).join('')}</ul>` : '')
@@ -978,7 +978,7 @@ function clHtml() {
   let h = pc ? `<div class="clHoy"><div class="clHoyT"><small>${entIco('brujula')}De tu entrenador</small><h3>Hoy: ${esc(pc.cn || CL_OBJ[pc.cr.o?.obj]?.[0] || pc.type)} <span class="mut">· ${+pc.cr.dur || pc.min} min</span></h3></div>`
       + `<p class="mut" style="margin:4px 0 0">Tu entrenador preparó esta clase para hoy y te la mandó tal cual.</p>` + clAutoHtml({ why: A.why.filter(([k]) => k === 'estado' || k === 'carga') })
       + `<div class="vBtns izq"><button id="clAuto" class="mark set">${entIco('play')}Ver la clase de tu entrenador</button></div></div>`
-    : A ? `<div class="clHoy"><div class="clHoyT"><small>${entIco('rayo')}Clase automática</small><h3>${A.descanso ? 'Hoy toca descanso' : `Hoy: ${esc(CL_OBJ[A.o.obj][0])}`} <span class="mut">· ${A.o.min} min</span></h3></div>`
+    : A ? `<div class="clHoy"><div class="clHoyT"><small>${entIco('rayo')}Clase automática</small><h3>${A.descanso ? 'Hoy toca descanso' : `Hoy: ${esc(CL_OBJ[A.o.obj][0])}`} <span class="mut">· ${clMinReal(A.o, a, A.o.v)} min</span></h3></div>`
     + clAutoHtml(A) + `<div class="vBtns izq"><button id="clAuto" class="mark set">${entIco('play')}${A.descanso ? 'Armar la sesión suave' : 'Armar la clase de hoy'}</button></div></div>` : '';
   const op = esC ? clOpHtml() + clPtHtml() + clNotaHtml() : ''; h += op;
   if (A || op) h += `<h3 class="entH3">O ármala a tu medida</h3>`;
@@ -1071,6 +1071,8 @@ function clLee() {
   if (r.tipo === 'ind') { r.jug = 1; r.para = clEsC() ? (r.quien ? 'a:' + r.quien : 'n') : 'a'; }
   return r;
 }
+// los minutos que se anuncian antes de armar son los de la clase tal como va a salir (antes se anunciaban los pedidos: «75 min» y, ya armada, «71 min»)
+function clMinReal(o, a, v) { try { const d = clMacroVar(clGenera({ ...o, a, seed: 0 }), v).dur; return d > 0 ? d : o.min; } catch { return o.min; } }
 function clArmaAuto() { const a = athlete(), A = clAuto(a); if (!A) return null; CL.seed = 0;
   const p = a && db.plans.find(x => x.id === planId(dayKey(Date.now()), a.id));
   if (p?.cr && !clEsC()) {   // la clase que armó y mandó su entrenador, tal cual

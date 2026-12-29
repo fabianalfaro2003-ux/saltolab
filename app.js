@@ -335,19 +335,39 @@ function elegir(txt, ops) {
   });
   return MSG.q = MSG.q.then(run, run);
 }
+// Formularios: se revisan todos los campos a la vez (antes salía un aviso por cada toque en «Continuar»), cada campo que falla queda marcado
+// y su aviso se va en cuanto se corrige (antes se quedaba hasta volver a tocar el botón).
+// reglas: [[campo o campos, () => '' si está bien o el aviso]]; caja: el párrafo donde van los avisos.
+// Devuelve revisar(): marca lo que falla, escribe los avisos, lleva el cursor al primer campo que falla y dice si todo está bien.
+function formAvisos(reglas, caja) {
+  let visto = false; const lista = c => c instanceof Element ? [c] : [...c];
+  const pinta = () => {
+    const mal = [];
+    for (const [c, f] of reglas) { const m = f(), els = lista(c);
+      els.forEach(e => { if (m) e.setAttribute('aria-invalid', 'true'); else e.removeAttribute('aria-invalid'); });
+      if (m) mal.push([els[0], m]); }
+    const txt = mal.map(x => x[1]).join('\n');
+    if (caja._av !== txt) { caja._av = txt; caja.replaceChildren(...mal.map(x => Object.assign(document.createElement('span'), { textContent: msgTxt(x[1]) }))); }
+    return mal;
+  };
+  reglas.forEach(([c]) => lista(c).forEach(e => ['input', 'change'].forEach(t => e.addEventListener(t, () => { if (visto) pinta(); }))));
+  return () => { visto = true; const mal = pinta(); mal[0]?.[0].focus(); return !mal.length; };
+}
+const REQ = '<span class="req" aria-hidden="true"> *</span>';   // marca de campo obligatorio
 // ficha de un atleta en una sola ventana: nombre, peso, estatura, sexo y fecha de nacimiento
 // yo: es la ficha propia (al unirse a un equipo o al crearla): sexo y fecha son obligatorios, porque de la edad dependen los cuidados de menores
 function pedirFicha(a = {}, borra = false, yo = false) {   // borra: con botón para borrar al atleta (devuelve 'borrar')
   const run = () => new Promise(res => {
     const d = $('#msgDlg'); if (!d) return res(null);
     d.innerHTML = `<h2 class="msgTit">${yo ? 'Tu ficha' : a.id ? 'Editar atleta' : 'Nuevo atleta'}</h2>
-      <label class="msgLab">Nombre<input id="mfN" maxlength="60" autocomplete="off"></label>
-      <div class="msgFila"><label class="msgLab">Peso (kg)<input id="mfKg" type="number" inputmode="decimal" step="any" min="20" max="250"></label>
-      <label class="msgLab">Estatura (cm)<input id="mfCm" type="number" inputmode="decimal" step="any" min="100" max="230"></label></div>
-      <div class="msgFila"><label class="msgLab">Sexo<select id="mfS"><option value="">Sin indicar</option><option value="M">Hombre</option><option value="F">Mujer</option></select></label>
-      <label class="msgLab">Fecha de nacimiento<input id="mfB" type="date" min="1920-01-01" max="${dayKey(Date.now())}"></label></div>
+      <label class="msgLab"><span>Nombre${REQ}</span><input id="mfN" maxlength="60" autocomplete="off" aria-required="true" aria-describedby="mfErr"></label>
+      <div class="msgFila"><label class="msgLab"><span>Peso (kg)${REQ}</span><input id="mfKg" type="number" inputmode="decimal" step="any" min="20" max="250" aria-required="true" aria-describedby="mfErr"></label>
+      <label class="msgLab"><span>Estatura (cm)${REQ}</span><input id="mfCm" type="number" inputmode="decimal" step="any" min="100" max="230" aria-required="true" aria-describedby="mfErr"></label></div>
+      <div class="msgFila"><label class="msgLab"><span>Sexo${yo ? REQ : ''}</span><select id="mfS"${yo ? ' aria-required="true"' : ''} aria-describedby="mfErr"><option value="">Sin indicar</option><option value="M">Hombre</option><option value="F">Mujer</option></select></label>
+      <label class="msgLab"><span>Fecha de nacimiento${yo && !(a.age > 0) ? REQ : ''}</span><input id="mfB" type="date" min="1920-01-01" max="${dayKey(Date.now())}" aria-describedby="mfErr"></label></div>
+      <p class="mut reqNota" style="margin:6px 0 0;font-size:13px">* Obligatorio. El peso y la estatura se usan en los cálculos y para medir con la cámara.</p>
       <p class="mut" style="margin:6px 0 0;font-size:13px">${yo ? 'Con tu edad y tu sexo se ajustan las cargas, los cuidados y los valores de referencia.' : 'Sin fecha de nacimiento se aplican los cuidados de menores de 18 años.'}</p>
-      <p class="msgErr" id="mfErr"></p>
+      <p class="msgErr" id="mfErr" role="alert"></p>
       <div class="msgBtns"><button type="button" id="msgNo">Cancelar</button><button type="button" id="msgSi" class="mark set">Guardar</button></div>${borra ? '<button type="button" id="mfBorra" class="fichaBorra">Borrar atleta</button>' : ''}`;
     d.querySelector('#mfBorra')?.addEventListener('click', () => fin('borrar'));
     const N = d.querySelector('#mfN'), K = d.querySelector('#mfKg'), C = d.querySelector('#mfCm'), S = d.querySelector('#mfS'), B = d.querySelector('#mfB'), E = d.querySelector('#mfErr');
@@ -355,15 +375,16 @@ function pedirFicha(a = {}, borra = false, yo = false) {   // borra: con botón 
     N.value = a.name && a.name !== 'Atleta 1' ? a.name : (a.name === 'Atleta 1' ? '' : a.name ?? ''); const ej = yo && a.name === 'Atleta 1' && a.kg === 75 && a.cm === 175;   // el atleta de ejemplo trae 75 kg y 175 cm: en la ficha propia se dejan en blanco para que escriba los suyos
     K.value = ej ? '' : a.kg ?? ''; C.value = ej ? '' : a.cm ?? '';
     let hecho = false; const fin = v => { if (hecho) return; hecho = true; d.onclose = null; if (d.open) d.close(); res(v); };
+    const num = x => parseFloat(String(x.value).replace(',', '.')), edB = () => B.value ? edadDe(B.value) : null;
+    const revisar = formAvisos([
+      [N, () => N.value.trim() ? '' : 'Escribe el nombre.'],
+      [K, () => num(K) >= 20 && num(K) <= 250 ? '' : 'Escribe un peso entre 20 y 250 kg.'],
+      [C, () => num(C) >= 100 && num(C) <= 230 ? '' : 'Escribe una estatura entre 100 y 230 cm: la cámara la usa para medir.'],
+      [S, () => yo && !S.value ? 'Elige tu sexo: cambia las fórmulas y los valores de referencia.' : ''],
+      [B, () => yo && !B.value && !(a.age > 0) ? 'Escribe tu fecha de nacimiento.' : B.value && !(edB() >= 5 && edB() <= 99) ? 'Revisa la fecha de nacimiento: la edad debe quedar entre 5 y 99 años.' : '']], E);
     const ok = () => {
-      const name = N.value.trim().slice(0, 60), kg = parseFloat(String(K.value).replace(',', '.')), cm = parseFloat(String(C.value).replace(',', '.'));
-      if (!name) { E.textContent = msgTxt('Escribe el nombre.'); return N.focus(); }
-      if (!(kg >= 20 && kg <= 250)) { E.textContent = msgTxt('Escribe un peso entre 20 y 250 kg.'); return K.focus(); }
-      if (!(cm >= 100 && cm <= 230)) { E.textContent = msgTxt('Escribe una estatura entre 100 y 230 cm: la cámara la usa para medir.'); return C.focus(); }
-      const sex = S.value, birth = B.value, ed = birth ? edadDe(birth) : null;
-      if (yo && !sex) { E.textContent = msgTxt('Elige tu sexo: cambia las fórmulas y los valores de referencia.'); return S.focus(); }
-      if (yo && !birth && !(a.age > 0)) { E.textContent = msgTxt('Escribe tu fecha de nacimiento.'); return B.focus(); }
-      if (birth && !(ed >= 5 && ed <= 99)) { E.textContent = msgTxt('Revisa la fecha de nacimiento: la edad debe quedar entre 5 y 99 años.'); return B.focus(); }
+      if (!revisar()) return;
+      const name = N.value.trim().slice(0, 60), kg = num(K), cm = num(C), sex = S.value, birth = B.value, ed = edB();
       fin({ name, kg, cm, ...(sex ? { sex } : {}), ...(birth ? { birth, age: ed } : {}) });
     };
     d.querySelector('#msgSi').onclick = ok; d.querySelector('#msgNo').onclick = () => fin(null); d.onclose = () => d.open || fin(null);
@@ -5091,9 +5112,14 @@ navigator.storage?.persist?.();
 // ---------- equipo compartido (Supabase) ----------
 // El servidor solo se usa con el código del equipo; las tablas no son accesibles directamente.
 const SB_URL = 'https://vropwhnzmdqiigrtiapr.supabase.co', SB_KEY = 'sb_publishable_SSB1Uxgk3yCq_S0HM0PT4Q_zBDUXF7A';
+// Sin señal, el navegador rechaza la petición con su propio texto («Failed to fetch», «Load failed»…), en inglés y sin decir qué hacer.
+// rpc() lo cambia por una frase clara (sinRed la distingue de un error del servidor) y falloTxt() la muestra sola, sin «Error:» delante.
+const SIN_RED = 'No hay conexión. Revisa tu internet y vuelve a intentarlo.';
+const falloTxt = (e, pre = 'Error: ') => e?.sinRed ? SIN_RED : pre + (e?.message ?? e);
 async function rpc(fn, args, tok) {
-  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
-    method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(args) });
+  let r; try { r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(args) }); }
+  catch (e) { throw Object.assign(new Error(SIN_RED), { sinRed: true, causa: e }); }
   const body = await r.json().catch(() => null);
   if (!r.ok) throw Object.assign(new Error(body?.message || `Error ${r.status}`), { status: r.status });
   return body;
@@ -5386,7 +5412,7 @@ async function sync() {
     accSave().catch(() => {}); pushSave().catch(() => {});
   } catch (e) {
     const fin = roFam() && /retirado|no encontrado/.test(e.message);   // el entrenador quitó este código
-    syncState('Error'); $('#teamErr').textContent = fin ? RO_FIN : 'No se pudo sincronizar: ' + e.message;
+    syncState('Error'); $('#teamErr').textContent = fin ? RO_FIN : falloTxt(e, 'No se pudo sincronizar: ');
     if (fin && roAvisado !== db.team) { roAvisado = db.team; aviso(RO_FIN); }
   } finally {
     syncing = false;
@@ -5443,7 +5469,7 @@ const cClave = () => [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.
 async function cUnirme(code) {
   $('#teamErr').textContent = ''; let inf;
   try { inf = await rpc('sl_coach_invite_info', { invite: code }); }
-  catch (e) { $('#teamErr').textContent = /no válida/.test(e.message) ? 'Esa invitación no existe o ya venció (dura 7 días y sirve una vez).' : 'Error: ' + e.message; return; }
+  catch (e) { $('#teamErr').textContent = /no válida/.test(e.message) ? 'Esa invitación no existe o ya venció (dura 7 días y sirve una vez).' : falloTxt(e); return; }
   const quien = inf.head ? `${inf.head} te invita` : 'Te invitan', como = inf.role === 'lector' ? 'a ver los datos del equipo (sin cambiar nada)' : 'como ayudante';
   if (!await pregunta(`${quien} ${como}. ¿Unirte?`, { si: 'Unirme' })) return;
   // un teléfono con atletas o registros propios no entra así: se subirían al equipo del otro entrenador (o se quitarían de aquí al rechazarlos el servidor).
@@ -5455,7 +5481,7 @@ async function cUnirme(code) {
   const nom = (me()?.name || inf.name || '').trim() || (await pedir('Tu nombre (lo verá el entrenador principal)', ''))?.trim(); if (!nom) return;
   const tok = cClave(); let r;
   try { r = await rpc('sl_coach_join', { invite: code, token: tok, name: nom }); }
-  catch (e) { $('#teamErr').textContent = 'No se pudo unir: ' + e.message; return; }
+  catch (e) { $('#teamErr').textContent = falloTxt(e, 'No se pudo unir: '); return; }
   dropUntouchedDefault();
   Object.assign(db, { team: tok, rol: r.role, cid: r.id, chead: r.head || '', cgrps: r.grps ?? null, cname: nom, ro: r.role === 'lector', pushedAt: 0, pulledAt: null }); persistLocal(); cCuerpo();
   if (perf !== 'coach') { localStorage.setItem('saltolab_perfil', 'coach'); applyPerf('coach'); }
@@ -5502,8 +5528,8 @@ async function enterTeam(code, create, soloRo) {
     else await rpc('sl_pull', { code, since: new Date().toISOString() });   // comprueba que el código existe
   } catch (e) {
     if (!create && /no encontrado/.test(e.message)) try { await rpc('sl_ro_pull', { token: code, since: new Date().toISOString() }); ro = true; }
-      catch (x) { if (soloRo || /retirado/.test(x.message)) { $('#teamErr').textContent = /retirado|no encontrado/.test(x.message) ? RO_FIN : 'Error: ' + x.message; return; } }
-    if (!ro) { $('#teamErr').textContent = /no encontrado/.test(e.message) ? 'Ese código de equipo no existe.' : 'Error: ' + e.message; return; }
+      catch (x) { if (soloRo || /retirado/.test(x.message)) { $('#teamErr').textContent = /retirado|no encontrado/.test(x.message) ? RO_FIN : falloTxt(x); return; } }
+    if (!ro) { $('#teamErr').textContent = /no encontrado/.test(e.message) ? 'Ese código de equipo no existe.' : falloTxt(e); return; }
   }
   if (roFam()) roLimpia();
   if (!create) dropUntouchedDefault();
@@ -7799,7 +7825,7 @@ $('#athLinkMk').onclick = async () => {
   const a = athlete(), abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', tok = [...crypto.getRandomValues(new Uint8Array(24))].map(x => abc[x % 32]).join('');
   $('#teamErr').textContent = '';
   try { await rpc('sl_athlete_link', { code: db.team, athlete: a.id, name: a.name, token: tok }); }
-  catch (e) { return $('#teamErr').textContent = 'Error: ' + e.message; }
+  catch (e) { return $('#teamErr').textContent = falloTxt(e); }
   const url = appUrl() + '#atleta=' + tok;
   $('#athLinkOut').value = url; $('#athLinkOut').classList.remove('hide'); $('#athLinkOut').select();
   try { await navigator.share({ title: 'Ímpetu', text: `${a.name}: tu enlace para enviar bienestar y RPE`, url }); }
@@ -7807,12 +7833,12 @@ $('#athLinkMk').onclick = async () => {
 };
 $('#athLinkOff').onclick = async () => {
   try { await rpc('sl_athlete_unlink', { code: db.team, athlete: athlete().id }); $('#athLinkOut').classList.add('hide'); $('#teamErr').textContent = 'Enlace revocado ✓'; }
-  catch (e) { $('#teamErr').textContent = 'Error: ' + e.message; }
+  catch (e) { $('#teamErr').textContent = falloTxt(e); }
 };
 async function athPush(kind, id, data) {
   $('#athMsg').textContent = 'Enviando…';
   try { await rpc('sl_athlete_push', { token: athTok(), kind, id, data, u: Date.now() }); return true; }
-  catch (e) { $('#athMsg').textContent = /no válido/.test(e.message) ? 'Este enlace ya no es válido. Pide uno nuevo a tu entrenador.' : 'No se pudo enviar (¿hay internet?): ' + e.message; return false; }
+  catch (e) { $('#athMsg').textContent = /no válido/.test(e.message) ? 'Este enlace ya no es válido. Pide uno nuevo a tu entrenador.' : falloTxt(e, 'No se pudo enviar (¿hay internet?): '); return false; }
 }
 function athStart() {
   document.body.classList.add('ath');
@@ -8333,7 +8359,7 @@ async function roLista() {   // los códigos que hay, con un botón para quitar 
     return `<div class="coF"><span class="av">${avHtml(db.athletes.find(a => a.id === c.aths?.[0])?.foto, N || '?')}</span><span>${N ? `<b translate="no">${esc(N)}</b>` : '<b>Código que ya no sirve</b>'}<small>${esc(T('Creado el'))} ${new Date(c.creado).toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' })}</small></span><button data-roq="${esc(c.id)}">Quitar</button></div>`; }).join('');
   $$('[data-roq]').forEach(b => b.onclick = async () => { const c = L.find(x => x.id === b.dataset.roq), N = roNoms(c.aths || []);
     if (N && !await pregunta(`¿Quitar el código de ${N}? Quien lo tenga dejará de ver sus datos.`, { si: 'Quitar', peligro: true })) return;
-    $('#teamErr').textContent = ''; try { await rpc('sl_ro_del', { code: db.team, id: c.id }); } catch (e) { $('#teamErr').textContent = 'Error: ' + e.message; }
+    $('#teamErr').textContent = ''; try { await rpc('sl_ro_del', { code: db.team, id: c.id }); } catch (e) { $('#teamErr').textContent = falloTxt(e); }
     roLista(); });
 }
 const roDe = () => db.athletes.filter(a => a.id !== selfId() && a.name !== 'Atleta 1');
@@ -8371,7 +8397,7 @@ $('#roMk').onclick = async () => {
   if (!roDe().length) return $('#teamErr').textContent = 'Añade primero un atleta.';
   const aths = await roElige(); if (!aths) return; const code = newCode();
   await sync();   // que el atleta ya esté en el servidor
-  try { await rpc('sl_ro_mk', { code: db.team, token: code, aths }); } catch (e) { return $('#teamErr').textContent = 'Error: ' + e.message; }
+  try { await rpc('sl_ro_mk', { code: db.team, token: code, aths }); } catch (e) { return $('#teamErr').textContent = falloTxt(e); }
   await roCodigo(roNoms(aths), code); roLista();
 };
 // la familia abre el enlace: solo mira. No necesita cuenta ni pasa por las preguntas del primer uso
@@ -8849,6 +8875,9 @@ const nrm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(
 const h2txt = h => [...h.childNodes].filter(n => !n.classList?.contains('n') && !n.classList?.contains('st')).map(n => n.textContent).join('').trim();
 const TOOLS = [...$$('main section.card')].filter(c => c.closest('[data-show]')?.dataset.show.split(' ').includes('tools') && !['toolHub', 'toolAth'].includes(c.id) && c.querySelector('h2'))
   .map(c => { const t = h2txt(c.querySelector('h2')), cat = TOOL_CATS.find(([, ts]) => ts.some(x => t.startsWith(x)))?.[0] ?? 'Otras'; return { c, t, cat, q: nrm(t + ' ' + cat + ' ' + c.textContent) }; });
+// En inglés y portugués el buscador mira también el texto traducido (antes solo el español: «lesões» o «strength» no encontraban nada).
+// Se arma la primera vez que se busca, cuando la página ya está traducida.
+const toolQt = x => LANG === 'es' || !I18N ? x.q : x.qt ??= x.q + ' ' + nrm(T(x.t) + ' ' + T(x.cat) + ' ' + T(toolD(x.t)[1]) + ' ' + x.c.textContent);
 let toolSel = null;
 function toolView() {
   if (mode !== 'tools') return;
@@ -8939,24 +8968,25 @@ function renderToolHub() {
   const q = nrm($('#toolQ').value.trim()), sk = hubSport = sportOf(athlete()), sp = SPORTS[sk];
   const fo = q ? [] : obTools();
   const rec = q ? [] : [...new Set([...fo, ...(sp ? sp.tools : [])])].map(n => TOOLS.findIndex(x => x.t.startsWith(n))).filter(i => i >= 0);
-  const hit = w => !q || nrm(w).includes(q) || nrm(w).split(' ').some(x => x.startsWith(q));
-  const secs = [hit('entrenador entrenar entrenamiento plan planificar periodizar periodizacion macrociclo mesociclo microciclo temporada pretemporada rutina sesion coach') && ['entreno', 'brujula', 'Entrenador', 'Qué toca hoy y cómo hacerlo, y el macrociclo de la temporada según el deporte.'],
-    hit('pliometria pliometricos pliometrico saltos saltar salto potencia explosividad aterrizaje drop jump multisaltos progresion') && ['entreno:plio', 'sube', 'Pliometría', 'De la fuerza en el gimnasio a los saltos más exigentes, por etapas.'],
-    $('#tabbar [data-mode="nutri"]').classList.contains('hide') && hit('nutricion comida calorias dieta menu ayuno agua') && ['nutri', 'nutri', 'Nutrición', 'Calorías, comidas, menú, agua y ayuno.'],
-    hit('lesiones lesion prevencion prevenir dolor esguince torcedura golpe vendaje vendar esparadrapo kinesiotape tape primeros auxilios conmocion foto') && ['lesion', 'curita', 'Lesiones', 'Qué hacer, tipos, prevención, vendajes y orientación con foto.'],
-    hit('psicologia psicologo mente mental mentalidad motivacion confianza concentracion ansiedad nervios presion test perfil habilidades') && ['psico', 'mente', 'Psicología del deporte', 'Test de habilidades mentales para tus jugadores y cómo entrenar la mente.'],
-    hit('partido partidos torneo torneos liga copa marcador resultado resultados estadisticas minutos goles convocatoria titulares suplentes tabla posiciones') && ['partidos', 'trofeo', 'Partidos y torneos', esCoach() ? 'Marcador en directo, minutos y cifras de cada jugador.' : 'El marcador de tu equipo, tus minutos y tus cifras.'],
-    hit('postura cuerpo fotos foto evaluacion escoliosis hombros cadera rodillas asimetria simetria cintura forma somatotipo grasa espalda columna') && ['cuerpo', 'atleta', 'Evaluación con fotos', 'Postura, lado izquierdo frente al derecho y forma del cuerpo con 3 fotos.'],
-    hit('comunidad red social perfil perfiles seguir seguidores amigos fotos me gusta like deportistas') && ['red', 'equipo', 'Comunidad', 'Perfiles de otros deportistas, sus marcas, fotos, me gusta y seguidores.']].filter(Boolean);
+  // w: palabras con las que se encuentra cada sección; en otro idioma valen también esas palabras traducidas y el nombre y la descripción que se ven (ver)
+  const hit = (w, ...ver) => !q || nrm(LANG === 'es' || !I18N ? w : w + ' ' + T(w) + ' ' + ver.map(T).join(' ')).includes(q);
+  const secs = [hit('entrenador entrenar entrenamiento plan planificar periodizar periodizacion macrociclo mesociclo microciclo temporada pretemporada rutina sesion coach', 'Entrenador', 'Qué toca hoy y cómo hacerlo, y el macrociclo de la temporada según el deporte.') && ['entreno', 'brujula', 'Entrenador', 'Qué toca hoy y cómo hacerlo, y el macrociclo de la temporada según el deporte.'],
+    hit('pliometria pliometricos pliometrico saltos saltar salto potencia explosividad aterrizaje drop jump multisaltos progresion', 'Pliometría', 'De la fuerza en el gimnasio a los saltos más exigentes, por etapas.') && ['entreno:plio', 'sube', 'Pliometría', 'De la fuerza en el gimnasio a los saltos más exigentes, por etapas.'],
+    $('#tabbar [data-mode="nutri"]').classList.contains('hide') && hit('nutricion comida calorias dieta menu ayuno agua', 'Nutrición', 'Calorías, comidas, menú, agua y ayuno.') && ['nutri', 'nutri', 'Nutrición', 'Calorías, comidas, menú, agua y ayuno.'],
+    hit('lesiones lesion prevencion prevenir dolor esguince torcedura golpe vendaje vendar esparadrapo kinesiotape tape primeros auxilios conmocion foto', 'Lesiones', 'Qué hacer, tipos, prevención, vendajes y orientación con foto.') && ['lesion', 'curita', 'Lesiones', 'Qué hacer, tipos, prevención, vendajes y orientación con foto.'],
+    hit('psicologia psicologo mente mental mentalidad motivacion confianza concentracion ansiedad nervios presion test perfil habilidades', 'Psicología del deporte', 'Test de habilidades mentales para tus jugadores y cómo entrenar la mente.') && ['psico', 'mente', 'Psicología del deporte', 'Test de habilidades mentales para tus jugadores y cómo entrenar la mente.'],
+    hit('partido partidos torneo torneos liga copa marcador resultado resultados estadisticas minutos goles convocatoria titulares suplentes tabla posiciones', 'Partidos y torneos', 'Marcador en directo, minutos y cifras de cada jugador.') && ['partidos', 'trofeo', 'Partidos y torneos', esCoach() ? 'Marcador en directo, minutos y cifras de cada jugador.' : 'El marcador de tu equipo, tus minutos y tus cifras.'],
+    hit('postura cuerpo fotos foto evaluacion escoliosis hombros cadera rodillas asimetria simetria cintura forma somatotipo grasa espalda columna', 'Evaluación con fotos', 'Postura, lado izquierdo frente al derecho y forma del cuerpo con 3 fotos.') && ['cuerpo', 'atleta', 'Evaluación con fotos', 'Postura, lado izquierdo frente al derecho y forma del cuerpo con 3 fotos.'],
+    hit('comunidad red social perfil perfiles seguir seguidores amigos fotos me gusta like deportistas', 'Comunidad', 'Perfiles de otros deportistas, sus marcas, fotos, me gusta y seguidores.') && ['red', 'equipo', 'Comunidad', 'Perfiles de otros deportistas, sus marcas, fotos, me gusta y seguidores.']].filter(Boolean);
   // fichas en cuadrícula: secciones grandes arriba, «Para ti» (usadas hace poco y recomendadas) y luego cada tema sin repetir las de arriba
   const tile = (i, t) => { const [ic, d] = i === 'sci' ? ['matraz', 'Los estudios en los que se basa cada cálculo.'] : toolD(t); return `<button data-tool="${i}"><span class="ico"><svg class="ic"><use href="#i-${ic}"/></svg></span><b>${esc(t)}</b>${d ? `<small>${d}</small>` : ''}</button>`; };
   const usadas = q ? [] : toolUsadas().map(n => TOOLS.findIndex(x => x.t === n)).filter(i => i >= 0);
   const pt = [...new Set([...usadas, ...rec])].slice(0, 6), enPt = new Set(pt);
-  const depH = !q || hit('tu deporte tecnica gesto gestos pruebas tests recomendadas aprender voleibol futbol baloncesto saque remate bloqueo recepcion pase tiro') ? `<button id="depTile" class="depTile"><span class="ico"><svg class="ic"><use href="#i-trofeo"/></svg></span><span><b>${sp ? `Tu deporte: ${esc(sp.n)}` : 'Tu deporte'}</b><small>${sp ? 'Qué pruebas y herramientas te sirven y la técnica de cada gesto.' : 'Elige tu deporte y te digo qué te sirve y cómo se hace cada gesto.'}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>` : '';
+  const depH = !q || hit('tu deporte tecnica gesto gestos pruebas tests recomendadas aprender voleibol futbol baloncesto saque remate bloqueo recepcion pase tiro', 'Tu deporte', sp ? sp.n : '') ? `<button id="depTile" class="depTile"><span class="ico"><svg class="ic"><use href="#i-trofeo"/></svg></span><span><b>${sp ? `Tu deporte: ${esc(sp.n)}` : 'Tu deporte'}</b><small>${sp ? 'Qué pruebas y herramientas te sirven y la técnica de cada gesto.' : 'Elige tu deporte y te digo qué te sirve y cómo se hace cada gesto.'}</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>` : '';
   $('#toolCats').innerHTML = depH + (secs.length ? `<div class="tGrid secs" id="toolSecs">${secs.map(([m, ic, n, d]) => `<button data-go="${m}"><span class="ico"><svg class="ic"><use href="#i-${ic}"/></svg></span><b>${n}</b><small>${d}</small></button>`).join('')}</div>` : '')
     + (pt.length ? `<h3>${usadas.length ? 'Para ti' : fo.length ? 'Recomendado para ti' : `Recomendado para ${esc(sp.n)}`}${usadas.length ? '<small>Usadas hace poco y recomendadas</small>' : ''}</h3>${sp && rec.length ? `<p class="mut" style="margin:0 0 8px">Pruebas sugeridas: ${esc(sp.tests)}.</p>` : ''}<div class="tGrid paraTi">${pt.map(i => tile(i, TOOLS[i].t)).join('')}</div>` : '') + ([...catOrder(), 'Otras'].map(cat => {
-    const xs = TOOLS.map((x, i) => [x, i]).filter(([x, i]) => x.cat === cat && !enPt.has(i) && (!q || x.q.includes(q)));
-    const sci = cat === 'Datos y referencias' && (!q || nrm('ciencia estudios referencias').includes(q));
+    const xs = TOOLS.map((x, i) => [x, i]).filter(([x, i]) => x.cat === cat && !enPt.has(i) && (!q || toolQt(x).includes(q)));
+    const sci = cat === 'Datos y referencias' && hit('ciencia estudios referencias', 'Ciencia: estudios y referencias', 'Los estudios en los que se basa cada cálculo.');
     const n = xs.length + (sci ? 1 : 0);
     return n ? `<h3>${cat}<small>${n}</small></h3><div class="tGrid">${xs.map(([x, i]) => tile(i, x.t)).join('')}${sci ? tile('sci', 'Ciencia: estudios y referencias') : ''}</div>` : '';
   }).join('') || '<p class="mut">No hay herramientas con ese nombre.</p>');
@@ -9227,7 +9257,7 @@ async function invShow() {
 async function invMake() {
   const code = shortCode(); $('#invMsg').textContent = 'Creando la invitación…';
   try { await rpc('sl_invite_set', { code: db.team, grp: invG.id, gname: invG.name, token: code }); }
-  catch (e) { return $('#invMsg').textContent = 'No se pudo crear (¿hay internet?): ' + e.message; }
+  catch (e) { return $('#invMsg').textContent = falloTxt(e, 'No se pudo crear (¿hay internet?): '); }
   localStorage.setItem(INV_KEY, JSON.stringify({ ...invAll(), [invG.id]: code })); $('#invMsg').textContent = ''; invShow();
 }
 async function invOpen(g) {
@@ -9245,7 +9275,7 @@ async function invOpen(g) {
 }
 $('#invNew').onclick = async () => await pregunta('La invitación anterior dejará de funcionar (los atletas que ya se unieron siguen en el equipo). ¿Crear una nueva?') && invMake();
 $('#invOff').onclick = async () => {
-  try { await rpc('sl_invite_set', { code: db.team, grp: invG.id, gname: invG.name, token: null }); } catch (e) { return $('#invMsg').textContent = 'Error: ' + e.message; }
+  try { await rpc('sl_invite_set', { code: db.team, grp: invG.id, gname: invG.name, token: null }); } catch (e) { return $('#invMsg').textContent = falloTxt(e); }
   const all = invAll(); delete all[invG.id]; localStorage.setItem(INV_KEY, JSON.stringify(all)); $('#invDlg').close();
 };
 $('#invShare').onclick = async () => {
@@ -9287,7 +9317,7 @@ async function renderCoaches() {
   $$('[data-coinv]').forEach(b => b.onclick = () => { const v = CO.invites.find(x => x.id === b.dataset.coinv); coCodigo(v.name, coInvAll()[v.id]); });
   $$('[data-coinvx]').forEach(b => b.onclick = async () => { const v = CO.invites.find(x => x.id === b.dataset.coinvx);
     if (!await pregunta(`¿Cancelar la invitación de ${v.name}? Su código dejará de servir.`, { si: 'Cancelar invitación', no: 'Volver', peligro: true })) return;
-    try { await rpc('sl_coach_invite_del', { code: db.team, id: v.id }); } catch (e) { return aviso('No se pudo cancelar: ' + e.message); }
+    try { await rpc('sl_coach_invite_del', { code: db.team, id: v.id }); } catch (e) { return aviso(falloTxt(e, 'No se pudo cancelar: ')); }
     const a = coInvAll(); delete a[v.id]; localStorage.setItem(CO_INV, JSON.stringify(a)); renderCoaches(); });
 }
 // ventana con nombre, rol y equipos (para invitar o para cambiar a un entrenador)
@@ -9345,7 +9375,7 @@ $('#coInv').onclick = async () => {
   const r = await pedirCoach(); if (!r) return coVuelve();
   const code = coachCode(); let id;
   try { id = await rpc('sl_coach_invite', { code: db.team, invite: code, name: r.name, role: r.role, grps: r.grps.length ? r.grps : null }); }
-  catch (e) { await aviso('No se pudo crear la invitación (¿hay internet?): ' + e.message); return coVuelve(); }
+  catch (e) { await aviso(falloTxt(e, 'No se pudo crear la invitación (¿hay internet?): ')); return coVuelve(); }
   localStorage.setItem(CO_INV, JSON.stringify({ ...coInvAll(), [id]: code })); await coCodigo(r.name, code); coVuelve();
 };
 async function coEditar(c) {
@@ -9356,7 +9386,7 @@ async function coEditar(c) {
       if (!await pregunta(`¿Quitar a ${c.name} del equipo? Dejará de ver y sincronizar los datos. Lo que ya registró se queda.`, { si: 'Quitar', peligro: true })) return coVuelve();
       await rpc('sl_coach_remove', { code: db.team, id: c.id });
     } else if (r.que === 'mando') await coMando(c);
-  } catch (e) { await aviso('No se pudo: ' + e.message); }
+  } catch (e) { await aviso(falloTxt(e, 'No se pudo: ')); }
   coVuelve();
 }
 // pasar el mando: el equipo cambia de código; el elegido lo recibe solo y quien era principal queda como ayudante
@@ -9431,7 +9461,7 @@ async function coachJoin(raw) {
   const tok = [...crypto.getRandomValues(new Uint8Array(24))].map(x => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join('');
   const prev = coach()?.tok || localStorage.getItem('saltolab_coach_prev');
   try { await rpc('sl_join', { invite: code, athlete: a.id, token: tok, prev_token: prev, data: { name: a.name, kg: a.kg, cm: a.cm, ...(a.sex ? { sex: a.sex } : {}), ...(a.age ? { age: a.age } : {}), ...(edadDe(a.birth) != null ? { birth: a.birth } : {}), ...(okSport(a.sport) ? { sport: a.sport } : {}), ...(a.pos ? { pos: a.pos } : {}) } }); }
-  catch (e) { return $('#teamErr').textContent = /ya registrado/.test(e.message) ? `${a.name} ya está en ese equipo desde otro teléfono. Pide a tu entrenador que te envíe tu enlace de atleta.` : 'No se pudo unir: ' + e.message; }
+  catch (e) { return $('#teamErr').textContent = /ya registrado/.test(e.message) ? `${a.name} ya está en ese equipo desde otro teléfono. Pide a tu entrenador que te envíe tu enlace de atleta.` : falloTxt(e, 'No se pudo unir: '); }
   localStorage.removeItem('saltolab_coach_prev');
   setCoach({ tok, name, aid: a.id, pushedAt: 0, from: coach()?.from ?? [], ficha: fichaYo(a) }); showCoach(); $('#teamErr').textContent = `¡Listo! Ya estás en «${name}». Enviando tus mediciones…`;
   await coachSync(); $('#teamErr').textContent = `¡Listo! Ya estás en «${name}».`;
@@ -9622,7 +9652,6 @@ function obPinta(i, html) {
   if (i === obEn) { d.scrollTop = y; if (k) $('#obBox ' + k)?.focus({ preventScroll: true }); return; }
   obEn = i; d.scrollTop = 0; const h = $('#obBox h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
 }
-const obMal = (sel, t) => { $$('#obBox [aria-invalid]').forEach(x => x.removeAttribute('aria-invalid')); $('#obErr').textContent = t; const e = $(sel); e.setAttribute('aria-invalid', 'true'); e.focus(); };
 function obShow(i) {
   const st = obSteps(obA), k = st[i]; if (!k) return obDone();
   if (k === 'salud') return obSalShow(i, st.length);
@@ -9630,18 +9659,21 @@ function obShow(i) {
   const [q, d, opts] = obQ(k, obA), g = k.startsWith('focus:') && k.slice(6), cur = obA[k];
   const sel = k === 'goal' ? obA.goals : g ? (obA.focus[g] = obArr(obA.focus[g])) : null;   // preguntas de varias respuestas
   const cab = obCab(i, st.length) + `<h2>${q}</h2>${d ? `<p class="mut" style="margin:0">${d}</p>` : ''}`;
-  if (k === 'data') { const d = obA.data ?? obData0(), num = (id, t, m, x, v, md) => `<label class="obCampo">${t}<input id="${id}" type="number" inputmode="${md}" step="any" min="${m}" max="${x}" value="${v ?? ''}" aria-describedby="obErr"></label>`;
-    obPinta(i, cab + `<label class="obCampo">Nombre<input id="obName" maxlength="60" autocomplete="name" value="${esc(d.name ?? '')}" aria-describedby="obErr"></label>`
-      + `<fieldset class="obSexo"><legend>Sexo</legend><div class="obSeg">${[['M', 'Hombre'], ['F', 'Mujer']].map(([v, t]) => `<label><input type="radio" name="obSex" value="${v}" aria-describedby="obErr"${d.sex === v ? ' checked' : ''}>${t}</label>`).join('')}</div></fieldset>`
+  if (k === 'data') { const d = obA.data ?? obData0(), num = (id, t, m, x, v, md) => `<label class="obCampo"><span>${t}${REQ}</span><input id="${id}" type="number" inputmode="${md}" step="any" min="${m}" max="${x}" value="${v ?? ''}" aria-required="true" aria-describedby="obErr"></label>`;
+    obPinta(i, cab + `<label class="obCampo"><span>Nombre${REQ}</span><input id="obName" maxlength="60" autocomplete="name" value="${esc(d.name ?? '')}" aria-required="true" aria-describedby="obErr"></label>`
+      + `<fieldset class="obSexo"><legend>Sexo${REQ}</legend><div class="obSeg">${[['M', 'Hombre'], ['F', 'Mujer']].map(([v, t]) => `<label><input type="radio" name="obSex" value="${v}" aria-describedby="obErr"${d.sex === v ? ' checked' : ''}>${t}</label>`).join('')}</div></fieldset>`
       + `<div class="obTres">${num('obAge', 'Edad (años)', 5, 99, d.age, 'numeric')}${num('obKg', 'Peso (kg)', 20, 250, d.kg, 'decimal')}${num('obCm', 'Estatura (cm)', 100, 230, d.cm, 'decimal')}</div>`
-      + `<p id="obErr" class="obErr" role="alert"></p>` + obPie(i, 'obDataOk'));
+      + `<p class="mut reqNota" style="margin:12px 0 0;font-size:13px">* Obligatorio</p><p id="obErr" class="obErr" role="alert"></p>` + obPie(i, 'obDataOk'));
+    const en = (id, a, b) => +$(id).value >= a && +$(id).value <= b;
+    const revisar = formAvisos([
+      [$('#obName'), () => $('#obName').value.trim() ? '' : 'Escribe tu nombre.'],
+      [$$('#obBox [name="obSex"]'), () => $('#obBox [name="obSex"]:checked') ? '' : 'Elige tu sexo: cambia las fórmulas y los valores de referencia.'],
+      [$('#obAge'), () => en('#obAge', 5, 99) ? '' : 'Escribe una edad entre 5 y 99 años.'],
+      [$('#obKg'), () => en('#obKg', 20, 250) ? '' : 'Escribe un peso entre 20 y 250 kg.'],
+      [$('#obCm'), () => en('#obCm', 100, 230) ? '' : 'Escribe una estatura entre 100 y 230 cm.']], $('#obErr'));
     $('#obDataOk').onclick = () => {
+      if (!revisar()) return;
       const n = $('#obName').value.trim().slice(0, 60), sex = $('#obBox [name="obSex"]:checked')?.value, age = +$('#obAge').value, kg = +$('#obKg').value, cm = +$('#obCm').value;
-      if (!n) return obMal('#obName', 'Escribe tu nombre.');
-      if (!sex) return obMal('#obBox [name="obSex"]', 'Elige tu sexo: cambia las fórmulas y los valores de referencia.');
-      if (!(age >= 5 && age <= 99)) return obMal('#obAge', 'Escribe una edad entre 5 y 99 años.');
-      if (!(kg >= 20 && kg <= 250)) return obMal('#obKg', 'Escribe un peso entre 20 y 250 kg.');
-      if (!(cm >= 100 && cm <= 230)) return obMal('#obCm', 'Escribe una estatura entre 100 y 230 cm.');
       obA.data = { name: n, sex, age, kg, cm }; obShow(i + 1); };
   } else if (!opts) {   // deporte: un toque elige y sigue
     obPinta(i, cab + `<div class="obDep">${[...Object.entries(SPORTS).map(([v, x]) => [v, esc(x.n)]), ['', 'Otro deporte']].map(([v, t]) => `<button type="button" data-ob="${v}"${obA.sport === v ? ' class="on" aria-pressed="true"' : ''}>${t}</button>`).join('')}</div>` + obPie(i));
@@ -9661,7 +9693,8 @@ function obNomShow(i, n) {
   obPinta(i, obCab(i, n) + '<h2>¿Cómo te llamas?</h2><p class="mut" style="margin:0">Tus atletas verán este nombre en tus mensajes y en el muro del equipo.</p>'
     + '<label class="obCampo">Tu nombre<input id="obCN" maxlength="60" autocomplete="name" aria-describedby="obErr"></label><p id="obErr" class="obErr" role="alert"></p>' + obPie(i, 'obCNOk'));
   $('#obCN').value = obA.cname ?? d0.name ?? '';
-  $('#obCNOk').onclick = () => { const v = $('#obCN').value.trim().slice(0, 60); if (!v) return obMal('#obCN', 'Escribe tu nombre.'); obA.cname = v; obShow(i + 1); };
+  const revisar = formAvisos([[$('#obCN'), () => $('#obCN').value.trim() ? '' : 'Escribe tu nombre.']], $('#obErr'));
+  $('#obCNOk').onclick = () => { if (!revisar()) return; obA.cname = $('#obCN').value.trim().slice(0, 60); obShow(i + 1); };
   $('#obCN').onkeydown = e => { if (e.key === 'Enter') $('#obCNOk').click(); };
   $('#obBack').onclick = () => obShow(i - 1);
 }

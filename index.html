@@ -733,7 +733,7 @@
   .clJugF span { flex:1; font-size:14px; } .clJugF select { width:auto; margin:0; padding:4px 8px; } .clJugF input:not(:checked) + span { opacity:.45; text-decoration:line-through; }
   .clSem { list-style:none; margin:0; padding:0; display:grid; gap:4px; } .clSem li { display:flex; gap:10px; font-size:13.5px; } .clSem b { flex:none; min-width:64px; text-transform:capitalize; }
   .clEner { background:color-mix(in srgb, var(--raise) 82%, transparent); border:1px solid color-mix(in srgb, var(--ec) 25%, var(--line)); border-radius:12px; padding:10px 12px; }
-  .clLinea { display:flex; gap:3px; margin:6px 0 2px; } .clLinea div { flex:var(--m) 1 0; min-width:0; border-radius:8px; padding:6px 7px; font-size:12px; background:color-mix(in srgb, var(--bc) 22%, transparent); border:1px solid color-mix(in srgb, var(--bc) 55%, transparent); overflow:hidden; } .clLinea b { display:block; font-size:12.5px; } .clLinea small { color:var(--mut); white-space:nowrap; }
+  .clLinea { display:flex; flex-wrap:wrap; gap:3px; margin:6px 0 2px; } .clLinea div { flex:var(--m) 1 0; min-width:min-content; border-radius:8px; padding:6px 7px; font-size:12px; background:color-mix(in srgb, var(--bc) 22%, transparent); border:1px solid color-mix(in srgb, var(--bc) 55%, transparent); } .clLinea b { display:block; font-size:12.5px; white-space:nowrap; } .clLinea small { display:block; color:var(--mut); line-height:1.25; }   /* el nombre de cada bloque se lee entero: baja de renglón en vez de cortarse */
   .clDona { width:92px; height:92px; border-radius:50%; flex:none; display:grid; place-items:center; } .clDona span { width:62%; height:62%; border-radius:50%; background:var(--card); display:grid; place-items:center; text-align:center; font-size:12px; color:var(--mut); line-height:1.1; } .clDona b { display:block; font-size:16px; color:var(--tx); }
   .clEnerF { display:flex; gap:14px; align-items:center; } .clEnerF > div:not(.clDona) { min-width:0; flex:1; }
   .clEj { border:0; border-left:3px solid var(--vc); border-radius:10px; padding:8px 10px; margin:6px 0; background:color-mix(in srgb, var(--vc) 7%, var(--raise)); }
@@ -1697,7 +1697,9 @@
   .msgDlg .msgLab { display:flex; flex-direction:column; gap:6px; margin:0 0 12px; font-size:14px; flex:1; }
   .msgDlg .msgLab input { font-size:16px; }
   .msgDlg .msgFila { display:flex; gap:10px; }
-  .msgDlg .msgErr { min-height:1em; margin:0 0 10px; color:var(--warn,#ffb547); font-size:14px; }
+  .msgDlg .msgErr { min-height:1em; margin:6px 0 10px; color:var(--warn,#ffb547); font-size:14px; }
+  .msgErr span, .obErr span { display:block; } .msgErr span + span, .obErr span + span { margin-top:3px; }   /* un renglón por cada campo que falla */
+  .msgDlg [aria-invalid="true"] { border-color:var(--warn,#ffb547); }
   .msgDlg .msgOps { display:flex; flex-direction:column; gap:8px; margin:0 0 12px; }
   .msgDlg .msgOps button { min-height:48px; text-align:left; font-size:15px; }
   .msgDlg .msgPeligro { background:#e5484d; border-color:#e5484d; color:#fff; }
@@ -1727,12 +1729,13 @@
   .privL { display:flex; gap:12px; align-items:center; min-height:48px; margin:0 0 8px; font-size:15px; line-height:1.4; color:var(--tx); }
   .privL input { appearance:auto; -webkit-appearance:checkbox; flex:0 0 24px; width:24px; height:24px; min-width:24px; min-height:0; margin:0; padding:0; accent-color:var(--acc); }
   .privL span { flex:1; min-width:0; }
+  .priPie { margin-top:10px; } .priPie .privL { margin-bottom:8px; }
   /* pie de cada paso: atrás a un lado, seguir ocupa el resto */
   .obPie { display:flex; gap:10px; margin-top:18px; } .obPie button { min-height:48px; } .obPie .mark.set { flex:1; }
   .obErr { min-height:20px; margin:8px 0 0; color:var(--warn); font-size:14px; }
   #obDlg .obCampo { display:block; margin-top:14px; } #obDlg .obCampo input { width:100%; margin-top:6px; }
-  #obDlg .obTres { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
-  #obDlg [aria-invalid="true"] { border-color:var(--warn); }
+  #obDlg .obTres { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; align-items:end; }
+  #obDlg [aria-invalid="true"], .obSeg label:has([aria-invalid="true"]) { border-color:var(--warn); }
   .obSeg { display:flex; gap:8px; margin:6px 0 0; padding:0; border:0; }
   .obSexo { margin:14px 0 0; padding:0; border:0; min-width:0; } .obSexo legend { padding:0; color:var(--mut); font-size:14px; }
   .obSeg label { flex:1; position:relative; display:flex; align-items:center; justify-content:center; min-height:48px; border:1px solid var(--line2); border-radius:12px; color:var(--tx); font-size:16px; cursor:pointer; }
@@ -1759,6 +1762,9 @@
       border:0 !important; border-radius:0 !important; box-shadow:none; background:radial-gradient(120% 50% at 50% -10%, color-mix(in srgb, var(--acc) 12%, var(--bg)), var(--bg) 70%) !important;
       padding:calc(14px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)) !important; }
     html.prim :is(#privDlg, #loginDlg, #obDlg):not(#a#b#c)[open]::before { display:none; }
+    /* en pantallas bajas los botones para seguir quedaban debajo del borde: la fila de abajo se queda pegada al borde y lo demás pasa por detrás */
+    html.prim :is(#privDlg, #obDlg) :is(.priPie, .obPie) { position:sticky; z-index:3; bottom:calc(-20px - env(safe-area-inset-bottom)); margin:12px -20px calc(-20px - env(safe-area-inset-bottom));
+      padding:14px 20px calc(16px + env(safe-area-inset-bottom)); background:linear-gradient(to top, var(--bg) 82%, transparent); }
   }
   @media (prefers-reduced-motion:no-preference) {
     .arco.grande i { animation:arcoSube .7s cubic-bezier(.2, .9, .3, 1.15) backwards; animation-delay:calc(var(--n, 0) * 70ms + .15s); }
@@ -3718,9 +3724,9 @@
   <p style="margin:0 0 8px">En la política de privacidad explicamos qué datos usamos, para qué y cómo borrarlos.</p>
   <p style="margin:0 0 10px"><a href="privacidad.html" target="_blank" rel="noopener">Leer la política de privacidad</a></p>
   <p class="mut" style="margin:0 0 10px">Si eres menor de edad, léela con tu madre, tu padre o tu acudiente antes de aceptar.</p>
-  <label class="privL"><input type="checkbox" id="privCk"> <span>He leído la política de privacidad y la acepto.</span></label>
-  <button id="privOk" class="mark set" style="width:100%" disabled>Aceptar y continuar</button>
-  <p class="mut" style="margin:8px 0 0;font-size:13px">Para usar Ímpetu hace falta aceptarla.</p>
+  <p class="mut" style="margin:0;font-size:13px">Para usar Ímpetu hace falta aceptarla.</p>
+  <div class="priPie"><label class="privL"><input type="checkbox" id="privCk"> <span>He leído la política de privacidad y la acepto.</span></label>
+  <button id="privOk" class="mark set" style="width:100%" disabled>Aceptar y continuar</button></div>
 </dialog>
 <dialog id="prepDlg" aria-labelledby="prepT">
   <h2 id="prepT" tabindex="-1" autofocus>Pon el teléfono así</h2>
