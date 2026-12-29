@@ -354,6 +354,45 @@ function formAvisos(reglas, caja) {
   return () => { visto = true; const mal = pinta(); mal[0]?.[0].focus(); return !mal.length; };
 }
 const REQ = '<span class="req" aria-hidden="true"> *</span>';   // marca de campo obligatorio
+// ---------- unidades: kg y cm, o libras y pies ----------
+// Los datos se guardan SIEMPRE en kg y cm, y todos los cálculos siguen en kg y cm: aquí solo cambia lo que la persona escribe y lee.
+// Por ahora vale para el peso y la estatura (primer uso, ficha del atleta y la figura de Hoy). Las pesas, las marcas y las calculadoras siguen en kg, cm y m.
+// Sin elección guardada: quien ya usaba la app sigue en kg y cm. A quien entra por primera vez se le proponen libras y pies solo si su teléfono
+// está en inglés de Estados Unidos (Liberia y Myanmar también las usan), y lo puede cambiar ahí mismo, en «Tus datos»; al terminar el primer uso queda guardado.
+const U_LB = 0.45359237, U_IN = 2.54;
+let UNI = (() => { const v = localStorage.getItem('saltolab_unid'); if (v === 'i' || v === 'm') return v;
+  return !localStorage.getItem('saltolab_perfil') && /^en-(US|LR|MM)$/i.test(navigator.language || '') ? 'i' : 'm'; })();
+const uImp = () => UNI === 'i';
+const uPon = v => { UNI = v === 'i' ? 'i' : 'm'; localStorage.setItem('saltolab_unid', UNI); };
+const uLbDe = kg => +(kg / U_LB).toFixed(1), uKgDe = lb => +(lb * U_LB).toFixed(2);
+const uPiesDe = cm => { const t = Math.round(cm / U_IN * 2) / 2; return [Math.floor(t / 12), t % 12]; };   // [pies, pulgadas], al medio de pulgada más cercano
+const uCmDe = (ft, pulg) => +((ft * 12 + pulg) * U_IN).toFixed(1);
+const uNumTxt = x => LANG === 'en' ? String(x) : String(x).replace('.', ',');
+const uPesoTxt = kg => isFinite(kg) ? (uImp() ? uNumTxt(uLbDe(kg)) + ' lb' : uNumTxt(+(+kg).toFixed(1)) + ' kg') : '—';
+const uEstTxt = cm => { if (!isFinite(cm)) return '—'; if (!uImp()) return uNumTxt(+(+cm).toFixed(1)) + ' cm'; const [p, q] = uPiesDe(cm); return `${p} ft ${uNumTxt(q)} in`; };
+// campos de peso y estatura de un formulario. pre: prefijo de los ids (pre + 'Kg', y pre + 'Cm' o pre + 'Ft' y pre + 'In'); cl: clase de cada campo.
+// Devuelve el HTML; después uCampos(pre, kg, cm) da { K, C: [campos de estatura], kg(), cm(), pon() }.
+// Si la persona no toca un campo, se conserva el valor guardado tal cual (ida y vuelta por libras o pulgadas no lo mueve ni una décima).
+const U_LIM = { kg: [20, 250], cm: [100, 230] };
+function uCamposHtml(pre, cl, err, extra = '') {
+  const a = `type="number" step="any" aria-required="true" aria-describedby="${err}"`;
+  const peso = `<label class="${cl}"><span>${uImp() ? 'Peso (lb)' : 'Peso (kg)'}${REQ}</span><input id="${pre}Kg" inputmode="decimal" ${a}></label>`;
+  const est = uImp() ? `<div class="${cl} uPies" role="group" aria-labelledby="${pre}EstL"><span id="${pre}EstL">Estatura (ft, in)${REQ}</span><div><input id="${pre}Ft" inputmode="numeric" placeholder="ft" aria-label="Estatura: pies" ${a}><input id="${pre}In" inputmode="decimal" placeholder="in" aria-label="Estatura: pulgadas" ${a}></div></div>`
+    : `<label class="${cl}"><span>Estatura (cm)${REQ}</span><input id="${pre}Cm" inputmode="decimal" ${a}></label>`;
+  return extra + peso + est;
+}
+function uCampos(pre, kg0, cm0) {
+  const q = x => document.getElementById(pre + x), K = q('Kg'), Cm = q('Cm'), Ft = q('Ft'), In = q('In'), num = e => parseFloat(String(e.value).replace(',', '.'));
+  const imp = !Cm, okK = isFinite(kg0) && kg0 > 0, okC = isFinite(cm0) && cm0 > 0, lb0 = okK ? uLbDe(kg0) : null, p0 = okC ? uPiesDe(cm0) : null;
+  const o = { K, C: imp ? [Ft, In] : [Cm], imp,
+    pon() { K.value = okK ? (imp ? lb0 : kg0) : ''; if (imp) { Ft.value = p0 ? p0[0] : ''; In.value = p0 ? p0[1] : ''; } else Cm.value = okC ? cm0 : ''; },
+    kg() { const v = num(K); return !imp ? v : okK && v === lb0 ? kg0 : uKgDe(v); },
+    cm() { if (!imp) return num(Cm); const f = num(Ft), i = In.value.trim() === '' ? 0 : num(In); if (!(i >= 0 && i < 12) || !Number.isInteger(f)) return NaN; return p0 && f === p0[0] && i === p0[1] ? cm0 : uCmDe(f, i); },
+    kgMal: () => imp ? 'Escribe un peso entre 45 y 550 lb.' : 'Escribe un peso entre 20 y 250 kg.',
+    cmMal: fin => (imp ? 'Escribe una estatura entre 3 ft 4 in y 7 ft 6 in' : 'Escribe una estatura entre 100 y 230 cm') + fin,
+    kgOk() { const v = o.kg(); return v >= U_LIM.kg[0] && v <= U_LIM.kg[1]; }, cmOk() { const v = o.cm(); return v >= U_LIM.cm[0] && v <= U_LIM.cm[1]; } };
+  return o;
+}
 // ficha de un atleta en una sola ventana: nombre, peso, estatura, sexo y fecha de nacimiento
 // yo: es la ficha propia (al unirse a un equipo o al crearla): sexo y fecha son obligatorios, porque de la edad dependen los cuidados de menores
 function pedirFicha(a = {}, borra = false, yo = false) {   // borra: con botón para borrar al atleta (devuelve 'borrar')
@@ -361,8 +400,7 @@ function pedirFicha(a = {}, borra = false, yo = false) {   // borra: con botón 
     const d = $('#msgDlg'); if (!d) return res(null);
     d.innerHTML = `<h2 class="msgTit">${yo ? 'Tu ficha' : a.id ? 'Editar atleta' : 'Nuevo atleta'}</h2>
       <label class="msgLab"><span>Nombre${REQ}</span><input id="mfN" maxlength="60" autocomplete="off" aria-required="true" aria-describedby="mfErr"></label>
-      <div class="msgFila"><label class="msgLab"><span>Peso (kg)${REQ}</span><input id="mfKg" type="number" inputmode="decimal" step="any" min="20" max="250" aria-required="true" aria-describedby="mfErr"></label>
-      <label class="msgLab"><span>Estatura (cm)${REQ}</span><input id="mfCm" type="number" inputmode="decimal" step="any" min="100" max="230" aria-required="true" aria-describedby="mfErr"></label></div>
+      <div class="msgFila">${uCamposHtml('mf', 'msgLab', 'mfErr')}</div>
       <div class="msgFila"><label class="msgLab"><span>Sexo${yo ? REQ : ''}</span><select id="mfS"${yo ? ' aria-required="true"' : ''} aria-describedby="mfErr"><option value="">Sin indicar</option><option value="M">Hombre</option><option value="F">Mujer</option></select></label>
       <label class="msgLab"><span>Fecha de nacimiento${yo && !(a.age > 0) ? REQ : ''}</span><input id="mfB" type="date" min="1920-01-01" max="${dayKey(Date.now())}" aria-describedby="mfErr"></label></div>
       <p class="mut reqNota" style="margin:6px 0 0;font-size:13px">* Obligatorio. El peso y la estatura se usan en los cálculos y para medir con la cámara.</p>
@@ -370,25 +408,25 @@ function pedirFicha(a = {}, borra = false, yo = false) {   // borra: con botón 
       <p class="msgErr" id="mfErr" role="alert"></p>
       <div class="msgBtns"><button type="button" id="msgNo">Cancelar</button><button type="button" id="msgSi" class="mark set">Guardar</button></div>${borra ? '<button type="button" id="mfBorra" class="fichaBorra">Borrar atleta</button>' : ''}`;
     d.querySelector('#mfBorra')?.addEventListener('click', () => fin('borrar'));
-    const N = d.querySelector('#mfN'), K = d.querySelector('#mfKg'), C = d.querySelector('#mfCm'), S = d.querySelector('#mfS'), B = d.querySelector('#mfB'), E = d.querySelector('#mfErr');
+    const N = d.querySelector('#mfN'), S = d.querySelector('#mfS'), B = d.querySelector('#mfB'), E = d.querySelector('#mfErr');
     S.value = a.sex === 'M' || a.sex === 'F' ? a.sex : ''; B.value = edadDe(a.birth) != null ? a.birth : '';
     N.value = a.name && a.name !== 'Atleta 1' ? a.name : (a.name === 'Atleta 1' ? '' : a.name ?? ''); const ej = yo && a.name === 'Atleta 1' && a.kg === 75 && a.cm === 175;   // el atleta de ejemplo trae 75 kg y 175 cm: en la ficha propia se dejan en blanco para que escriba los suyos
-    K.value = ej ? '' : a.kg ?? ''; C.value = ej ? '' : a.cm ?? '';
+    const U = uCampos('mf', ej ? NaN : +a.kg, ej ? NaN : +a.cm), K = U.K; U.pon();
     let hecho = false; const fin = v => { if (hecho) return; hecho = true; d.onclose = null; if (d.open) d.close(); res(v); };
-    const num = x => parseFloat(String(x.value).replace(',', '.')), edB = () => B.value ? edadDe(B.value) : null;
+    const edB = () => B.value ? edadDe(B.value) : null;
     const revisar = formAvisos([
       [N, () => N.value.trim() ? '' : 'Escribe el nombre.'],
-      [K, () => num(K) >= 20 && num(K) <= 250 ? '' : 'Escribe un peso entre 20 y 250 kg.'],
-      [C, () => num(C) >= 100 && num(C) <= 230 ? '' : 'Escribe una estatura entre 100 y 230 cm: la cámara la usa para medir.'],
+      [K, () => U.kgOk() ? '' : U.kgMal()],
+      [U.C, () => U.cmOk() ? '' : U.cmMal(': la cámara la usa para medir.')],
       [S, () => yo && !S.value ? 'Elige tu sexo: cambia las fórmulas y los valores de referencia.' : ''],
       [B, () => yo && !B.value && !(a.age > 0) ? 'Escribe tu fecha de nacimiento.' : B.value && !(edB() >= 5 && edB() <= 99) ? 'Revisa la fecha de nacimiento: la edad debe quedar entre 5 y 99 años.' : '']], E);
     const ok = () => {
       if (!revisar()) return;
-      const name = N.value.trim().slice(0, 60), kg = num(K), cm = num(C), sex = S.value, birth = B.value, ed = edB();
+      const name = N.value.trim().slice(0, 60), kg = U.kg(), cm = U.cm(), sex = S.value, birth = B.value, ed = edB();
       fin({ name, kg, cm, ...(sex ? { sex } : {}), ...(birth ? { birth, age: ed } : {}) });
     };
     d.querySelector('#msgSi').onclick = ok; d.querySelector('#msgNo').onclick = () => fin(null); d.onclose = () => d.open || fin(null);
-    [N, K, C].forEach(i => i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
+    [N, K, ...U.C].forEach(i => i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
     d.showModal(); N.focus();
   });
   return MSG.q = MSG.q.then(run, run);
@@ -512,7 +550,7 @@ $('#athPic').onclick = async () => {
 let mode = 'jump', subSel = null;   // subSel: pantalla abierta de Progreso, Todo el equipo o Nutrición (null = menú)
 // ---------- rapidez: Entrenador (clases, técnica, gimnasio, guías), asistente, psicología y suplementos se cargan después de mostrar Hoy ----------
 // Así la app abre sin leer unos 570 KB de código que la primera pantalla no usa. Si se toca una de esas pantallas antes, se espera a que lleguen.
-const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri', 'partidos']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'partidos', 'asistente', 'psico', 'gym', 'registro', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'brinco', 'brinco-trajes', 'brinco-voz', 'mascota', 'charla', 'oido', 'oido-voz', 'opinion', 'cuotas', 'planes', 'plio', 'repaso', 'saber', 'recorrido'] };
+const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri', 'partidos']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'partidos', 'asistente', 'psico', 'gym', 'registro', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'brinco', 'brinco-trajes', 'brinco-voz', 'mascota', 'charla', 'oido', 'oido-voz', 'opinion', 'cuotas', 'planes', 'plio', 'repaso', 'saber', 'recorrido', 'glosa'] };
 MODS.p = new Promise(ok => MODS.ok = ok);
 function modsCarga() {
   if (MODS.ini) return MODS.p; MODS.ini = 1; let n = MODS.L.length;
@@ -4995,14 +5033,15 @@ function renderHome() {
   const sp = last(db.sprints), d = sp?.splits?.at(-1)?.[0];
   const st = d ? Math.min(...db.sprints.filter(mine).map(x => x.splits?.find(y => y[0] === d)?.[1]).filter(isFinite)) : NaN;
   const dec = v => Number.isInteger(v) ? 0 : 1;
-  const V = { cm: [b?.cm ?? a.cm, 0, 'cm'], kg: [b?.kg ?? a.kg, dec(b?.kg ?? a.kg), 'kg'], fat: [fatB?.fat, 1, '%'], cmj: [cmj, 1, 'cm'], spr: [st, 2, 's'] };
+  const kg0 = b?.kg ?? a.kg, cm0 = b?.cm ?? a.cm, lb0 = uImp() && isFinite(kg0) ? uLbDe(kg0) : NaN;   // con libras y pies solo cambia lo que se lee: kg0 y cm0 siguen en kg y cm
+  const V = { cm: [cm0, 0, 'cm'], kg: uImp() ? [lb0, lb0 >= 100 ? 0 : dec(lb0), 'lb'] : [kg0, dec(kg0), 'kg'], fat: [fatB?.fat, 1, '%'], cmj: [cmj, 1, 'cm'], spr: [st, 2, 's'] };
   const sp0 = SPORTS[sportOf(a)]?.n;
   $('#hName').textContent = esCoach() && athEj(a) ? 'Ficha de ejemplo' : a.name; renderWho();
   const [src, P] = AVATAR[a.sex] || AVATAR.N; if (!$('#hImg').src.endsWith(src)) $('#hImg').src = src; $('#hImg').classList.toggle('n', src === AVATAR.N[0]);
   $('#hLines').innerHTML = HOME.map(h => `<line x1="${h.s === 'L' ? 31 : 69}" y1="${h.y}" x2="${P[h.k][0]}" y2="${P[h.k][1]}"/>`).join('');
-  $('#hTags').innerHTML = HOME.map(h => { const [v, dd, u] = V[h.k], ok = isFinite(v), n = h.k === 'spr' && d ? `Sprint ${d} m` : h.n;
-    return `<span class="hDot" style="left:${P[h.k][0]}%;top:${P[h.k][1]}%"></span><button class="hTag ${h.s}${ok ? '' : ' empty'}" data-hgo="${h.go}" style="top:${h.y}%" aria-label="${esc(n)}: ${ok ? fx(v, dd, u) : 'sin medir'}">`
-      + `<small>${esc(n)}</small><b>${ok ? `${fx(v, dd)}<i>${u}</i>` : '—'}</b>${ok ? '' : '<em>Medir</em>'}</button>`; }).join('');
+  $('#hTags').innerHTML = HOME.map(h => { const [v, dd, u] = V[h.k], ok = isFinite(v), n = h.k === 'spr' && d ? `Sprint ${d} m` : h.n, pies = h.k === 'cm' && uImp() && ok ? uPiesDe(v) : null;
+    return `<span class="hDot" style="left:${P[h.k][0]}%;top:${P[h.k][1]}%"></span><button class="hTag ${h.s}${ok ? '' : ' empty'}" data-hgo="${h.go}" style="top:${h.y}%" aria-label="${esc(n)}: ${ok ? (pies ? uEstTxt(v) : fx(v, dd, u)) : 'sin medir'}">`
+      + `<small>${esc(n)}</small><b${pies ? ' translate="no"' : ''}>${ok ? (pies ? `${pies[0]}<i>ft</i> ${uNumTxt(pies[1])}<i>in</i>` : `${fx(v, dd)}<i>${u}</i>`) : '—'}</b>${ok ? '' : '<em>Medir</em>'}</button>`; }).join('');
   $$('[data-hgo]').forEach(x => x.onclick = () => { const g = x.dataset.hgo;
     if (g === 'body') { setMode('tools'); toolOpen(TOOLS.find(t => t.t.startsWith('Composición corporal'))); } else { setMode(g); scrollTo({ top: 0 }); } });
   // último somatotipo guardado (herramienta Somatotipo)
@@ -5046,9 +5085,10 @@ function renderHome() {
     shareMark({ t: `Mi mes · ${new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}`, v: `${moN} días`, s: ['activos', ...B, streak ? `${streak} semanas seguidas` : ''].filter(Boolean).join(' · ') });
   });
   // primer uso: sin saltos, directo a medir un CMJ con la cámara
-  const first = !db.jumps.some(mine); $('#hFirst').classList.toggle('hide', !first || esCoach() && athEj(a));   // sin atletas, lo primero es añadir uno
-  $('#hFirst').onclick = () => { setMode('jump'); $('#type').value = 'CMJ'; $('#type').onchange(); $('#liveBtn').click(); };
-  $('#hToday').innerHTML = (typeof srMediasHtml === 'function' && !db.ro ? srMediasHtml() : '') + (first ? '' : blkTxt(a) + todaySug(a)) + (typeof entBoton === 'function' ? entBoton() : '');
+  // el entrenador mide el salto de su atleta; el atleta empieza por lo que eligió como objetivo (PRIM). Con «consultar a un médico» no se propone una prueba de esfuerzo
+  const pk = esCoach() ? 'salto' : primK(a), first = !primHecho(pk, mine); $('#hFirst').classList.toggle('hide', !first || esCoach() && athEj(a) || !esCoach() && !!PRIM[pk].esf && salPide(a));   // sin atletas, lo primero es añadir uno
+  $('#hFirst').onclick = () => primVa(pk);
+  $('#hToday').innerHTML = (typeof srMediasHtml === 'function' && !db.ro ? srMediasHtml() : '') + (first && !db.jumps.some(mine) ? '' : blkTxt(a) + todaySug(a)) + (typeof entBoton === 'function' ? entBoton() : '');
   // sin cuenta y ya con datos: recordar que solo están en este teléfono (se puede posponer 30 días)
   const sinCta = noAcc() && !auth() && !roFam() && !document.body.classList.contains('ath') && (db.jumps.length + db.sprints.length + TS.length + db.sessions.length > 0)
     && !(Date.now() - +(localStorage.getItem('saltolab_ctaNo') || 0) < 30 * 864e5);
@@ -5072,11 +5112,11 @@ function renderHome() {
   $('#hAlert').innerHTML = AL.length ? `<svg class="ic t aw" aria-hidden="true"><use href="#i-alerta"/></svg><b>${AL.length === 1 ? '1 atleta necesita' : AL.length + ' atletas necesitan'} atención hoy:</b> ${AL.map(r => `${esc(r.x.name)} (${r.al.map(z => z[1].toLowerCase()).join(', ')})`).join(' · ')}` : '';
   const cEq = esCoach(); $('#hAlert').classList.toggle('hide', !AL.length || cEq); $('#hAlert').onclick = () => { setMode('cmp'); scrollTo({ top: 0 }); };
   renderEquipoHoy(cEq && !roFam(), AL);   // la familia con código de solo lectura no lleva un equipo
-  $('#hFirst').innerHTML = `<svg class="ic"><use href="#i-atleta"/></svg>` + (cEq ? `<span>Medir el salto de </span><span translate="no">${esc(a.name)}</span>` : '<span>Mide tu salto en 1 minuto</span>');
+  $('#hFirst').innerHTML = `<svg class="ic"><use href="#i-${cEq ? 'atleta' : PRIM[pk].ic}"/></svg>` + (cEq ? `<span>Medir el salto de </span><span translate="no">${esc(a.name)}</span>` : `<span>${PRIM[pk].hoy}</span>`);
   // forma de la figura: músculo del somatotipo; delgadez por el peso y la estatura de hoy;
   // grasa por el % de grasa si es más reciente que el somatotipo (~4,5 puntos de % grasa por unidad de endomorfia; base atlética 9 % en hombres, 17 % en mujeres)
   // sin somatotipo ni % de grasa medidos, la endomorfia estimada con fotos (Evaluación con fotos, si el atleta lo eligió)
-  const kgN = V.kg[0], cmN = V.cm[0], fatNew = fatB && (!so || fatB.date > so.date), cuE = !so && !fatNew && typeof cuFigEndo === 'function' ? cuFigEndo(a) : null;
+  const kgN = kg0, cmN = cm0, fatNew = fatB && (!so || fatB.date > so.date), cuE = !so && !fatNew && typeof cuFigEndo === 'function' ? cuFigEndo(a) : null;
   h3Show(a.sex, so || fatNew || cuE != null || isFinite(kgN / cmN) ? [
     fatNew ? H3REF[0] + (fatB.fat - (a.sex === 'F' ? 17 : 9)) / 4.5 : so ? so.soma[0] : cuE ?? H3REF[0],
     so ? so.soma[1] : H3REF[1],
@@ -9716,22 +9756,27 @@ function obShow(i) {
   const [q, d, opts] = obQ(k, obA), g = k.startsWith('focus:') && k.slice(6), cur = obA[k];
   const sel = k === 'goal' ? obA.goals : g ? (obA.focus[g] = obArr(obA.focus[g])) : null;   // preguntas de varias respuestas
   const cab = obCab(i, st.length) + `<h2>${q}</h2>${d ? `<p class="mut" style="margin:0">${d}</p>` : ''}`;
-  if (k === 'data') { const d = obA.data ?? obData0(), num = (id, t, m, x, v, md) => `<label class="obCampo"><span>${t}${REQ}</span><input id="${id}" type="number" inputmode="${md}" step="any" min="${m}" max="${x}" value="${v ?? ''}" aria-required="true" aria-describedby="obErr"></label>`;
+  if (k === 'data') { const d = obA.dataB ?? obA.data ?? obData0(), num = (id, t, m, x, v, md) => `<label class="obCampo"><span>${t}${REQ}</span><input id="${id}" type="number" inputmode="${md}" step="any" min="${m}" max="${x}" value="${v ?? ''}" aria-required="true" aria-describedby="obErr"></label>`;
+    // kg y cm o libras y pies: se elige aquí mismo (y después en ⚙). Lo escrito se guarda siempre en kg y cm
+    const uni = `<div class="uniSeg" role="radiogroup" aria-label="Unidades">${[['m', 'kg y cm'], ['i', 'lb y pies']].map(([v, t]) => `<button type="button" role="radio" aria-checked="${UNI === v}" data-uni="${v}">${t}</button>`).join('')}</div>`;
     obPinta(i, cab + `<label class="obCampo"><span>Nombre${REQ}</span><input id="obName" maxlength="60" autocomplete="name" value="${esc(d.name ?? '')}" aria-required="true" aria-describedby="obErr"></label>`
       + `<fieldset class="obSexo"><legend>Sexo${REQ}</legend><div class="obSeg">${[['M', 'Hombre'], ['F', 'Mujer']].map(([v, t]) => `<label><input type="radio" name="obSex" value="${v}" aria-describedby="obErr"${d.sex === v ? ' checked' : ''}>${t}</label>`).join('')}</div></fieldset>`
-      + `<div class="obTres">${num('obAge', 'Edad (años)', 5, 99, d.age, 'numeric')}${num('obKg', 'Peso (kg)', 20, 250, d.kg, 'decimal')}${num('obCm', 'Estatura (cm)', 100, 230, d.cm, 'decimal')}</div>`
+      + uni + `<div class="obTres${uImp() ? ' imp' : ''}">${num('obAge', 'Edad (años)', 5, 99, d.age, 'numeric')}${uCamposHtml('ob', 'obCampo', 'obErr')}</div>`
       + `<p class="mut reqNota" style="margin:12px 0 0;font-size:13px">* Obligatorio</p><p id="obErr" class="obErr" role="alert"></p>` + obPie(i, 'obDataOk'));
-    const en = (id, a, b) => +$(id).value >= a && +$(id).value <= b;
+    const en = (id, a, b) => +$(id).value >= a && +$(id).value <= b, U = uCampos('ob', +d.kg, +d.cm); U.pon();
+    $$('#obBox [data-uni]').forEach(b => b.onclick = () => { if (b.dataset.uni === UNI) return;   // cambia de unidades sin perder lo escrito
+      const age = +$('#obAge').value; obA.dataB = { name: $('#obName').value, sex: $('#obBox [name="obSex"]:checked')?.value, ...(age > 0 ? { age } : {}), ...(U.kgOk() ? { kg: U.kg() } : {}), ...(U.cmOk() ? { cm: U.cm() } : {}) };
+      uPon(b.dataset.uni); if ($('#uniSel')) $('#uniSel').value = UNI; obShow(i); $(`#obBox [data-uni="${UNI}"]`)?.focus({ preventScroll: true }); });
     const revisar = formAvisos([
       [$('#obName'), () => $('#obName').value.trim() ? '' : 'Escribe tu nombre.'],
       [$$('#obBox [name="obSex"]'), () => $('#obBox [name="obSex"]:checked') ? '' : 'Elige tu sexo: cambia las fórmulas y los valores de referencia.'],
       [$('#obAge'), () => en('#obAge', 5, 99) ? '' : 'Escribe una edad entre 5 y 99 años.'],
-      [$('#obKg'), () => en('#obKg', 20, 250) ? '' : 'Escribe un peso entre 20 y 250 kg.'],
-      [$('#obCm'), () => en('#obCm', 100, 230) ? '' : 'Escribe una estatura entre 100 y 230 cm.']], $('#obErr'));
+      [U.K, () => U.kgOk() ? '' : U.kgMal()],
+      [U.C, () => U.cmOk() ? '' : U.cmMal('.')]], $('#obErr'));
     $('#obDataOk').onclick = () => {
       if (!revisar()) return;
-      const n = $('#obName').value.trim().slice(0, 60), sex = $('#obBox [name="obSex"]:checked')?.value, age = +$('#obAge').value, kg = +$('#obKg').value, cm = +$('#obCm').value;
-      obA.data = { name: n, sex, age, kg, cm }; obShow(i + 1); };
+      const n = $('#obName').value.trim().slice(0, 60), sex = $('#obBox [name="obSex"]:checked')?.value, age = +$('#obAge').value, kg = U.kg(), cm = U.cm();
+      obA.data = { name: n, sex, age, kg, cm }; delete obA.dataB; obShow(i + 1); };
   } else if (!opts) {   // deporte: un toque elige y sigue
     obPinta(i, cab + `<div class="obDep">${[...Object.entries(SPORTS).map(([v, x]) => [v, esc(x.n)]), ['', 'Otro deporte']].map(([v, t]) => `<button type="button" data-ob="${v}"${obA.sport === v ? ' class="on" aria-pressed="true"' : ''}>${t}</button>`).join('')}</div>` + obPie(i));
     $$('#obBox [data-ob]').forEach(b => b.onclick = () => { obA.sport = b.dataset.ob; obShow(i + 1); });
@@ -9758,7 +9803,8 @@ function obNomShow(i, n) {
 function obSalShow(i, n) {
   obA.salud = 1; const R = obA.salR ||= Array(SAL_Q.length).fill(null), listo = R.every(v => v != null);
   obPinta(i, obCab(i, n) + '<h2>Tu salud antes de entrenar</h2>'
-    + `<p class="mut" style="margin:0">8 preguntas rápidas para saber si puedes empezar con seguridad. Si tienes menos de 18 años, respóndelo junto a tu madre, padre o tutor.</p>`
+    + (obA.data?.age > 0 && obA.data.age < 18 ? `<p class="mut" style="margin:0">8 preguntas rápidas para saber si puedes empezar con seguridad.</p><p class="obMenorN"><svg class="ic t" aria-hidden="true"><use href="#i-atleta"/></svg><span>Como tienes menos de 18 años, respóndelas junto a tu madre, tu padre o tu acudiente.</span></p>`
+      : `<p class="mut" style="margin:0">8 preguntas rápidas para saber si puedes empezar con seguridad. Si tienes menos de 18 años, respóndelo junto a tu madre, padre o tutor.</p>`)
     + `<ol class="salQs">${SAL_Q.map((q, j) => `<li><p>${esc(q)}</p><div class="salSN" role="radiogroup" aria-label="Pregunta ${j + 1}"><button type="button" role="radio" aria-checked="${R[j] === 1}" data-obs="${j}:1" class="${R[j] === 1 ? 'si' : ''}">Sí</button><button type="button" role="radio" aria-checked="${R[j] === 0}" data-obs="${j}:0" class="${R[j] === 0 ? 'no' : ''}">No</button></div></li>`).join('')}</ol>`
     + `<p class="mut" style="margin:6px 0 0">Las respuestas se quedan en este teléfono.</p>`
     + obPie(i, 'obSalOk', listo ? 'Continuar' : 'Responde las 8 preguntas', !listo));
@@ -9784,6 +9830,7 @@ async function obDone() {
   const o = { goals: obA.goals, role: obA.role, focus: Object.fromEntries(obA.goals.map(g => [g, obArr(obA.focus[g])]).filter(([, f]) => f.length)),
     ...(obA.goals.includes('sport') && obA.sport ? { sport: obA.sport } : {}), ...(obA.role === 'atleta' && obA.days ? { days: obA.days } : {}) };
   localStorage.setItem('saltolab_obj', JSON.stringify(o));
+  uPon(UNI);   // las unidades con las que terminó el primer uso quedan guardadas
   if (o.role === 'coach' && obA.cname) { localStorage.setItem('saltolab_me', JSON.stringify({ ...me(), name: obA.cname })); }
   await pickPerf(o.role, obA.data);
   if (o.role === 'atleta' && perf === 'atleta') {   // lo que ya sabemos se guarda en su ficha: deporte, objetivo de energía y actividad
@@ -9798,13 +9845,16 @@ async function obDone() {
   accSave().catch(() => {}); renderToolHub();
   const fn = o.goals.flatMap(g => obArr(o.focus[g]).map(f => OB_FOCUS[g].find(([v]) => v === f)?.[1])).filter(Boolean), ts = obTools().filter(n => TOOLS.some(x => x.t.startsWith(n))).slice(0, 5);
   const at = o.role === 'atleta', salMal = at && obA.salR?.some(v => v);
+  const pk = at && perf === 'atleta' ? primK(athlete()) : 'salto', P = PRIM[pk], sinEsf = salMal && !!P.esf;   // con un «Sí» en salud no se empuja a una prueba de esfuerzo
+  const edad = at && perf === 'atleta' ? +athlete()?.age : NaN, menor = edad > 0 && edad < 18;
   obPinta(99, `<div class="arco grande" aria-hidden="true">${arcoH(5)}</div><h2 style="margin-top:20px">¡Listo!</h2><p>Ímpetu quedó ajustada para ${fn.map(x => `«${esc(T(x))}»`).join(', ')}.${ts.length ? ` En Más verás primero: ${ts.map(x => esc(T(x))).join(', ')}.` : ''}</p>`
     + (salMal ? `<p class="obSalMal"><b>Antes de entrenar fuerte, consulta a un médico.</b> <span>Respondiste «Sí» en el cuestionario de salud. Mientras tanto, solo actividad suave. Lo ves en Más → Salud antes de entrenar.</span></p>` : '')
-    + `<p class="mut">Puedes cambiar estas respuestas cuando quieras en «Mi perfil» → «Cambiar mis objetivos».</p>
-    <button id="obEnd" class="mark set" style="width:100%;min-height:48px">${at ? 'Medir mi primer salto' : 'Añadir mi primer atleta'}</button>
-    <button id="obVer" style="width:100%;min-height:48px;margin-top:8px">Ver la app primero</button>`);
+    + (menor ? obMenorHtml(edad) : '')
+    + `<p class="mut">Puedes cambiar estas respuestas cuando quieras en «Mi perfil» → «Cambiar mis objetivos».</p>`
+    + (sinEsf ? '' : `<button id="obEnd" class="mark set" style="width:100%;min-height:48px">${at ? P.fin : 'Añadir mi primer atleta'}</button>`)
+    + `<button id="obVer"${sinEsf ? ' class="mark set"' : ''} style="width:100%;min-height:48px;margin-top:8px">Ver la app primero</button>`);
   if (!localStorage.getItem('saltolab_tourI')) localStorage.setItem('saltolab_tourI', '0');   // el recorrido queda en Hoy, sin abrirse encima
-  $('#obEnd').onclick = () => { $('#obDlg').close(); (at ? firstCmj : () => $('#addAthlete').click())(); };
+  if ($('#obEnd')) $('#obEnd').onclick = () => { $('#obDlg').close(); if (at) primVa(pk); else $('#addAthlete').click(); };
   $('#obVer').onclick = () => { $('#obDlg').close(); setMode('home'); };
 }
 // un entrenador que también entrena: su ficha de atleta se crea aparte la primera vez que cambia a atleta
@@ -9825,6 +9875,35 @@ $('#simpleChk').onchange = () => { localStorage.setItem('saltolab_simple', $('#s
 $('#tourBtn').onclick = () => { $('#perfDlg').close(); tourGo(0); };
 // ---------- recorrido de inicio: pocos pasos, cada uno con un botón para hacerlo ----------
 const firstCmj = () => { setMode('jump'); $('#type').value = 'CMJ'; $('#type').onchange(); $('#liveBtn').click(); };
+// ---------- lo primero según el objetivo ----------
+// El botón grande de «¡Listo!», el de Hoy y el paso del recorrido llevan a lo que la persona dijo que quería (antes siempre era medir un salto).
+// Cada objetivo de OB_FOCUS apunta a una acción de PRIM; manda el primer objetivo que eligió. Sin objetivos (quien entró antes de que existieran): el salto, como siempre.
+// esf: es una prueba o un entrenamiento de esfuerzo: no se ofrece mientras el cuestionario de salud diga «consultar a un médico».
+// ya(m): ya lo hizo (m filtra los registros del atleta); sin ya, el botón de Hoy se va después del primer toque.
+const toolIr = n => { vIr('tools'); const t = TOOLS.find(x => x.t.startsWith(n)); if (t) toolOpen(t); };
+const PRIM = {
+  salto: { hoy: 'Mide tu salto en 1 minuto', fin: 'Medir mi primer salto', paso: ['Mide tu primer salto', 'Con el teléfono fijo y de lado, la app mide tu CMJ sola en 1 minuto.'], ic: 'atleta', esf: 1, go: () => firstCmj(), ya: m => db.jumps.some(m) },
+  sprint: { hoy: 'Mide tu primer sprint', fin: 'Medir mi primer sprint', paso: ['Mide tu primer sprint', 'Graba la carrera con el teléfono y la app saca tus tiempos y tu velocidad.'], ic: 'reloj', esf: 1, go: () => vIr('sprint'), ya: m => db.sprints.some(m) },
+  fuerza: { hoy: 'Anota tu primera sesión de fuerza', fin: 'Anotar mi primera sesión de fuerza', paso: ['Anota tu primera sesión de fuerza', 'En el Registro de series anotas cada serie con un toque y la app calcula el peso de la próxima vez.'], ic: 'pesa', esf: 1, fab: ['Sesión de fuerza', 'Anota series y repeticiones'], go: () => toolIr('Registro de series'), ya: m => db.sessions.some(x => m(x) && x.ej?.length) },
+  correr: { hoy: 'Graba tu primera carrera o caminata', fin: 'Grabar mi primera carrera o caminata', paso: ['Graba tu primera carrera o caminata', 'Con el GPS del teléfono, la app guarda la distancia, el ritmo y el recorrido.'], ic: 'pin', esf: 1, go: () => VACIO_ACC.gps(), ya: m => db.sessions.some(x => m(x) && x.km != null) },
+  comer: { hoy: 'Mira cuánto comer según lo que entrenas', fin: 'Ver mi nutrición', paso: ['Mira tu nutrición', 'En Nutrición ves cuánta energía necesitas según lo que entrenas, tus comidas y el agua.'], ic: 'nutri', fab: ['Nutrición', 'Cuánto comer según lo que entrenas'], go: () => vIr('nutri') },
+  semana: { hoy: 'Planifica tu semana', fin: 'Planificar mi semana', paso: ['Planifica tu semana', 'En el Planificador semanal pones qué haces cada día; la pantalla Hoy te dice qué toca.'], ic: 'cal', fab: ['Planificar la semana', 'Qué haces cada día'], go: () => toolIr('Planificador semanal'), ya: m => db.plans.some(m) },
+  dormir: { hoy: 'Anota cómo amaneciste hoy', fin: 'Anotar cómo amanecí hoy', paso: ['Anota cómo amaneciste', 'En Bienestar diario respondes en un minuto cómo dormiste y cómo te sientes.'], ic: 'corazon', go: () => VACIO_ACC.bienestar(), ya: m => db.wellness.some(m) },
+  lesion: { hoy: 'Abre la guía de lesiones', fin: 'Abrir la guía de lesiones', paso: ['Abre la guía de lesiones', 'En Lesiones ves qué hacer, cómo prevenirlas y cómo volver al deporte paso a paso.'], ic: 'curita', fab: ['Lesiones', 'Qué hacer, prevenir y volver'], go: () => vIr('lesion') } };
+const OB_PRIM = { salto: 'salto', vel: 'sprint', fuerza: 'fuerza', resis: 'correr', lesion: 'lesion', musculo: 'fuerza', grasa: 'comer', cond: 'correr', mant: 'semana', mover: 'semana', dormir: 'dormir', peso: 'comer', rehab: 'lesion' };
+// a un menor (o sin edad) que eligió perder grasa o controlar su peso no se le lleva primero a contar comida: empieza por planear su semana
+const primK = a => { const k = OB_PRIM[obFoci()[0]] || 'salto'; return k === 'comer' && !esAdulto(a) ? 'semana' : k; };
+const primTocadas = () => { try { const v = JSON.parse(localStorage.getItem('saltolab_prim') || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+const primHecho = (k, m) => PRIM[k].ya ? PRIM[k].ya(m) : primTocadas().includes(k);
+function primVa(k) { if (!PRIM[k].ya) localStorage.setItem('saltolab_prim', JSON.stringify([...new Set([...primTocadas(), k])])); PRIM[k].go(); }
+// salud: mientras el cuestionario vigente diga «consultar a un médico» y no haya visto bueno (salud.js)
+const salPide = a => { try { const x = a && salUlt(a.id); return !!(salVigente(x) && !x.ok && !x.med); } catch { return false; } };
+// bienvenida para quien tiene menos de 18 años: solo palabras sobre lo que la app ya hace por su edad (ningún cuidado cambia aquí)
+const obMenorHtml = ed => `<div class="obMenor"><b>Como tienes menos de 18 años, Ímpetu te cuida un poco más</b><ul>`
+  + `<li>${ed < 12 ? 'En el gimnasio trabajas con tu propio peso: la técnica y el juego van antes que la carga.' : 'En el gimnasio no te pide tu máximo: las cargas llegan hasta el 80 % y las pruebas son con varias repeticiones.'}</li>`
+  + `<li>La nutrición es para crecer y rendir, sin dietas para bajar de peso, ayunos ni suplementos.</li>`
+  + `<li>${ed < 13 ? 'Dormir también es entrenar: tu meta es 9 horas o más.' : 'Dormir también es entrenar: tu meta es 8 horas o más.'}</li>`
+  + `<li>Cuéntale a tu madre, tu padre o tu acudiente qué haces aquí. Si algo te duele, para y avísale a un adulto.</li></ul></div>`;
 const TOUR = {
   coach: [['Crea a tus atletas', 'Toca el botón «+» de abajo a la derecha, elige «Añadir atleta» y escribe nombre, peso y estatura. La estatura hace falta para medir con la cámara.', () => $('#addAthlete').click()],
     ['Mide el primer salto', 'Con el teléfono fijo y de lado, la app mide un CMJ sola en 1 minuto.', firstCmj],
@@ -9832,11 +9911,14 @@ const TOUR = {
     ['Invita a tu equipo', 'En «Equipos» creas el equipo y compartes el código: cada atleta ve sus datos y su plan en su teléfono.', () => $('#teamBtn').click()],
     ['Planifica la semana', 'En el Planificador semanal pones el tipo de sesión de cada día; la pantalla Hoy te dice qué toca cada día.', () => { setMode('tools'); toolOpen(TOOLS.find(t => t.t.startsWith('Planificador semanal'))); }]],
   atleta: [['Completa tu perfil', 'Revisa tu peso y tu estatura: la cámara la usa para medir.', () => $('#editAthlete').click()],
-    ['Mide tu primer salto', 'Con el teléfono fijo y de lado, la app mide tu CMJ sola en 1 minuto.', firstCmj],
+    ['Mide tu primer salto', 'Con el teléfono fijo y de lado, la app mide tu CMJ sola en 1 minuto.', firstCmj, 'prim'],
     ['Mira tu progreso', 'En Progreso ves tus marcas en el tiempo y cómo llegas a cada día.', () => setMode('prog')],
     ['Únete a tu entrenador', 'Si tu entrenador usa Ímpetu, pídele el código y entra en «Mi equipo».', () => $('#teamBtn').click()]] };
 function tourGo(i) {
-  const a0 = athlete(), S = TOUR[localStorage.getItem('saltolab_perfil') === 'atleta' ? 'atleta' : 'coach'].filter(([t]) => !(t === 'Completa tu perfil' && a0?.kg && a0?.cm && a0.name !== 'Atleta 1'));
+  const a0 = athlete(), esAt = localStorage.getItem('saltolab_perfil') === 'atleta', pk0 = esAt ? primK(a0) : 'salto';
+  const S = TOUR[esAt ? 'atleta' : 'coach'].filter(([t]) => !(t === 'Completa tu perfil' && a0?.kg && a0?.cm && a0.name !== 'Atleta 1'))
+    .filter(p => !(p[3] === 'prim' && PRIM[pk0].esf && salPide(a0)))   // sin visto bueno médico no se propone la prueba de esfuerzo
+    .map(p => p[3] === 'prim' && pk0 !== 'salto' ? [...PRIM[pk0].paso, () => primVa(pk0)] : p);   // el paso de medir sigue el objetivo de la persona
   if (i >= S.length) { localStorage.setItem('saltolab_tourI', 'done'); if ($('#lvDlg').open) $('#lvDlg').close(); return; }
   localStorage.setItem('saltolab_tourI', String(i));
   const [t, d, go] = S[i];
@@ -10063,13 +10145,16 @@ $('#meMBk').onclick = () => meTool('Copia de seguridad');
     calent: () => { if (mode !== 'tools') { const was = mode; setMode('tools'); tabPon(was); } lesTool('Calentamiento preventivo'); scrollTo({ top: 0 }); } };
   menu.addEventListener('beforetoggle', e => { if (e.newState !== 'open') return;
     menu.querySelector('[data-fab="atleta"]').classList.toggle('hide', !esCoach());
+    // arriba, lo del objetivo de la persona cuando no es ya uno de los botones de «Medir» (fuerza, nutrición, semana o lesiones)
+    const pk = esCoach() ? '' : primK(athlete()), F = pk && PRIM[pk].fab, bp = menu.querySelector('[data-fab="prim"]'); $('#fabPrim').classList.toggle('hide', !F);
+    if (F) { bp.dataset.pk = pk; bp.querySelector('use').setAttribute('href', '#i-' + PRIM[pk].ic); bp.querySelector('b').textContent = msgTxt(F[0]); bp.querySelector('small').textContent = msgTxt(F[1]); }
     $('#fabEqL').textContent = $('#teamLbl').textContent;
     menu.querySelectorAll('.fabGrid button:not(.hide)').forEach((b, i) => b.style.setProperty('--i', i)); });   // orden de la cascada
   menu.addEventListener('toggle', e => { const abre = e.newState === 'open'; fab.classList.toggle('abierto', abre);
     if (abre) { fab.classList.remove('boom'); void fab.offsetWidth; fab.classList.add('boom'); }   // reinicia la onda en cada apertura
     sonido(abre ? 'fabAbre' : 'fabCierra'); });
   fab.querySelector('.fabOnda')?.addEventListener('animationend', () => fab.classList.remove('boom'));
-  menu.addEventListener('click', e => { const b = e.target.closest('[data-fab]'); if (!b) return; try { menu.hidePopover(); } catch {} ACC[b.dataset.fab]?.(); });
+  menu.addEventListener('click', e => { const b = e.target.closest('[data-fab]'); if (!b) return; try { menu.hidePopover(); } catch {} if (b.dataset.fab === 'prim') primVa(b.dataset.pk); else ACC[b.dataset.fab]?.(); });
 })();
 // instalar: Chrome/Android dan el aviso del sistema; en iPhone se explica el paso; instalada ya no se muestra
 let instEv = null;
@@ -10804,6 +10889,8 @@ sndBtn();
   };
   addEventListener('touchend', fin, { passive: true }); addEventListener('touchcancel', fin, { passive: true });
 })();
+// ---------- unidades: el selector de ⚙ (kg y cm o libras y pies); vale para lo que se escribe y se lee, nunca para lo guardado ----------
+{ const u = $('#uniSel'); if (u) { u.value = UNI; u.onchange = () => { uPon(u.value); try { $('#meMenu').hidePopover(); } catch {} refresh(); }; } }
 // ---------- tema: oscuro (por defecto), claro o como el teléfono ----------
 (() => {
   const mq = matchMedia('(prefers-color-scheme: light)'), sel = $('#temaSel');
