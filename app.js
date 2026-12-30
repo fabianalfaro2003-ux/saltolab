@@ -550,7 +550,7 @@ $('#athPic').onclick = async () => {
 let mode = 'jump', subSel = null;   // subSel: pantalla abierta de Progreso, Todo el equipo o Nutrición (null = menú)
 // ---------- rapidez: Entrenador (clases, técnica, gimnasio, guías), asistente, psicología y suplementos se cargan después de mostrar Hoy ----------
 // Así la app abre sin leer unos 570 KB de código que la primera pantalla no usa. Si se toca una de esas pantallas antes, se espera a que lleguen.
-const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri', 'partidos']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'partidos', 'asistente', 'psico', 'gym', 'registro', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'brinco', 'brinco-trajes', 'brinco-voz', 'mascota', 'charla', 'oido', 'oido-voz', 'opinion', 'cuotas', 'planes', 'plio', 'repaso', 'nutricionista', 'dieta', 'saber', 'expediente', 'gpsx', 'recorrido', 'glosa'] };
+const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri', 'partidos']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'partidos', 'asistente', 'psico', 'gym', 'registro', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'brinco', 'brinco-trajes', 'brinco-voz', 'mascota', 'charla', 'oido', 'oido-voz', 'opinion', 'cuotas', 'planes', 'plio', 'repaso', 'nutricionista', 'dieta', 'saber', 'recupera', 'expediente', 'gpsx', 'recorrido', 'glosa'] };
 MODS.p = new Promise(ok => MODS.ok = ok);
 function modsCarga() {
   if (MODS.ini) return MODS.p; MODS.ini = 1; let n = MODS.L.length;
@@ -6798,13 +6798,15 @@ const RC = { sue: ['A', 'Dormir lo suficiente', 'Adultos 7–9 horas; jóvenes 8
 const RC_PLAN = { fza: ['sue', 'com', 'mas', 'cmp'], par: ['com', 'sue', 'fri', 'cmp', 'mas', 'sie'], res: ['com', 'sue', 'cmp', 'act'], sua: ['sue', 'com'] };
 const rcChip = n => `<span class="badge ${n === 'A' || n === 'B' ? 'lv2' : n === 'C' ? 'lv1' : 'lv0'}" style="margin-right:6px">${n}</span>`;
 function renderRecu() {
+  const guia = typeof rqPinta === 'function';   // recupera.js llega después de Hoy: hasta entonces, la lista corta
   const a = athlete(), ses = $('#rcSes').value, px = +$('#rcProx').value, L = [...RC_PLAN[ses]];
   if (px === 1 && !L.includes('sie')) L.push('sie'); if (px === 3 && ses === 'par') L.splice(L.indexOf('fri'), 1);
   const W = lastOf(db.wellness, w => w.athlete === a.id && w.hrs && Date.now() - Date.parse(w.date) < 2 * 864e5), mn = sueMin(a);
-  $('#rcPlan').innerHTML = `<ol style="margin:0;padding-left:22px">${L.map(k => `<li style="margin:6px 0">${rcChip(RC[k][0])}<b>${RC[k][1]}</b><br><span class="mut">${RC[k][2]}</span></li>`).join('')}</ol>`
+  $('#rcPlan').innerHTML = `<ol style="margin:0;padding-left:22px">${L.map(k => `<li style="margin:6px 0">${guia ? '' : rcChip(RC[k][0])}<b>${RC[k][1]}</b><br><span class="mut">${RC[k][2]}</span>${guia ? rqBoton(k) : ''}</li>`).join('')}</ol>`
     + (ses === 'fza' ? '<p style="margin:6px 0 0">Hoy sin agua fría: después de la fuerza puede frenar la ganancia de músculo.</p>' : '')
     + (W ? `<p style="margin:6px 0 0"><span>Anoche durmió</span> <b>${fx(W.hrs, 1, 'h')}</b>. ${W.hrs < mn ? '<span>Es poco: hoy la siesta y acostarse antes cuentan más que cualquier otra cosa.</span>' : '<span>Bien.</span>'}</p>` : '');
-  $('#rcLista').innerHTML = `<ul style="margin:0;padding-left:0;list-style:none">${Object.values(RC).map(([n, t, d]) => `<li style="margin:8px 0">${rcChip(n)}<b>${t}</b><br><span class="mut">${d}</span></li>`).join('')}</ul>`;
+  $('#rcNota').classList.toggle('hide', guia);
+  if (guia) rqPinta(); else $('#rcLista').innerHTML = `<ul style="margin:0;padding-left:0;list-style:none">${Object.values(RC).map(([n, t, d]) => `<li style="margin:8px 0">${rcChip(n)}<b>${t}</b><br><span class="mut">${d}</span></li>`).join('')}</ul>`;
 }
 ['#rcSes', '#rcProx'].forEach(id => $(id).onchange = renderRecu);
 // ---------- vídeos del atleta a su entrenador ----------
@@ -7683,7 +7685,7 @@ const SCI = [
     'Mountjoy M, Ackerman KE, Bailey DM, et al. (2023). 2023 International Olympic Committee\'s (IOC) consensus statement on Relative Energy Deficiency in Sport (REDs). British Journal of Sports Medicine, 57(17), 1073–1097.',
     'Loucks AB, Kiens B, Wright HH (2011). Energy availability in athletes. Journal of Sports Sciences, 29(sup1), S7–S15.',
     'Ainsworth BE, Haskell WL, Herrmann SD, et al. (2011). 2011 Compendium of Physical Activities: a second update of codes and MET values. Medicine & Science in Sports & Exercise, 43(8), 1575–1581.']],
-  ['Recuperación con evidencia', 'Niveles de evidencia de cada método a partir de metaanálisis: masaje, compresión e inmersión reducen el dolor muscular y la sensación de cansancio; los estiramientos no; el agua fría ayuda a recuperar la potencia y el dolor a las 24 h, pero justo después de la fuerza puede frenar la ganancia de músculo. Dormir más mejora el rendimiento. El plan según la sesión es un criterio de Ímpetu.', [
+  ['Recuperación con evidencia', 'Niveles de evidencia de cada método a partir de metaanálisis: masaje, compresión e inmersión reducen el dolor muscular y la sensación de cansancio; los estiramientos no; el agua fría ayuda a recuperar la potencia y el dolor a las 24 h, pero justo después de la fuerza puede frenar la ganancia de músculo. Dormir más mejora el rendimiento. El plan según la sesión es un criterio de Ímpetu. La guía paso a paso cita en cada método sus propios estudios.', [
     'Dupuy O, Douzi W, Theurot D, Bosquet L, Dugué B (2018). An evidence-based approach for choosing post-exercise recovery techniques to reduce markers of muscle damage, soreness, fatigue, and inflammation: a systematic review with meta-analysis. Frontiers in Physiology, 9, 403.',
     'Moore E, Fuller JT, Buckley JD, et al. (2022). Impact of cold-water immersion compared with passive recovery following a single bout of strenuous exercise on athletic performance in physically active participants: a systematic review with meta-analysis and meta-regression. Sports Medicine, 52(7), 1667–1688.',
     'Piñero A, Burke R, Augustin F, et al. (2024). Throwing cold water on muscle growth: a systematic review with meta-analysis of the effects of postexercise cold water immersion on resistance training-induced hypertrophy. European Journal of Sport Science, 24(2), 177–189.',
@@ -9322,7 +9324,7 @@ const TOOL_D = {   // ícono y para qué sirve cada herramienta (por el comienzo
   'Día de competición': ['trofeo', 'Comida, líquidos, cafeína y maleta del día.'],
   'Sueño, pulso y VFC del reloj': ['luna', 'Trae de Health Connect el sueño, el pulso en reposo y la VFC.'],
   'Vídeos para el entrenador': ['video', 'El atleta envía un vídeo y el entrenador lo comenta en el segundo exacto.'],
-  'Recuperación con evidencia': ['luna', 'Sueño, siesta, agua fría, masaje y compresión: qué funciona y cuándo.'],
+  'Recuperación con evidencia': ['luna', 'Agua fría, masaje, rodillo, lesiones y fisioterapia: cómo se hace cada método, cuánto y por qué.'],
   'Calor y altitud': ['sol', 'Riesgo por calor, aclimatación y viajes entre la altura y la costa.'],
   'Importar actividades del reloj': ['descargar', 'Trae actividades .gpx de Strava, Garmin u otras apps.'],
   'Temporizador de intervalos': ['reloj', 'Trabajo y descanso con avisos de sonido.'],
