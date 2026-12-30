@@ -36,6 +36,13 @@ const AVI = (() => {
     if (a.tipo === 'nota') return (m = /^Tu entrenador comentó tu vídeo: (.*)$/.exec(tx)) ? v('video', L('Tu entrenador comentó tu vídeo', 'Your coach commented on your video', 'Seu treinador comentou seu vídeo'), cita(m[1]), { g: 'piensa', b: L('Ver comentario', 'View comment', 'Ver comentário') }) : v('nota', L('Nota de tu entrenador', 'Note from your coach', 'Nota do seu treinador'), tx);
     if (a.tipo === 'video' && (m = /^(.+?) te envió un vídeo(?:: (.*)|\.)$/.exec(tx))) return v('video', L(`${m[1]} te envió un vídeo`, `${m[1]} sent you a video`, `${m[1]} enviou um vídeo`), cita(m[2]) || L('Toca para verlo.', 'Tap to watch it.', 'Toque para ver.'), { b: L('Ver vídeo', 'Watch video', 'Ver vídeo') });
     if (['lesion', 'bienestar', 'enfermo'].includes(a.tipo)) return v('salud', ti, tx);
+    if (a.tipo === 'registro') {   // un atleta registró algo en su teléfono (todo_al_entrenador.sql): sin cifras ni nombres de tests, por la pantalla bloqueada
+      const Q = { 'un salto': ['a jump', 'um salto'], 'un sprint': ['a sprint', 'um sprint'], 'una sesión': ['a session', 'uma sessão'], 'una actividad': ['an activity', 'uma atividade'], 'una medición': ['a measurement', 'uma medição'], 'un test': ['a test', 'um teste'] };
+      const b = L('Ver novedades', 'View updates', 'Ver novidades'), c = L('Toca para verlo.', 'Tap to see it.', 'Toque para ver.');
+      if ((m = /^(.+) registró (un salto|un sprint|una sesión|una actividad|una medición|un test)\.$/.exec(tx))) return v('equipo', L(`${m[1]} registró ${m[2]}`, `${m[1]} logged ${Q[m[2]][0]}`, `${m[1]} registrou ${Q[m[2]][1]}`), c, { b });
+      if ((m = /^(.+) tiene varios registros nuevos\.$/.exec(tx))) return v('equipo', L(`${m[1]} tiene varios registros nuevos`, `${m[1]} has several new entries`, `${m[1]} tem vários registros novos`), c, { b });
+      return v('equipo', ti || L('Registro nuevo', 'New entry', 'Registro novo'), tx, { b });
+    }
     if (a.tipo === 'equipo' && (m = /^(.+) se unió a tu equipo\.$/.exec(tx))) return v('equipo', L(`${m[1]} se unió a tu equipo`, `${m[1]} joined your team`, `${m[1]} entrou na sua equipe`), L('Ya puedes ver su ficha en Equipo.', 'You can now see their card in Team.', 'Você já pode ver a ficha em Equipe.'), { b: L('Ver equipo', 'View team', 'Ver equipe') });
     if (a.tipo === 'red' || a.tipo === 'like') {
       const com = L('Míralo en Comunidad.', 'See it in Community.', 'Veja em Comunidade.');
