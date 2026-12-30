@@ -2,6 +2,7 @@
 (function () {
   if (!/exdemo/.test(location.hash) || sessionStorage.getItem('exdemo') === '1' && !/exdemo=nuevo/.test(location.hash)) return;
   sessionStorage.setItem('exdemo', '1');
+  Object.keys(localStorage).filter(k => k.startsWith('saltolab')).forEach(k => localStorage.removeItem(k));   // lo que dejó otra vista previa en esta misma dirección no se mezcla
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, uid = () => 'd' + Math.floor(rnd() * 1e12).toString(36);
   const day = (k, h = 17, m = 0) => { const d = new Date(); d.setHours(h, m, 0, 0); d.setDate(d.getDate() - k); return d.toISOString(); };
   const C = { id: 'cdemo', name: 'Club Halcones', u: 1 }, G = [{ id: 'gdemo', name: 'Sub-20', sport: 'futbol', club: 'cdemo', u: 1 }, { id: 'gdemo2', name: 'Sub-17', sport: 'futbol', club: 'cdemo', u: 1 }];
