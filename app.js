@@ -9941,7 +9941,7 @@ const PERF = {
 if (!localStorage.getItem('saltolab_simple2')) { localStorage.setItem('saltolab_simple2', '1'); if (localStorage.getItem('saltolab_simple') === '1') localStorage.setItem('saltolab_simple', '0'); }
 let perf = PERF[localStorage.getItem('saltolab_perfil')] ? localStorage.getItem('saltolab_perfil') : null;
 const catOrder = () => { const gs = obGet()?.goals || [], c = gs.length ? [...new Set(gs.flatMap(g => OB_CATS[g] || PERF.atleta.cats))] : PERF[perf]?.cats || []; return [...c, ...TOOL_CATS.map(([x]) => x).filter(x => !c.includes(x))]; };
-function applyPerf(k) {
+function applyPerf(k, ini) {   // ini: al abrir la app
   perf = k; localStorage.setItem('saltolab_perfil', k);
   const gs = obGet()?.goals || [], P = { ...PERF[k], ...(k === 'atleta' && !gs.includes('sport') && OB_TABS[gs[0]] ? { tabs: OB_TABS[gs[0]] } : {}) }, bar = $('#tabbar');
   if (k === 'atleta' && localStorage.getItem('saltolab_simple') === '1') P.tabs = P.tabs.filter(t => ['home', 'measure', 'prog'].includes(t));   // modo sencillo
@@ -9950,8 +9950,7 @@ function applyPerf(k) {
   $('#perfName').textContent = P.n; $('#perfBtn use').setAttribute('href', '#' + P.ic); $('#teamLbl').textContent = k === 'atleta' ? 'Mi equipo' : 'Mis atletas'; if ($('#fabEqD')) $('#fabEqD').textContent = k === 'atleta' ? 'Unirte al equipo de tu entrenador' : 'Equipos e invitaciones';
   toolSel = null; renderToolHub();
   renderAthletes(); const me = selfAth();
-  if (k === 'atleta' && me) $('#athlete').value = me.id;
-  else if (k === 'coach' && me && athlete() === me) { const o = db.athletes.find(a => a !== me); if (o) $('#athlete').value = o.id; }
+  if (me && (k === 'atleta' || ini)) $('#athlete').value = me.id;   // quien tiene ficha propia abre la app en la suya, también el entrenador (antes le salía su primer atleta); sus atletas siguen en el selector
   showAthPic(); tabPon.no = 1; bar.querySelector(`[data-mode="${P.tabs[0]}"]`).click(); tabPon.no = 0;
   tabHist.length = 0; if (HPILA.length) history.go(-HPILA.splice(0).length);   // al abrir la app o cambiar de perfil se empieza en Hoy, sin nada detrás
 }
@@ -10639,7 +10638,7 @@ navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.avisos) 
 if (PN && pushCfg()) pnEscucha();   // para oír los avisos que llegan con la app abierta y abrir el que se toca
 showPush(); pushSave().catch(() => {});
 
-if (perf) applyPerf(perf);
+if (perf) applyPerf(perf, true);
 else { renderToolHub(); $('nav button.on').click(); if (auth() || noAcc()) startOb(); }
 sync();
 
