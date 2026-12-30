@@ -455,7 +455,7 @@ const EJ_FOTO = { 'Sentadilla trasera': 'e1', 'Sentadilla': 'e1', 'Sentadilla go
   'Sentadilla con peso corporal': 'c11', 'Sentadilla con salto': 'c12', 'Saltos laterales a una pierna': 'c13', 'Aterrizaje pegado': 'c14',
   'Aceleraciones progresivas': 'c15', 'Progresivos': 'c15', 'Cambios de dirección 5-0-5': 'c17',
   'Sentadilla con salto con barra': 'e19', 'Salto con mancuernas': 'e20', 'Cargada colgante': 'e21', 'Lanzamiento de balón medicinal': 'e22',
-  'Saltos al cajón': 'e23', 'Contraste: sentadilla + saltos al cajón': 'e23', 'Drop jump': 'e24', 'Saltos de vallas bajas': 'e25', 'Salto horizontal': 'e26',
+  'Saltos al cajón': 'e23', 'Contraste: sentadilla + saltos al cajón': 'e23', 'Drop jump': 'e24', 'Saltos de vallas bajas': 'e25', 'Saltos de vallas': 'e25', 'Salto horizontal': 'e26',
   'Salto a una pierna hacia delante': 'e27', 'Saltos a la comba': 'e28', 'Saltitos de tobillo': 'e29', 'Saltos de activación': 'e29',
   'Skipping A': 'e30', 'Técnica de carrera': 'e30', 'Talones al glúteo': 'e31', 'Aceleraciones desde parado': 'e32', 'Sprint resistido en cuesta': 'e33',
   'Intervalos 15-15': 'e35', 'Intervalos 4 × 4': 'e36', 'Series de tolerancia': 'e36', 'Relevos de reacción': 'e37', 'Juego de persecución': 'e38',
@@ -474,7 +474,18 @@ const EJ_REAL = {
   'Curl de bíceps con mancuernas': ['2/2b', 'Young_woman_doing_biceps_curls_with_dumbbell_at_home_closeup,_back_view.jpg', 'Nenad Stojkovic', 'CC BY 2.0', 'Curl de bíceps con mancuerna'],
   'Remo en polea baja': ['0/0a', 'Woman_using_a_seated_cable_row_machine_at_the_gym.jpg', 'Miguel Angel Omaña Rojas', 'CC0', 'Remo sentado en polea baja'],
   'Rondo de calentamiento': ['2/2d', 'Entreno_del_FCB_de_Navidad_2012_(6641505199).jpg', 'Xavier Rondón Medina', 'CC BY-SA 2.0', 'Rondo en un entrenamiento de fútbol'],
-  'Nado suave con técnica': ['9/9e', 'Sharona_Young_in_50_meter_freestyle_event,_2014.jpg', 'DoD News', 'Dominio público', 'Nado de crol'] };
+  'Nado suave con técnica': ['9/9e', 'Sharona_Young_in_50_meter_freestyle_event,_2014.jpg', 'DoD News', 'Dominio público', 'Nado de crol'],
+  // Pexels: cada foto enseña un momento del ejercicio; el dibujo animado sigue al lado con el gesto completo
+  'Elevaciones laterales': ['px', 6922170, 'Kampus Production', 'Pexels', 'Arriba: brazos a la altura de los hombros'],
+  'Escalera de coordinación': ['px', 39423291, 'Franco Monsalvo', 'Pexels', 'Pasos rápidos en la escalera', 'alta'],
+  'Sombra de boxeo': ['px', 5320025, 'cottonbro studio', 'Pexels', 'Sombra de boxeo al aire libre', '30% 50%'],
+  'Paso lateral con banda': ['px', 4587418, 'Anna Shvets', 'Pexels', 'Dónde va la banda: por encima de las rodillas', 'alta'],
+  'Remo con banda': ['px', 5067736, 'Anna Shvets', 'Pexels', 'Remo sentado con la banda en los pies', 'alta'],
+  'Movilidad de hombros con banda': ['px', 863977, 'Andrea Piacquadio', 'Pexels', 'Banda por encima de la cabeza'],
+  'Lanzamiento contra el suelo': ['px', 4853906, 'Ketut Subiyanto', 'Pexels', 'Balón arriba, justo antes de lanzarlo al suelo', 'alta'],
+  'Salto con rodillas al pecho': ['px', 13327298, 'Jordan Bergendahl', 'Pexels', 'En el aire, con las rodillas arriba', 'alta'],
+  'Salto vertical con aterrizaje quieto': ['px', 4971058, 'Gustavo Fring', 'Pexels', 'En el aire, antes de aterrizar', 'alta'],
+  'Salidas de reacción': ['px', 3764538, 'Andrea Piacquadio', 'Pexels', 'Listos para salir'] };
 // videos cortos reales (Wikimedia Commons, FitnessScape, CC BY 3.0): se cargan solo al pulsar «Ver video real»
 const EJ_VID_FS = (d, n) => [d, n + '_-_exercise_demonstration_video.webm', 'FitnessScape', 'CC BY 3.0'];
 const EJ_VID = { 'Sentadilla trasera': EJ_VID_FS('5/5c', 'Squat'), 'Sentadilla': EJ_VID_FS('5/5c', 'Squat'), 'Peso muerto': EJ_VID_FS('6/62', 'Deadlift'),
@@ -491,6 +502,8 @@ const ejVideo = ex => { const t = typeof T === 'function' ? T(ex) : ex;
   return EJ_VID[ex] && typeof wmVideo === 'function' ? wmVideo(EJ_VID[ex], t) : EJ_YT[ex] && typeof ytVideo === 'function' ? ytVideo(...EJ_YT[ex], t) : ''; };
 const ejFotoSrc = ex => { const k = EJ_FOTO[ex]; return k ? `${k[0] === 'e' ? 'ejercicios' : 'calentamiento'}/${k.slice(1)}.webp` : ''; };
 const ejFoto = (ex, cl = '') => { const s = ejFotoSrc(ex); if (!s && EJ_REAL[ex] && typeof wmFoto === 'function') return wmFoto(EJ_REAL[ex], 'ejReal' + (cl ? ' ' + cl : '')); return s ? `<img class="ejFoto${cl ? ' ' + cl : ''}" src="${s}" alt="${esc(typeof T === 'function' ? T(ex) : ex)}" width="800" height="600" loading="lazy" decoding="async">` : ''; };
+// lo que se ve en cada ejercicio: la foto propia; si solo hay foto real de un momento, también el dibujo animado; si no hay foto, el dibujo
+const ejMedio = ex => ejFotoSrc(ex) ? ejFoto(ex) : (EJ_REAL[ex] ? ejFoto(ex) : '') + (typeof ejAnim === 'function' ? ejAnim(ex) : '');
 const ENT_EXTRA = { futbol: ['Copenhagen', '2 × 6 por lado', 60], futsal: ['Copenhagen', '2 × 6 por lado', 60], ultimate: ['Copenhagen', '2 × 6 por lado', 60],
   baloncesto: ['Elevación de talones', '3 × 10 por pierna', 60], voleibol: ['Elevación de talones', '3 × 10 por pierna', 60], fondo: ['Elevación de talones', '3 × 12 por pierna', 60],
   triatlon: ['Elevación de talones', '3 × 12 por pierna', 60], natacion: ['Rotación externa con banda', '3 × 12 por brazo', 60], raqueta: ['Rotación externa con banda', '3 × 12 por brazo', 60],
@@ -645,7 +658,7 @@ function entHoyHtml() {
       + `<p><b>Para qué:</b> ${esc(S.obj)}</p>`
       + (p.type !== 'Descanso' ? `<div class="entDatos"><span><small>Duración</small><b>${p.min ? `${p.min} min` : '—'}</b></span><span><small>Esfuerzo</small><b>${p.rpe ? `${p.rpe}/10` : '—'}</b></span></div><p class="mut">${esc(S.int)}</p>` : '')
       + (S.warm ? `<details class="entPaso"><summary><b>1. Calentamiento</b><small>10–15 min</small></summary><p>Trote suave, movilidad de cadera y tobillos, y 3–4 aceleraciones progresivas. El calentamiento preventivo (FIFA 11+) reduce las lesiones si lo haces 2 o más veces por semana.</p><button class="entMini" data-eir="calent">Abrir el calentamiento preventivo</button></details>` : '')
-      + rows.map(([ex, d, s], i) => `<details class="entPaso"${st.nivel === 'nuevo' && i === 0 ? ' open' : ''}><summary><b>${S.warm ? i + 2 : i + 1}. ${esc(ex)}</b><small><span>${esc(d)}</span>${s ? `<span> · descanso ${s >= 120 ? s / 60 + ' min' : s + ' s'}</span>` : ''}</small></summary>${ejFoto(ex) || ejAnim(ex)}${ejVideo(ex)}<p>${esc(ENT_EJ[ex] || (rt ? 'Ejercicio de la rutina de tu entrenador.' : d))}</p></details>`).join('')
+      + rows.map(([ex, d, s], i) => `<details class="entPaso"${st.nivel === 'nuevo' && i === 0 ? ' open' : ''}><summary><b>${S.warm ? i + 2 : i + 1}. ${esc(ex)}</b><small><span>${esc(d)}</span>${s ? `<span> · descanso ${s >= 120 ? s / 60 + ' min' : s + ' s'}</span>` : ''}</small></summary>${ejMedio(ex)}${ejVideo(ex)}<p>${esc(ENT_EJ[ex] || (rt ? 'Ejercicio de la rutina de tu entrenador.' : d))}</p></details>`).join('')
       + (S.warm ? `<details class="entPaso"><summary><b>${rows.length + 2}. Vuelta a la calma</b><small>5–10 min</small></summary><p>Trote o pedaleo muy suave y estiramientos suaves de lo que más trabajaste. Bebe agua.</p></details>` : '')
       + (S.nota || S.pre ? `<p class="entNota">${entIco('nota')}${S.pre ? `<b>${esc(S.pre)}</b> ` : ''}${esc(S.nota)}</p>` : '')
       + (p.type !== 'Descanso' && !done && (rows.length || p.type !== 'Pliometría') ? `<div class="vBtns izq"><button class="mark set" data-egs>${entIco('play')}Empezar la sesión guiada</button><button data-eclase>${entIco('pesa')}Ver la clase completa de hoy</button></div>` : '')
@@ -853,7 +866,7 @@ function entGuiada(a) {
   if (p.type === 'Pliometría' && !rows.length) return;   // hoy sin saltos: no hay sesión guiada ni CMJ de control
   const sr = typeof srTxt === 'function' && (rt || p.type === 'Fuerza');   // con series que anotar (registro.js)
   if (typeof srPend === 'function' && srPend(a)) return;
-  const paso = ([ex, d, s], i) => [ex, `${ejFoto(ex) || ejAnim(ex)}${ejVideo(ex)}<b>${esc(d)}</b><br>${esc(ENT_EJ[ex] || '')}${s ? `<br><span class="mut">Descanso entre series: ${s >= 120 ? s / 60 + ' min' : s + ' s'}.</span>` : ''}`, s >= 60 ? Math.round(s / 60) * 60 : 0, 0, '', !sr ? undefined : rt ? srRt(a, rt.rows[i], p.rpe) : srTxt(a, [ex, d, s], p.rpe) || undefined];
+  const paso = ([ex, d, s], i) => [ex, `${ejMedio(ex)}${ejVideo(ex)}<b>${esc(d)}</b><br>${esc(ENT_EJ[ex] || '')}${s ? `<br><span class="mut">Descanso entre series: ${s >= 120 ? s / 60 + ' min' : s + ' s'}.</span>` : ''}`, s >= 60 ? Math.round(s / 60) * 60 : 0, 0, '', !sr ? undefined : rt ? srRt(a, rt.rows[i], p.rpe) : srTxt(a, [ex, d, s], p.rpe) || undefined];
   if (GS?.aid !== a.id || GS.ent !== td) GS = { aid: a.id, ent: td, type: p.type, t0: Date.now(), i: 0, end: 0, S: [
     ...(S.warm ? [['Calentamiento', 'Trote suave, movilidad de cadera y tobillos, y 3–4 aceleraciones progresivas.', 600]] : []),
     ...(['Fuerza', 'Pliometría', 'Velocidad'].includes(p.type) ? [['CMJ de control', '3 saltos con la cámara. Si bajan más de lo normal, la app te avisa y conviene bajar la carga.', 0, 1]] : []),

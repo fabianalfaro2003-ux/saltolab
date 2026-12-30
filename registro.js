@@ -267,7 +267,7 @@ function srEligeEnlaza(G) {
     if (!ex) return c.querySelector('#srErr').textContent = srL('Elige un ejercicio.', 'Choose an exercise.', 'Escolha um exercício.'); if (!(n >= 1 && n <= 12 && r >= 1)) return c.querySelector('#srErr').textContent = srL('Pon entre 1 y 12 series y cuántas repeticiones.', 'Enter 1 to 12 sets and how many reps.', 'Coloque de 1 a 12 séries e quantas repetições.');
     const k = GYM_ACC[ex]?.[2], u = /s\b/.test(k || '') ? ' s' : /m$/.test(k || '') ? ' m' : ''; G.S.splice(G.i, 0, [ex, srFotoHtml(ex), 0, 0, '', srT(ex, n, r + u, { q: SR_SIN.has(ex) || srPat(ex) === 'pot' ? null : +c.querySelector('#srQu').value, ...srRm(a, ex), d: 120 })]); srGuarda(G); gsDraw(); };
 }
-const srFotoHtml = ex => { try { const f = ejFotoSrc(ex) || EJ_REAL[ex] ? ejFoto(ex) : typeof ejAnim === 'function' ? ejAnim(ex) : ''; return f + (typeof clDesc === 'function' && clDesc(ex) ? `<br>${esc(clDesc(ex))}` : ''); } catch { return ''; } };
+const srFotoHtml = ex => { try { const f = ejMedio(ex); return f + (typeof clDesc === 'function' && clDesc(ex) ? `<br>${esc(clDesc(ex))}` : ''); } catch { return ''; } };
 
 // ---------- guardar: las series entran en la sesión ----------
 function srEj(G) {

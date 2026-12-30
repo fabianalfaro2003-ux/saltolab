@@ -456,12 +456,47 @@ function rqCuerpo(x) {
   const men = rqMenor();
   return (men && x.ad ? `<p class="sabD sabAv">${rqIco('escudo')}<span>${esc(rqT('ad'))}</span></p>` : '')
     + (men && x.men ? `<p class="sabD sabAv">${rqIco('escudo')}<span>${esc(rqL(x.men))}</span></p>` : '')
+    + (men && x.ad ? '' : rqFoto(x.id))
     + (men && x.ad ? '' : `<b class="rqH">${esc(rqT('como'))}</b><ol>${rqL(x.como).map(t => `<li>${esc(t)}</li>`).join('')}</ol>`   // a un menor no se le explica cómo hacer lo que es solo para adultos
     + `<b class="rqH">${esc(rqT('dosis'))}</b><p>${esc(rqL(x.dosis))}</p>`)
     + `<b class="rqH">${esc(rqT('porq'))}</b><p>${esc(rqL(x.porq))}</p>`
     + `<b class="rqH">${esc(rqT('no'))}</b><p>${esc(rqL(x.no))}</p>`
     + (x.go ? `<div class="vBtns izq"><button type="button" data-rqgo="${esc(x.go[0])}">${esc(rqL(x.go[1]))}</button></div>` : '')
     + `<details class="sabF"><summary>${esc(rqT('fu'))} <span class="mut">· ${x.f.length}</span></summary><ul>${x.f.map(k => rqRef(RQ_F[k])).join('')}</ul></details>`;
+}
+// Una imagen por método: [ruta propia] (hechas con IA, se dice al pie) o foto real de wmFoto (app.js), con lo que se ve en los tres idiomas
+const RQ_IMG = {
+  sue: [['px', 5990970, 'Kampus Production'], ['Dormir de noche, sin pantallas', 'Sleeping at night, without screens', 'Dormir à noite, sem telas']],
+  com: ['recetas/bowl-pollo.webp', ['Un plato con carbohidrato y proteína', 'A plate with carbohydrate and protein', 'Um prato com carboidrato e proteína']],
+  sie: [['px', 269141, 'Pixabay'], ['Una siesta en el sofá', 'A nap on the sofa', 'Um cochilo no sofá']],
+  act: ['ejercicios/45.webp', ['Pedalear muy suave al terminar', 'Very easy pedalling after the session', 'Pedalar bem leve ao terminar']],
+  rod: ['ejercicios/44.webp', ['Rodillo bajo el muslo, con parte del peso en las manos', 'Roller under the thigh, with part of the weight on the hands', 'Rolo sob a coxa, com parte do peso nas mãos']],
+  mas: [['px', 27730453, 'Jonathan Borba'], ['Masaje después de entrenar', 'Massage after training', 'Massagem depois do treino']],
+  pis: [['px', 5327488, 'Tima Miroshnichenko', , , '50% 40%'], ['Sobre la parte carnosa del músculo', 'On the fleshy part of the muscle', 'Sobre a parte carnuda do músculo']],
+  cmp: [['px', 40192878, 'PIC MATTI', , , 'alta'], ['Medias largas de compresión', 'Long compression socks', 'Meias longas de compressão']],
+  est: ['ejercicios/42.webp', ['Estirar suave, sin dolor', 'Gentle stretching, without pain', 'Alongar leve, sem dor']],
+  cal: [['px', 17227605, 'hi room'], ['Sauna seca', 'Dry sauna', 'Sauna seca']],
+  cri: [['8/80', 'Whole_Body_Electric_Cryotherapy_Chamber.jpg', 'Mwlsn11', 'CC BY-SA 4.0', , '50% 60%'], ['Cabina de frío de un centro', 'Cold chamber at a centre', 'Cabine de frio de um centro']],
+  peace: [['px', 3760275, 'Andrea Piacquadio'], ['Parar y proteger la zona', 'Stopping and protecting the area', 'Parar e proteger a região']],
+  venda: ['vendajes/compresion.webp', ['Venda elástica en el tobillo, con los dedos a la vista', 'Elastic bandage on the ankle, with the toes visible', 'Faixa elástica no tornozelo, com os dedos à vista']],
+  love: ['calentamiento/10.webp', ['Recuperar el equilibrio, de pie en una pierna', 'Regaining balance, standing on one leg', 'Recuperar o equilíbrio, em pé em uma perna']],
+  tibio: [['7/78', 'Knitted_hot_water_bottle_cover.jpg', 'Kara Babcock', 'CC BY 2.0'], ['Bolsa de agua caliente con funda', 'Hot water bottle with a cover', 'Bolsa de água quente com capa']],
+  volver: ['calentamiento/1.webp', ['Trotar suave, sin dolor', 'Easy jogging, without pain', 'Trotar leve, sem dor']],
+  ejer: [['px', 30483061, 'Cansu Hangül', , , '50% 45%'], ['Ejercicio con banda guiado por una fisioterapeuta', 'Band exercise guided by a physiotherapist', 'Exercício com elástico guiado por uma fisioterapeuta']],
+  tob: [['px', 30483062, 'Cansu Hangül', , , '50% 70%'], ['Equilibrio sobre una tabla, con la fisioterapeuta al lado', 'Balance on a board, with the physiotherapist alongside', 'Equilíbrio sobre uma prancha, com a fisioterapeuta ao lado']],
+  ten: ['ejercicios/16.webp', ['Subir de puntas despacio, con apoyo', 'Slow heel raise, with support', 'Subir na ponta do pé devagar, com apoio']],
+  manual: [['px', 20860603, 'Funkcinės Terapijos Centras'], ['El fisioterapeuta trabaja la rodilla con las manos', 'The physiotherapist works on the knee by hand', 'O fisioterapeuta trabalha o joelho com as mãos']],
+  tens: [['px', 30483052, 'Cansu Hangül', , , '50% 45%'], ['Electrodos pegados cerca de la rodilla', 'Electrodes placed near the knee', 'Eletrodos colados perto do joelho']],
+  ultra: [['px', 13185367, 'Juan Manuel Montejano Lopez'], ['El cabezal se pasa sobre el tobillo', 'The head is moved over the ankle', 'O cabeçote passa sobre o tornozelo']],
+  ondas: [['b/b6', "Générateur_d'ondes_de_choc_Endopuls.jpg", 'Simon Villeneuve', 'CC BY-SA 4.0'], ['Equipo de ondas de choque de una consulta', 'Shockwave device at a clinic', 'Aparelho de ondas de choque de um consultório']],
+  aguja: [['px', 6193374, 'Thirdman', , , '50% 45%'], ['Aguja fina en la piel (la foto es de acupuntura)', 'Thin needle in the skin (the photo shows acupuncture)', 'Agulha fina na pele (a foto é de acupuntura)']],
+  kt: ['vendajes/ktRodilla.webp', ['Kinesiotape alrededor de la rótula', 'Kinesiotape around the kneecap', 'Kinesiotape em volta da patela']]
+};
+const RQ_IA = ['Imagen hecha con IA, no es una foto real.', 'Image made with AI, not a real photo.', 'Imagem feita com IA, não é uma foto real.'];
+function rqFoto(id) {
+  const f = RQ_IMG[id]; if (!f) return ''; const al = rqL(f[1]);
+  if (Array.isArray(f[0])) return typeof wmFoto === 'function' ? wmFoto(f[0], '', { al, foto: rqL(['Foto:', 'Photo:', 'Foto:']) }) : '';
+  return `<figure class="wmFoto"><img src="${f[0]}" alt="${esc(al)}" width="800" height="600" loading="lazy" decoding="async"><figcaption>${esc(al)}. ${esc(rqL(RQ_IA))}</figcaption></figure>`;
 }
 const rqFicha = x => `<details class="rqC" data-rq="${x.id}"><summary>${rqIco(x.ic)}<span><b>${esc(rqL(x.t))}</b><small>${esc(rqL(x.r))}</small>${rqNivel(x)}</span></summary><div class="rqB"></div></details>`;
 // la guía entera dentro de #rcLista: pestañas de las tres partes, aviso de la parte y un método por fila que se abre en su sitio

@@ -4158,10 +4158,17 @@ const REC_FOTO = {
 const WM_URL = (d, n) => `https://upload.wikimedia.org/wikipedia/commons/${d}/${encodeURIComponent(n)}`;
 const wmPag = n => `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(n)}`;
 const wmCred = (tipo, n, au, lic) => `<span>${tipo}</span> <a translate="no" href="${wmPag(n)}" target="_blank" rel="noopener">${esc(au)}</a>, <span translate="no">${esc(lic)}</span>, <span translate="no">Wikimedia Commons</span>.`;
-function wmFoto(f, cl = '') {
-  if (!f) return ''; const [d, n, au, lic, al] = f, tr = x => typeof T === 'function' ? T(x) : x;
-  return `<figure class="wmFoto${cl ? ' ' + cl : ''}"><img data-wm src="https://upload.wikimedia.org/wikipedia/commons/thumb/${d}/${encodeURIComponent(n)}/500px-${encodeURIComponent(n)}" alt="${esc(tr(al))}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
-    + `<figcaption><span>${esc(al)}</span>. ${wmCred('Foto:', n, au, lic)}</figcaption></figure>`;
+function wmFoto(f, cl = '', tx) {   // tx: textos ya traducidos {al, foto, lic} para las pantallas con translate="no"
+  if (!f) return ''; const [d, n, au, lic, al, pos] = f, tr = x => typeof T === 'function' ? T(x) : x;
+  if (d === 'px') return pxFoto(f, cl, tx);
+  return `<figure class="wmFoto${cl ? ' ' + cl : ''}"><img data-wm src="https://upload.wikimedia.org/wikipedia/commons/thumb/${d}/${encodeURIComponent(n)}/500px-${encodeURIComponent(n)}" alt="${esc(tx ? tx.al : tr(al))}" loading="lazy" decoding="async" referrerpolicy="no-referrer"${pos ? ` style="object-position:${pos}"` : ''}>`
+    + `<figcaption><span>${esc(tx ? tx.al : al)}</span>. ${wmCred(tx ? tx.foto : 'Foto:', n, au, lic)}</figcaption></figure>`;
+}
+// Pexels (licencia gratuita, permite uso comercial; se muestra igual el autor): ['px', id, autor, 'Pexels', qué se ve, posición del recorte | 'alta' para fotos verticales de cuerpo entero]
+function pxFoto([, id, au, , al, pos], cl = '', tx) {
+  const alta = pos === 'alta', tr = x => typeof T === 'function' ? T(x) : x;
+  return `<figure class="wmFoto${alta ? ' alta' : ''}${cl ? ' ' + cl : ''}"><img data-wm src="https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=640" alt="${esc(tx ? tx.al : tr(al))}" loading="lazy" decoding="async" referrerpolicy="no-referrer"${pos && !alta ? ` style="object-position:${pos}"` : ''}>`
+    + `<figcaption><span>${esc(tx ? tx.al : al)}</span>. <span>${tx ? tx.foto : 'Foto:'}</span> <a translate="no" href="https://www.pexels.com/photo/${id}/" target="_blank" rel="noopener">${esc(au)}</a>, <span translate="no">Pexels</span>.</figcaption></figure>`;
 }
 // recetas sin foto real libre: imagen hecha con IA (Gemini), guardada en recetas/<id>.webp y marcada como generada
 const REC_GEN = new Set(['avena-platano', 'batido-whey', 'avena-soya', 'arepa-aguacate', 'batido-vegetal', 'bowl-pollo', 'cerdo-yuca', 'garbanzos-guiso', 'calentado',

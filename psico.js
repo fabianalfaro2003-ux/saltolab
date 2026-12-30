@@ -141,6 +141,14 @@ function psiResHtml(x, nuevo) {
 }
 
 // --- entrena tu mente: técnicas con pasos y una guía de respiración ---
+// fotos reales de Pexels, una por técnica (mismo orden que PSI_TEC)
+const PSI_FOTO = [
+  ['px', 7968629, 'George Pak', 'Pexels', 'Sentado, con los ojos cerrados y respirando despacio', 'alta'],
+  ['px', 8487200, 'Ron Lach', 'Pexels', 'Apuntar en un cuaderno lo que te dices', '50% 45%'],
+  ['px', 31755546, 'Jan Brndiar', 'Pexels', 'Con los ojos cerrados, en un sitio tranquilo'],
+  ['px', 7879928, 'MART PRODUCTION', 'Pexels', 'Atarse los tenis con calma, siempre igual', '50% 60%'],
+  ['px', 19915783, 'Ahmed', 'Pexels', 'Metas escritas en un cuaderno', '50% 75%'],
+  ['px', 2347868, 'Mica Asato', 'Pexels', 'Un respiro después de una jugada', '50% 35%']];
 const PSI_TEC = [
   ['corazon', 'Respiración para calmar los nervios', 'Bajar la activación antes de competir o después de un error.', ['Siéntate o quédate de pie, con los hombros sueltos.', 'Toma aire por la nariz en 4 segundos, llevándolo a la barriga.', 'Suelta el aire por la boca en 6 segundos, despacio.', 'Repite 6 a 10 veces. Usa la guía de abajo.'], 'respirar'],
   ['nota', 'Diálogo interno', 'Lo que te dices cambia cómo juegas.', ['Apunta las frases negativas que te dices cuando algo sale mal («siempre fallo»).', 'Escribe al lado una frase útil y realista («respira, siguiente jugada»).', 'Cuando aparezca la negativa, no pelees con ella: di la útil y vuelve a lo que toca hacer.', 'Practícalo en los entrenamientos, no solo en los partidos.'], 'hablarte'],
@@ -151,7 +159,7 @@ const PSI_TEC = [
 const PSI_REF = 'Cinco de las seis técnicas tienen estudios detrás, y en cada una puedes verlos. Ayudan un poco, sumadas a entrenar bien. «Volver después de un error» junta varias de ellas y no se ha estudiado por separado.';
 function psiMenteHtml() {
   return `<p>Seis técnicas que usan los deportistas para rendir mejor. Elige una, practícala 2 semanas y luego añade otra.</p>`
-    + PSI_TEC.map(([ic, t, d, P, x], i) => `<details class="psiTip"${i ? '' : ' open'}><summary>${psiIco(ic)}<span><b>${t}</b><small>${d}</small></span></summary><ol>${P.map(p => `<li>${p}</li>`).join('')}</ol>${x === 'respirar' ? psiRespHtml() : ''}${psiSab(x)}</details>`).join('')
+    + PSI_TEC.map(([ic, t, d, P, x], i) => `<details class="psiTip"${i ? '' : ' open'}><summary>${psiIco(ic)}<span><b>${t}</b><small>${d}</small></span></summary>${typeof wmFoto === 'function' ? wmFoto(PSI_FOTO[i]) : ''}<ol>${P.map(p => `<li>${p}</li>`).join('')}</ol>${x === 'respirar' ? psiRespHtml() : ''}${psiSab(x)}</details>`).join('')
     + `<p class="mut">${PSI_REF}</p>`;
 }
 const psiRespHtml = () => `<div class="psiResp"><div class="psiCirc" id="psiCirc" aria-hidden="true"><span id="psiCircT">Listo</span></div><div class="row"><button data-psresp class="mark set" style="flex:1">${psiIco('play')}<span id="psiRespB">Empezar 2 minutos</span></button></div></div>`;

@@ -311,7 +311,9 @@ const LES_REAL = {
   periostitis: ['6/65', 'Shinsplint-mri.jpg', 0, 'MBq', 'CC BY-SA 3.0', 'Resonancia magnética: inflamación alrededor de la tibia.'],
   conmocion: ['a/ad', 'Yadier_Molina_with_a_concussion_in_June_2008.jpg', 1, 'shgmom56 (Flickr)', 'CC BY-SA 2.0', 'Un receptor de béisbol inmovilizado tras una conmoción en pleno partido.'],
   lumbalgia: ['6/63', 'L4-l5-disc-herniation.png', 0, 'Edave', 'CC BY-SA 3.0', 'Resonancia magnética: hernia de disco L4-L5 que presiona un nervio.'],
-  herida: ['b/b7', 'Abrasion_on_hand_20050906.jpg', 1, 'Berteun', 'Dominio público', 'Raspadura en la mano tras una caída en bicicleta.']
+  herida: ['b/b7', 'Abrasion_on_hand_20050906.jpg', 1, 'Berteun', 'Dominio público', 'Raspadura en la mano tras una caída en bicicleta.'],
+  crecimiento: ['d/df', 'MaleWithOsgoodSchlatter.jpg', 1, 'D3aj86', 'CC BY 3.0', 'Bulto bajo la rótula en una rodilla con Osgood-Schlatter.'],
+  cadera: ['b/bc', 'Slipped_capital_femoral_epiphysis.jpg', 0, 'Dr. Jochen Lengerke', 'CC0', 'Radiografía: la cabeza del fémur se ha deslizado por la zona de crecimiento.']
 };
 const lesRealSrc = ([d, f, th]) => th ? `https://thumb.wikimedia.org/wikipedia/commons/thumb/${d}/${f}/960px-${f}` : `https://upload.wikimedia.org/wikipedia/commons/${d}/${f}`;
 const lesRealBtn = x => LES_REAL[x.id] ? `<div class="lesReal" data-real="${x.id}"><button type="button" class="lesRealBtn"><svg class="ic"><use href="#i-alerta"/></svg><span>Ver foto real</span></button><span class="mut">Imagen médica explícita</span></div>` : '';
