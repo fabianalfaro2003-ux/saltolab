@@ -405,6 +405,7 @@ function lesShow(r, ai) {
     + (!r.prob.length ? '' : `<h3>Qué puede ser</h3><div class="cmpList tl2">${r.prob.map(([n, id]) => `<button data-cat="${id}"><span class="ico"><svg class="ic"><use href="#i-curita"/></svg></span><span><b>${esc(n)}</b><small>Ver la ficha</small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>`).join('')}</div>`)
     + `<h3>Qué hacer ahora</h3>${lesUl(r.todo)}` + (r.doc.length ? `<h3>Consulta a un profesional si</h3>${lesUl(r.doc)}` : '')
     + (r.tape ? `<div class="row"><button data-tape="${r.tape}"><svg class="ic"><use href="#i-mano"/></svg><span>Vendaje que puede ayudar:</span> <b>${esc(LES_TAPE.find(x => x.id === r.tape).n)}</b></button></div>` : '')
+    + (lv === 1 && typeof rqIrBoton === 'function' ? rqIrBoton() : '')   // solo en lo que se cuida en casa: cómo recuperarse (recupera.js)
     + `<div id="lesAi"></div>`
     + `<div class="row"><button id="lesReg" class="mark"><svg class="ic"><use href="#i-nota"/></svg>Guardar en el registro de lesiones</button><button id="lesNew">Empezar de nuevo</button></div>`
     + '<p class="mut lesDis">Esto es una orientación, no un diagnóstico: no sustituye a un médico o fisioterapeuta.</p>';

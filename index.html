@@ -637,6 +637,12 @@
   .sabBt { display:inline-flex; align-items:center; gap:6px; margin:0 0 10px; padding:6px 12px; font-size:13px; border-radius:99px; min-height:36px; } .sabBt .ic { width:15px; height:15px; }
   #sabDlg { background:var(--card); color:var(--tx); border:1px solid var(--line); border-radius:16px; max-width:480px; width:calc(100% - 24px); max-height:88dvh; overflow:auto; padding:16px; } #sabDlg::backdrop { background:rgba(0,0,0,.6); }
   .sabDC { display:flex; justify-content:space-between; gap:10px; align-items:start; } .sabDC h2 { margin:0; font-size:19px; } .sabDC h2 .ic { width:20px; height:20px; vertical-align:-3px; margin-right:8px; } .sabX { flex:none; width:40px; height:40px; padding:0; font-size:22px; line-height:1; } .sabR { font-size:16px; margin:6px 0 8px; }
+  /* guía de recuperación (recupera.js) */
+  .rqApp { min-width:0; } .rqApp .sabN.n0::before { background:#9aa4a0; } .rqApp #rqTabs { flex-wrap:wrap; margin:4px 0 8px; padding-bottom:2px; scroll-margin-top:80px; } .rqApp #rqTabs button { min-height:40px !important; } .rqNiv { margin:10px 0 0; font-size:13px; }
+  .rqC { border-top:1px solid var(--line); scroll-margin-top:80px; } .rqC > summary { cursor:pointer; list-style:none; display:flex; gap:10px; padding:11px 0; } .rqC > summary::-webkit-details-marker { display:none; } .rqC > summary > .ic { flex:none; width:20px; height:20px; margin-top:1px; color:var(--mut); }
+  .rqC > summary span { display:grid; gap:3px; justify-items:start; min-width:0; } .rqC > summary small { color:var(--mut); font-size:13px; line-height:1.4; }
+  .rqB { padding:0 0 14px 30px; } .rqB p { margin:3px 0 0; } .rqH { display:block; margin-top:12px; } .rqB ol { margin:4px 0 0; padding-left:20px; } .rqB ol li { margin:5px 0; } .rqB .vBtns { margin-top:10px; } .rqB .sabF ul { margin:4px 0 0; padding-left:18px; }
+  .rqVer { display:block; width:fit-content; margin-top:6px; padding:6px 12px; font-size:13px; border-radius:99px; min-height:36px; } @media (max-width:360px) { .rqB { padding-left:0; } }
   .entPaso { border-top:1px solid var(--line); padding:8px 0; } .entPaso summary { cursor:pointer; display:grid; gap:1px; } .entPaso summary small { color:var(--mut); } .entPaso p { color:var(--tx); }
   .entNota { font-size:13px; color:var(--mut); border-top:1px solid var(--line); padding-top:8px; } .entMsg { color:var(--acc); font-weight:600; } .entMini { padding:4px 10px; font-size:13px; }
   .entSem { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:4px; } .entSem > div { background:var(--raise); border:1px solid var(--line); border-radius:9px; padding:5px 4px; display:grid; gap:1px; font-size:12px; min-width:0; } .entSem > div b { font-size:12px; overflow:hidden; text-overflow:ellipsis; } .entSem small { color:var(--mut); font-size:12px; }
@@ -2902,15 +2908,15 @@
     </section>
     <section class="card">
       <h2>Recuperación con evidencia</h2>
-      <p class="mut" style="margin:0 0 8px">Qué hacer después de entrenar según la sesión de hoy y cuánto falta para la siguiente, con lo que dicen los estudios de cada método.</p>
+      <p class="mut" style="margin:0 0 8px">Qué hacer después de entrenar según la sesión de hoy y, más abajo, cada método paso a paso: cómo se hace, cuánto, cada cuánto y por qué.</p>
       <div class="row" style="margin-top:0">
         <label>Sesión de hoy<select id="rcSes"><option value="fza">Fuerza para ganar músculo o fuerza</option><option value="par" selected>Partido, competencia o series intensas</option><option value="res">Resistencia larga</option><option value="sua">Técnica o sesión suave</option></select></label>
         <label>Próxima sesión importante<select id="rcProx"><option value="1">En menos de 24 horas</option><option value="2" selected>En 24 a 48 horas</option><option value="3">En más de 48 horas</option></select></label>
       </div>
       <div id="rcPlan" style="margin-top:8px"></div>
-      <h2 style="margin-top:16px">Qué funciona y qué no</h2>
+      <h2 style="margin-top:16px">Cada método, paso a paso</h2>
       <div id="rcLista"></div>
-      <p class="mut" style="margin:8px 0 0">A: evidencia fuerte. B: ayuda algo, sobre todo al dolor muscular y a la sensación de cansancio. C: efecto pequeño. No sirve: sin efecto claro para recuperar. Ninguna técnica sustituye a dormir y comer bien.</p>
+      <p class="mut" id="rcNota" style="margin:8px 0 0">A: evidencia fuerte. B: ayuda algo, sobre todo al dolor muscular y a la sensación de cansancio. C: efecto pequeño. No sirve: sin efecto claro para recuperar. Ninguna técnica sustituye a dormir y comer bien.</p>
     </section>
     <section class="card">
       <h2>Día de competición</h2>
