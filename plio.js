@@ -231,7 +231,7 @@ function pmCuerpo(ex, i) {   // ficha completa: se arma al abrirla
   return (no ? `<p class="entAviso">${entIco('candado', 'aw')}${pmL(['Todavía no es para ti: por tu edad, tu plan llega hasta la etapa', 'Not for you yet: at your age, your plan goes up to stage', 'Ainda não é para você: pela sua idade, seu plano vai até a etapa'])} ${i.edad}.</p>` : '')
     + clMedia({ ex }) + `<p>${pmT(ENT_EJ[ex] || clDesc(ex))}</p>` + ejGuiaHtml({ ex }, {})
     + (e?.[2] ? `<p class="mut">${pmL(['Material', 'Equipment', 'Material'])}: ${esc(pmL(PM_MAT[e[2]]).toLowerCase())}.</p>` : '')
-    + (fo ? '' : `<p class="mut">${pmL(['Este ejercicio todavía no tiene foto: guíate por la figura y los pasos.', 'This exercise has no photo yet: follow the figure and the steps.', 'Este exercício ainda não tem foto: siga a figura e os passos.'])}</p>`);
+    + (fo || EJ_REAL[ex] ? '' : `<p class="mut">${pmL(['Este ejercicio todavía no tiene foto: guíate por la figura y los pasos.', 'This exercise has no photo yet: follow the figure and the steps.', 'Este exercício ainda não tem foto: siga a figura e os passos.'])}</p>`);
 }
 const pmFila = (ex, sub, der = '') => `<details class="pmE" data-pme="${esc(ex)}"><summary>${pmMini(ex)}<span><b>${pmT(ex)}</b><small>${sub}</small></span>${der}</summary><div class="pmB"></div></details>`;
 function pmEscala(et, tope, i) {

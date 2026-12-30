@@ -467,7 +467,14 @@ const EJ_FOTO = { 'Sentadilla trasera': 'e1', 'Sentadilla': 'e1', 'Sentadilla go
   'Press de banca con mancuernas': 'e55', 'Press inclinado con mancuernas': 'e56', 'Press militar con barra': 'e57', 'Push press': 'e58', 'Fondos en paralelas': 'e59',
   'Fondos en banco': 'e60', 'Flexiones con pies elevados': 'e61', 'Jalón al pecho': 'e62', 'Remo con barra': 'e63',
   'Face pull': 'e65', 'Extensión de tríceps por encima de la cabeza': 'e67', 'Press Pallof': 'e68', 'Dead bug': 'e69', 'Rueda abdominal': 'e71', 'Elevación de piernas colgado': 'e72',
-  'Conducción libre': 'e73', 'Bote libre': 'e74', 'Pases en movimiento': 'e75', 'Juego del pañuelo': 'e76', 'Relevos con balón': 'e77', 'Juego de animales': 'e78', 'Carrera con cambios de dirección': 'e79' };
+  'Conducción libre': 'e73', 'Bote libre': 'e74', 'Pases en movimiento': 'e75', 'Juego del pañuelo': 'e76', 'Relevos con balón': 'e77', 'Juego de animales': 'e78', 'Carrera con cambios de dirección': 'e79',
+  // del 80 en adelante, hechas con ElevenLabs (nano banana 2.1): cada foto enseña un momento, y ejMedio deja al lado el dibujo animado
+  'Curl de bíceps con banda': 'e80', 'Extensión de tríceps con banda': 'e81', 'Curl femoral deslizante': 'e82', 'Elevación de puntas de pie': 'e83',
+  'Zancada lateral': 'e84', 'Zancada con giro de tronco': 'e85', 'Flexión explosiva': 'e86', 'Pase de pecho con balón medicinal': 'e87',
+  'Lanzamiento lateral con giro': 'e88', 'Drop jump con salto al frente': 'e89', 'Multisaltos alternos': 'e90', 'Salto a una pierna y quieto': 'e91',
+  'Salto con giro': 'e92', 'Saltos a una pierna seguidos': 'e93', 'Saltos laterales con dos pies': 'e94', 'Skipping con salto': 'e95',
+  'Tres saltos seguidos': 'e96', 'Zancada con salto': 'e97', 'Salto del patinador': 'e98',
+  'Movilidad en desplazamiento (FIFA 11+)': 'c2' };
 // fotos reales de Wikimedia Commons para ejercicios sin foto propia: [carpeta, archivo, autor, licencia, qué se ve]
 const EJ_REAL = {
   'Bird dog': ['8/82', 'Bird_dog_exercise.jpg', 'PTPioneer', 'CC BY 2.0', 'Bird dog: brazo y pierna contrarios estirados'],
@@ -502,8 +509,8 @@ const ejVideo = ex => { const t = typeof T === 'function' ? T(ex) : ex;
   return EJ_VID[ex] && typeof wmVideo === 'function' ? wmVideo(EJ_VID[ex], t) : EJ_YT[ex] && typeof ytVideo === 'function' ? ytVideo(...EJ_YT[ex], t) : ''; };
 const ejFotoSrc = ex => { const k = EJ_FOTO[ex]; return k ? `${k[0] === 'e' ? 'ejercicios' : 'calentamiento'}/${k.slice(1)}.webp` : ''; };
 const ejFoto = (ex, cl = '') => { const s = ejFotoSrc(ex); if (!s && EJ_REAL[ex] && typeof wmFoto === 'function') return wmFoto(EJ_REAL[ex], 'ejReal' + (cl ? ' ' + cl : '')); return s ? `<img class="ejFoto${cl ? ' ' + cl : ''}" src="${s}" alt="${esc(typeof T === 'function' ? T(ex) : ex)}" width="800" height="600" loading="lazy" decoding="async">` : ''; };
-// lo que se ve en cada ejercicio: la foto propia; si solo hay foto real de un momento, también el dibujo animado; si no hay foto, el dibujo
-const ejMedio = ex => ejFotoSrc(ex) ? ejFoto(ex) : (EJ_REAL[ex] ? ejFoto(ex) : '') + (typeof ejAnim === 'function' ? ejAnim(ex) : '');
+// lo que se ve en cada ejercicio: la foto propia; si la foto es de un momento (la real, o de la 80 en adelante), también el dibujo animado; si no hay foto, el dibujo
+const ejMedio = ex => (ejFotoSrc(ex) || EJ_REAL[ex] ? ejFoto(ex) : '') + (EJ_FOTO[ex] && !/^e([89]\d|\d{3})$/.test(EJ_FOTO[ex]) ? '' : typeof ejAnim === 'function' ? ejAnim(ex) : '');
 const ENT_EXTRA = { futbol: ['Copenhagen', '2 × 6 por lado', 60], futsal: ['Copenhagen', '2 × 6 por lado', 60], ultimate: ['Copenhagen', '2 × 6 por lado', 60],
   baloncesto: ['Elevación de talones', '3 × 10 por pierna', 60], voleibol: ['Elevación de talones', '3 × 10 por pierna', 60], fondo: ['Elevación de talones', '3 × 12 por pierna', 60],
   triatlon: ['Elevación de talones', '3 × 12 por pierna', 60], natacion: ['Rotación externa con banda', '3 × 12 por brazo', 60], raqueta: ['Rotación externa con banda', '3 × 12 por brazo', 60],
