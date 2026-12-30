@@ -477,7 +477,7 @@ const EJ_REAL = {
   'Nado suave con técnica': ['9/9e', 'Sharona_Young_in_50_meter_freestyle_event,_2014.jpg', 'DoD News', 'Dominio público', 'Nado de crol'],
   // Pexels: cada foto enseña un momento del ejercicio; el dibujo animado sigue al lado con el gesto completo
   'Elevaciones laterales': ['px', 6922170, 'Kampus Production', 'Pexels', 'Arriba: brazos a la altura de los hombros'],
-  'Escalera de coordinación': ['px', 39423291, 'Franco Monsalvo', 'Pexels', 'Pasos rápidos en la escalera', 'alta'],
+  'Escalera de coordinación': ['px', 39423291, 'Franco Monsalvo', 'Pexels', 'Pasos rápidos en la escalera', 'alta 50% 100%'],
   'Sombra de boxeo': ['px', 5320025, 'cottonbro studio', 'Pexels', 'Sombra de boxeo al aire libre', '30% 50%'],
   'Paso lateral con banda': ['px', 4587418, 'Anna Shvets', 'Pexels', 'Dónde va la banda: por encima de las rodillas', 'alta'],
   'Remo con banda': ['px', 5067736, 'Anna Shvets', 'Pexels', 'Remo sentado con la banda en los pies', 'alta'],

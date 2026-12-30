@@ -4164,10 +4164,10 @@ function wmFoto(f, cl = '', tx) {   // tx: textos ya traducidos {al, foto, lic} 
   return `<figure class="wmFoto${cl ? ' ' + cl : ''}"><img data-wm src="https://upload.wikimedia.org/wikipedia/commons/thumb/${d}/${encodeURIComponent(n)}/500px-${encodeURIComponent(n)}" alt="${esc(tx ? tx.al : tr(al))}" loading="lazy" decoding="async" referrerpolicy="no-referrer"${pos ? ` style="object-position:${pos}"` : ''}>`
     + `<figcaption><span>${esc(tx ? tx.al : al)}</span>. ${wmCred(tx ? tx.foto : 'Foto:', n, au, lic)}</figcaption></figure>`;
 }
-// Pexels (licencia gratuita, permite uso comercial; se muestra igual el autor): ['px', id, autor, 'Pexels', qué se ve, posición del recorte | 'alta' para fotos verticales de cuerpo entero]
+// Pexels (licencia gratuita, permite uso comercial; se muestra igual el autor): ['px', id, autor, 'Pexels', qué se ve, posición del recorte; 'alta' o 'alta 50% 100%' para fotos verticales de cuerpo entero]
 function pxFoto([, id, au, , al, pos], cl = '', tx) {
-  const alta = pos === 'alta', tr = x => typeof T === 'function' ? T(x) : x;
-  return `<figure class="wmFoto${alta ? ' alta' : ''}${cl ? ' ' + cl : ''}"><img data-wm src="https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=640" alt="${esc(tx ? tx.al : tr(al))}" loading="lazy" decoding="async" referrerpolicy="no-referrer"${pos && !alta ? ` style="object-position:${pos}"` : ''}>`
+  const alta = /^alta/.test(pos || ''), pp = alta ? pos.slice(5) : pos, tr = x => typeof T === 'function' ? T(x) : x;
+  return `<figure class="wmFoto${alta ? ' alta' : ''}${cl ? ' ' + cl : ''}"><img data-wm src="https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=640" alt="${esc(tx ? tx.al : tr(al))}" loading="lazy" decoding="async" referrerpolicy="no-referrer"${pp ? ` style="object-position:${pp}"` : ''}>`
     + `<figcaption><span>${esc(tx ? tx.al : al)}</span>. <span>${tx ? tx.foto : 'Foto:'}</span> <a translate="no" href="https://www.pexels.com/photo/${id}/" target="_blank" rel="noopener">${esc(au)}</a>, <span translate="no">Pexels</span>.</figcaption></figure>`;
 }
 // recetas sin foto real libre: imagen hecha con IA (Gemini), guardada en recetas/<id>.webp y marcada como generada
