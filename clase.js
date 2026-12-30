@@ -1088,10 +1088,11 @@ function clArma() {
   if (f.para === 'todos' || f.para?.startsWith('g:')) CL.r.eq = entObjetivo(f.para).map(x => x.id);
 }
 function clTexto(R) {
-  const o = R.o; let t = `${CL_OBJ[o.obj][0]} · ${SPORTS[o.sport]?.n} · ${CL_NIV[o.nivel].n}\n${R.dur} min · RPE ${R.rpe}/10 · ${R.ua} UA\n`;
-  t += `Vías: ${CL_VIAS.map(([n], j) => `${n.split(' (')[0]} ${R.E[j]} %`).join(', ')}\n`;
-  let i = 0; R.B.forEach(b => { t += `\n${b.n.toUpperCase()} (${b.min} min)\n`; b.f.forEach(f => { i++; t += `${i}. ${f.ex}: ${f.rep}${f.d || f.pr ? `, descanso ${clT(f.d || f.pr)}` : ''}. ${f.int}. ${f.carga}. Vía: ${CL_VIAS[clDomina(f.e)][0]}.\n`;
-    if (R.eq?.length && clEqUsa(f, R)) t += clEqDe(R).map(a => `   · ${a.name}: ${clPorAtleta(f, a) ?? '—'}\n`).join(''); }); });
+  // cada parte pasa por T(): son los mismos textos que se ven en pantalla, así el texto compartido sale en el idioma de la app
+  const o = R.o; let t = `${T(CL_OBJ[o.obj][0])} · ${T(SPORTS[o.sport]?.n)} · ${T(CL_NIV[o.nivel].n)}\n${R.dur} min · RPE ${R.rpe}/10 · ${R.ua} ${T('UA')}\n`;
+  t += `${T('Vías')}: ${CL_VIAS.map(([n], j) => `${T(n.split(' (')[0])} ${R.E[j]} %`).join(', ')}\n`;
+  let i = 0; R.B.forEach(b => { t += `\n${String(T(b.n)).toUpperCase()} (${b.min} min)\n`; b.f.forEach(f => { i++; t += `${i}. ${T(f.ex)}: ${T(f.rep)}${f.d || f.pr ? `, ${T('descanso')} ${T(clT(f.d || f.pr))}` : ''}. ${T(f.int)}. ${T(f.carga)}. ${T('Vía')}: ${T(CL_VIAS[clDomina(f.e)][0])}.\n`;
+    if (R.eq?.length && clEqUsa(f, R)) t += clEqDe(R).map(a => `   · ${a.name}: ${T(clPorAtleta(f, a) ?? '—')}\n`).join(''); }); });
   return t + '\nImpetu';
 }
 function clEnlaza(c) {

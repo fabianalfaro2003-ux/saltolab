@@ -1131,7 +1131,7 @@ function depMarca(k, a, M) {
   }
   if (!best) return null;
   const { m, p } = best;
-  return { txt: fx(p.v, m.dec, m.unit), day: p.day, lbl: pref ? m.label : null };
+  return { txt: T(fx(p.v, m.dec, m.unit)), day: p.day, lbl: pref ? m.label : null };
 }
 // «Te toca repetirla» desde las 6 semanas; si no, la fecha desde la que conviene repetirla
 function depMarcaHtml(k, a, M) {

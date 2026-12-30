@@ -8186,7 +8186,7 @@ function renderRadar() {
     <polygon points="${poly(0)}" fill="none" stroke="var(--mut)" stroke-width="2" stroke-dasharray="5 4"/>
     <polygon points="${poly()}" fill="var(--acc)" fill-opacity=".25" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round"/>
     ${ax.map((r, i) => { const [x, y] = pt(i, r.zc); return `<circle cx="${x}" cy="${y}" r="5" fill="var(--acc)" stroke="var(--card)" stroke-width="2"><title>${esc(r.m.label)}: ${f(r.val, r.m)} · z ${fx(r.z, 1)}</title></circle>`; }).join('')}
-    ${ax.map((r, i) => { const [x, y] = pt(i, 3.2), c = x - C, lb = r.m.label.length > 22 ? r.m.label.slice(0, 21) + '…' : r.m.label;
+    ${ax.map((r, i) => { const [x, y] = pt(i, 3.2), c = x - C, lt = tLines(r.m.label), lb = lt.length > 22 ? lt.slice(0, 21) + '…' : lt;
       return `<text x="${x}" y="${y + 4}" text-anchor="${Math.abs(c) < 20 ? 'middle' : c > 0 ? 'start' : 'end'}">${esc(lb)}</text>`; }).join('')}
     <line x1="120" y1="356" x2="140" y2="356" stroke="var(--acc)" stroke-width="3"/><text x="146" y="360">${esc(a.name)}</text>
     <line x1="250" y1="356" x2="270" y2="356" stroke="var(--mut)" stroke-width="2" stroke-dasharray="5 4"/><text x="276" y="360">Media del equipo</text></svg>`;
@@ -9048,7 +9048,7 @@ function slideScene(s) {
     g.globalAlpha = al; const dx = (1 - Math.min(1, u * 5)) * 30;
     g.fillStyle = C_ACC; g.beginPath(); g.arc(96 + dx, 150, 44, 0, 7); g.fill(); txt(g, String(i + 1), 96 + dx, 152, { size: 30, col: '#0b281b', w: 700 });
     txt(g, s.steps[i][0], 164 + dx, 118, { size: 24, col: C_TX, w: 700, al: 'left' });
-    g.font = `400 ${17 * 1.45}px ${FONT}`; wrap(g, s.steps[i][1], 440).forEach((l, k) => txt(g, l, 164 + dx, 168 + k * 34, { size: 17, col: C_MUT, w: 400, al: 'left' }));
+    g.font = `400 ${17 * 1.45}px ${FONT}`; wrap(g, tLines(s.steps[i][1]), 440).forEach((l, k) => txt(g, l, 164 + dx, 168 + k * 34, { size: 17, col: C_MUT, w: 400, al: 'left' }));
     g.globalAlpha = 1;
     if (s.pulse) { const pts = []; for (let x = 40; x <= AW - 40; x += 3) { const ph = ((x + t * 160) % 150) / 150; const y = ph > 0.45 && ph < 0.5 ? -40 : ph >= 0.5 && ph < 0.55 ? 22 : Math.sin(ph * 6.28 * 2) * 3; pts.push([x, 300 + y]); } stroke(g, pts, '#e5484d', 2.5); }
   } };
