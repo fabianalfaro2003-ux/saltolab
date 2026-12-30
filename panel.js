@@ -180,6 +180,7 @@ function pnRender() {
       ${PNA.pres ? '' : pnSalud(a)}
     </div>
     <p class="pnNota">${E.length ? `<span>El índice y el perfil son orientativos.</span> ${nEq.length ? `<span>Frente a su equipo:</span> ${nEq.map(n => `<span>${esc(n)}</span>`).join(', ')}. ` : ''}${nRef.length ? `<span>Frente a valores de referencia de adultos:</span> ${nRef.map(n => `<span>${esc(n)}</span>`).join(', ')}. ` : ''}${pnMenor(a) && nRef.length ? '<span>En menores de 18 años esas referencias dan cifras más bajas: lo importante es su progreso.</span>' : ''}` : ''}</p>
+    <p class="pnTodoP"><button class="pnTodo" data-exp="${esc(a.id)}"><svg class="ic" aria-hidden="true"><use href="#i-nota"/></svg><span>Ver todo lo registrado</span></button></p>
   </main>
   ${C.length > 1 && i >= 0 ? `<nav class="pnNav"><button class="pnI" data-pn="ant" aria-label="Atleta anterior"><svg class="ic" style="rotate:90deg" aria-hidden="true"><use href="#i-chev"/></svg></button><span><b>${i + 1}</b>/${C.length}</span><button class="pnI" data-pn="sig" aria-label="Atleta siguiente"><svg class="ic" style="rotate:-90deg" aria-hidden="true"><use href="#i-chev"/></svg></button></nav>` : ''}`;
   d.scrollTop = 0; pnAnima(d);
@@ -363,6 +364,7 @@ const PN_CSS = `
 #pnDlg .pnChips .ok { color:var(--m); border-color:rgba(115,226,167,.4); } #pnDlg .pnChips .warn { color:var(--g); border-color:rgba(255,209,102,.4); } #pnDlg .pnChips .bad { color:#ff8a8a; border-color:rgba(255,107,107,.45); }
 #pnDlg .pnMini { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 8px; } #pnDlg .pnMini > div { padding:10px; border-radius:12px; background:rgba(62,240,255,.05); }
 #pnDlg .pnMini > div small:first-child { display:block; font-size:11px; letter-spacing:.04em; margin-bottom:2px; }
+#pnDlg .pnTodoP { margin:16px 0 0; text-align:center; } #pnDlg .pnTodo { display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:12px; font-size:13px; font-weight:600; color:#3ef0ff; background:rgba(62,240,255,.08); border:1px solid rgba(62,240,255,.35); } #pnDlg .pnTodo .ic { width:16px; height:16px; }
 #pnDlg .pnNota { margin:14px 4px 0; font-size:11px; line-height:1.45; color:#56737e; }
 #pnDlg .pnNav { position:fixed; z-index:3; left:50%; bottom:calc(14px + env(safe-area-inset-bottom)); translate:-50% 0; display:flex; align-items:center; gap:12px; padding:6px;
   border-radius:16px; border:1px solid var(--ln); background:#03070bd8; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); font:600 13px var(--num); color:var(--mu); }

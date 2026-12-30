@@ -550,7 +550,7 @@ $('#athPic').onclick = async () => {
 let mode = 'jump', subSel = null;   // subSel: pantalla abierta de Progreso, Todo el equipo o Nutrición (null = menú)
 // ---------- rapidez: Entrenador (clases, técnica, gimnasio, guías), asistente, psicología y suplementos se cargan después de mostrar Hoy ----------
 // Así la app abre sin leer unos 570 KB de código que la primera pantalla no usa. Si se toca una de esas pantallas antes, se espera a que lleguen.
-const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri', 'partidos']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'partidos', 'asistente', 'psico', 'gym', 'registro', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'brinco', 'brinco-trajes', 'brinco-voz', 'mascota', 'charla', 'oido', 'oido-voz', 'opinion', 'cuotas', 'planes', 'plio', 'repaso', 'nutricionista', 'dieta', 'saber', 'recorrido', 'glosa'] };
+const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri', 'partidos']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'partidos', 'asistente', 'psico', 'gym', 'registro', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'brinco', 'brinco-trajes', 'brinco-voz', 'mascota', 'charla', 'oido', 'oido-voz', 'opinion', 'cuotas', 'planes', 'plio', 'repaso', 'nutricionista', 'dieta', 'saber', 'expediente', 'recorrido', 'glosa'] };
 MODS.p = new Promise(ok => MODS.ok = ok);
 function modsCarga() {
   if (MODS.ini) return MODS.p; MODS.ini = 1; let n = MODS.L.length;
@@ -560,7 +560,7 @@ function modsCarga() {
 }
 document.addEventListener('DOMContentLoaded', () => requestAnimationFrame(() => setTimeout(modsCarga, 30)));
 addEventListener('click', e => {   // botones de esos archivos tocados antes de que lleguen: se repite el toque al llegar
-  if (MODS.listo) return; const b = e.target.closest?.('#asisFab, #nSupBtn, [data-supgo], [data-panel], [data-ica]'); if (!b) return;
+  if (MODS.listo) return; const b = e.target.closest?.('#asisFab, #nSupBtn, [data-supgo], [data-panel], [data-ica], [data-exp]'); if (!b) return;
   e.preventDefault(); e.stopImmediatePropagation(); modsCarga().then(() => b.click());
 }, true);
 // recorrido de primera vez (recorrido.js, llega con los demás): se mira al cambiar de pantalla, de herramienta o de sección
@@ -1091,7 +1091,7 @@ const TESTS = {
     help: 'Circuito de 10 × 5 m con 4 conos centrales en zigzag; sale tumbado boca abajo. Marca el primer movimiento y cuando cruza la llegada.' },
 };
 const sTest = () => $('#sTest').value;
-const EXTRA_TESTS = { tec: 'Nota técnica', broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance', grip: 'Prensión manual', nav: 'Course Navette', ift: '30-15 IFT', hrv: 'VFC (rMSSD)', less: 'LESS (aterrizaje)', tuck: 'Tuck jump', chrono: 'Cronómetro', ostrc: 'Molestias semanales (OSTRC)', psico: 'Perfil mental', postura: 'Postura con fotos', parq: 'Salud antes de entrenar', plio: 'Pliometría', warm: 'Calentamiento preventivo', vstat: 'Estadísticas de voleibol', mat: 'Maduración', mjump: 'Saltos en un partido', part: 'Partido', enf: 'Enfermedad', kasr: 'Aterrizaje (rodillas)', sway: 'Equilibrio a una pierna', mbt: 'Lanzamiento de balón medicinal', disc: 'Lanzamiento de disco', cop: 'Copenhagen (aductores)', slb: 'Puente a una pierna', bronco: 'Test Bronco' };
+const EXTRA_TESTS = { reac: 'Tiempo de reacción', tec: 'Nota técnica', broad: 'Salto horizontal', triple: 'Triple salto', ybal: 'Y-Balance', grip: 'Prensión manual', nav: 'Course Navette', ift: '30-15 IFT', hrv: 'VFC (rMSSD)', less: 'LESS (aterrizaje)', tuck: 'Tuck jump', chrono: 'Cronómetro', ostrc: 'Molestias semanales (OSTRC)', psico: 'Perfil mental', postura: 'Postura con fotos', parq: 'Salud antes de entrenar', plio: 'Pliometría', warm: 'Calentamiento preventivo', vstat: 'Estadísticas de voleibol', mat: 'Maduración', mjump: 'Saltos en un partido', part: 'Partido', enf: 'Enfermedad', kasr: 'Aterrizaje (rodillas)', sway: 'Equilibrio a una pierna', mbt: 'Lanzamiento de balón medicinal', disc: 'Lanzamiento de disco', cop: 'Copenhagen (aductores)', slb: 'Puente a una pierna', bronco: 'Test Bronco' };
 const HOPS = { single: { name: 'Salto simple a una pierna', unit: 'cm' }, cmj1: { name: 'CMJ a una pierna', unit: 'cm' }, cross: { name: 'Triple salto cruzado', unit: 'cm' }, timed: { name: 'Salto 6 m cronometrado', unit: 's', time: true } };
 const MOB = { lunge: { name: 'Rodilla a la pared', unit: 'cm' }, lungeA: { name: 'Inclinación de la tibia', unit: '°' }, slr: { name: 'Elevación de pierna recta', unit: '°' } };
 // nota técnica (1–5) de un aspecto del deporte, guardada como «deporte:aspecto»
@@ -1132,6 +1132,7 @@ function testCells(x) {
   if (x.test === 'disc') return `<td><b>Revés ${fx(x.left, 0)} · derecho ${fx(x.right, 0)} m</b></td><td>${x.pb != null || x.pf != null ? `precisión ${x.pb ?? '—'}/10 y ${x.pf ?? '—'}/10${x.d ? ' a ' + fx(x.d, 0, 'm') : ''}` : ''}</td>`;
   if (x.test === 'cop' || x.test === 'slb') { const p = asymPct(x.left, x.right);
     return `<td><b>I ${fx(x.left, 0)} · D ${fx(x.right, 0)} ${x.test === 'cop' ? 's' : 'rep.'}</b></td><td>${x.test === 'cop' ? `palanca ${x.n === 2 ? 'larga' : 'corta'} · ` : ''}asimetría ${fx(p, 0, '%')}${p > 15 ? ' <svg class="ic t aw" aria-hidden="true"><use href="#i-alerta"/></svg>' : ''}</td>`; }
+  if (x.test === 'reac') return `<td><b>${fx(x.v, 0, 'ms')}</b></td><td>${x.t > 0 ? `<span>mejor toque</span> ${fx(x.t, 0, 'ms')}` : ''}</td>`;
   if (x.test === 'bronco') return `<td><b>${mmss(Math.round(x.t))}</b></td><td>${fx(4320 / x.t, 1, 'km/h')}</td>`;
   if (x.test === 'kasr') return `<td><b>${fx(x.v, 2)}</b></td><td>izq. ${fx(x.left, 0, '°')} · der. ${fx(x.right, 0, '°')}</td>`;
   if (!(x.t > 0)) return '<td>—</td><td></td>';   // un registro raro o de una versión más nueva nunca debe impedir que la app abra
@@ -4810,6 +4811,8 @@ function rtFin() {   // medalla, promedio y récord (el récord se guarda solo e
   const ts = RT.times, m = rtMedia(ts), g = RT.gan.filter(Boolean).length, db0 = rtDb(), id = RT.aid ?? athlete().id, v = db0[id], nuevo = !v || m < v.m;
   db0[id] = { m: v ? Math.min(v.m, m) : m, u: Math.min(v?.u ?? 9999, ...ts), n: (v?.n || 0) + 1, f: nuevo ? new Date().toISOString().slice(0, 10) : v.f, h: [...(v?.h || []), m].slice(-8) };
   try { localStorage.setItem(RT_KEY, JSON.stringify(db0)); } catch {}
+  // cada duelo terminado queda también en el historial de tests (y le llega al entrenador del atleta unido a un equipo). Sin refresh(): no se toca la tarjeta del duelo
+  if (db.athletes.some(x => x.id === id)) { db.tests.push({ id: uid(), u: Date.now(), athlete: id, date: new Date().toISOString(), test: 'reac', v: m, t: Math.min(...ts), n: g }); persist(); }
   const med = g === 5 ? ['oro', 'Medalla de oro: ganaste las 5 carreras'] : g === 4 ? ['plata', 'Medalla de plata: ganaste 4 de 5 carreras'] : g === 3 ? ['bronce', 'Medalla de bronce: ganaste 3 de 5 carreras']
     : ['', g === 0 ? 'Sin medalla esta vez: no ganaste ninguna carrera' : g === 1 ? 'Sin medalla esta vez: ganaste 1 de 5 carreras' : 'Sin medalla esta vez: ganaste 2 de 5 carreras'];
   const f = $('#rtFin'); f.dataset.m = med[0]; f.classList.remove('hide');
@@ -5205,9 +5208,10 @@ function todaySug(a) {
 // pestaña Equipo: la lista de atletas arriba del menú, con lo que hay que mirar de cada uno; tocar uno abre su ficha en Hoy
 function renderEqLista() {
   const box = $('#eqRows'); if (!box) return; const td = dayKey(Date.now()), C = crew().sort((x, y) => x.name.localeCompare(y.name));
+  const nvN = {}; novSinVer().forEach(x => nvN[x[2]] = (nvN[x[2]] || 0) + 1);   // registros de cada atleta que llegaron y no se han visto
   const ult = a => Math.max(0, ...[db.jumps, db.sprints, db.tests, db.sessions, db.wellness].flatMap(L => L.filter(r => r.athlete === a.id).map(r => Date.parse(r.date))));
   const fila = a => { const t = ult(a), d = t ? Math.max(0, Math.round((Date.parse(td) - Date.parse(dayKey(t))) / 864e5)) : null, al = athAlerts(a).filter(([c]) => c === 'lv0'), bi = db.wellness.some(w => w.athlete === a.id && dayKey(w.date) === td);
-    return `<div class="eqRw"><button class="eqR" data-eqid="${esc(a.id)}"><span class="av sm">${avHtml(a.foto, a.name)}</span><span><b translate="no">${esc(a.name)}</b><small><span>${d == null ? 'Sin datos todavía' : d === 0 ? 'Último registro: hoy' : d === 1 ? 'Último registro: ayer' : `Último registro: hace ${d} días`}</span>${bi ? ' · <span>bienestar de hoy ✓</span>' : ''}</small></span>${al.length ? `<em>${esc(al[0][1])}</em>` : ''}<svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button><button class="eqPn" data-panel="${esc(a.id)}" aria-label="Panel del atleta" title="Panel del atleta"><svg class="ic" aria-hidden="true"><use href="#i-prog"/></svg><span>Panel</span></button></div>`; };
+    return `<div class="eqRw"><button class="eqR" data-eqid="${esc(a.id)}"><span class="av sm">${avHtml(a.foto, a.name)}</span><span><b translate="no">${esc(a.name)}</b><small><span>${d == null ? 'Sin datos todavía' : d === 0 ? 'Último registro: hoy' : d === 1 ? 'Último registro: ayer' : `Último registro: hace ${d} días`}</span>${bi ? ' · <span>bienestar de hoy ✓</span>' : ''}</small></span>${al.length ? `<em>${esc(al[0][1])}</em>` : ''}<svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button><button class="eqPn eqEx" data-exp="${esc(a.id)}" aria-label="Todo lo registrado" title="Todo lo registrado"><svg class="ic" aria-hidden="true"><use href="#i-nota"/></svg><span>Todo</span>${nvN[a.id] ? `<i class="eqNv" translate="no">${nvN[a.id] > 99 ? '99+' : nvN[a.id]}</i>` : ''}</button><button class="eqPn" data-panel="${esc(a.id)}" aria-label="Panel del atleta" title="Panel del atleta"><svg class="ic" aria-hidden="true"><use href="#i-prog"/></svg><span>Panel</span></button></div>`; };
   box.innerHTML = !C.length ? '<p class="mut">Todavía no hay atletas. Añádelos o invítalos para empezar.</p>'
     : C.slice(0, 8).map(fila).join('') + (C.length > 8 ? `<details><summary>Ver los ${C.length}</summary>${C.slice(8).map(fila).join('')}</details>` : '');
   if (typeof mqTarjeta === 'function') mqTarjeta();   // mensualidades del club (cuotas.js)
@@ -5260,7 +5264,9 @@ function renderEquipoHoy(on, AL) {
     const K = [...new Set(G.map(x => x.c).filter(Boolean))];
     const enClub = c => { const L = G.filter(x => x.c === c), A = L.flatMap(x => x.A), nA = AL.filter(r => A.includes(r.x)).length, id = 'c:' + c.id, ab = HEQ_OPEN.has(id) || K.length === 1 && !HEQ_OPEN.has('no' + id);
       return `<details class="hEqC" data-heqc="${esc(id)}"${ab ? ' open' : ''}><summary><span class="av sm">${avHtml(c.foto, c.name)}</span><span><b translate="no">${esc(c.name)}</b><small><span>${L.length} ${L.length === 1 ? 'equipo' : 'equipos'}</span> · <span>${A.length} ${A.length === 1 ? 'atleta' : 'atletas'}</span></small></span>${nA ? `<em class="hEqAl">${nA} ${nA === 1 ? 'alerta' : 'alertas'}</em>` : ''}<svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><div>${L.map(fila).join('')}</div></details>`; };
-    box.innerHTML = `<div class="hEqTop"><small>${K.length ? K.length > 1 ? 'Tus clubes hoy' : 'Tu club hoy' : 'Tu equipo hoy'}</small></div>${K.map(enClub).join('')}${G.filter(x => !x.c).map(fila).join('')}`
+    const nv = novSinVer(), nvA = new Set(nv.map(x => x[2])).size;   // lo que registraron los atletas y llegó desde la última vez que se miró
+    const novB = `<button class="hEqNov${nv.length ? ' hay' : ''}" data-heq="nov">${ic('campana')}<span>${nv.length ? `<b>${nv.length}</b> <span>${nv.length === 1 ? 'registro nuevo de' : 'registros nuevos de'}</span> <b>${nvA}</b> <span>${nvA === 1 ? 'atleta' : 'atletas'}</span>` : '<span>Novedades de tus atletas</span>'}</span><svg class="ic chev" style="rotate:-90deg" aria-hidden="true"><use href="#i-chev"/></svg></button>`;
+    box.innerHTML = `<div class="hEqTop"><small>${K.length ? K.length > 1 ? 'Tus clubes hoy' : 'Tu club hoy' : 'Tu equipo hoy'}</small></div>${novB}${K.map(enClub).join('')}${G.filter(x => !x.c).map(fila).join('')}`
       + (sinCon ? `<button class="hEqInv" data-heq="invitar">${ic('qr')}<span>Invita a tus atletas y su bienestar te llega solo</span></button>` : '');
     box.querySelectorAll('details[data-heqc]').forEach(d => d.ontoggle = () => { const k = d.dataset.heqc; HEQ_OPEN.delete(d.open ? 'no' + k : k); HEQ_OPEN.add(d.open ? k : 'no' + k); });
     box.querySelectorAll('details[data-heqg]').forEach(d => d.ontoggle = () => { const k = d.dataset.heqg; d.open ? HEQ_OPEN.add(k) : HEQ_OPEN.delete(k); });
@@ -5271,6 +5277,7 @@ function renderEquipoHoy(on, AL) {
     else if (k === 'invitar') { $('#teamErr').textContent = ''; showTeam(); showCoach(); renderGroups(); $('#teamDlg').showModal(); }
     else if (k === 'clase' && typeof ENT === 'object') { ENT.v = 'clase'; ENT.msg = ''; vIr('entreno'); }
     else if (k === 'macro' && typeof entCompletaTodo === 'function') { const n = entCompletaTodo(); if (n) aviso(n === 1 ? 'Listo: 1 atleta tiene ya las sesiones que quedan del macrociclo.' : `Listo: ${n} atletas tienen ya las sesiones que quedan del macrociclo.`); }
+    else if (k === 'nov') modsCarga().then(() => typeof exNovedades === 'function' && exNovedades());
     else if (k === 'videos') vidIr(); });
 }
 function renderHome() {
@@ -5515,7 +5522,7 @@ function clean(kind, d, id, u) {
     return ok ? (o.test = k, o) : null;
   }
   if (kind === 'test') {
-    const k = d.test, ok = k === 'tec' ? o.v >= 1 && o.v <= 5 && /^[a-z]{2,15}:[a-z]{2,15}$/.test(d.ex) : k === 'vbt' ? o.v > 0 && o.kg > 0 : k === 'vbtset' ? o.v > 0 && o.kg > 0 && o.n >= 2 && o.loss >= 0 && o.loss < 100 : k === 'stride' ? o.freq > 0 && o.len > 0 : k === 'broad' ? o.dist > 0
+    const k = d.test, ok = k === 'reac' ? o.v >= 100 && o.v <= 2000 : k === 'tec' ? o.v >= 1 && o.v <= 5 && /^[a-z]{2,15}:[a-z]{2,15}$/.test(d.ex) : k === 'vbt' ? o.v > 0 && o.kg > 0 : k === 'vbtset' ? o.v > 0 && o.kg > 0 && o.n >= 2 && o.loss >= 0 && o.loss < 100 : k === 'stride' ? o.freq > 0 && o.len > 0 : k === 'broad' ? o.dist > 0
       : k === 'triple' ? o.left > 0 && o.right > 0 : k === 'ybal' ? o.left > 0 && o.right > 0 && o.d >= 0
       : k === 'mob' ? o.left > 0 && o.right > 0 && Object.hasOwn(MOB, d.ex) : k === 'grip' ? o.left > 0 && o.right > 0
       : k === 'nav' ? o.n > 0 : k === 'ift' || k === 'hrv' ? o.v > 0 : k === 'gct' ? o.ct > 0 && o.n >= 1 : k === 'chrono' ? o.t > 0 && o.n >= 1 : k === 'less' ? o.n >= 0 && o.n <= 19 : k === 'tuck' ? o.n >= 0 && o.n <= 10
@@ -5662,6 +5669,22 @@ function merge(rows) {
 }
 
 let syncing = false, syncAgain = false, syncTimer;
+// ---------- novedades: lo que cada atleta registró en su teléfono y acaba de llegar a este (expediente.js lo muestra) ----------
+// El servidor marca con o:'a' lo que escribió el propio atleta. Aquí se anota al llegar: [id, tipo, atleta, cuándo llegó].
+// Solo en este teléfono; v = hasta cuándo se vio todo, a = hasta cuándo se vio cada atleta.
+const NOV_KEY = 'saltolab_nov', NOV_K = ['jump', 'sprint', 'test', 'body', 'session', 'wellness', 'injury', 'video', 'goal', 'rm'];
+function novDb() { try { const o = JSON.parse(localStorage.getItem(NOV_KEY)); if (o && Array.isArray(o.L)) return { L: o.L, v: +o.v || 0, a: o.a && typeof o.a === 'object' ? o.a : {} }; } catch {} return { L: [], v: 0, a: {} }; }
+function novPon(o) { try { localStorage.setItem(NOV_KEY, JSON.stringify(o)); } catch {} }
+function novAnota(got, lleno) {   // antes de juntar lo que bajó: lo nuevo o cambiado por el atleta que este teléfono todavía no tenía
+  if (lleno || db.ro || localStorage.getItem('saltolab_perfil') !== 'coach') return 0;   // teléfono recién conectado: baja todo el equipo de una vez, nada de eso es novedad
+  const N = got.filter(r => { if (r.deleted || !NOV_K.includes(r.kind) || r.data?.o !== 'a' || !okId(r.data.athlete)) return false;
+    if (r.kind === 'rm' && got.some(t => t.kind === 'test' && t.data?.test === 'rm1' && t.data.athlete === r.data.athlete && t.data.ex === r.data.ex)) return false;   // el 1RM que sale de un test ya cuenta como ese test
+    const x = LISTS[r.kind]().find(y => y.id === r.id), tomb = db.deleted.find(d => d.id === r.id); return +r.u > ((x ? x.u : tomb?.u) ?? 0); });
+  if (!N.length) return 0;
+  const o = novDb(), t = Date.now(), ids = new Set(N.map(r => r.id));
+  o.L = o.L.filter(x => !ids.has(x[0])).concat(N.map(r => [r.id, r.kind, r.data.athlete, t])).slice(-600); novPon(o); return N.length;
+}
+function novSinVer(aid) { const o = novDb(), ids = new Set(db.athletes.map(x => x.id)); return o.L.filter(x => ids.has(x[2]) && (!aid || x[2] === aid) && x[3] > Math.max(o.v, +o.a[x[2]] || 0) && LISTS[x[1]]?.().some(y => y.id === x[0])); }
 function scheduleSync() { clearTimeout(syncTimer); if (db.team || coach()) syncTimer = setTimeout(sync, 1500); }
 function syncState(txt) { $('#syncState').textContent = txt; $('#teamBtn').classList.toggle('warn', /Error|Sin conexión/.test(txt)); $('#fab')?.classList.toggle('warn', /Error|Sin conexión/.test(txt)); $('#teamInfo').textContent = db.syncedAt ? 'Última sincronización: ' + new Date(db.syncedAt).toLocaleString() : ''; }
 async function sync() {
@@ -5690,7 +5713,9 @@ async function sync() {
     const since0 = db.pulledAt ?? '1970-01-01T00:00:00Z', ORD = 'updated_at.asc,id.asc', got = await (db.rol ? rpcTodo('sl_c_pull', { token: db.team, since: since0 }, ORD) : db.ro ? rpcTodo('sl_ro_pull', { token: db.team, since: since0 }, ORD) : rpcTodo('sl_pull', { code: db.team, since: since0 }, ORD));
     if (got.length) db.pulledAt = got.reduce((m, x) => x.updated_at > m ? x.updated_at : m, '');
     const grpDe = () => db.athletes.map(a => a.grp).join(), g0 = grpDe();
+    const nNov = novAnota(got, since0 < '2001');
     changed = merge(got) || changed;
+    if (nNov && typeof exLlega === 'function') setTimeout(exLlega, 0);   // el expediente abierto se pone al día
     if (roFam() && since0 > '2001' && grpDe() !== g0) { db.pulledAt = null; syncAgain = true; }   // cambió de equipo: se baja todo otra vez, con las competiciones de su equipo nuevo
     db.syncedAt = Date.now(); persistLocal();
     if (changed) { renderAthletes(); refresh(); }
@@ -9756,7 +9781,7 @@ $('#coSalir').onclick = async () => {
     setTimeout(() => { TEAMV = 'tel'; showTeam(); showCoach(); $('#teamDlg').showModal(); cUnirme(m[1].toUpperCase()); }, 300); } }
 
 // ---------- atleta unido al equipo de su entrenador ----------
-const C_KINDS = ['jump', 'sprint', 'test', 'body', 'wellness', 'session', 'video'], C_FROM = ['plan', 'routine', 'rm', 'note', 'event'];   // C_FROM: solo los escribe el entrenador
+const C_KINDS = ['jump', 'sprint', 'test', 'body', 'wellness', 'session', 'video', 'goal', 'rm'], C_FROM = ['plan', 'routine', 'rm', 'note', 'event'];   // C_FROM: solo los escribe el entrenador
 // lo que el atleta elige compartir además: sus lesiones (sí, salvo que lo quite) y su alimentación (solo si lo activa)
 const C_INJ = ['injury'], C_NUT = ['food', 'water', 'mplan'];
 const cKinds = (c = coach()) => [...C_KINDS, ...(c?.shInj !== false ? C_INJ : []), ...(c?.shNut ? C_NUT : [])];
@@ -9801,7 +9826,7 @@ async function coachJoin(raw) {
   let name; try { name = await rpc('sl_invite_info', { invite: code }); }
   catch (e) { return $('#teamErr').textContent = /no válida/.test(e.message) ? 'Esa invitación no existe o fue desactivada. Pide una nueva a tu entrenador.' : 'No se pudo conectar (¿hay internet?).'; }
   let a = athlete();
-  if (!await pregunta(`¿Unirte al equipo «${name}» como ${a.name}?\n\nTus mediciones de ${a.name}, tu ficha (edad, sexo, peso, estatura y deporte) y las lesiones que registres se enviarán a tu entrenador. Lo que comes solo si lo activas en «Mi equipo». Puedes cambiarlo cuando quieras.`)) return;
+  if (!await pregunta(`¿Unirte al equipo «${name}» como ${a.name}?\n\nTu entrenador recibirá todo lo que registres como ${a.name}, también lo que ya tienes guardado: saltos, sprints, tests, sesiones, bienestar, mediciones del cuerpo, metas y 1RM, y tu ficha (edad, sexo, peso, estatura y deporte).\n\nLe llegará un aviso cuando registres algo nuevo.\n\nTus lesiones también, salvo que lo quites en «Mi equipo». Lo que comes, solo si lo activas allí. Puedes cambiarlo o salir del equipo cuando quieras.`)) return;
   if (a.name === 'Atleta 1' || !(a.age > 0) || !a.sex) { const b = await askAthlete(a, true); if (!b) return; Object.assign(a, b, { u: Date.now() }); persist(); renderAthletes();
     if (!me().name) { localStorage.setItem('saltolab_me', JSON.stringify({ ...me(), name: b.name })); showMe(); } }   // su nombre en el muro, igual que en el primer uso
   const tok = [...crypto.getRandomValues(new Uint8Array(24))].map(x => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join('');
@@ -9809,7 +9834,7 @@ async function coachJoin(raw) {
   try { await rpc('sl_join', { invite: code, athlete: a.id, token: tok, prev_token: prev, data: { name: a.name, kg: a.kg, cm: a.cm, ...(a.sex ? { sex: a.sex } : {}), ...(a.age ? { age: a.age } : {}), ...(edadDe(a.birth) != null ? { birth: a.birth } : {}), ...(okSport(a.sport) ? { sport: a.sport } : {}), ...(a.pos ? { pos: a.pos } : {}) } }); }
   catch (e) { return $('#teamErr').textContent = /ya registrado/.test(e.message) ? `${a.name} ya está en ese equipo desde otro teléfono. Pide a tu entrenador que te envíe tu enlace de atleta.` : falloTxt(e, 'No se pudo unir: '); }
   localStorage.removeItem('saltolab_coach_prev');
-  setCoach({ tok, name, aid: a.id, pushedAt: 0, from: coach()?.from ?? [], ficha: fichaYo(a) }); showCoach(); $('#teamErr').textContent = `¡Listo! Ya estás en «${name}». Enviando tus mediciones…`;
+  setCoach({ tok, name, aid: a.id, pushedAt: 0, from: coach()?.from ?? [], ficha: fichaYo(a), v2: 1 }); showCoach(); $('#teamErr').textContent = `¡Listo! Ya estás en «${name}». Enviando tus mediciones…`;
   await coachSync(); $('#teamErr').textContent = `¡Listo! Ya estás en «${name}».`;
 }
 let cSyncing = false;
@@ -9826,6 +9851,8 @@ async function fichaEnvia() {
 async function coachSync() {
   const c = coach(); if (!c || cSyncing || !navigator.onLine) return; cSyncing = true;
   try {
+    // un teléfono que ya estaba unido antes de esta versión: sus metas y sus 1RM de antes suben una sola vez
+    if (!c.v2) { if (c.pushedAt) await coachPushKinds(['goal', 'rm']); c.v2 = 1; setCoach({ ...coach(), v2: 1 }); }
     const t = Date.now(), mine = r => r.athlete === c.aid && r.u > c.pushedAt;
     const K = cKinds(c), rows = K.flatMap(k => LISTS[k]().filter(mine).map(x => ({ id: x.id, kind: k, data: x, deleted: false, u: x.u })))
       .concat(db.deleted.filter(d => K.includes(d.kind) && d.u > c.pushedAt).map(d => ({ id: d.id, kind: d.kind, deleted: true, u: d.u })));
@@ -9899,7 +9926,7 @@ function renderCoachCard() {
 $('#cJoin').onclick = () => coachJoin($('#cCode').value);
 $('#cCode').addEventListener('keydown', e => { if (e.key === 'Enter') coachJoin($('#cCode').value); });
 $('#cSync').onclick = async () => { $('#teamErr').textContent = 'Enviando…'; await coachSync(); $('#teamErr').textContent = 'Enviado ✓'; };
-$('#cLeave').onclick = async () => { if (await pregunta('¿Salir del equipo? Tus datos siguen en este teléfono; tu entrenador conserva lo que ya le enviaste.')) { setCoach(null); showCoach(); syncState('Sin sincronizar'); } };
+$('#cLeave').onclick = async () => { if (await pregunta('¿Salir del equipo? Tus datos siguen en este teléfono y dejan de enviarse; tu entrenador conserva lo que ya le enviaste. Para que no conserve tus lesiones o tu alimentación, quita antes esas casillas.')) { setCoach(null); showCoach(); syncState('Sin sincronizar'); } };
 $('#cScan').onclick = () => { $('#teamDlg').close(); scanStart(['qr_code'], raw => { $('#teamDlg').showModal(); showCoach();
   const m = String(raw).match(/unirse=([A-Za-z0-9-]{10,12})/) || String(raw).match(/^([A-Za-z0-9]{5}-?[A-Za-z0-9]{5})$/);
   m ? coachJoin(m[1]) : $('#teamErr').textContent = 'Ese QR no es una invitación de Ímpetu.'; }, 'Apunta al código QR de la invitación'); };
@@ -10421,7 +10448,7 @@ $('#meName').onchange = () => { const n = $('#meName').value.trim().slice(0, 60)
 $('#perfBtn').addEventListener('click', showAcc);
 // vuelta desde el enlace del correo o desde Google: #access_token=…
 { const go = new URLSearchParams(location.search).get('go');   // atajos del ícono de la app
-  if (go) { history.replaceState(null, '', location.pathname); setTimeout(() => go === 'cmj' ? firstCmj() : go === 'lista' ? (setMode('cmp'), subOpen(subCards('cmp').findIndex(c => c.contains($('#atSave'))))) : ['videos', 'equipo', 'red', 'plan', 'clase', 'sesion', 'maleta', 'bienestar', 'compe', 'opiniones'].includes(go) ? modsCarga().then(() => avisoIr(go)) : setMode('home'), 400); } }   // también los avisos: ?go=videos…
+  if (go) { history.replaceState(null, '', location.pathname); setTimeout(() => go === 'cmj' ? firstCmj() : go === 'lista' ? (setMode('cmp'), subOpen(subCards('cmp').findIndex(c => c.contains($('#atSave'))))) : ['videos', 'equipo', 'red', 'plan', 'clase', 'sesion', 'maleta', 'bienestar', 'compe', 'opiniones', 'novedades'].includes(go) ? modsCarga().then(() => avisoIr(go)) : setMode('home'), 400); } }   // también los avisos: ?go=videos…
 { const h = new URLSearchParams(location.hash.slice(1));
   if (h.get('access_token')) { history.replaceState(null, '', location.pathname); accVuelta(Object.fromEntries(h)); }
   else if (h.get('error_description')) { history.replaceState(null, '', location.pathname); alert('No se pudo entrar. Vuelve a intentarlo.'); } }
@@ -10434,7 +10461,7 @@ showAcc();
 const VAPID_PUB = 'BEyyJGpcc1fbFELQ-hL3M4SelEEUkWmmbqHghmpt7-rqkspoq1vThf-k1p_Nx_xc6ZsBWhnTMStpuNxEv3CxVBo';
 const PN = NATIVE ? Capacitor.Plugins?.PushNotifications ?? null : null, AV_VIBRA = [60, 40, 60, 40, 180];
 const AV_TIPOS = {   // [clave, texto, a quién]
-  coach: [['video', 'Un atleta te envía un vídeo'], ['lesion', 'Un atleta registra una lesión'], ['bienestar', 'Un atleta marca un bienestar bajo (12 de 25 o menos)'], ['enfermo', 'Un atleta avisa que está enfermo'], ['equipo', 'Un atleta se une a tu equipo']],
+  coach: [['video', 'Un atleta te envía un vídeo'], ['lesion', 'Un atleta registra una lesión'], ['bienestar', 'Un atleta marca un bienestar bajo (12 de 25 o menos)'], ['enfermo', 'Un atleta avisa que está enfermo'], ['equipo', 'Un atleta se une a tu equipo'], ['registro', 'Un atleta registra un test, una sesión o una medición']],
   atleta: [['plan', 'Tu entrenador cambia tu plan o te asigna una rutina'], ['nota', 'Tu entrenador comenta tu vídeo o te deja una nota'], ['evento', 'Hay una competición nueva en el calendario']],
   red: [['red', 'Comunidad: comentarios, seguidores y retos'], ['like', 'Comunidad: «me gusta»']]
 };
@@ -10604,6 +10631,7 @@ function avisoIr(k) {
   else if (k === 'prog') { setMode('prog'); scrollTo({ top: 0 }); }
   else if (k === 'compe') { setMode('home'); const x = $('#ccComp'); x?.firstChild ? x.scrollIntoView({ block: 'center' }) : scrollTo({ top: 0 }); }   // competición nueva
   else if (k === 'opiniones') modsCarga().then(() => typeof opRecibidas === 'function' && opRecibidas());
+  else if (k === 'novedades') { if (localStorage.getItem('saltolab_perfil') === 'coach') modsCarga().then(() => typeof exNovedades === 'function' && exNovedades()); else setMode('home'); }
   else if (typeof masDond === 'object' && !['home', 'plan'].includes(k) && masDond[k]) { setMode('home'); masIr(k); }
   else setMode('home');
 }
@@ -11189,7 +11217,7 @@ function hechoTras() {   // la llama persist(): solo cuenta si se guardó justo 
 
 // Aceptar la política de privacidad antes de usar la app: lo piden las condiciones de YouTube para incrustar sus videos.
 // Vale para todos, con cuenta o sin ella. La casilla empieza sin marcar. Si la política cambia en algo importante, sube PRIV_V y se vuelve a pedir.
-const PRIV_V = '2026-12-29b';   // al subirla, cambia también la línea #privCambio de index.html (qué cambió)
+const PRIV_V = '2026-12-30a';   // al subirla, cambia también la línea #privCambio de index.html (qué cambió)
 let privSes = false;   // si el teléfono no deja guardar (modo privado, almacenamiento lleno), vale al menos para esta sesión
 const privOk = () => { if (privSes) return true; try { return JSON.parse(localStorage.getItem('saltolab_priv') || 'null')?.v === PRIV_V; } catch { return false; } };
 (() => {

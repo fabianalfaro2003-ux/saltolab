@@ -11,7 +11,7 @@ function rcVistos() { try { const v = JSON.parse(localStorage.getItem('saltolab_
 function rcVisto(k) { const s = rcVistos(); s.add(k); localStorage.setItem('saltolab_rcVisto', JSON.stringify([...s].slice(-400))); }
 const rcApagado = () => localStorage.getItem('saltolab_rcOff') === '1';
 const rcVisible = el => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false; const s = getComputedStyle(el); return s.visibility !== 'hidden' && s.display !== 'none' && !el.closest('.hide, [hidden]'); };
-const RC_DLG = { pnDlg: 'panel', asisDlg: 'asistente', teamDlg: 'equipos', gcDlg: 'gesto', gcgDlg: 'gestoGym', icaDlg: 'entrenadorIA' };   // ventanas con recorrido propio
+const RC_DLG = { pnDlg: 'panel', asisDlg: 'asistente', teamDlg: 'equipos', gcDlg: 'gesto', gcgDlg: 'gestoGym', icaDlg: 'entrenadorIA', exDlg: 'expediente' };   // ventanas con recorrido propio
 
 // qué pantalla se ve ahora (null = ninguna con recorrido, o hay algo encima que no se debe tapar)
 function rcClave(manual) {
@@ -53,7 +53,7 @@ function rcEspera(k) {
 }
 // la frase de la primera vez va escrita dentro de lo que se ve, nunca encima: en una pantalla, al principio de <main>;
 // en una ventana abierta, bajo su título. Así no tapa botones, campos ni avisos
-const RC_SITIO = '.asisHead, #teamTitle, .pnTop, .mqCab, .gcCab';
+const RC_SITIO = '.asisHead, #teamTitle, .pnTop, .mqCab, .gcCab, .exCab';
 function rcTip(k, e) {
   rcCss(); const w = [...document.querySelectorAll('dialog[open]')].at(-1), g = document.createElement('div');
   const mas = !w && typeof MAS !== 'undefined' && MAS.cfg.on && rcVisible($('#masFab'));
@@ -605,6 +605,13 @@ Object.assign(RCT, {
     u: 'Registra el bienestar o mide un CMJ y pregúntale antes de la sesión. Gasta 1 de tus 20 usos de IA del mes.',
     m: 'La dosis de entrenamiento: apretar los días buenos y aflojar a tiempo.',
     p: [['#icaLog .icaCard', 'Tu semáforo de hoy y los datos que se envían a la IA.'], ['.icaPie', 'Preguntas listas para tocar.'], ['#icaQ', 'O escribe la tuya.'], ['#icaMic', 'O dila: toca «Hablar» y pregunta en voz alta.'], ['#icaVivB', 'En vivo: te escucha, contesta en voz alta y vuelve a escuchar.'], ['#icaFoto', 'Adjunta una foto, un video o un archivo y pregunta por él.']] },
+  expediente: { t: 'Todo lo de tus atletas', ic: 'nota',
+    f: 'Aquí está todo lo que cada atleta registró; lo que acaba de llegar sale marcado como nuevo.',
+    q: 'El expediente de cada atleta, con todo lo que ha registrado, y las novedades del equipo.',
+    s: 'Ver en un solo sitio los datos, los tests y las actividades de un atleta, y enterarte de lo que acaba de registrar.',
+    u: 'Abre «Novedades» en Hoy para ver lo que llegó; toca «Todo» en la fila de un atleta para ver su expediente y filtra por tipo.',
+    m: 'El seguimiento de cada atleta sin tener que buscar herramienta por herramienta.',
+    p: [['.exFil', 'Filtra por tipo: tests, actividades, saltos, cuerpo…'], ['.exFicha, .exGr', 'Arriba, lo general; debajo, cada registro por fecha.']] },
   equipos: { t: 'Mis atletas y equipos', ic: 'equipo',
     f: 'El entrenador comparte el código de su equipo y cada atleta entra con él.',
     q: 'Donde creas clubes y equipos, invitas atletas y conectas tus teléfonos.',
