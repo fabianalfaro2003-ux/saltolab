@@ -550,7 +550,7 @@ $('#athPic').onclick = async () => {
 let mode = 'jump', subSel = null;   // subSel: pantalla abierta de Progreso, Todo el equipo o Nutrición (null = menú)
 // ---------- rapidez: Entrenador (clases, técnica, gimnasio, guías), asistente, psicología y suplementos se cargan después de mostrar Hoy ----------
 // Así la app abre sin leer unos 570 KB de código que la primera pantalla no usa. Si se toca una de esas pantallas antes, se espera a que lleguen.
-const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri', 'partidos']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'partidos', 'asistente', 'psico', 'gym', 'registro', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'brinco', 'brinco-trajes', 'brinco-voz', 'mascota', 'charla', 'oido', 'oido-voz', 'opinion', 'cuotas', 'planes', 'plio', 'repaso', 'nutricionista', 'dieta', 'saber', 'expediente', 'recorrido', 'glosa'] };
+const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri', 'partidos']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'partidos', 'asistente', 'psico', 'gym', 'registro', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'brinco', 'brinco-trajes', 'brinco-voz', 'mascota', 'charla', 'oido', 'oido-voz', 'opinion', 'cuotas', 'planes', 'plio', 'repaso', 'nutricionista', 'dieta', 'saber', 'expediente', 'gpsx', 'recorrido', 'glosa'] };
 MODS.p = new Promise(ok => MODS.ok = ok);
 function modsCarga() {
   if (MODS.ini) return MODS.p; MODS.ini = 1; let n = MODS.L.length;
@@ -6355,8 +6355,10 @@ function renderActs(a) {
       + (R.length ? `<ol style="margin:0;padding-left:22px">${R.map(([p, t]) => `<li>${p.id === a.id ? '<b>' : ''}${esc(p.name)}${p.id === a.id ? '</b>' : ''}: ${hms(t)} · ${paceTxt(g.type, g.len, t)}</li>`).join('')}</ol>` : '<p class="mut" style="margin:0">Nadie lo ha recorrido todavía.</p>'); }).join('');
   $$('[data-segdel]').forEach(b => b.onclick = async () => { if (!await pregunta('¿Borrar este segmento?')) return; const id = b.dataset.segdel; db.segs = db.segs.filter(g => g.id !== id); db.deleted.push({ id, kind: 'seg', u: Date.now() }); db.sessions.forEach(x => { if (x.seg?.[id]) { delete x.seg[id]; x.u = Date.now(); } }); persist(); refresh(); });
   ffRender(a); renderFeed(); renderGoals(a);
+  if (typeof gxLista === 'function') gxLista(a);   // gpsx.js: la lista como tarjetas con el resumen de la semana
 }
 async function actOpen(id) {
+  if (typeof gxAbre === 'function') return gxAbre(id);   // gpsx.js: detalle nuevo con mapa por ritmo, gráficas, imagen y video para compartir
   const x = db.sessions.find(y => y.id === id); if (!x) return; const T = await IDB.get(id).catch(() => null), a = db.athletes.find(y => y.id === x.athlete), U = isRide(x.type) ? 5 : 1;
   $('#lvBody').innerHTML = `<h2>${esc(x.type)} · ${new Date(x.date).toLocaleString()}</h2>${T ? mapSvg(T.P) : '<p class="mut">La ruta está guardada en el teléfono donde se grabó.</p>'}
     <div class="stats s3"><div>Distancia<b>${fx(x.km, 2, 'km')}</b></div><div>Tiempo en movimiento<b>${hms(x.min * 60)}</b></div><div>${isRide(x.type) ? 'Velocidad' : 'Ritmo'}<b>${paceTxt(x.type, x.km * 1000, x.min * 60)}</b></div></div>

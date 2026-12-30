@@ -11,7 +11,7 @@ function rcVistos() { try { const v = JSON.parse(localStorage.getItem('saltolab_
 function rcVisto(k) { const s = rcVistos(); s.add(k); localStorage.setItem('saltolab_rcVisto', JSON.stringify([...s].slice(-400))); }
 const rcApagado = () => localStorage.getItem('saltolab_rcOff') === '1';
 const rcVisible = el => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false; const s = getComputedStyle(el); return s.visibility !== 'hidden' && s.display !== 'none' && !el.closest('.hide, [hidden]'); };
-const RC_DLG = { pnDlg: 'panel', asisDlg: 'asistente', teamDlg: 'equipos', gcDlg: 'gesto', gcgDlg: 'gestoGym', icaDlg: 'entrenadorIA', exDlg: 'expediente' };   // ventanas con recorrido propio
+const RC_DLG = { pnDlg: 'panel', asisDlg: 'asistente', teamDlg: 'equipos', gcDlg: 'gesto', gcgDlg: 'gestoGym', icaDlg: 'entrenadorIA', exDlg: 'expediente', gxDlg: 'actividad' };   // ventanas con recorrido propio
 
 // qué pantalla se ve ahora (null = ninguna con recorrido, o hay algo encima que no se debe tapar)
 function rcClave(manual) {
@@ -273,7 +273,7 @@ Object.assign(RCT, {
     s: 'Te da la ruta, el ritmo, los parciales, el pulso y la carga de cada actividad.',
     u: 'Úsala en rodajes y series al aire libre. Escribe tu pulso en reposo y máximo para que la carga salga bien.',
     m: 'La resistencia: verás si corres más rápido con el mismo esfuerzo.',
-    p: [['#recOpen', 'Empieza a grabar la actividad.'],
+    p: [['#recOpen', 'Empieza a grabar la actividad.'], ['#gxLst', 'Toca una actividad para ver su mapa y sus gráficas, y compartirla como imagen o video.'],
       ['#acRhr', 'Tu pulso en reposo y máximo: sirven para calcular las zonas y la carga.'],
       ['#chGo, #gWk', 'Metas semanales y retos con tu equipo.'],
       ['#ffChart', 'Forma, fatiga y frescura: si estás acumulando cansancio o llegas fresco.']] },
@@ -605,6 +605,13 @@ Object.assign(RCT, {
     u: 'Registra el bienestar o mide un CMJ y pregúntale antes de la sesión. Gasta 1 de tus 20 usos de IA del mes.',
     m: 'La dosis de entrenamiento: apretar los días buenos y aflojar a tiempo.',
     p: [['#icaLog .icaCard', 'Tu semáforo de hoy y los datos que se envían a la IA.'], ['.icaPie', 'Preguntas listas para tocar.'], ['#icaQ', 'O escribe la tuya.'], ['#icaMic', 'O dila: toca «Hablar» y pregunta en voz alta.'], ['#icaVivB', 'En vivo: te escucha, contesta en voz alta y vuelve a escuchar.'], ['#icaFoto', 'Adjunta una foto, un video o un archivo y pregunta por él.']] },
+  actividad: { t: 'Tu actividad, a fondo', ic: 'correr',
+    f: 'El mapa pinta la ruta según tu ritmo; pasa el dedo por una gráfica para recorrerla.',
+    q: 'El detalle de una actividad con GPS: mapa, cifras, gráficas, parciales y zonas de pulso.',
+    s: 'Ver dónde fuiste más rápido o más lento, repetir el recorrido y compartirlo como imagen o video.',
+    u: 'Toca «Ver el recorrido» para repetirlo en el mapa. «Imagen» y «Video» crean un archivo para compartir; se hacen en tu teléfono.',
+    m: 'Repartir mejor el esfuerzo: verás si empiezas demasiado rápido.',
+    p: [['.gxMap', 'La ruta, de violeta (lento) a naranja (rápido).'], ['.gxComp', 'Crea una imagen o un video del recorrido para compartir.'], ['.gxGrafs', 'Pasa el dedo: verás ritmo, pulso y altura en cada punto.']] },
   expediente: { t: 'Todo lo de tus atletas', ic: 'nota',
     f: 'Aquí está todo lo que cada atleta registró; lo que acaba de llegar sale marcado como nuevo.',
     q: 'El expediente de cada atleta, con todo lo que ha registrado, y las novedades del equipo.',
