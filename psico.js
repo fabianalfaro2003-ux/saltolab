@@ -143,7 +143,7 @@ function psiResHtml(x, nuevo) {
 // --- entrena tu mente: técnicas con pasos y una guía de respiración ---
 // fotos reales de Pexels, una por técnica (mismo orden que PSI_TEC)
 const PSI_FOTO = [
-  ['px', 7968629, 'George Pak', 'Pexels', 'Sentado, con los ojos cerrados y respirando despacio', '50% 15%'],
+  ['px', 7968629, 'George Pak', 'Pexels', 'Sentado, con los ojos cerrados y respirando despacio', '50% 0%'],
   ['px', 8487200, 'Ron Lach', 'Pexels', 'Apuntar en un cuaderno lo que te dices', '50% 45%'],
   ['px', 31755546, 'Jan Brndiar', 'Pexels', 'Con los ojos cerrados, en un sitio tranquilo'],
   ['px', 7879928, 'MART PRODUCTION', 'Pexels', 'Atarse los tenis con calma, siempre igual', '50% 60%'],
