@@ -53,6 +53,8 @@ const AVI = (() => {
       if ((m = /^(.+) te invitó a un reto\.$/.exec(tx))) return v('reto', L(`${m[1]} te invitó a un reto`, `${m[1]} invited you to a challenge`, `${m[1]} convidou você para um desafio`), L('Míralo en Retos y decide si entras.', 'See it in Challenges and decide.', 'Veja em Desafios e decida.'), { b: L('Ver reto', 'View challenge', 'Ver desafio') });
       if ((m = /^A (.+) le gustó tu (foto|perfil)\.$/.exec(tx))) return v('like', m[2] === 'foto' ? L(`A ${m[1]} le gustó tu foto`, `${m[1]} liked your photo`, `${m[1]} curtiu sua foto`) : L(`A ${m[1]} le gustó tu perfil`, `${m[1]} liked your profile`, `${m[1]} curtiu seu perfil`), com);
     }
+    if (a.tipo === 'chat' && (m = /^(.+) te escribió un mensaje\.$/.exec(tx))) return v('com', L(`${m[1]} te escribió`, `${m[1]} messaged you`, `${m[1]} escreveu para você`), L('Toca para leer el mensaje.', 'Tap to read the message.', 'Toque para ler a mensagem.'), { b: L('Leer', 'Read', 'Ler') });   // nunca trae el texto: se ve con la pantalla bloqueada
+    if (a.tipo === 'denuncia') return v('app', L('Te llegó una denuncia de Comunidad', 'You got a Community report', 'Chegou uma denúncia da Comunidade'), L('Toca para revisarla.', 'Tap to review it.', 'Toque para revisar.'), { b: L('Ver', 'View', 'Ver') });
     if (a.tipo === 'opinion') return v('com', L('Te llegó una opinión', 'You got new feedback', 'Chegou uma opinião'), L('Toca para leerla.', 'Tap to read it.', 'Toque para ler.'), { b: L('Leer', 'Read', 'Ler') });
     if (a.tipo === 'diario') return v('rec', L('Para hoy', 'For today', 'Para hoje'), tx, { b: L('Abrir', 'Open', 'Abrir') });
     if (a.tipo === 'mascota') return v('rec', titRec(a, lang), tx, { b: L('Abrir', 'Open', 'Abrir') });

@@ -550,7 +550,7 @@ $('#athPic').onclick = async () => {
 let mode = 'jump', subSel = null;   // subSel: pantalla abierta de Progreso, Todo el equipo o Nutrición (null = menú)
 // ---------- rapidez: Entrenador (clases, técnica, gimnasio, guías), asistente, psicología y suplementos se cargan después de mostrar Hoy ----------
 // Así la app abre sin leer unos 570 KB de código que la primera pantalla no usa. Si se toca una de esas pantallas antes, se espera a que lleguen.
-const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri', 'partidos']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'partidos', 'asistente', 'psico', 'gym', 'registro', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'brinco', 'brinco-trajes', 'brinco-voz', 'mascota', 'charla', 'oido', 'oido-voz', 'opinion', 'cuotas', 'planes', 'plio', 'repaso', 'nutricionista', 'dieta', 'saber', 'recupera', 'expediente', 'gpsx', 'recorrido', 'glosa'] };
+const MODS = { listo: false, de: new Set(['entreno', 'psico', 'nutri', 'partidos']), L: ['tecnica', 'guia', 'clase', 'pizarra', 'gesto', 'deporte', 'reglas', 'partidos', 'asistente', 'psico', 'gym', 'registro', 'supl', 'panel', 'rm1', 'velo', 'iacoach', 'brinco', 'brinco-trajes', 'brinco-voz', 'mascota', 'charla', 'oido', 'oido-voz', 'opinion', 'mensajes', 'cuotas', 'planes', 'plio', 'repaso', 'nutricionista', 'dieta', 'saber', 'recupera', 'expediente', 'gpsx', 'recorrido', 'glosa'] };
 MODS.p = new Promise(ok => MODS.ok = ok);
 function modsCarga() {
   if (MODS.ini) return MODS.p; MODS.ini = 1; let n = MODS.L.length;
@@ -9359,7 +9359,7 @@ function renderToolHub() {
     hit('psicologia psicologo mente mental mentalidad motivacion confianza concentracion ansiedad nervios presion test perfil habilidades', 'Psicología del deporte', 'Test de habilidades mentales para tus jugadores y cómo entrenar la mente.') && ['psico', 'mente', 'Psicología del deporte', 'Test de habilidades mentales para tus jugadores y cómo entrenar la mente.'],
     hit('partido partidos torneo torneos liga copa marcador resultado resultados estadisticas minutos goles convocatoria titulares suplentes tabla posiciones', 'Partidos y torneos', 'Marcador en directo, minutos y cifras de cada jugador.') && ['partidos', 'trofeo', 'Partidos y torneos', esCoach() ? 'Marcador en directo, minutos y cifras de cada jugador.' : 'El marcador de tu equipo, tus minutos y tus cifras.'],
     hit('postura cuerpo fotos foto evaluacion escoliosis hombros cadera rodillas asimetria simetria cintura forma somatotipo grasa espalda columna', 'Evaluación con fotos', 'Postura, lado izquierdo frente al derecho y forma del cuerpo con 3 fotos.') && ['cuerpo', 'atleta', 'Evaluación con fotos', 'Postura, lado izquierdo frente al derecho y forma del cuerpo con 3 fotos.'],
-    hit('comunidad red social perfil perfiles seguir seguidores amigos fotos me gusta like deportistas', 'Comunidad', 'Perfiles de otros deportistas, sus marcas, fotos, me gusta y seguidores.') && ['red', 'equipo', 'Comunidad', 'Perfiles de otros deportistas, sus marcas, fotos, me gusta y seguidores.']].filter(Boolean);
+    hit('comunidad red social perfil perfiles seguir seguidores amigos fotos me gusta like deportistas chat mensaje mensajes escribir', 'Comunidad', 'Perfiles de otros deportistas, sus marcas, fotos, me gusta y seguidores.') && ['red', 'equipo', 'Comunidad', 'Perfiles de otros deportistas, sus marcas, fotos, me gusta y seguidores.']].filter(Boolean);
   // fichas en cuadrícula: secciones grandes arriba, «Para ti» (usadas hace poco y recomendadas) y luego cada tema sin repetir las de arriba
   const tile = (i, t) => { const [ic, d] = i === 'sci' ? ['matraz', 'Los estudios en los que se basa cada cálculo.'] : toolD(t); return `<button data-tool="${i}"><span class="ico"><svg class="ic"><use href="#i-${ic}"/></svg></span><b>${esc(t)}</b>${d ? `<small>${d}</small>` : ''}</button>`; };
   const usadas = q ? [] : toolUsadas().map(n => TOOLS.findIndex(x => x.t === n)).filter(i => i >= 0);
@@ -10458,7 +10458,7 @@ $('#meName').onchange = () => { const n = $('#meName').value.trim().slice(0, 60)
 $('#perfBtn').addEventListener('click', showAcc);
 // vuelta desde el enlace del correo o desde Google: #access_token=…
 { const go = new URLSearchParams(location.search).get('go');   // atajos del ícono de la app
-  if (go) { history.replaceState(null, '', location.pathname); setTimeout(() => go === 'cmj' ? firstCmj() : go === 'lista' ? (setMode('cmp'), subOpen(subCards('cmp').findIndex(c => c.contains($('#atSave'))))) : ['videos', 'equipo', 'red', 'plan', 'clase', 'sesion', 'maleta', 'bienestar', 'compe', 'opiniones', 'novedades'].includes(go) ? modsCarga().then(() => avisoIr(go)) : setMode('home'), 400); } }   // también los avisos: ?go=videos…
+  if (go) { history.replaceState(null, '', location.pathname); setTimeout(() => go === 'cmj' ? firstCmj() : go === 'lista' ? (setMode('cmp'), subOpen(subCards('cmp').findIndex(c => c.contains($('#atSave'))))) : ['videos', 'equipo', 'red', 'plan', 'clase', 'sesion', 'maleta', 'bienestar', 'compe', 'opiniones', 'novedades', 'mensajes', 'denuncias'].includes(go) ? modsCarga().then(() => avisoIr(go)) : setMode('home'), 400); } }   // también los avisos: ?go=videos…
 { const h = new URLSearchParams(location.hash.slice(1));
   if (h.get('access_token')) { history.replaceState(null, '', location.pathname); accVuelta(Object.fromEntries(h)); }
   else if (h.get('error_description')) { history.replaceState(null, '', location.pathname); alert('No se pudo entrar. Vuelve a intentarlo.'); } }
@@ -10473,7 +10473,7 @@ const PN = NATIVE ? Capacitor.Plugins?.PushNotifications ?? null : null, AV_VIBR
 const AV_TIPOS = {   // [clave, texto, a quién]
   coach: [['video', 'Un atleta te envía un vídeo'], ['lesion', 'Un atleta registra una lesión'], ['bienestar', 'Un atleta marca un bienestar bajo (12 de 25 o menos)'], ['enfermo', 'Un atleta avisa que está enfermo'], ['equipo', 'Un atleta se une a tu equipo'], ['registro', 'Un atleta registra un test, una sesión o una medición']],
   atleta: [['plan', 'Tu entrenador cambia tu plan o te asigna una rutina'], ['nota', 'Tu entrenador comenta tu vídeo o te deja una nota'], ['evento', 'Hay una competición nueva en el calendario']],
-  red: [['red', 'Comunidad: comentarios, seguidores y retos'], ['like', 'Comunidad: «me gusta»']]
+  red: [['chat', 'Comunidad: mensajes de tus amigos'], ['red', 'Comunidad: comentarios, seguidores y retos'], ['like', 'Comunidad: «me gusta»']]
 };
 function pushCfg() { try { return JSON.parse(localStorage.getItem('saltolab_push')); } catch { return null; } }
 function pushCfgSet(c) { localStorage.setItem('saltolab_push', JSON.stringify(c)); }
@@ -10550,7 +10550,7 @@ function showPush() {
   $('#avTono').textContent = T(PN ? 'Suenan con el tono de Ímpetu.' : 'Con la app abierta suenan con el tono de Ímpetu. Con la app cerrada el teléfono usa su tono de notificaciones, porque los navegadores no dejan poner uno propio; en la app de Android suenan con el tono de Ímpetu.');
   if (!c) return;
   $('#pushHour').value = c.hour || '07:00'; $('#avDiario').checked = c.diario !== false; $('#pushHour').disabled = c.diario === false;
-  const q = avQuien(), P = c.prefs || {}, L = [...(q.rol ? AV_TIPOS[q.rol] : []), ...(auth() ? AV_TIPOS.red : [])];
+  const q = avQuien(), P = c.prefs || {}, L = [...(q.rol ? AV_TIPOS[q.rol] : []), ...(auth() ? AV_TIPOS.red.filter(x => x[0] !== 'chat' || typeof mjHay === 'function' && mjHay()) : [])];
   const fila = ([k, t]) => `<label class="chk avChk"><input type="checkbox" data-av="${k}"${P[k] ?? k !== 'like' ? ' checked' : ''}> ${esc(T(t))}</label>`;
   $('#avTipos').innerHTML = L.map(fila).join('') + (q.rol ? '' : `<p class="mut" style="margin:4px 0 0">${esc(T('Para los avisos del equipo, une este teléfono a tu equipo en Equipo (con tu código de entrenador o el enlace que te envió tu entrenador).'))}</p>`)
     + (auth() ? '' : `<p class="mut" style="margin:4px 0 0">${esc(T('Con una cuenta también te avisa de Comunidad: comentarios, seguidores y retos.'))}</p>`);
@@ -10600,7 +10600,7 @@ function avSale() {
   const X = AVQ.cola.splice(0), logro = X.find(x => x.v.k === 'meta');
   if (logro && X.length > 1) AVQ.cola = X.filter(x => x !== logro);   // lo que acaba de lograr va primero y solo
   avMuestra(logro ? [logro] : X); sonido(logro ? 'logro' : 'aviso'); navigator.vibrate?.(logro ? [60, 60, 60, 60, 220] : AV_VIBRA); if (logro) avLluvia();
-  if (X.some(x => x.a.ir === 'red') || mode === 'red') typeof redMiraAvisos === 'function' && redMiraAvisos();
+  if (X.some(x => x.a.ir === 'red' || x.a.ir === 'mensajes') || mode === 'red') typeof redMiraAvisos === 'function' && redMiraAvisos();
 }
 const avFig = (x, g = x.g) => avBrinco() ? BRINCO.svg(g) : `<span class="avF ${AVI.K[x.k][1]}"><svg class="ic" aria-hidden="true"><use href="#i-${x.ico}"/></svg></span>`;
 function avMuestra(X) {
@@ -10640,6 +10640,8 @@ function avisoIr(k) {
   else if (k === 'red') setMode('red');
   else if (k === 'prog') { setMode('prog'); scrollTo({ top: 0 }); }
   else if (k === 'compe') { setMode('home'); const x = $('#ccComp'); x?.firstChild ? x.scrollIntoView({ block: 'center' }) : scrollTo({ top: 0 }); }   // competición nueva
+  else if (k === 'mensajes') modsCarga().then(() => typeof mjIr === 'function' && mjIr());
+  else if (k === 'denuncias') modsCarga().then(() => typeof mjdAbre === 'function' && mjdAbre());
   else if (k === 'opiniones') modsCarga().then(() => typeof opRecibidas === 'function' && opRecibidas());
   else if (k === 'novedades') { if (localStorage.getItem('saltolab_perfil') === 'coach') modsCarga().then(() => typeof exNovedades === 'function' && exNovedades()); else setMode('home'); }
   else if (typeof masDond === 'object' && !['home', 'plan'].includes(k) && masDond[k]) { setMode('home'); masIr(k); }
@@ -11227,7 +11229,7 @@ function hechoTras() {   // la llama persist(): solo cuenta si se guardó justo 
 
 // Aceptar la política de privacidad antes de usar la app: lo piden las condiciones de YouTube para incrustar sus videos.
 // Vale para todos, con cuenta o sin ella. La casilla empieza sin marcar. Si la política cambia en algo importante, sube PRIV_V y se vuelve a pedir.
-const PRIV_V = '2026-12-29c';   // al subirla, cambia también la línea #privCambio de index.html (qué cambió)
+const PRIV_V = '2026-12-31a';   // al subirla, cambia también la línea #privCambio de index.html (qué cambió)
 let privSes = false;   // si el teléfono no deja guardar (modo privado, almacenamiento lleno), vale al menos para esta sesión
 const privOk = () => { if (privSes) return true; try { return JSON.parse(localStorage.getItem('saltolab_priv') || 'null')?.v === PRIV_V; } catch { return false; } };
 (() => {

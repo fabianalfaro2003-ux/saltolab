@@ -11,7 +11,7 @@ const LLAVES = createRemoteJWKSet(new URL(EMISOR + "/.well-known/jwks"));
 const TOPE_FOTOS = 60e6;                                                  // más que esto ya no cabe en el espacio gratis de GitHub
 
 // Lo que NO se copia: contadores de un día, avisos ya enviados y el propio registro de copias.
-const FUERA = ["limites", "push_cola", "copias"];
+const FUERA = ["limites", "push_cola", "copias", "red_chats", "red_chat_gente", "red_mensajes"];   // los mensajes privados tampoco: lo que se borra, se borra
 // Códigos de un solo uso de la cuenta: se copian vacíos.
 const VACIAS = ["encrypted_password", "confirmation_token", "recovery_token", "email_change_token_new", "email_change_token_current", "phone_change_token", "reauthentication_token"];
 

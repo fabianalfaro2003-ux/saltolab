@@ -11,7 +11,7 @@ function rcVistos() { try { const v = JSON.parse(localStorage.getItem('saltolab_
 function rcVisto(k) { const s = rcVistos(); s.add(k); localStorage.setItem('saltolab_rcVisto', JSON.stringify([...s].slice(-400))); }
 const rcApagado = () => localStorage.getItem('saltolab_rcOff') === '1';
 const rcVisible = el => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false; const s = getComputedStyle(el); return s.visibility !== 'hidden' && s.display !== 'none' && !el.closest('.hide, [hidden]'); };
-const RC_DLG = { pnDlg: 'panel', asisDlg: 'asistente', teamDlg: 'equipos', gcDlg: 'gesto', gcgDlg: 'gestoGym', icaDlg: 'entrenadorIA', exDlg: 'expediente', gxDlg: 'actividad' };   // ventanas con recorrido propio
+const RC_DLG = { pnDlg: 'panel', asisDlg: 'asistente', teamDlg: 'equipos', gcDlg: 'gesto', gcgDlg: 'gestoGym', icaDlg: 'entrenadorIA', exDlg: 'expediente', gxDlg: 'actividad', mjDlg: 'chat' };   // ventanas con recorrido propio
 
 // qué pantalla se ve ahora (null = ninguna con recorrido, o hay algo encima que no se debe tapar)
 function rcClave(manual) {
@@ -520,7 +520,7 @@ Object.assign(RCT, {
     s: 'Compartir tus logros, seguir a otros deportistas y competir en retos.',
     u: 'Únete a retos con tu equipo para darle un empujón a la motivación entre semanas.',
     m: 'La motivación y la constancia.',
-    p: [['.redSeg', 'Inicio, buscar perfiles, retos, avisos y tu perfil.'], ['[data-rv="retos"]', 'Retos con amigos o con tu equipo.'], ['[data-rv="yo"]', 'Tu perfil: elige si es público o privado.']] },
+    p: [['.redSeg', 'Inicio, buscar perfiles, retos, avisos y tu perfil.'], ['[data-rv="chat"]', 'Tus mensajes con tus amigos, solo para mayores de 18 años.'], ['[data-rv="retos"]', 'Retos con amigos o con tu equipo.'], ['[data-rv="yo"]', 'Tu perfil: elige si es público o privado.']] },
   'entreno:hoy': { t: 'Entrenador', ic: 'brujula',
     f: 'Mira qué te toca hoy, cómo hacerlo y por qué.',
     q: 'Tu entrenador en el bolsillo: qué toca hoy, cómo hacerlo y por qué.',
@@ -612,6 +612,13 @@ Object.assign(RCT, {
     u: 'Toca «Ver el recorrido» para repetirlo en el mapa. «Imagen» y «Video» crean un archivo para compartir; se hacen en tu teléfono.',
     m: 'Repartir mejor el esfuerzo: verás si empiezas demasiado rápido.',
     p: [['.gxMap', 'La ruta, de violeta (lento) a naranja (rápido).'], ['.gxComp', 'Crea una imagen o un video del recorrido para compartir.'], ['.gxGrafs', 'Pasa el dedo: verás ritmo, pulso y altura en cada punto.']] },
+  chat: { t: 'Chat con un amigo', ic: 'coment',
+    f: 'Escribe a tus amigos de Comunidad: los que sigues y también te siguen.',
+    q: 'Una conversación privada, solo de texto, con una persona que sigues y que también te sigue.',
+    s: 'Ponerte de acuerdo para entrenar, felicitar una marca o preguntar cómo va una lesión.',
+    u: 'Escribe abajo y toca el botón para enviar. Toca un mensaje para copiarlo o, si es tuyo, borrarlo para los dos.',
+    m: 'El contacto con tus compañeros sin salir de Ímpetu.',
+    p: [['.mjPie', 'Aquí escribes. Solo texto, sin fotos.'], ['[data-mj="op"]', 'Silencia, vacía, denuncia o bloquea desde aquí.']] },
   expediente: { t: 'Todo lo de tus atletas', ic: 'nota',
     f: 'Aquí está todo lo que cada atleta registró; lo que acaba de llegar sale marcado como nuevo.',
     q: 'El expediente de cada atleta, con todo lo que ha registrado, y las novedades del equipo.',

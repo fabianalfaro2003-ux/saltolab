@@ -809,6 +809,7 @@
   #redApp { display:grid; gap:10px; }
   #redApp h2 { margin:0; } #redApp h3 { margin:6px 0 0; }
   .redSeg { flex:none; } .redSeg button { display:grid; justify-items:center; gap:3px; padding:7px 2px; font-size:12px; min-width:0; } .redSeg button > span:last-child { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+  .redSeg.seis { display:flex; gap:0; } .redSeg.seis button { flex:1 1 auto; padding:7px 1px; font-size:clamp(10.5px, 3vw, 12px); letter-spacing:-.01em; } @media (max-width:340px) { .redSeg.seis button { letter-spacing:-.045em; } }
   .redSeg .ic { width:19px; height:19px; } .redTi { position:relative; display:inline-grid; } .redTi .redN { position:absolute; top:-6px; left:12px; min-width:16px; height:16px; font-size:12px; padding:0 4px; }
   #meMRed .redN { margin-left:8px; } #meBtn { position:relative; } #meBtn.redPunto::after { content:''; position:absolute; top:4px; right:4px; width:9px; height:9px; border-radius:50%; background:var(--bad, #ff6b6b); border:2px solid var(--bg, #0b0d12); }
   .redAccL { display:inline-flex; gap:8px; } .redComB { display:inline-flex; align-items:center; gap:6px; } .redComB .ic { width:18px; height:18px; }
@@ -3800,7 +3801,7 @@
   <div class="priCab"><span class="pLogo" aria-hidden="true"></span><label class="idi"><span class="sr">Idioma</span><select class="langSel"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option></select></label></div>
   <div id="priHero"><div class="arco grande" aria-hidden="true"></div><p class="priT">Mide tu salto y entrena con un plan</p><p class="mut">Tu teléfono hace de laboratorio: salto, velocidad, técnica y progreso.</p></div>
   <h2 id="privTit" tabindex="-1" autofocus><span id="privT1">Antes de empezar</span><span id="privT2" class="hide">Cambió la política de privacidad</span></h2>
-  <p id="privCambio" class="hide" style="margin:0 0 8px"><b>Ahora también explica que, si estás en el equipo de un entrenador, le llega todo lo que registras (también tus metas, tus 1RM y el test de reacción) y recibe un aviso cuando registras algo nuevo.</b></p>
+  <p id="privCambio" class="hide" style="margin:0 0 8px"><b>Ahora también explica el chat entre amigos de Comunidad: quién puede usarlo, quién puede ver los mensajes, cuánto duran y qué pasa si alguien denuncia.</b></p>
   <p style="margin:0 0 8px">Ímpetu guarda tus mediciones en tu teléfono y, si creas una cuenta, una copia en la nube. Algunas pantallas traen videos de YouTube, Pexels o Wikimedia, que solo se cargan si los tocas.</p>
   <p style="margin:0 0 8px">En la política de privacidad explicamos qué datos usamos, para qué y cómo borrarlos.</p>
   <p style="margin:0 0 10px"><a href="privacidad.html" target="_blank" rel="noopener">Leer la política de privacidad</a></p>
