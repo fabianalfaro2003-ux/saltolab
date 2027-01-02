@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ímpetu: mide saltos y sprints con el teléfono</title>
-<meta name="description" content="Ímpetu mide saltos y sprints con el video del teléfono, cuadro a cuadro, y conecta al entrenador con sus atletas: plan del día, comentarios, resumen semanal y percentiles por edad.">
-<meta property="og:title" content="Ímpetu: mide saltos y sprints con el teléfono">
-<meta property="og:description" content="Salto, sprint y perfil fuerza-velocidad con video, para entrenadores y atletas. Funciona en el navegador, sin tienda de apps.">
+<title>Ímpetu: mide el salto cuadro a cuadro</title>
+<meta name="description" content="Ímpetu mide saltos y sprints con el video del teléfono, cuadro a cuadro, graba carreras con GPS y conecta al entrenador con sus atletas.">
+<meta name="theme-color" content="#0c1010">
+<meta property="og:title" content="Ímpetu: mide el salto cuadro a cuadro">
+<meta property="og:description" content="Saltos, sprints y carreras con GPS medidos con el teléfono, para entrenadores y atletas. Funciona en el navegador, sin tienda de apps.">
 <meta property="og:image" content="https://impetuapp.com/icon-512.png">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#f3f7f5">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -17,277 +17,457 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600&display=swap">
 <style>
+  html, body { background: #0c1010; }
   :root {
-    --niebla: #f3f7f5; --tinta: #0c1010; --bosque: #178a56; --menta: #73e2a7;
-    --gris: #56625e; --linea: #d5dfda; --papel: #ffffff;
-    --head: 'Archivo', 'Arial Narrow', system-ui, sans-serif; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --tinta: #0c1010; --niebla: #f3f7f5; --menta: #73e2a7; --bosque: #178a56;
+    --humo: #9fb0aa; --gris: #56625e; --linea: #d5dfda; --raya: #25302d;
+    --head: 'Archivo', 'Arial Narrow', system-ui, sans-serif;
+    --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --sale: cubic-bezier(.16, 1, .3, 1);
   }
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body { margin: 0; background: var(--niebla); color: var(--tinta); font: 400 17px/1.6 var(--body); }
-  a { color: var(--bosque); }
-  :focus-visible { outline: 3px solid var(--bosque); outline-offset: 3px; border-radius: 4px; }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
-  h1, h2, h3 { font-family: var(--head); font-stretch: 72%; font-weight: 850; line-height: 1.02; letter-spacing: -.01em; margin: 0; }
-  h2 { font-size: clamp(34px, 5vw, 56px); }
-  h3 { font-size: 26px; font-weight: 800; }
-  p { margin: 0; }
-  .lead { font-size: 19px; color: var(--gris); max-width: 34em; }
+  html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+  body { margin: 0; color: var(--niebla); font: 400 17px/1.55 var(--body); letter-spacing: -.01em; overflow-x: clip; }
+  h1, h2, h3, p, ul, ol, figure { margin: 0; }
+  h1, h2, h3, .num { font-family: var(--head); font-stretch: 74%; font-weight: 850; line-height: .98; letter-spacing: -.015em; }
+  .num { font-variant-numeric: tabular-nums; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--menta); outline-offset: 3px; border-radius: 6px; }
+  .hoja :focus-visible { outline-color: var(--bosque); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
 
   .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 999px;
-    font: 600 16px/1 var(--body); text-decoration: none; border: 2px solid var(--tinta); color: var(--tinta); background: transparent; }
-  .btn.solid { background: var(--tinta); color: var(--niebla); }
-  .btn:hover { background: var(--tinta); color: var(--niebla); }
-  .btn.solid:hover { background: var(--bosque); border-color: var(--bosque); }
+    font: 600 16px/1 var(--body); text-decoration: none; border: 2px solid currentColor; transition: background .2s, color .2s, border-color .2s; }
+  .btn.lleno { background: var(--menta); border-color: var(--menta); color: var(--tinta); }
+  .btn.lleno:hover { background: var(--niebla); border-color: var(--niebla); }
+  .btn:not(.lleno):hover { background: var(--niebla); border-color: var(--niebla); color: var(--tinta); }
 
-  /* cabecera */
-  .top { display: flex; align-items: center; justify-content: space-between; padding-top: 22px; padding-bottom: 22px; }
-  .top svg { height: 34px; width: auto; display: block; }
-  .top .btn { min-height: 42px; padding: 0 18px; font-size: 15px; }
+  /* ---------- el salto: un escenario fijo que el scroll recorre cuadro a cuadro ---------- */
+  .salto { position: relative; }
+  .fijo { display: flex; flex-direction: column; min-height: 100svh; }
+  .js .salto { height: 520svh; }
+  .js .fijo { position: sticky; top: 0; height: 100svh; min-height: 0; overflow: hidden; }
 
-  /* portada: el salto medido cuadro a cuadro */
-  .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: center; padding-top: 40px; padding-bottom: 96px; }
-  .hero h1 { font-size: clamp(54px, 8.4vw, 112px); font-stretch: 64%; font-weight: 900; }
-  .hero .lead { margin-top: 24px; }
-  .hero .acts { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
-  .jump { width: 100%; height: auto; display: block; overflow: visible; }
-  .jump .cap { fill: var(--bosque); }
-  .jump .ghost { fill: none; stroke: var(--linea); stroke-width: 2; stroke-dasharray: 2 7; stroke-linecap: round; }
-  .jump .ground { stroke: var(--tinta); stroke-width: 2; }
-  .jump .tick { stroke: var(--gris); stroke-width: 1.5; }
-  .jump .lab { font: 500 13px var(--body); fill: var(--gris); }
-  .jump .labb { font: 600 13px var(--body); fill: var(--tinta); }
-  .jump .big { font: 900 76px var(--head); font-stretch: 64%; fill: var(--tinta); }
-  .jump .unit { font: 800 30px var(--head); font-stretch: 72%; fill: var(--tinta); }
-  .jump .brk { fill: none; stroke: var(--tinta); stroke-width: 1.5; }
-  @media (prefers-reduced-motion: no-preference) {
-    .jump .cap, .jump .out { opacity: 0; animation: frame .01s steps(1) forwards; }
-    .jump .cap:nth-of-type(1) { animation-delay: .25s; } .jump .cap:nth-of-type(2) { animation-delay: .45s; } .jump .cap:nth-of-type(3) { animation-delay: .65s; }
-    .jump .cap:nth-of-type(4) { animation-delay: .85s; } .jump .cap:nth-of-type(5) { animation-delay: 1.05s; }
-    .jump .out { animation: show .5s ease-out 1.35s forwards; }
-    @keyframes frame { to { opacity: 1; } }
-    @keyframes show { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .barra { display: flex; align-items: center; justify-content: space-between; padding-top: 16px; padding-bottom: 12px; width: 100%; }
+  .barra .logo svg { height: 30px; width: auto; display: block; }
+  .barra .btn { min-height: 40px; padding: 0 16px; font-size: 15px; }
+
+  .area { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; }
+  .textos { position: relative; flex: 0 0 auto; min-height: 250px; }
+  .capa { padding-top: 10px; }
+  .js .capa { position: absolute; inset: 0 0 auto 0; will-change: opacity, transform; }
+  .js .capa[data-capa="b"], .js .capa[data-capa="c"], .js .capa[data-capa="d"] { opacity: 0; visibility: hidden; }
+  html:not(.js) .capa[data-capa="b"], html:not(.js) .capa[data-capa="d"] { display: none; }
+
+  h1 { font-size: clamp(44px, 12.4vw, 104px); }
+  .bajada { margin-top: 16px; max-width: 30em; color: var(--humo); font-size: clamp(16px, 1.5vw, 19px); }
+  .acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+
+  .lecturas { display: flex; gap: clamp(22px, 5vw, 56px); align-items: flex-end; }
+  .lectura { display: flex; flex-direction: column; gap: 6px; }
+  .lectura > span { color: var(--humo); font-size: 15px; }
+  .lectura .num { font-size: clamp(54px, 15vw, 112px); line-height: .9; }
+  .lectura .num small { font-size: .36em; font-weight: 700; margin-left: .18em; color: var(--humo); }
+  .ritmo { margin-top: 14px; color: var(--humo); font-size: 15px; }
+
+  .resultado .cuenta { color: var(--humo); font-size: clamp(16px, 1.5vw, 19px); max-width: 24em; }
+  .resultado .num { display: block; margin-top: 10px; font-size: clamp(84px, 24vw, 176px); line-height: .86; color: var(--menta); }
+  .resultado .num small { font-size: .3em; font-weight: 750; margin-left: .14em; }
+  .resultado .formula { margin-top: 12px; color: var(--humo); font-size: 15px; }
+
+  .marca h2 { font-size: clamp(40px, 10vw, 84px); }
+  .marca p { margin-top: 14px; max-width: 26em; color: var(--humo); font-size: clamp(16px, 1.5vw, 19px); }
+
+  .escena { flex: 1; min-height: 0; display: flex; align-items: flex-end; padding-bottom: clamp(10px, 3svh, 34px); }
+  .escena svg { display: block; width: 100%; height: 100%; max-height: 100%; overflow: visible; }
+  .suelo { stroke: var(--humo); stroke-width: 1.5; }
+  .rayita { stroke: var(--raya); stroke-width: 1.5; }
+  .senal { stroke: var(--menta); stroke-width: 2; }
+  .rot { font: 600 24px var(--body); fill: var(--niebla); }
+  .rot2 { font: 400 21px var(--body); fill: var(--humo); }
+  .arco { fill: none; stroke: var(--raya); stroke-width: 2; stroke-dasharray: 2 9; stroke-linecap: round; }
+  .cuadro { fill: var(--menta); }
+  .vivo { fill: var(--niebla); }
+  .trazo { fill: none; stroke: var(--niebla); stroke-width: 22; stroke-linecap: round; stroke-linejoin: round; }
+  .js .huella, .js .et { opacity: 0; transition: opacity .25s var(--sale); }
+  .js .huella.ya, .js .et.ya { opacity: 1; }
+  .js .nombre { opacity: 0; }
+  html:not(.js) .vivo, html:not(.js) .nombre { display: none; }
+
+  .pista { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; pointer-events: none; }
+  .pista span { color: var(--humo); font-size: 14px; background: var(--tinta); padding: 4px 12px; border-radius: 999px; }
+  html:not(.js) .pista { display: none; }
+  html:not(.js) .fijo { padding-bottom: 56px; }
+
+  @media (min-width: 940px) {
+    .area { flex-direction: row; align-items: center; gap: 40px; }
+    .textos { flex: 0 0 46%; min-height: 420px; }
+    .js .capa { inset: 50% 0 auto 0; }
+    .escena { align-self: stretch; align-items: center; padding-bottom: 0; }
+    .escena svg { max-height: min(78svh, 620px); }
+    .rot { font-size: 16px; } .rot2 { font-size: 15px; }
+    h1 { font-size: clamp(46px, 5.3vw, 68px); }
+    .lectura .num { font-size: clamp(72px, 7.5vw, 120px); }
+    .resultado .num { font-size: clamp(120px, 14vw, 208px); }
+    .marca h2 { font-size: clamp(56px, 6vw, 92px); }
+  }
+  @media (max-height: 620px) and (max-width: 939px) {
+    .textos { min-height: 200px; }
+    h1 { font-size: clamp(38px, 10.5vw, 64px); }
+    .bajada { margin-top: 10px; font-size: 15px; }
+    .acciones { margin-top: 14px; }
   }
 
-  section.block { padding-top: 88px; padding-bottom: 88px; border-top: 1px solid var(--linea); }
-  .head2 { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: end; margin-bottom: 48px; }
+  /* ---------- la hoja clara ---------- */
+  .hoja { position: relative; z-index: 2; background: var(--niebla); color: var(--tinta); border-radius: 28px 28px 0 0; margin-top: -28px; padding-bottom: 28px; }
+  .bloque { padding: clamp(64px, 9vw, 120px) 0 0; }
+  .hoja h2 { font-size: clamp(38px, 5.6vw, 68px); max-width: 14em; }
+  .entrada { margin-top: 18px; max-width: 34em; color: var(--gris); font-size: clamp(17px, 1.5vw, 19px); }
+  .nota { margin-top: 16px; color: var(--gris); font-size: 14px; }
 
-  /* hoja de resultados */
-  .sheet { width: 100%; border-collapse: collapse; }
-  .sheet th, .sheet td { text-align: left; vertical-align: top; padding: 20px 16px 20px 0; border-top: 1px solid var(--linea); }
-  .sheet tr:first-child th, .sheet tr:first-child td { border-top: 2px solid var(--tinta); }
-  .sheet th { font: 800 24px/1.1 var(--head); font-stretch: 72%; width: 26%; }
-  .sheet td { color: var(--gris); }
-  .sheet td.val { font: 800 24px/1.1 var(--head); font-stretch: 72%; color: var(--bosque); white-space: nowrap; text-align: right; padding-right: 0; width: 18%; font-variant-numeric: tabular-nums; }
-  .sheet td.val small { display: block; font: 500 13px/1.3 var(--body); color: var(--gris); margin-top: 6px; white-space: normal; }
-
-  /* entrenador y atleta */
-  .duo { display: grid; grid-template-columns: 1fr auto 1fr; gap: 0 36px; }
-  .duo ul { list-style: none; margin: 20px 0 0; padding: 0; }
-  .duo li { padding: 14px 0; border-top: 1px solid var(--linea); }
-  .duo li b { font-weight: 600; }
-  .flow { width: 2px; background: repeating-linear-gradient(var(--bosque) 0 10px, transparent 10px 18px); margin-top: 6px; }
-
-  /* pasos */
-  .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; counter-reset: s; }
-  .steps li { counter-increment: s; border-top: 2px solid var(--tinta); padding-top: 16px; }
-  .steps li::before { content: counter(s); display: block; font: 900 64px/1 var(--head); font-stretch: 64%; color: var(--bosque); margin-bottom: 14px; }
-  .steps h3 { margin-bottom: 8px; }
-  .steps p { color: var(--gris); font-size: 16px; }
-
-  /* ciencia */
-  .refs { columns: 2 380px; column-gap: 48px; margin: 0; padding: 0; list-style: none; }
-  .refs li { break-inside: avoid; padding: 14px 0; border-top: 1px solid var(--linea); font-size: 15px; color: var(--gris); }
-  .refs li b { display: block; color: var(--tinta); font-weight: 600; font-size: 16px; margin-bottom: 4px; }
-  .formula { font: 800 clamp(30px, 4vw, 44px)/1.1 var(--head); font-stretch: 72%; }
-
-  /* preguntas */
-  details { border-top: 1px solid var(--linea); padding: 18px 0; max-width: 780px; }
-  details:last-of-type { border-bottom: 1px solid var(--linea); }
-  summary { cursor: pointer; font: 800 22px/1.2 var(--head); font-stretch: 72%; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
-  summary::-webkit-details-marker { display: none; }
-  summary::after { content: '+'; font-weight: 600; color: var(--bosque); }
-  details[open] summary::after { content: '−'; }
-  details p { margin-top: 10px; color: var(--gris); max-width: 40em; }
-
-  /* cierre */
-  .end { background: var(--tinta); color: var(--niebla); padding: 96px 0 40px; }
-  .end h2 { font-size: clamp(44px, 7vw, 88px); font-stretch: 64%; max-width: 12em; }
-  .end .lead { color: #b9c6c0; margin-top: 18px; }
-  .end .btn { border-color: var(--menta); color: var(--tinta); background: var(--menta); margin-top: 32px; }
-  .end .btn:hover { background: var(--niebla); border-color: var(--niebla); }
-  .end footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 88px; padding-top: 24px; border-top: 1px solid #26302d; font-size: 14px; color: #8d9a95; }
-  .end footer svg { height: 26px; width: auto; }
-  .end a { color: var(--menta); }
-
-  @media (max-width: 860px) {
-    .hero, .head2 { grid-template-columns: 1fr; gap: 32px; }
-    .hero { padding-top: 16px; padding-bottom: 64px; }
-    .steps { grid-template-columns: 1fr 1fr; }
-    .duo { grid-template-columns: 1fr; gap: 40px; }
-    .flow { display: none; }
-    section.block { padding-top: 64px; padding-bottom: 64px; }
-    .sheet th { width: auto; }
-    .sheet tr { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; border-top: 1px solid var(--linea); padding: 16px 0; }
-    .sheet tr:first-child { border-top: 2px solid var(--tinta); }
-    .sheet th, .sheet td, .sheet tr:first-child th, .sheet tr:first-child td { border: 0; padding: 0; width: auto; }
-    .sheet td:not(.val) { grid-column: 1 / -1; grid-row: 2; margin-top: 6px; }
-    .sheet td.val { grid-column: 2; grid-row: 1; }
-    .sheet td.val small { display: none; }
+  .medidas { width: 100%; border-collapse: collapse; margin-top: clamp(28px, 4vw, 48px); }
+  .medidas tr { border-top: 1px solid var(--linea); }
+  .medidas tr:last-child { border-bottom: 1px solid var(--linea); }
+  .medidas th, .medidas td { text-align: left; vertical-align: top; padding: 22px 0; }
+  .medidas th { font: 850 clamp(24px, 2.6vw, 32px)/1 var(--head); font-stretch: 74%; width: 24%; padding-right: 20px; }
+  .medidas td { color: var(--gris); padding-right: 24px; }
+  .medidas .val { width: 26%; padding-right: 0; color: var(--tinta); text-align: right; white-space: nowrap; }
+  .medidas .val .num { display: block; font-size: clamp(30px, 3.4vw, 44px); color: var(--bosque); }
+  .medidas .val small { display: block; margin-top: 6px; color: var(--gris); font-size: 14px; white-space: normal; }
+  @media (max-width: 719px) {
+    .medidas, .medidas tbody, .medidas tr, .medidas th, .medidas td { display: block; width: auto; }
+    .medidas tr { padding: 20px 0; }
+    .medidas th, .medidas td { padding: 0; }
+    .medidas td { margin-top: 8px; }
+    .medidas .val { text-align: left; margin-top: 14px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .medidas .val small { margin-top: 0; white-space: nowrap; }
   }
-  @media (max-width: 520px) {
-    body { font-size: 16px; }
-    .wrap { padding: 0 18px; }
-    .steps { grid-template-columns: 1fr; }
-    .top svg { height: 28px; }
+
+  .capturas { display: flex; gap: 16px; margin-top: clamp(28px, 4vw, 48px); overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 22px 14px; scroll-padding: 0 22px; }
+  .capturas figure { flex: 0 0 min(68vw, 264px); min-width: 0; scroll-snap-align: start; }
+  .capturas img { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: 28px; border: 6px solid var(--tinta); background: var(--tinta); }
+  .capturas figcaption { margin-top: 12px; color: var(--gris); font-size: 15px; line-height: 1.4; }
+  @media (min-width: 1000px) {
+    .capturas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; overflow: visible; padding: 0; }
   }
+
+  .dos { display: grid; gap: 40px; margin-top: clamp(28px, 4vw, 48px); }
+  .dos h3 { font-size: clamp(26px, 2.6vw, 32px); }
+  .dos ul { list-style: none; padding: 0; margin-top: 14px; }
+  .dos li { padding: 14px 0; border-top: 1px solid var(--linea); color: var(--gris); }
+  .dos li:last-child { border-bottom: 1px solid var(--linea); }
+  .dos li b { color: var(--tinta); font-weight: 600; }
+  @media (min-width: 820px) { .dos { grid-template-columns: 1fr 1fr; gap: 64px; } }
+
+  .brinco { display: grid; gap: 8px; align-items: center; background: var(--tinta); color: var(--niebla); border-radius: 28px; padding: 28px 24px 32px; }
+  .brinco img { width: min(100%, 250px); height: auto; justify-self: center; }
+  .brinco h2 { font-size: clamp(38px, 5.6vw, 68px); }
+  .brinco p { margin-top: 14px; max-width: 28em; color: var(--humo); font-size: clamp(17px, 1.5vw, 19px); }
+  @media (min-width: 820px) { .brinco { grid-template-columns: 300px 1fr; gap: 40px; padding: 40px 56px; } }
+
+  .formula-grande { font: 850 clamp(40px, 8.6vw, 104px)/1 var(--head); font-stretch: 74%; letter-spacing: -.015em; color: var(--bosque); margin-top: clamp(28px, 4vw, 48px); white-space: nowrap; }
+  .fuentes { list-style: none; padding: 0; margin-top: 28px; display: grid; gap: 0; max-width: 56em; }
+  .fuentes li { padding: 16px 0; border-top: 1px solid var(--linea); color: var(--gris); font-size: 15px; }
+  .fuentes li:last-child { border-bottom: 1px solid var(--linea); }
+  .fuentes b { display: block; color: var(--tinta); font-weight: 600; font-size: 16px; margin-bottom: 2px; }
+
+  .pasos { list-style: none; padding: 0; margin-top: clamp(28px, 4vw, 48px); display: grid; gap: 28px; counter-reset: paso; }
+  .pasos li { counter-increment: paso; border-top: 2px solid var(--tinta); padding-top: 16px; }
+  .pasos li::before { content: counter(paso); display: block; font: 850 56px/1 var(--head); font-stretch: 74%; color: var(--bosque); }
+  .pasos h3 { font-size: 28px; margin-top: 10px; }
+  .pasos p { margin-top: 8px; color: var(--gris); }
+  @media (min-width: 820px) { .pasos { grid-template-columns: repeat(3, 1fr); gap: 40px; } }
+
+  /* ---------- cierre ---------- */
+  .cierre { position: relative; z-index: 2; background: var(--tinta); padding: clamp(72px, 10vw, 128px) 0 36px; }
+  .cierre h2 { font-size: clamp(44px, 8vw, 104px); max-width: 11em; }
+  .cierre .btn { margin-top: 28px; }
+  .pie { margin-top: clamp(64px, 9vw, 112px); padding-top: 22px; border-top: 1px solid var(--raya); display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; color: var(--humo); font-size: 15px; }
+  .pie svg { height: 26px; width: auto; display: block; }
+
+  @media (prefers-reduced-motion: reduce) { .btn, .js .huella, .js .et { transition: none; } }
 </style>
 </head>
 <body>
 
-<div class="wrap top">
-  <a href="./" aria-label="Ímpetu, abrir la app">
-    <svg viewBox="-20 14 880 246" role="img" aria-label="Ímpetu"><g fill="#178a56" transform="translate(-25.7 -0.5) scale(.95)"><rect x="27" y="123" width="26" height="88" rx="13"/><rect x="71" y="65" width="26" height="88" rx="13"/><rect x="115" y="46" width="26" height="88" rx="13"/><rect x="159" y="65" width="26" height="88" rx="13"/><rect x="203" y="123" width="26" height="88" rx="13"/></g><g transform="translate(244 0)"><g fill="none" stroke="#0c1010" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M20 111V189"/><path d="M15 75L35 47" stroke-width="19"/><path d="M68 111V189M68 140a25 25 0 0 1 50 0V189M118 140a25 25 0 0 1 50 0V189"/><path d="M216 111V238"/><circle cx="255" cy="150" r="39"/><path d="M338 150H416A39 39 0 1 0 406 176"/><path d="M464 74V172a18 18 0 0 0 18 18H494M446 111H492"/><path d="M536 111V164a25 25 0 0 0 50 0M586 111V189"/></g></g></svg>
-  </a>
-  <a class="btn" href="./">Abrir la app</a>
-</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="logo-impetu">
+      <g fill="#73e2a7" transform="translate(-25.7 -0.5) scale(.95)"><rect x="27" y="123" width="26" height="88" rx="13"/><rect x="71" y="65" width="26" height="88" rx="13"/><rect x="115" y="46" width="26" height="88" rx="13"/><rect x="159" y="65" width="26" height="88" rx="13"/><rect x="203" y="123" width="26" height="88" rx="13"/></g>
+      <g transform="translate(244 0)" fill="none" stroke="#f3f7f5" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M20 111V189"/><path d="M15 75L35 47" stroke-width="19"/><path d="M68 111V189M68 140a25 25 0 0 1 50 0V189M118 140a25 25 0 0 1 50 0V189"/><path d="M216 111V238"/><circle cx="255" cy="150" r="39"/><path d="M338 150H416A39 39 0 1 0 406 176"/><path d="M464 74V172a18 18 0 0 0 18 18H494M446 111H492"/><path d="M536 111V164a25 25 0 0 0 50 0M586 111V189"/></g>
+    </g>
+  </defs>
+</svg>
 
-<main>
-  <div class="wrap hero">
-    <div>
-      <h1>Mide el salto cuadro a cuadro.</h1>
-      <p class="lead">Graba con el teléfono, marca el cuadro del despegue y el del aterrizaje, y Ímpetu calcula la altura con el tiempo de vuelo. Lo mismo con el sprint, la fuerza y la carga de la semana, para ti o para todo tu equipo.</p>
-      <div class="acts"><a class="btn solid" href="./">Abrir Ímpetu</a><a class="btn" href="#empezar">Cómo instalarla</a></div>
+<header class="salto" id="salto">
+  <div class="fijo">
+    <div class="wrap barra">
+      <a class="logo" href="./" aria-label="Ímpetu, abrir la app"><svg viewBox="-20 14 880 246" role="img" aria-label="Ímpetu"><use href="#logo-impetu"/></svg></a>
+      <a class="btn" href="./">Abrir la app</a>
     </div>
 
-    <svg class="jump" viewBox="0 0 600 400" role="img" aria-labelledby="jt">
-      <title id="jt">Un salto CMJ en cinco cuadros: despegue en el cuadro 112, aterrizaje en el 241. 129 cuadros a 240 por segundo son 0,538 segundos de vuelo, que dan 35,4 centímetros.</title>
-      <path class="ghost" d="M53 300 Q 293 0 533 300"/>
-      <rect class="cap" x="40" y="200" width="26" height="100" rx="13"/>
-      <rect class="cap" x="160" y="125" width="26" height="100" rx="13"/>
-      <rect class="cap" x="280" y="100" width="26" height="100" rx="13"/>
-      <rect class="cap" x="400" y="125" width="26" height="100" rx="13"/>
-      <rect class="cap" x="520" y="200" width="26" height="100" rx="13"/>
-      <line class="ground" x1="0" y1="300" x2="600" y2="300"/>
-      <g class="tick"><line x1="53" y1="300" x2="53" y2="314"/><line x1="173" y1="300" x2="173" y2="308"/><line x1="293" y1="300" x2="293" y2="308"/><line x1="413" y1="300" x2="413" y2="308"/><line x1="533" y1="300" x2="533" y2="314"/></g>
-      <text class="labb" x="53" y="334" text-anchor="middle">Cuadro 112</text><text class="lab" x="53" y="352" text-anchor="middle">despegue</text>
-      <text class="labb" x="533" y="334" text-anchor="middle">Cuadro 241</text><text class="lab" x="533" y="352" text-anchor="middle">aterrizaje</text>
-      <g class="out">
-        <path class="brk" d="M53 372 V380 H533 V372"/>
-        <text class="lab" x="293" y="398" text-anchor="middle">129 cuadros a 240 por segundo = 0,538 s en el aire</text>
-        <text class="big" x="600" y="62" text-anchor="end">35,4<tspan class="unit" dx="6">cm</tspan></text>
-        <text class="lab" x="600" y="86" text-anchor="end">altura = g · t² / 8</text>
-      </g>
-    </svg>
-  </div>
+    <div class="wrap area">
+      <div class="textos">
+        <div class="capa" data-capa="a">
+          <h1>Mide el salto<br>cuadro a cuadro.</h1>
+          <p class="bajada">Graba con tu teléfono, marca el despegue y el aterrizaje, e Ímpetu calcula la altura con el tiempo de vuelo.</p>
+          <div class="acciones"><a class="btn lleno" href="./">Abrir Ímpetu</a><a class="btn" href="#mide">Ver qué mide</a></div>
+        </div>
 
-  <section class="block" aria-labelledby="mide">
-    <div class="wrap">
-      <div class="head2">
-        <h2 id="mide">Lo que puedes medir</h2>
-        <p class="lead">Todo sale del video o de datos que escribes tú. Cada resultado se guarda por atleta para ver si mejora de verdad o es ruido de la medición.</p>
+        <div class="capa" data-capa="b" aria-hidden="true">
+          <div class="lecturas">
+            <div class="lectura"><span>Cuadro</span><b class="num" id="n-cuadro">080</b></div>
+            <div class="lectura"><span>En el aire</span><b class="num"><span id="n-aire">0,000</span><small>s</small></b></div>
+          </div>
+          <p class="ritmo">Video a 240 cuadros por segundo</p>
+        </div>
+
+        <div class="capa resultado" data-capa="c">
+          <p class="cuenta">129 cuadros a 240 por segundo son 0,538 segundos en el aire.</p>
+          <b class="num"><span id="n-altura">35,4</span><small>cm</small></b>
+          <p class="formula">altura = g · t² / 8, en un salto de ejemplo</p>
+        </div>
+
+        <div class="capa marca" data-capa="d" aria-hidden="true">
+          <h2>Así mide Ímpetu.</h2>
+          <p>Con el teléfono que ya tienes, para ti o para todo tu equipo.</p>
+          <div class="acciones"><a class="btn lleno" href="./" tabindex="-1">Abrir Ímpetu</a></div>
+        </div>
       </div>
-      <table class="sheet">
-        <tr><th scope="row">Saltos</th><td>CMJ, SJ, drop jump y saltos repetidos. Altura, potencia, índice de fuerza reactiva y diferencia CMJ − SJ.</td><td class="val">35,4 cm<small>altura de un CMJ</small></td></tr>
-        <tr><th scope="row">Sprint</th><td>Tiempos parciales con el video y perfil del sprint: fuerza y velocidad máximas, potencia y cómo se reparte la aceleración.</td><td class="val">1,84 s<small>10 m desde parado</small></td></tr>
-        <tr><th scope="row">Fuerza y velocidad</th><td>Perfil fuerza-velocidad con saltos con carga, velocidad de la barra, 1RM estimado y cargas de cada serie según el 1RM.</td><td class="val">72,5 kg<small>80 % de un 1RM de 90 kg</small></td></tr>
-        <tr><th scope="row">Carga y bienestar</th><td>Minutos × esfuerzo percibido de cada sesión, cuestionario diario y relación entre la carga de la última semana y la del último mes.</td><td class="val">420 UA<small>60 min a esfuerzo 7</small></td></tr>
-        <tr><th scope="row">Valores por edad</th><td>Entre qué percentiles cae un chico o una chica de 6 a 18 años en salto horizontal, prensión manual y Course Navette, con tablas publicadas.</td><td class="val">P70–P80<small>salto horizontal, 14 años</small></td></tr>
-        <tr><th scope="row">Nutrición</th><td>Energía y proteína del día frente a lo que necesita el atleta, plan de comidas, hidratación y composición corporal.</td><td class="val">1,6 g/kg<small>proteína del día</small></td></tr>
+
+      <div class="escena">
+        <svg viewBox="0 0 600 400" role="img" aria-labelledby="t-salto">
+          <title id="t-salto">Un salto en cinco cuadros del video: despegue en el cuadro 112 y aterrizaje en el 241. Los cinco cuadros forman el logo de Ímpetu.</title>
+          <g id="piso">
+            <path class="arco" d="M140 265Q300 -15 460 265"/>
+            <g id="rayitas"></g>
+            <line class="suelo" x1="20" y1="345" x2="580" y2="345"/>
+            <g class="et ya" id="et-despegue"><line class="senal" x1="140" y1="345" x2="140" y2="359"/><text class="rot" x="140" y="375" text-anchor="middle">Cuadro 112</text><text class="rot2" x="140" y="398" text-anchor="middle">despegue</text></g>
+            <g class="et ya" id="et-aterrizaje"><line class="senal" x1="460" y1="345" x2="460" y2="359"/><text class="rot" x="460" y="375" text-anchor="middle">Cuadro 241</text><text class="rot2" x="460" y="398" text-anchor="middle">aterrizaje</text></g>
+          </g>
+          <g class="nombre" id="nombre" transform="translate(45 116) scale(.6) translate(244 0)"><g class="trazo"><path d="M20 111V189"/><path d="M15 75L35 47" stroke-width="19"/><path d="M68 111V189M68 140a25 25 0 0 1 50 0V189M118 140a25 25 0 0 1 50 0V189"/><path d="M216 111V238"/><circle cx="255" cy="150" r="39"/><path d="M338 150H416A39 39 0 1 0 406 176"/><path d="M464 74V172a18 18 0 0 0 18 18H494M446 111H492"/><path d="M536 111V164a25 25 0 0 0 50 0M586 111V189"/></g></g>
+          <g id="huellas">
+            <rect class="cuadro huella ya" x="116.36" y="185" width="47.27" height="160" rx="23.64"/>
+            <rect class="cuadro huella ya" x="196.36" y="80" width="47.27" height="160" rx="23.64"/>
+            <rect class="cuadro huella ya" x="276.36" y="45" width="47.27" height="160" rx="23.64"/>
+            <rect class="cuadro huella ya" x="356.36" y="80" width="47.27" height="160" rx="23.64"/>
+            <rect class="cuadro huella ya" x="436.36" y="185" width="47.27" height="160" rx="23.64"/>
+          </g>
+          <rect class="vivo" id="vivo" x="36.96" y="185" width="47.27" height="160" rx="23.64"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="pista" id="pista"><span>Baja para pasar el video</span></div>
+  </div>
+</header>
+
+<main class="hoja">
+  <section class="bloque" id="mide" aria-labelledby="h-mide">
+    <div class="wrap">
+      <h2 id="h-mide">Lo que mides con el teléfono</h2>
+      <p class="entrada">Todo sale del video, del GPS o de datos que escribes tú. Cada resultado se guarda por atleta, para ver si mejora de verdad.</p>
+      <table class="medidas">
+        <tr><th scope="row">Saltos</th><td>CMJ, SJ, drop jump y saltos repetidos con el video del teléfono: altura, potencia e índice de fuerza reactiva.</td><td class="val"><span class="num">35,4 cm</span><small>altura de un CMJ</small></td></tr>
+        <tr><th scope="row">Sprint</th><td>Tiempos parciales marcando cada distancia en el video, velocidad máxima y perfil fuerza-velocidad.</td><td class="val"><span class="num">1,84 s</span><small>10 m desde parado</small></td></tr>
+        <tr><th scope="row">Carreras con GPS</th><td>Carrera, bici o caminata: ruta en el mapa, ritmo, parciales por kilómetro, desnivel y mejores marcas.</td><td class="val"><span class="num">5:26 /km</span><small>ritmo en 6,26 km</small></td></tr>
+        <tr><th scope="row">Fuerza</th><td>1RM estimado, velocidad de la barra y las cargas de cada serie según tu 1RM.</td><td class="val"><span class="num">72 kg</span><small>80 % de un 1RM de 90 kg</small></td></tr>
+        <tr><th scope="row">Carga y bienestar</th><td>Minutos por esfuerzo de cada sesión, cuestionario diario y la carga de la semana frente a la del mes.</td><td class="val"><span class="num">420 UA</span><small>60 min a esfuerzo 7</small></td></tr>
+        <tr><th scope="row">Nutrición</th><td>Objetivo del día, registro de comidas, escáner de códigos de barras y recetas.</td><td class="val"><span class="num">1,6 g/kg</span><small>proteína del día</small></td></tr>
       </table>
+      <p class="nota">Los valores de la derecha son ejemplos.</p>
     </div>
   </section>
 
-  <section class="block" aria-labelledby="duo">
+  <section class="bloque" aria-labelledby="h-dentro">
     <div class="wrap">
-      <div class="head2">
-        <h2 id="duo">El entrenador planifica. El atleta lo ve en su teléfono.</h2>
-        <p class="lead">Cada uno usa su propia app. Lo que el atleta mide le llega al entrenador, y lo que el entrenador planifica le llega al atleta.</p>
+      <h2 id="h-dentro">La app por dentro</h2>
+      <p class="entrada">Cuatro pantallas de Ímpetu, con datos de ejemplo.</p>
+    </div>
+    <div class="wrap" style="padding:0">
+      <div class="capturas" tabindex="0" role="group" aria-label="Capturas de la app">
+        <figure><img src="presentacion/cap-salto.webp" width="540" height="960" loading="lazy" alt="Pantalla «Analiza tu salto»: video a 240 cuadros por segundo y salto CMJ."><figcaption>Eliges los cuadros por segundo del video y el tipo de salto.</figcaption></figure>
+        <figure><img src="presentacion/cap-gps.webp" width="540" height="960" loading="lazy" alt="Pantalla de una carrera con GPS: mapa de la ruta, 6,26 km, ritmo 5:26 por kilómetro y parciales."><figcaption>Una carrera con GPS: ruta, ritmo y parciales por kilómetro.</figcaption></figure>
+        <figure><img src="presentacion/cap-equipo.webp" width="540" height="960" loading="lazy" alt="Pantalla «Compara al equipo»: resumen de la semana con sesiones, carga, bienestar y mejor CMJ de cada atleta."><figcaption>El equipo lado a lado, semana por semana.</figcaption></figure>
+        <figure><img src="presentacion/cap-marcas.webp" width="540" height="960" loading="lazy" alt="Pantalla de mejores marcas en carrera y curvas de forma, fatiga y frescura."><figcaption>Mejores marcas, forma y fatiga.</figcaption></figure>
       </div>
-      <div class="duo">
+    </div>
+  </section>
+
+  <section class="bloque" aria-labelledby="h-duo">
+    <div class="wrap">
+      <h2 id="h-duo">El entrenador planifica. El atleta lo ve en su teléfono.</h2>
+      <p class="entrada">Cada uno usa su propia app. Lo que el atleta mide le llega al entrenador, y lo que el entrenador planifica le llega al atleta.</p>
+      <div class="dos">
         <div>
           <h3>Si entrenas a otros</h3>
           <ul>
-            <li><b>Varios equipos</b> por categoría o grupo, e invitación a cada atleta con un QR, un enlace o un código.</li>
-            <li><b>Planificador semanal</b> con tipo de sesión, minutos, esfuerzo y la rutina con sus cargas.</li>
-            <li><b>Comentarios</b> sobre un salto o un sprint concreto.</li>
-            <li><b>Resumen de la semana</b> por atleta, listo para compartir por WhatsApp.</li>
-            <li><b>Panel del equipo</b> con alertas de bienestar, carga y lesiones.</li>
+            <li><b>Varios clubes y equipos</b>, e invitación a cada atleta con un QR, un enlace o un código.</li>
+            <li><b>Plan de la semana</b> con el tipo de sesión, los minutos y la rutina con sus cargas.</li>
+            <li><b>Lo que mide cada atleta</b> te llega solo, y puedes comentarle un salto o un sprint.</li>
+            <li><b>Panel del equipo</b> con avisos de bienestar, carga y lesiones.</li>
           </ul>
         </div>
-        <div class="flow" aria-hidden="true"></div>
         <div>
           <h3>Si entrenas tú</h3>
           <ul>
-            <li><b>Plan del día</b> con la rutina y los kilos ya calculados para ti.</li>
-            <li><b>Marcar la sesión como hecha</b> con los minutos y el esfuerzo que sentiste.</li>
-            <li><b>Mensajes de tu entrenador</b> sobre tus saltos y sprints.</li>
-            <li><b>Un aviso cada día</b> a la hora que elijas, aunque la app esté cerrada.</li>
-            <li><b>Tu progreso</b> y tus marcas aunque no tengas entrenador.</li>
+            <li><b>Tu plan del día</b> con la rutina y los kilos ya calculados para ti.</li>
+            <li><b>Marcas la sesión como hecha</b> con los minutos y el esfuerzo que sentiste.</li>
+            <li><b>Comentarios de tu entrenador</b> sobre tus saltos y sprints.</li>
+            <li><b>Tu progreso y tus marcas</b>, también si entrenas por tu cuenta.</li>
           </ul>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="block" id="empezar" aria-labelledby="emp">
+  <section class="bloque" aria-labelledby="h-brinco">
     <div class="wrap">
-      <div class="head2">
-        <h2 id="emp">Cómo empezar</h2>
-        <p class="lead">Ímpetu funciona en el navegador del teléfono. No hace falta buscarla en una tienda de apps.</p>
+      <div class="brinco">
+        <img src="presentacion/brinco.svg" width="250" height="241" loading="lazy" alt="Brinco, un robot blanco con un resorte en vez de piernas, saluda con la mano.">
+        <div>
+          <h2 id="h-brinco">Él es Brinco.</h2>
+          <p>El robot de Ímpetu. Te saluda al entrar, te recuerda tu sesión aunque la app esté cerrada y te responde cuando le hablas.</p>
+        </div>
       </div>
-      <ol class="steps">
-        <li><h3>Ábrela</h3><p>Entra a la dirección de Ímpetu desde el teléfono con Chrome (Android) o Safari (iPhone).</p></li>
-        <li><h3>Instálala</h3><p>Android: menú ⋮ y «Instalar app». iPhone: botón Compartir y «Añadir a pantalla de inicio». Queda con su ícono, como cualquier app.</p></li>
-        <li><h3>Elige tu perfil</h3><p>Entrenador o atleta. Si tu entrenador te mandó una invitación, ábrela y quedas en su equipo.</p></li>
-        <li><h3>Guarda tus datos</h3><p>Entra con tu correo para tener una copia en la nube y recuperarla si cambias de teléfono.</p></li>
-      </ol>
     </div>
   </section>
 
-  <section class="block" aria-labelledby="cien">
+  <section class="bloque" aria-labelledby="h-ciencia">
     <div class="wrap">
-      <div class="head2">
-        <div>
-          <h2 id="cien">De dónde sale cada número</h2>
-          <p class="formula" style="margin-top:28px">altura = g · t² / 8</p>
-        </div>
-        <p class="lead">Las fórmulas de Ímpetu salen de estudios publicados, y la app los cita en su sección Ciencia: más de 80 artículos y libros. Donde una ayuda de la app no está validada, como la detección automática del salto, lo dice y te pide revisar las marcas a mano.</p>
-      </div>
-      <ul class="refs">
+      <h2 id="h-ciencia">De dónde sale cada número</h2>
+      <p class="entrada">Las fórmulas salen de estudios publicados, y la app te muestra la fuente de cada cálculo. Medir con la cámara es una estimación: Ímpetu te dice cómo mejorar la toma.</p>
+      <p class="formula-grande" aria-label="altura igual a g por t al cuadrado sobre ocho">altura = g · t² / 8</p>
+      <ul class="fuentes">
         <li><b>Altura del salto por video</b>Balsalobre-Fernández C, Glaister M, Lockey RA (2015). The validity and reliability of an iPhone app for measuring vertical jump performance. Journal of Sports Sciences, 33(15), 1574–1579.</li>
-        <li><b>Perfil fuerza-velocidad del salto</b>Samozino P, Morin JB, Hintzy F, Belli A (2008). A simple method for measuring force, velocity and power output during squat jump. Journal of Biomechanics, 41(14), 2940–2945.</li>
         <li><b>Perfil del sprint</b>Samozino P, Rabita G, Dorel S, et al. (2016). A simple method for measuring power, force, velocity properties, and mechanical effectiveness in sprint running. Scandinavian Journal of Medicine &amp; Science in Sports, 26(6), 648–658.</li>
         <li><b>Carga de entrenamiento</b>Foster C, Florhaug JA, Franklin J, et al. (2001). A new approach to monitoring exercise training. Journal of Strength and Conditioning Research, 15(1), 109–115.</li>
-        <li><b>Prensión manual por edad</b>Martínez-Torres J, Gallo-Villegas JA, Aguirre-Acevedo DC (2022). Normative values for handgrip strength in Colombian children and adolescents from 6 to 17 years of age. Jornal de Pediatria, 98(6).</li>
-        <li><b>Course Navette por edad</b>Ramírez-Vélez R, García-Hermoso A, et al. (2019). Cardiorespiratory fitness normative values in Latin-American adolescents: role of fatness parameters. IJERPH, 16(20), 3889.</li>
       </ul>
     </div>
   </section>
 
-  <section class="block" aria-labelledby="preg">
+  <section class="bloque" id="empezar" aria-labelledby="h-empezar">
     <div class="wrap">
-      <h2 id="preg" style="margin-bottom:32px">Preguntas</h2>
-      <details><summary>¿Qué teléfono necesito?</summary><p>Cualquiera con navegador actual. Para medir saltos y sprints sirve mejor una cámara que grabe en cámara lenta (120 o 240 cuadros por segundo): cuantos más cuadros, más precisa la altura.</p></details>
-      <details><summary>¿Funciona sin internet?</summary><p>Sí. Una vez abierta, la app guarda todo en el teléfono y puedes medir sin conexión. Solo necesitas internet para sincronizar con tu equipo o con tu cuenta.</p></details>
-      <details><summary>¿Dónde quedan mis datos?</summary><p>En tu teléfono. Si activas la sincronización, te unes a un equipo o entras con tu correo, se guarda además una copia en un servidor para pasarla a los otros teléfonos. Puedes exportar una copia de seguridad cuando quieras.</p></details>
-      <details><summary>¿Sirve en iPhone?</summary><p>Sí, desde Safari. Para recibir avisos con la app cerrada, el iPhone necesita iOS 16.4 o más y tener Ímpetu añadida a la pantalla de inicio.</p></details>
-      <details><summary>¿Cómo se une un atleta a mi equipo?</summary><p>En «Equipos» creas el equipo y tocas «Invitar»: el atleta escanea el QR, abre el enlace o escribe el código en su app. Desde ese momento lo que mida te llega a ti.</p></details>
+      <h2 id="h-empezar">Cómo empezar</h2>
+      <p class="entrada">Ímpetu funciona en el navegador del teléfono. No hace falta buscarla en una tienda de apps.</p>
+      <ol class="pasos">
+        <li><h3>Ábrela</h3><p>Entra a impetuapp.com desde el teléfono, con Chrome en Android o Safari en iPhone.</p></li>
+        <li><h3>Instálala</h3><p>En Android, menú ⋮ y «Instalar app». En iPhone, botón Compartir y «Añadir a pantalla de inicio».</p></li>
+        <li><h3>Elige tu perfil</h3><p>Entrenador o atleta. Si tu entrenador te invitó, abre su enlace y quedas en su equipo.</p></li>
+      </ol>
     </div>
   </section>
+  <div class="bloque" style="padding-top:clamp(56px,8vw,96px)"></div>
 </main>
 
-<div class="end">
+<footer class="cierre">
   <div class="wrap">
     <h2>Graba el próximo salto y mira cuánto subió.</h2>
-    <p class="lead">Abre Ímpetu en el teléfono y elige si entrenas a otros o te entrenas tú.</p>
-    <a class="btn" href="./">Abrir Ímpetu</a>
-    <footer>
-      <svg viewBox="-20 14 880 246" role="img" aria-label="Ímpetu"><g fill="#73e2a7" transform="translate(-25.7 -0.5) scale(.95)"><rect x="27" y="123" width="26" height="88" rx="13"/><rect x="71" y="65" width="26" height="88" rx="13"/><rect x="115" y="46" width="26" height="88" rx="13"/><rect x="159" y="65" width="26" height="88" rx="13"/><rect x="203" y="123" width="26" height="88" rx="13"/></g><g transform="translate(244 0)"><g fill="none" stroke="#f3f7f5" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M20 111V189"/><path d="M15 75L35 47" stroke-width="19"/><path d="M68 111V189M68 140a25 25 0 0 1 50 0V189M118 140a25 25 0 0 1 50 0V189"/><path d="M216 111V238"/><circle cx="255" cy="150" r="39"/><path d="M338 150H416A39 39 0 1 0 406 176"/><path d="M464 74V172a18 18 0 0 0 18 18H494M446 111H492"/><path d="M536 111V164a25 25 0 0 0 50 0M586 111V189"/></g></g></svg>
+    <a class="btn lleno" href="./">Abrir Ímpetu</a>
+    <div class="pie">
+      <svg viewBox="-20 14 880 246" role="img" aria-label="Ímpetu"><use href="#logo-impetu"/></svg>
       <span>Análisis del rendimiento para entrenadores y atletas.</span>
-    </footer>
+      <a href="privacidad.html">Privacidad</a>
+    </div>
   </div>
-</div>
+</footer>
 
+<script>
+(() => {
+  const raiz = document.documentElement;
+  const salto = document.getElementById('salto');
+  if (!salto || !window.requestAnimationFrame) return;
+  raiz.classList.add('js');
+
+  const calma = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const tramo = (v, a, b) => clamp((v - a) / (b - a));
+  const mezcla = (a, b, t) => a + (b - a) * t;
+  const suave = t => t * t * (3 - 2 * t);
+  const llega = t => 1 - (1 - t) ** 3;
+  const $ = id => document.getElementById(id);
+
+  // El video: cuadros 80 a 273. Despegue en el 112, aterrizaje en el 241. El eje horizontal es el tiempo.
+  const C0 = 80, CD = 112, CA = 241, C1 = 273, FPS = 240;
+  // La escena: las cinco huellas van cada 80 px y dibujan el logo a escala (26 × 88 cada 44, tope a 77).
+  const PASO = 80, X0 = 140, ANCHO = 47.27, ALTO = 160, SUELO = 345, TOPE = 140;
+
+  // Tramos del recorrido (0 a 1)
+  //  0,00–0,07  portada quieta          0,07–0,19  se agacha y llega al despegue
+  //  0,19–0,60  vuelo, cuadro a cuadro  0,60–0,66  aterriza y amortigua
+  //  0,67–0,80  la cuenta y la altura   0,80–0,93  las cinco huellas se vuelven el logo
+  const cuadroEn = p => p < .07 ? C0 : p < .19 ? mezcla(C0, CD, tramo(p, .07, .19)) : p < .60 ? mezcla(CD, CA, tramo(p, .19, .60)) : mezcla(CA, C1, tramo(p, .60, .66));
+
+  const capas = {}; document.querySelectorAll('.capa').forEach(c => capas[c.dataset.capa] = c);
+  const vivo = $('vivo'), huellas = [...document.querySelectorAll('.huella')], grupo = $('huellas'), piso = $('piso'), nombre = $('nombre');
+  const etD = $('et-despegue'), etA = $('et-aterrizaje'), nCuadro = $('n-cuadro'), nAire = $('n-aire'), nAltura = $('n-altura'), pista = $('pista');
+  const btnMarca = capas.d.querySelector('a');
+
+  // rayitas del suelo: una cada 8 cuadros, como la regla de un editor de video
+  const NS = 'http://www.w3.org/2000/svg', rayitas = $('rayitas');
+  for (let c = C0; c <= C1; c += 8) { if (c === CD) continue; const x = X0 + (c - CD) / (CA - CD) * 4 * PASO, l = document.createElementNS(NS, 'line'); l.setAttribute('class', 'rayita'); l.setAttribute('x1', x.toFixed(1)); l.setAttribute('x2', x.toFixed(1)); l.setAttribute('y1', SUELO); l.setAttribute('y2', SUELO + 7); rayitas.appendChild(l); }
+
+  const coma = (v, d) => v.toFixed(d).replace('.', ',');
+  const pon = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  const ve = (el, o) => { el.style.opacity = o.toFixed(3); el.style.visibility = o < .01 ? 'hidden' : 'visible'; };
+  const marca = (el, si) => { if (el.classList.contains('ya') !== si) el.classList.toggle('ya', si); };
+  const ancho = matchMedia('(min-width: 940px)');
+
+  function pinta(p) {
+    const c = cuadroEn(p);
+
+    // el atleta: una cápsula que se agacha, vuela en parábola y amortigua
+    const u = (c - CD) / (CA - CD), cx = X0 + u * 4 * PASO;
+    let sube = 0, ap = 0;
+    if (c < CD) ap = .3 * (c < 100 ? suave(tramo(c, 84, 100)) : 1 - llega(tramo(c, 100, CD)));
+    else if (c <= CA) sube = TOPE * 4 * u * (1 - u);
+    else ap = .22 * (c < 252 ? llega(tramo(c, CA, 252)) : 1 - suave(tramo(c, 252, 268)));
+    const h = ALTO * (1 - ap), w = ANCHO * (1 + ap * .5);
+    vivo.setAttribute('x', (cx - w / 2).toFixed(2)); vivo.setAttribute('y', (SUELO - sube - h).toFixed(2));
+    vivo.setAttribute('width', w.toFixed(2)); vivo.setAttribute('height', h.toFixed(2)); vivo.setAttribute('rx', (w / 2).toFixed(2));
+    vivo.style.opacity = (1 - tramo(p, .665, .71)).toFixed(3);
+
+    // las huellas quedan atrás, una cada cuarto de vuelo
+    huellas.forEach((r, i) => marca(r, c >= CD + i * (CA - CD) / 4 - .01));
+    marca(etD, c >= CD - .01); marca(etA, c >= CA - .01);
+
+    // lecturas
+    pon(nCuadro, String(Math.round(c)).padStart(3, '0'));
+    pon(nAire, coma(Math.round(clamp(c - CD, 0, CA - CD) / FPS * 1000 + 1e-6) / 1000, 3));
+    pon(nAltura, coma(35.4 * llega(tramo(p, .68, .765)), 1));
+
+    // capas de texto
+    const a = 1 - tramo(p, .085, .15), b = tramo(p, .13, .18) * (1 - tramo(p, .655, .69)), r = tramo(p, .675, .72) * (1 - tramo(p, .80, .835)), d = llega(tramo(p, .835, .90));
+    const centro = ancho.matches ? 'translateY(-50%) ' : '';
+    ve(capas.a, a); capas.a.style.transform = `${centro}translate3d(0, ${(-26 * (1 - a)).toFixed(1)}px, 0)`;
+    ve(capas.b, b); capas.b.style.transform = centro || 'none';
+    ve(capas.c, r); capas.c.style.transform = centro || 'none';
+    ve(capas.d, d); capas.d.style.transform = `${centro}translate3d(0, ${(18 * (1 - d)).toFixed(1)}px, 0)`;
+    capas.a.setAttribute('aria-hidden', a < .5); capas.d.setAttribute('aria-hidden', d < .5); btnMarca.tabIndex = d < .5 ? -1 : 0;
+    ve(pista, 1 - tramo(p, .01, .05));
+
+    // de las cinco huellas al logo
+    const t = suave(tramo(p, .815, .915)), k = mezcla(1, .3135, t);
+    grupo.setAttribute('transform', `translate(${(8.49 * t).toFixed(2)} ${(127.81 * t).toFixed(2)}) scale(${k.toFixed(4)})`);
+    huellas.forEach(r => r.style.fillOpacity = mezcla(.2, 1, tramo(p, .79, .83)).toFixed(3));
+    piso.style.opacity = (1 - tramo(p, .79, .83)).toFixed(3);
+    nombre.style.opacity = tramo(p, .875, .925).toFixed(3);
+  }
+
+  let meta = 0, ahora = -1;
+  function lee() { const r = salto.getBoundingClientRect(); meta = clamp(-r.top / Math.max(1, r.height - innerHeight)); return r; }
+  function vuelta() {
+    const r = lee();
+    if (r.bottom > -40 && r.top < innerHeight + 40) {
+      const sig = ahora < 0 || calma ? meta : Math.abs(meta - ahora) < .0004 ? meta : ahora + (meta - ahora) * .2;
+      if (sig !== ahora) { ahora = sig; pinta(ahora); }
+    }
+    requestAnimationFrame(vuelta);
+  }
+  lee(); ahora = meta; pinta(ahora);
+  requestAnimationFrame(vuelta);
+  ancho.addEventListener?.('change', () => pinta(ahora));
+})();
+</script>
 </body>
 </html>
