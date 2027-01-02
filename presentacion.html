@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ímpetu: mide el salto cuadro a cuadro</title>
-<meta name="description" content="Ímpetu mide saltos y sprints con el video del teléfono, cuadro a cuadro, graba carreras con GPS y conecta al entrenador con sus atletas.">
-<meta name="theme-color" content="#0c1010">
+<meta name="description" content="Ímpetu mide saltos y sprints con el video del teléfono, lleva tu gimnasio, tus carreras con GPS y tu nutrición, y conecta al entrenador con sus atletas.">
+<meta name="theme-color" content="#070b0b">
 <meta property="og:title" content="Ímpetu: mide el salto cuadro a cuadro">
-<meta property="og:description" content="Saltos, sprints y carreras con GPS medidos con el teléfono, para entrenadores y atletas. Funciona en el navegador, sin tienda de apps.">
+<meta property="og:description" content="Saltos, sprints, gimnasio, carreras con GPS y nutrición con el teléfono, para entrenadores y atletas. Funciona en el navegador, sin tienda de apps.">
 <meta property="og:image" content="https://impetuapp.com/icon-512.png">
 <meta property="og:type" content="website">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -17,181 +17,354 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600&display=swap">
 <style>
-  html, body { background: #0c1010; }
+  html, body { background: #070b0b; }
   :root {
-    --tinta: #0c1010; --niebla: #f3f7f5; --menta: #73e2a7; --bosque: #178a56;
-    --humo: #9fb0aa; --gris: #56625e; --linea: #d5dfda; --raya: #25302d;
+    --tinta: #070b0b; --panel: #0e1514; --panel2: #121b19; --raya: #1d2927; --raya2: #2b3a37;
+    --niebla: #f3f7f5; --humo: #9fb0aa; --menta: #73e2a7; --cian: #62dcf5;
+    --luz: linear-gradient(90deg, var(--menta), var(--cian));
     --head: 'Archivo', 'Arial Narrow', system-ui, sans-serif;
     --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --sale: cubic-bezier(.16, 1, .3, 1);
+    --sale: cubic-bezier(.16, 1, .3, 1); --rebote: cubic-bezier(.34, 1.56, .64, 1);
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
   body { margin: 0; color: var(--niebla); font: 400 17px/1.55 var(--body); letter-spacing: -.01em; overflow-x: clip; }
   h1, h2, h3, p, ul, ol, figure { margin: 0; }
+  img { max-width: 100%; }
   h1, h2, h3, .num { font-family: var(--head); font-stretch: 74%; font-weight: 850; line-height: .98; letter-spacing: -.015em; }
   .num { font-variant-numeric: tabular-nums; }
+  .tec { font: 600 12px/1 var(--head); font-stretch: 118%; letter-spacing: .09em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
   a { color: inherit; }
   :focus-visible { outline: 3px solid var(--menta); outline-offset: 3px; border-radius: 6px; }
-  .hoja :focus-visible { outline-color: var(--bosque); }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 22px; }
+  .brillo { background: var(--luz); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
-  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 999px;
-    font: 600 16px/1 var(--body); text-decoration: none; border: 2px solid currentColor; transition: background .2s, color .2s, border-color .2s; }
-  .btn.lleno { background: var(--menta); border-color: var(--menta); color: var(--tinta); }
-  .btn.lleno:hover { background: var(--niebla); border-color: var(--niebla); }
-  .btn:not(.lleno):hover { background: var(--niebla); border-color: var(--niebla); color: var(--tinta); }
+  .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 999px;
+    font: 600 16px/1 var(--body); text-decoration: none; border: 1.5px solid var(--raya2); color: var(--niebla); background: rgba(14, 21, 20, .6); transition: background .2s, color .2s, border-color .2s, box-shadow .25s; }
+  .btn:hover { border-color: var(--menta); box-shadow: 0 0 0 4px rgba(115, 226, 167, .12); }
+  .btn.lleno { background: var(--menta); border-color: var(--menta); color: #06120c; box-shadow: 0 0 28px rgba(115, 226, 167, .28); }
+  .btn.lleno:hover { background: var(--niebla); border-color: var(--niebla); box-shadow: 0 0 34px rgba(243, 247, 245, .3); }
+
+  /* línea de avance de la página */
+  .avance { position: fixed; z-index: 50; left: 0; top: 0; height: 3px; width: 100%; background: var(--luz); transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; }
+  html:not(.js) .avance { display: none; }
+
+  /* rejilla de fondo */
+  .rejilla { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(var(--raya) 1px, transparent 1px), linear-gradient(90deg, var(--raya) 1px, transparent 1px); background-size: 56px 56px; opacity: .55;
+    -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 20%, transparent 78%); mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 20%, transparent 78%); }
 
   /* ---------- el salto: un escenario fijo que el scroll recorre cuadro a cuadro ---------- */
   .salto { position: relative; }
-  .fijo { display: flex; flex-direction: column; min-height: 100svh; }
-  .js .salto { height: 520svh; }
+  .fijo { position: relative; display: flex; flex-direction: column; min-height: 100svh; }
+  .js .salto { height: 540svh; }
   .js .fijo { position: sticky; top: 0; height: 100svh; min-height: 0; overflow: hidden; }
 
-  .barra { display: flex; align-items: center; justify-content: space-between; padding-top: 16px; padding-bottom: 12px; width: 100%; }
+  .barra { position: relative; display: flex; align-items: center; justify-content: space-between; padding-top: 16px; padding-bottom: 12px; width: 100%; }
   .barra .logo svg { height: 30px; width: auto; display: block; }
   .barra .btn { min-height: 40px; padding: 0 16px; font-size: 15px; }
 
-  .area { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; }
-  .textos { position: relative; flex: 0 0 auto; min-height: 250px; }
-  .capa { padding-top: 10px; }
+  .area { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; }
+  .textos { position: relative; flex: 0 0 auto; min-height: 262px; }
+  .capa { padding-top: 8px; }
   .js .capa { position: absolute; inset: 0 0 auto 0; will-change: opacity, transform; }
   .js .capa[data-capa="b"], .js .capa[data-capa="c"], .js .capa[data-capa="d"] { opacity: 0; visibility: hidden; }
   html:not(.js) .capa[data-capa="b"], html:not(.js) .capa[data-capa="d"] { display: none; }
 
   h1 { font-size: clamp(44px, 12.4vw, 104px); }
-  .bajada { margin-top: 16px; max-width: 30em; color: var(--humo); font-size: clamp(16px, 1.5vw, 19px); }
-  .acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .bajada { margin-top: 14px; max-width: 31em; color: var(--humo); font-size: clamp(16px, 1.5vw, 19px); }
+  .acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 
   .lecturas { display: flex; gap: clamp(22px, 5vw, 56px); align-items: flex-end; }
-  .lectura { display: flex; flex-direction: column; gap: 6px; }
-  .lectura > span { color: var(--humo); font-size: 15px; }
+  .lectura { display: flex; flex-direction: column; gap: 8px; }
+  .lectura > span { color: var(--menta); }
   .lectura .num { font-size: clamp(54px, 15vw, 112px); line-height: .9; }
   .lectura .num small { font-size: .36em; font-weight: 700; margin-left: .18em; color: var(--humo); }
   .ritmo { margin-top: 14px; color: var(--humo); font-size: 15px; }
 
   .resultado .cuenta { color: var(--humo); font-size: clamp(16px, 1.5vw, 19px); max-width: 24em; }
-  .resultado .num { display: block; margin-top: 10px; font-size: clamp(84px, 24vw, 176px); line-height: .86; color: var(--menta); }
+  .resultado .num { display: inline-block; margin-top: 10px; font-size: clamp(84px, 24vw, 176px); line-height: .86; background: var(--luz); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 26px rgba(115, 226, 167, .25)); }
   .resultado .num small { font-size: .3em; font-weight: 750; margin-left: .14em; }
   .resultado .formula { margin-top: 12px; color: var(--humo); font-size: 15px; }
 
   .marca h2 { font-size: clamp(40px, 10vw, 84px); }
   .marca p { margin-top: 14px; max-width: 26em; color: var(--humo); font-size: clamp(16px, 1.5vw, 19px); }
 
-  .escena { flex: 1; min-height: 0; display: flex; align-items: flex-end; padding-bottom: clamp(10px, 3svh, 34px); }
-  .escena svg { display: block; width: 100%; height: 100%; max-height: 100%; overflow: visible; }
+  .escena { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding-bottom: clamp(10px, 3svh, 30px); }
+  .visor { position: relative; width: 100%; max-height: 100%; aspect-ratio: 600 / 420; border-radius: 20px; overflow: hidden; border: 1px solid var(--raya2); background: #0a100f; box-shadow: 0 0 0 1px rgba(115, 226, 167, .05), 0 30px 80px rgba(0, 0, 0, .5); }
+  .visor > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.08) brightness(.5); will-change: opacity, transform; }
+  .visor .tinte { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7, 11, 11, .2), rgba(7, 11, 11, .72)), linear-gradient(120deg, rgba(115, 226, 167, .2), rgba(98, 220, 245, .14)); mix-blend-mode: normal; }
+  .visor .lineas { position: absolute; inset: 0; background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 4px); pointer-events: none; }
+  .visor svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .visor .esq { position: absolute; width: 22px; height: 22px; border: 2px solid var(--menta); opacity: .9; }
+  .visor .esq.a { left: 12px; top: 12px; border-right: 0; border-bottom: 0; border-radius: 6px 0 0 0; }
+  .visor .esq.b { right: 12px; top: 12px; border-left: 0; border-bottom: 0; border-radius: 0 6px 0 0; }
+  .visor .esq.c { left: 12px; bottom: 12px; border-right: 0; border-top: 0; border-radius: 0 0 0 6px; }
+  .visor .esq.d { right: 12px; bottom: 12px; border-left: 0; border-top: 0; border-radius: 0 0 6px 0; }
+  .visor .dato { position: absolute; top: 18px; color: var(--niebla); display: flex; align-items: center; gap: 8px; }
+  .visor .dato.izq { left: 44px; } .visor .dato.der { right: 44px; color: var(--humo); }
+  .visor .rec { width: 9px; height: 9px; border-radius: 50%; background: #ff5a5a; animation: parpadea 1.2s steps(2, jump-none) infinite; }
+  @keyframes parpadea { 50% { opacity: .15; } }
+
   .suelo { stroke: var(--humo); stroke-width: 1.5; }
-  .rayita { stroke: var(--raya); stroke-width: 1.5; }
+  .rayita { stroke: var(--raya2); stroke-width: 1.5; }
   .senal { stroke: var(--menta); stroke-width: 2; }
   .rot { font: 600 24px var(--body); fill: var(--niebla); }
   .rot2 { font: 400 21px var(--body); fill: var(--humo); }
-  .arco { fill: none; stroke: var(--raya); stroke-width: 2; stroke-dasharray: 2 9; stroke-linecap: round; }
+  .arco { fill: none; stroke: var(--raya2); stroke-width: 2; stroke-dasharray: 2 9; stroke-linecap: round; }
+  .estela { fill: none; stroke: url(#g-luz); stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(115, 226, 167, .7)); }
+  .onda { fill: none; stroke: var(--menta); stroke-width: 2; }
   .cuadro { fill: var(--menta); }
-  .vivo { fill: var(--niebla); }
+  .vivo { fill: var(--niebla); filter: drop-shadow(0 0 10px rgba(243, 247, 245, .55)); }
   .trazo { fill: none; stroke: var(--niebla); stroke-width: 22; stroke-linecap: round; stroke-linejoin: round; }
   .js .huella, .js .et { opacity: 0; transition: opacity .25s var(--sale); }
   .js .huella.ya, .js .et.ya { opacity: 1; }
   .js .nombre { opacity: 0; }
-  html:not(.js) .vivo, html:not(.js) .nombre { display: none; }
+  html:not(.js) .vivo, html:not(.js) .nombre, html:not(.js) .estela, html:not(.js) .onda { display: none; }
 
-  .pista { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; pointer-events: none; }
-  .pista span { color: var(--humo); font-size: 14px; background: var(--tinta); padding: 4px 12px; border-radius: 999px; }
+  .pista { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; pointer-events: none; }
+  .pista span { color: var(--humo); font-size: 14px; background: rgba(7, 11, 11, .8); padding: 4px 12px; border-radius: 999px; }
+  .pista i { display: inline-block; width: 7px; height: 7px; margin-left: 8px; border-right: 2px solid var(--menta); border-bottom: 2px solid var(--menta); transform: rotate(45deg) translateY(-3px); animation: baja 1.4s var(--sale) infinite; }
+  @keyframes baja { 0% { opacity: 0; transform: rotate(45deg) translate(-4px, -7px); } 60% { opacity: 1; } 100% { opacity: 0; transform: rotate(45deg) translate(2px, -1px); } }
   html:not(.js) .pista { display: none; }
-  html:not(.js) .fijo { padding-bottom: 56px; }
+  html:not(.js) .fijo { padding-bottom: 40px; }
 
   @media (min-width: 940px) {
-    .area { flex-direction: row; align-items: center; gap: 40px; }
-    .textos { flex: 0 0 46%; min-height: 420px; }
+    .area { flex-direction: row; align-items: center; gap: 44px; }
+    .textos { flex: 0 0 43%; min-height: 420px; }
     .js .capa { inset: 50% 0 auto 0; }
-    .escena { align-self: stretch; align-items: center; padding-bottom: 0; }
-    .escena svg { max-height: min(78svh, 620px); }
-    .rot { font-size: 16px; } .rot2 { font-size: 15px; }
-    h1 { font-size: clamp(46px, 5.3vw, 68px); }
+    .escena { align-self: stretch; padding-bottom: 0; }
+    .visor { max-height: min(76svh, 600px); }
+    h1 { font-size: clamp(46px, 5.1vw, 66px); }
     .lectura .num { font-size: clamp(72px, 7.5vw, 120px); }
-    .resultado .num { font-size: clamp(120px, 14vw, 208px); }
+    .resultado .num { font-size: clamp(120px, 13.5vw, 200px); }
     .marca h2 { font-size: clamp(56px, 6vw, 92px); }
+    .rot { font-size: 16px; } .rot2 { font-size: 15px; }
   }
-  @media (max-height: 620px) and (max-width: 939px) {
-    .textos { min-height: 200px; }
-    h1 { font-size: clamp(38px, 10.5vw, 64px); }
+  @media (max-height: 640px) and (max-width: 939px) {
+    .textos { min-height: 204px; }
+    h1 { font-size: clamp(36px, 10.5vw, 60px); }
     .bajada { margin-top: 10px; font-size: 15px; }
-    .acciones { margin-top: 14px; }
+    .acciones { margin-top: 12px; }
+    .js .capa[data-capa="a"] .btn:not(.lleno) { display: none; }
   }
 
-  /* ---------- la hoja clara ---------- */
-  .hoja { position: relative; z-index: 2; background: var(--niebla); color: var(--tinta); border-radius: 28px 28px 0 0; margin-top: -28px; padding-bottom: 28px; }
-  .bloque { padding: clamp(64px, 9vw, 120px) 0 0; }
-  .hoja h2 { font-size: clamp(38px, 5.6vw, 68px); max-width: 14em; }
-  .entrada { margin-top: 18px; max-width: 34em; color: var(--gris); font-size: clamp(17px, 1.5vw, 19px); }
-  .nota { margin-top: 16px; color: var(--gris); font-size: 14px; }
+  /* ---------- cinta de palabras ---------- */
+  .cinta { position: relative; z-index: 2; padding: 26px 0; border-top: 1px solid var(--raya); border-bottom: 1px solid var(--raya); background: var(--tinta); overflow: hidden; }
+  .cinta .fila { display: flex; gap: 0; white-space: nowrap; will-change: transform; }
+  .cinta .fila span { font: 850 clamp(44px, 9vw, 112px)/1 var(--head); font-stretch: 74%; letter-spacing: -.01em; padding-right: .28em; display: inline-flex; align-items: center; gap: .28em; }
+  .cinta .fila span::after { content: ""; width: .16em; height: .56em; border-radius: 99px; background: var(--menta); box-shadow: 0 0 16px rgba(115, 226, 167, .6); }
+  .cinta .fila.hueca span { color: transparent; -webkit-text-stroke: 1.5px rgba(243, 247, 245, .3); }
+  .cinta .fila.hueca span::after { background: var(--cian); box-shadow: 0 0 16px rgba(98, 220, 245, .55); }
+  .cinta .fila + .fila { margin-top: 6px; }
 
-  .medidas { width: 100%; border-collapse: collapse; margin-top: clamp(28px, 4vw, 48px); }
-  .medidas tr { border-top: 1px solid var(--linea); }
-  .medidas tr:last-child { border-bottom: 1px solid var(--linea); }
-  .medidas th, .medidas td { text-align: left; vertical-align: top; padding: 22px 0; }
-  .medidas th { font: 850 clamp(24px, 2.6vw, 32px)/1 var(--head); font-stretch: 74%; width: 24%; padding-right: 20px; }
-  .medidas td { color: var(--gris); padding-right: 24px; }
-  .medidas .val { width: 26%; padding-right: 0; color: var(--tinta); text-align: right; white-space: nowrap; }
-  .medidas .val .num { display: block; font-size: clamp(30px, 3.4vw, 44px); color: var(--bosque); }
-  .medidas .val small { display: block; margin-top: 6px; color: var(--gris); font-size: 14px; white-space: normal; }
-  @media (max-width: 719px) {
-    .medidas, .medidas tbody, .medidas tr, .medidas th, .medidas td { display: block; width: auto; }
-    .medidas tr { padding: 20px 0; }
-    .medidas th, .medidas td { padding: 0; }
-    .medidas td { margin-top: 8px; }
-    .medidas .val { text-align: left; margin-top: 14px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-    .medidas .val small { margin-top: 0; white-space: nowrap; }
-  }
+  /* ---------- bloques ---------- */
+  .bloque { position: relative; padding: clamp(72px, 10vw, 132px) 0 0; }
+  .bloque h2 { font-size: clamp(38px, 5.8vw, 72px); max-width: 13em; }
+  .entrada { margin-top: 18px; max-width: 34em; color: var(--humo); font-size: clamp(17px, 1.5vw, 19px); }
+  .nota { margin-top: 16px; color: var(--humo); font-size: 14px; }
 
+  /* aparecer: barrido de luz sobre fotos y subida de bloques (solo con JS) */
+  .js .sube { opacity: 0; transform: translate3d(0, 26px, 0); transition: opacity .7s var(--sale), transform .7s var(--sale); transition-delay: calc(var(--i, 0) * 80ms); }
+  .js .sube.visto { opacity: 1; transform: none; }
+  .foto { position: relative; overflow: hidden; border-radius: 20px; background: var(--panel); border: 1px solid var(--raya); }
+  .foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .js .foto img { clip-path: inset(0 100% 0 0); transition: clip-path .95s var(--sale); transition-delay: calc(var(--i, 0) * 90ms); }
+  .js .foto.visto img { clip-path: inset(0 0 0 0); }
+  .js .foto::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 3px; background: var(--menta); box-shadow: 0 0 22px 4px rgba(115, 226, 167, .7); opacity: 0; }
+  .js .foto.visto::after { animation: barrido .95s var(--sale) both; animation-delay: calc(var(--i, 0) * 90ms); }
+  @keyframes barrido { 0% { left: 0; opacity: 1; } 85% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+  .etq { position: absolute; left: 12px; bottom: 12px; padding: 7px 10px; border-radius: 6px; background: rgba(7, 11, 11, .78); border: 1px solid var(--raya2); color: var(--niebla); }
+  .etq b { color: var(--menta); font-weight: 600; }
+
+  /* ---------- carrete de disciplinas (pasa de lado al bajar) ---------- */
+  .carrete { position: relative; }
+  .carrete-fijo { padding: clamp(72px, 10vw, 132px) 0 0; }
+  .js .carrete-fijo { position: sticky; top: 0; height: 100svh; padding: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: clamp(14px, 3svh, 30px); }
+  .carrete-cab { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; width: 100%; }
+  .carrete-cab h2 { font-size: clamp(34px, 5.4vw, 64px); max-width: 12em; }
+  .carrete-cab .cuenta { color: var(--humo); white-space: nowrap; font: 850 clamp(22px, 3vw, 34px)/1 var(--head); font-stretch: 74%; font-variant-numeric: tabular-nums; }
+  .carrete-cab .cuenta b { color: var(--menta); }
+  html:not(.js) .carrete-cab .cuenta { display: none; }
+  .pista-h { display: flex; gap: 18px; padding: 0 max(22px, calc((100vw - 1160px) / 2 + 22px)); will-change: transform; margin-top: 28px; }
+  .js .pista-h { margin-top: 0; }
+  html:not(.js) .pista-h { overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 14px; }
+  .panel { position: relative; flex: 0 0 min(84vw, 560px); height: min(58svh, 540px); min-height: 340px; border-radius: 24px; overflow: hidden; border: 1px solid var(--raya2); background: var(--panel); scroll-snap-align: center; }
+  .panel img { position: absolute; top: 0; bottom: 0; left: -8%; width: 116%; max-width: none; height: 100%; object-fit: cover; will-change: transform; }
+  .panel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7, 11, 11, 0) 34%, rgba(7, 11, 11, .55) 60%, rgba(7, 11, 11, .94) 100%); }
+  .panel .cont { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: 22px; }
+  .panel h3 { font-size: clamp(34px, 4.6vw, 52px); }
+  .panel p { margin-top: 8px; color: #c9d5d0; max-width: 26em; font-size: 16px; line-height: 1.45; }
+  .panel .tec { position: absolute; z-index: 1; top: 16px; left: 16px; padding: 7px 10px; border-radius: 6px; background: rgba(7, 11, 11, .74); border: 1px solid var(--raya2); }
+  .panel .tec b { color: var(--menta); font-weight: 600; }
+  .panel .nro { position: absolute; z-index: 1; top: 12px; right: 16px; font: 850 44px/1 var(--head); font-stretch: 74%; color: transparent; -webkit-text-stroke: 1.5px rgba(243, 247, 245, .55); }
+  .carrete-pie { display: flex; align-items: center; gap: 16px; width: 100%; }
+  .carrete-barra { flex: 1; height: 3px; border-radius: 9px; background: var(--raya); overflow: hidden; }
+  .carrete-barra i { display: block; height: 100%; width: 100%; background: var(--luz); transform-origin: 0 50%; transform: scaleX(.08); }
+  .carrete-pie span { color: var(--humo); font-size: 14px; }
+  html:not(.js) .carrete-barra { display: none; }
+
+  /* ---------- tarjetas con datos que se dibujan ---------- */
+  .datos { display: grid; gap: 16px; margin-top: clamp(28px, 4vw, 48px); }
+  .tarjeta { position: relative; border-radius: 24px; border: 1px solid var(--raya); background: linear-gradient(180deg, var(--panel2), var(--panel)); padding: 22px; overflow: hidden; min-height: 250px; display: flex; flex-direction: column; }
+  .tarjeta::before { content: ""; position: absolute; left: 22px; right: 22px; top: 0; height: 1px; background: var(--luz); opacity: .7; }
+  .tarjeta h3 { font-size: 28px; }
+  .tarjeta .sub { margin-top: 6px; color: var(--humo); font-size: 15px; max-width: 28em; }
+  .tarjeta .valor { margin-top: auto; padding-top: 18px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .tarjeta .valor .num { font-size: clamp(44px, 6vw, 64px); color: var(--menta); }
+  .tarjeta .valor > span { color: var(--humo); font-size: 14px; }
+  .tarjeta .dib { margin-top: 18px; }
+  .tarjeta svg { display: block; width: 100%; height: auto; overflow: visible; }
+  @media (min-width: 820px) { .datos { grid-template-columns: repeat(2, 1fr); gap: 20px; } .tarjeta { padding: 28px; } }
+
+  .carril { stroke: var(--raya2); stroke-width: 2; }
+  .marca-m { stroke: var(--humo); stroke-width: 2; }
+  .txt-s { font: 500 13px var(--body); fill: var(--humo); }
+  .corredor { fill: var(--niebla); filter: drop-shadow(0 0 8px rgba(243, 247, 245, .6)); }
+  .rastro { stroke: url(#g-luz2); stroke-width: 4; stroke-linecap: round; }
+  .ruta-base { fill: none; stroke: var(--raya2); stroke-width: 3; }
+  .ruta { fill: none; stroke: url(#g-luz2); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; filter: drop-shadow(0 0 6px rgba(115, 226, 167, .6)); }
+  .js .ruta { stroke-dashoffset: 1; }
+  .js .visto .ruta { animation: dibuja 2.6s cubic-bezier(.65, 0, .35, 1) .15s forwards; }
+  @keyframes dibuja { to { stroke-dashoffset: 0; } }
+  .km { fill: var(--niebla); }
+  .js .km { opacity: 0; transform: scale(.2); transform-box: fill-box; transform-origin: center; }
+  .js .visto .km { animation: punto .5s var(--rebote) forwards; animation-delay: calc(.3s + var(--i) * .38s); }
+  @keyframes punto { to { opacity: 1; transform: none; } }
+  .barra-c { fill: var(--raya2); transform-box: fill-box; transform-origin: 50% 100%; }
+  .barra-c.hoy { fill: url(#g-luz3); }
+  .js .barra-c { transform: scaleY(.04); }
+  .js .visto .barra-c { animation: crece .9s var(--sale) forwards; animation-delay: calc(.1s + var(--i) * .07s); }
+  @keyframes crece { to { transform: none; } }
+  .anillo-b { fill: none; stroke: var(--raya2); stroke-width: 12; }
+  .anillo { fill: none; stroke: url(#g-luz2); stroke-width: 12; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: .28; transform: rotate(-90deg); transform-box: fill-box; transform-origin: center; }
+  .js .anillo { stroke-dashoffset: 1; }
+  .js .visto .anillo { animation: llena 1.5s var(--sale) .2s forwards; }
+  @keyframes llena { to { stroke-dashoffset: .28; } }
+  .nutri { display: grid; grid-template-columns: 116px 1fr; gap: 18px; align-items: center; margin-top: 18px; }
+  .nutri .plato { border-radius: 16px; overflow: hidden; border: 1px solid var(--raya); aspect-ratio: 4 / 3; }
+  .nutri .plato img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+  /* ---------- capturas en abanico ---------- */
   .capturas { display: flex; gap: 16px; margin-top: clamp(28px, 4vw, 48px); overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 22px 14px; scroll-padding: 0 22px; }
   .capturas figure { flex: 0 0 min(68vw, 264px); min-width: 0; scroll-snap-align: start; }
-  .capturas img { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: 28px; border: 6px solid var(--tinta); background: var(--tinta); }
-  .capturas figcaption { margin-top: 12px; color: var(--gris); font-size: 15px; line-height: 1.4; }
+  .capturas .tel { border-radius: 30px; border: 1px solid var(--raya2); padding: 6px; background: #050807; box-shadow: 0 24px 60px rgba(0, 0, 0, .55), 0 0 0 1px rgba(115, 226, 167, .06); will-change: transform; }
+  .capturas img { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: 24px; }
+  .capturas figcaption { margin-top: 12px; color: var(--humo); font-size: 15px; line-height: 1.4; }
   @media (min-width: 1000px) {
-    .capturas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; overflow: visible; padding: 0; }
+    .capturas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; overflow: visible; padding: 0; perspective: 1400px; }
   }
 
-  .dos { display: grid; gap: 40px; margin-top: clamp(28px, 4vw, 48px); }
+  /* ---------- entrenador y atleta ---------- */
+  .enlace { margin-top: clamp(28px, 4vw, 48px); border: 1px solid var(--raya); border-radius: 24px; background: var(--panel); padding: 18px 18px 10px; }
+  .enlace svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .nodo { fill: #0a100f; stroke: var(--menta); stroke-width: 2; }
+  .nodo-t { font: 850 22px var(--head); font-stretch: 74%; fill: var(--niebla); }
+  .hilo { stroke: var(--raya2); stroke-width: 2; stroke-dasharray: 3 7; }
+  .pulso { fill: var(--menta); filter: drop-shadow(0 0 6px rgba(115, 226, 167, .9)); }
+  .pulso.v { fill: var(--cian); filter: drop-shadow(0 0 6px rgba(98, 220, 245, .9)); }
+  .js .pulso { animation: viaja 2.6s linear infinite; animation-delay: calc(var(--i) * -.87s); }
+  .js .pulso.v { animation-name: vuelve; }
+  @keyframes viaja { from { transform: translateX(0); opacity: 0; } 12%, 88% { opacity: 1; } to { transform: translateX(-296px); opacity: 0; } }
+  @keyframes vuelve { from { transform: translateX(0); opacity: 0; } 12%, 88% { opacity: 1; } to { transform: translateX(296px); opacity: 0; } }
+  .dos { display: grid; gap: 40px; margin-top: 36px; }
   .dos h3 { font-size: clamp(26px, 2.6vw, 32px); }
   .dos ul { list-style: none; padding: 0; margin-top: 14px; }
-  .dos li { padding: 14px 0; border-top: 1px solid var(--linea); color: var(--gris); }
-  .dos li:last-child { border-bottom: 1px solid var(--linea); }
-  .dos li b { color: var(--tinta); font-weight: 600; }
+  .dos li { padding: 14px 0; border-top: 1px solid var(--raya); color: var(--humo); }
+  .dos li:last-child { border-bottom: 1px solid var(--raya); }
+  .dos li b { color: var(--niebla); font-weight: 600; }
   @media (min-width: 820px) { .dos { grid-template-columns: 1fr 1fr; gap: 64px; } }
 
-  .brinco { display: grid; gap: 8px; align-items: center; background: var(--tinta); color: var(--niebla); border-radius: 28px; padding: 28px 24px 32px; }
-  .brinco img { width: min(100%, 250px); height: auto; justify-self: center; }
-  .brinco h2 { font-size: clamp(38px, 5.6vw, 68px); }
+  /* ---------- mosaico de fotos ---------- */
+  .mosaico { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: clamp(28px, 4vw, 48px); }
+  .mosaico .col { display: grid; gap: 12px; align-content: start; will-change: transform; }
+  .mosaico .col:nth-child(3) { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); }
+  .mosaico .foto { aspect-ratio: 4 / 3; }
+  .mosaico .col:nth-child(2) { padding-top: 34px; }
+  .mosaico .etq { font-size: 11px; left: 8px; bottom: 8px; padding: 6px 8px; }
+  .mosaico .col:nth-child(3) .etq { display: none; }
+  @media (min-width: 820px) {
+    .mosaico { grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .mosaico .col { gap: 18px; }
+    .mosaico .col:nth-child(3) { grid-column: auto; grid-template-columns: none; padding-top: 18px; }
+    .mosaico .col:nth-child(2) { padding-top: 70px; }
+    .mosaico .etq { font-size: 12px; left: 12px; bottom: 12px; }
+    .mosaico .col:nth-child(3) .etq { display: block; }
+  }
+
+  /* ---------- Brinco ---------- */
+  .brinco { position: relative; display: grid; gap: 8px; align-items: center; border: 1px solid var(--raya); background: radial-gradient(ellipse 60% 80% at 22% 50%, rgba(115, 226, 167, .12), transparent 70%), var(--panel); border-radius: 28px; padding: 28px 24px 32px; overflow: hidden; }
+  .brinco .fig { position: relative; justify-self: center; width: min(100%, 250px); aspect-ratio: 1; display: grid; place-items: center; }
+  .brinco .orbita { position: absolute; inset: 4%; border-radius: 50%; border: 1.5px dashed var(--raya2); animation: gira 18s linear infinite; }
+  .brinco .orbita::after { content: ""; position: absolute; top: -5px; left: 50%; width: 10px; height: 10px; border-radius: 50%; background: var(--cian); box-shadow: 0 0 14px rgba(98, 220, 245, .9); }
+  .brinco img { position: relative; width: 92%; height: auto; transform-origin: 50% 96%; animation: brinca 1.7s cubic-bezier(.45, 0, .55, 1) infinite; }
+  .brinco .sombra { position: absolute; bottom: 3%; left: 30%; right: 30%; height: 10px; border-radius: 50%; background: rgba(0, 0, 0, .55); filter: blur(4px); animation: sombra 1.7s cubic-bezier(.45, 0, .55, 1) infinite; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  @keyframes brinca { 0%, 100% { transform: translateY(0) scale(1.03, .95); } 18% { transform: translateY(-4px) scale(.98, 1.04); } 50% { transform: translateY(-20px) scale(1, 1); } 82% { transform: translateY(-4px) scale(.99, 1.03); } }
+  @keyframes sombra { 0%, 100% { transform: scaleX(1.1); opacity: .9; } 50% { transform: scaleX(.7); opacity: .5; } }
+  .brinco h2 { font-size: clamp(38px, 5.8vw, 72px); }
   .brinco p { margin-top: 14px; max-width: 28em; color: var(--humo); font-size: clamp(17px, 1.5vw, 19px); }
-  @media (min-width: 820px) { .brinco { grid-template-columns: 300px 1fr; gap: 40px; padding: 40px 56px; } }
+  @media (min-width: 820px) { .brinco { grid-template-columns: 300px 1fr; gap: 44px; padding: 44px 56px; } }
 
-  .formula-grande { font: 850 clamp(40px, 8.6vw, 104px)/1 var(--head); font-stretch: 74%; letter-spacing: -.015em; color: var(--bosque); margin-top: clamp(28px, 4vw, 48px); white-space: nowrap; }
-  .fuentes { list-style: none; padding: 0; margin-top: 28px; display: grid; gap: 0; max-width: 56em; }
-  .fuentes li { padding: 16px 0; border-top: 1px solid var(--linea); color: var(--gris); font-size: 15px; }
-  .fuentes li:last-child { border-bottom: 1px solid var(--linea); }
-  .fuentes b { display: block; color: var(--tinta); font-weight: 600; font-size: 16px; margin-bottom: 2px; }
+  /* ---------- ciencia ---------- */
+  .formula-grande { display: inline-block; font: 850 clamp(40px, 8.6vw, 104px)/1.05 var(--head); font-stretch: 74%; letter-spacing: -.015em; margin-top: clamp(28px, 4vw, 48px); white-space: nowrap; background: var(--luz); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .formula-caja { margin-top: clamp(28px, 4vw, 48px); }
+  .formula-caja .formula-grande { margin-top: 0; }
+  .js .formula-caja .formula-grande { clip-path: inset(0 100% 0 0); transition: clip-path 1.5s cubic-bezier(.65, 0, .35, 1) .1s; }
+  .js .formula-caja.visto .formula-grande { clip-path: inset(0 -2% 0 0); }
+  .fuentes { list-style: none; padding: 0; margin-top: 28px; display: grid; max-width: 56em; }
+  .fuentes li { padding: 16px 0; border-top: 1px solid var(--raya); color: var(--humo); font-size: 15px; }
+  .fuentes li:last-child { border-bottom: 1px solid var(--raya); }
+  .fuentes b { display: block; color: var(--niebla); font-weight: 600; font-size: 16px; margin-bottom: 2px; }
 
-  .pasos { list-style: none; padding: 0; margin-top: clamp(28px, 4vw, 48px); display: grid; gap: 28px; counter-reset: paso; }
-  .pasos li { counter-increment: paso; border-top: 2px solid var(--tinta); padding-top: 16px; }
-  .pasos li::before { content: counter(paso); display: block; font: 850 56px/1 var(--head); font-stretch: 74%; color: var(--bosque); }
+  /* ---------- pasos ---------- */
+  .pasos { position: relative; list-style: none; padding: 0; margin-top: clamp(28px, 4vw, 48px); display: grid; gap: 28px; counter-reset: paso; }
+  .pasos li { position: relative; counter-increment: paso; padding-top: 18px; }
+  .pasos li::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--raya2); }
+  .pasos li i { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--luz); transform-origin: 0 50%; box-shadow: 0 0 12px rgba(115, 226, 167, .6); z-index: 1; }
+  .js .pasos li i { transform: scaleX(0); transition: transform .9s var(--sale); transition-delay: calc(var(--i) * .35s); }
+  .js .pasos.visto li i { transform: none; }
+  .pasos li::before { content: counter(paso); display: block; font: 850 64px/1 var(--head); font-stretch: 74%; color: transparent; -webkit-text-stroke: 1.5px var(--menta); }
   .pasos h3 { font-size: 28px; margin-top: 10px; }
-  .pasos p { margin-top: 8px; color: var(--gris); }
+  .pasos p { margin-top: 8px; color: var(--humo); }
   @media (min-width: 820px) { .pasos { grid-template-columns: repeat(3, 1fr); gap: 40px; } }
 
   /* ---------- cierre ---------- */
-  .cierre { position: relative; z-index: 2; background: var(--tinta); padding: clamp(72px, 10vw, 128px) 0 36px; }
+  .cierre { position: relative; margin-top: clamp(80px, 11vw, 140px); padding: clamp(72px, 10vw, 128px) 0 36px; border-top: 1px solid var(--raya); overflow: hidden; }
+  .cierre .wrap { position: relative; }
   .cierre h2 { font-size: clamp(44px, 8vw, 104px); max-width: 11em; }
   .cierre .btn { margin-top: 28px; }
-  .pie { margin-top: clamp(64px, 9vw, 112px); padding-top: 22px; border-top: 1px solid var(--raya); display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; color: var(--humo); font-size: 15px; }
-  .pie svg { height: 26px; width: auto; display: block; }
+  .cierre .btn.lleno { animation: late 2.4s ease-in-out infinite; }
+  @keyframes late { 0%, 100% { box-shadow: 0 0 24px rgba(115, 226, 167, .25); } 50% { box-shadow: 0 0 46px rgba(115, 226, 167, .55); } }
+  .firma { margin-top: clamp(56px, 8vw, 96px); }
+  .firma svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .firma .caps rect { fill: var(--menta); transform-box: fill-box; transform-origin: 50% 100%; }
+  .firma .letras path, .firma .letras circle { fill: none; stroke: var(--niebla); stroke-width: 22; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+  .js .firma .caps rect { transform: scaleY(0); transition: transform .8s var(--rebote); transition-delay: calc(var(--i) * .09s); }
+  .js .firma.visto .caps rect { transform: none; }
+  .js .firma .letras path, .js .firma .letras circle { stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 1.1s cubic-bezier(.65, 0, .35, 1), opacity .2s; transition-delay: calc(.45s + var(--i) * .13s); }
+  .js .firma.visto .letras path, .js .firma.visto .letras circle { stroke-dashoffset: 0; opacity: 1; }
+  .pie { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--raya); display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: center; justify-content: space-between; color: var(--humo); font-size: 14px; }
 
-  @media (prefers-reduced-motion: reduce) { .btn, .js .huella, .js .et { transition: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .js .sube { opacity: 1; transform: none; }
+    .js .foto img, .js .formula-caja .formula-grande { clip-path: none; }
+    .js .ruta { stroke-dashoffset: 0; } .js .km { opacity: 1; transform: none; } .js .barra-c { transform: none; } .js .anillo { stroke-dashoffset: .28; }
+    .js .pasos li i { transform: none; } .js .firma .caps rect { transform: none; } .js .firma .letras path, .js .firma .letras circle { stroke-dashoffset: 0; opacity: 1; }
+    .js .pulso { opacity: 1; }
+  }
 </style>
 </head>
 <body>
 
+<div class="avance" id="avance" aria-hidden="true"></div>
+
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
+    <linearGradient id="g-luz" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#73e2a7"/><stop offset="1" stop-color="#62dcf5"/></linearGradient>
+    <linearGradient id="g-luz2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#73e2a7"/><stop offset="1" stop-color="#62dcf5"/></linearGradient>
+    <linearGradient id="g-luz3" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#73e2a7"/><stop offset="1" stop-color="#62dcf5"/></linearGradient>
     <g id="logo-impetu">
       <g fill="#73e2a7" transform="translate(-25.7 -0.5) scale(.95)"><rect x="27" y="123" width="26" height="88" rx="13"/><rect x="71" y="65" width="26" height="88" rx="13"/><rect x="115" y="46" width="26" height="88" rx="13"/><rect x="159" y="65" width="26" height="88" rx="13"/><rect x="203" y="123" width="26" height="88" rx="13"/></g>
       <g transform="translate(244 0)" fill="none" stroke="#f3f7f5" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M20 111V189"/><path d="M15 75L35 47" stroke-width="19"/><path d="M68 111V189M68 140a25 25 0 0 1 50 0V189M118 140a25 25 0 0 1 50 0V189"/><path d="M216 111V238"/><circle cx="255" cy="150" r="39"/><path d="M338 150H416A39 39 0 1 0 406 176"/><path d="M464 74V172a18 18 0 0 0 18 18H494M446 111H492"/><path d="M536 111V164a25 25 0 0 0 50 0M586 111V189"/></g>
@@ -201,6 +374,7 @@
 
 <header class="salto" id="salto">
   <div class="fijo">
+    <div class="rejilla" aria-hidden="true"></div>
     <div class="wrap barra">
       <a class="logo" href="./" aria-label="Ímpetu, abrir la app"><svg viewBox="-20 14 880 246" role="img" aria-label="Ímpetu"><use href="#logo-impetu"/></svg></a>
       <a class="btn" href="./">Abrir la app</a>
@@ -210,14 +384,14 @@
       <div class="textos">
         <div class="capa" data-capa="a">
           <h1>Mide el salto<br>cuadro a cuadro.</h1>
-          <p class="bajada">Graba con tu teléfono, marca el despegue y el aterrizaje, e Ímpetu calcula la altura con el tiempo de vuelo.</p>
-          <div class="acciones"><a class="btn lleno" href="./">Abrir Ímpetu</a><a class="btn" href="#mide">Ver qué mide</a></div>
+          <p class="bajada">Graba con tu teléfono e Ímpetu calcula la altura con el tiempo de vuelo. Y sigue con el sprint, el gimnasio, las carreras y lo que comes.</p>
+          <div class="acciones"><a class="btn lleno" href="./">Abrir Ímpetu</a><a class="btn" href="#disciplinas">Ver todo lo que hace</a></div>
         </div>
 
         <div class="capa" data-capa="b" aria-hidden="true">
           <div class="lecturas">
-            <div class="lectura"><span>Cuadro</span><b class="num" id="n-cuadro">080</b></div>
-            <div class="lectura"><span>En el aire</span><b class="num"><span id="n-aire">0,000</span><small>s</small></b></div>
+            <div class="lectura"><span class="tec">Cuadro</span><b class="num" id="n-cuadro">080</b></div>
+            <div class="lectura"><span class="tec">En el aire</span><b class="num"><span id="n-aire">0,000</span><small>s</small></b></div>
           </div>
           <p class="ritmo">Video a 240 cuadros por segundo</p>
         </div>
@@ -229,77 +403,190 @@
         </div>
 
         <div class="capa marca" data-capa="d" aria-hidden="true">
-          <h2>Así mide Ímpetu.</h2>
+          <h2>Así mide <span class="brillo">Ímpetu</span>.</h2>
           <p>Con el teléfono que ya tienes, para ti o para todo tu equipo.</p>
           <div class="acciones"><a class="btn lleno" href="./" tabindex="-1">Abrir Ímpetu</a></div>
         </div>
       </div>
 
       <div class="escena">
-        <svg viewBox="0 0 600 400" role="img" aria-labelledby="t-salto">
-          <title id="t-salto">Un salto en cinco cuadros del video: despegue en el cuadro 112 y aterrizaje en el 241. Los cinco cuadros forman el logo de Ímpetu.</title>
-          <g id="piso">
-            <path class="arco" d="M140 265Q300 -15 460 265"/>
-            <g id="rayitas"></g>
-            <line class="suelo" x1="20" y1="345" x2="580" y2="345"/>
-            <g class="et ya" id="et-despegue"><line class="senal" x1="140" y1="345" x2="140" y2="359"/><text class="rot" x="140" y="375" text-anchor="middle">Cuadro 112</text><text class="rot2" x="140" y="398" text-anchor="middle">despegue</text></g>
-            <g class="et ya" id="et-aterrizaje"><line class="senal" x1="460" y1="345" x2="460" y2="359"/><text class="rot" x="460" y="375" text-anchor="middle">Cuadro 241</text><text class="rot2" x="460" y="398" text-anchor="middle">aterrizaje</text></g>
-          </g>
-          <g class="nombre" id="nombre" transform="translate(45 116) scale(.6) translate(244 0)"><g class="trazo"><path d="M20 111V189"/><path d="M15 75L35 47" stroke-width="19"/><path d="M68 111V189M68 140a25 25 0 0 1 50 0V189M118 140a25 25 0 0 1 50 0V189"/><path d="M216 111V238"/><circle cx="255" cy="150" r="39"/><path d="M338 150H416A39 39 0 1 0 406 176"/><path d="M464 74V172a18 18 0 0 0 18 18H494M446 111H492"/><path d="M536 111V164a25 25 0 0 0 50 0M586 111V189"/></g></g>
-          <g id="huellas">
-            <rect class="cuadro huella ya" x="116.36" y="185" width="47.27" height="160" rx="23.64"/>
-            <rect class="cuadro huella ya" x="196.36" y="80" width="47.27" height="160" rx="23.64"/>
-            <rect class="cuadro huella ya" x="276.36" y="45" width="47.27" height="160" rx="23.64"/>
-            <rect class="cuadro huella ya" x="356.36" y="80" width="47.27" height="160" rx="23.64"/>
-            <rect class="cuadro huella ya" x="436.36" y="185" width="47.27" height="160" rx="23.64"/>
-          </g>
-          <rect class="vivo" id="vivo" x="36.96" y="185" width="47.27" height="160" rx="23.64"/>
-        </svg>
+        <div class="visor" id="visor">
+          <img id="visor-foto" src="presentacion/salto-secuencia.webp" width="800" height="600" alt="" fetchpriority="high">
+          <div class="tinte" id="visor-tinte"></div>
+          <div class="lineas"></div>
+          <svg viewBox="0 0 600 420" role="img" aria-labelledby="t-salto">
+            <title id="t-salto">Un salto en cinco cuadros del video: despegue en el cuadro 112 y aterrizaje en el 241. Los cinco cuadros forman el logo de Ímpetu.</title>
+            <g id="piso">
+              <path class="arco" d="M140 265Q300 -15 460 265"/>
+              <g id="rayitas"></g>
+              <line class="suelo" x1="20" y1="345" x2="580" y2="345"/>
+              <g class="et ya" id="et-despegue"><line class="senal" x1="140" y1="345" x2="140" y2="359"/><text class="rot" x="140" y="380" text-anchor="middle">Cuadro 112</text><text class="rot2" x="140" y="403" text-anchor="middle">despegue</text></g>
+              <g class="et ya" id="et-aterrizaje"><line class="senal" x1="460" y1="345" x2="460" y2="359"/><text class="rot" x="460" y="380" text-anchor="middle">Cuadro 241</text><text class="rot2" x="460" y="403" text-anchor="middle">aterrizaje</text></g>
+              <ellipse class="onda" id="onda-d" cx="140" cy="345" rx="0" ry="0"/>
+              <ellipse class="onda" id="onda-a" cx="460" cy="345" rx="0" ry="0"/>
+              <path class="estela" id="estela" d="M140 265Q300 -15 460 265" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+            </g>
+            <g class="nombre" id="nombre" transform="translate(45 126) scale(.6) translate(244 0)"><g class="trazo"><path d="M20 111V189"/><path d="M15 75L35 47" stroke-width="19"/><path d="M68 111V189M68 140a25 25 0 0 1 50 0V189M118 140a25 25 0 0 1 50 0V189"/><path d="M216 111V238"/><circle cx="255" cy="150" r="39"/><path d="M338 150H416A39 39 0 1 0 406 176"/><path d="M464 74V172a18 18 0 0 0 18 18H494M446 111H492"/><path d="M536 111V164a25 25 0 0 0 50 0M586 111V189"/></g></g>
+            <g id="huellas">
+              <rect class="cuadro huella ya" x="116.36" y="185" width="47.27" height="160" rx="23.64"/>
+              <rect class="cuadro huella ya" x="196.36" y="80" width="47.27" height="160" rx="23.64"/>
+              <rect class="cuadro huella ya" x="276.36" y="45" width="47.27" height="160" rx="23.64"/>
+              <rect class="cuadro huella ya" x="356.36" y="80" width="47.27" height="160" rx="23.64"/>
+              <rect class="cuadro huella ya" x="436.36" y="185" width="47.27" height="160" rx="23.64"/>
+            </g>
+            <rect class="vivo" id="vivo" x="36.96" y="185" width="47.27" height="160" rx="23.64"/>
+          </svg>
+          <i class="esq a"></i><i class="esq b"></i><i class="esq c"></i><i class="esq d"></i>
+          <div class="dato izq tec" id="visor-rec" aria-hidden="true"><i class="rec"></i><span id="n-tiempo">00:00,333</span></div>
+          <div class="dato der tec" aria-hidden="true">240 c/s</div>
+        </div>
       </div>
     </div>
 
-    <div class="pista" id="pista"><span>Baja para pasar el video</span></div>
+    <div class="pista" id="pista"><span>Baja para pasar el video<i></i></span></div>
   </div>
 </header>
 
-<main class="hoja">
+<div class="cinta" id="cinta" aria-hidden="true">
+  <div class="fila"><span>Salto</span><span>Sprint</span><span>Fuerza</span><span>Carrera</span><span>Nutrición</span><span>Recuperación</span><span>Salto</span><span>Sprint</span><span>Fuerza</span><span>Carrera</span><span>Nutrición</span><span>Recuperación</span></div>
+  <div class="fila hueca"><span>Gimnasio</span><span>Pista</span><span>Cancha</span><span>Equipo</span><span>Técnica</span><span>Bienestar</span><span>Gimnasio</span><span>Pista</span><span>Cancha</span><span>Equipo</span><span>Técnica</span><span>Bienestar</span></div>
+</div>
+
+<main>
+  <section class="carrete" id="disciplinas" aria-labelledby="h-disc">
+    <div class="carrete-fijo">
+      <div class="wrap carrete-cab">
+        <h2 id="h-disc">Pista, gimnasio, cancha y cocina.</h2>
+        <p class="cuenta" aria-hidden="true"><b id="c-n">01</b> / 06</p>
+      </div>
+      <div class="pista-h" id="pista-h">
+        <article class="panel">
+          <img src="presentacion/velocidad.webp" width="800" height="600" alt="Un atleta sale a toda velocidad en una pista de atletismo.">
+          <span class="tec">10 m <b>1,84 s</b></span><span class="nro" aria-hidden="true">01</span>
+          <div class="cont"><h3>Velocidad</h3><p>Sprint con parciales, velocidad máxima y perfil fuerza-velocidad, marcando cada distancia en el video.</p></div>
+        </article>
+        <article class="panel">
+          <img src="presentacion/saltos.webp" width="800" height="600" loading="lazy" alt="Un atleta salta con los pies juntos sobre un cajón en una pista cubierta.">
+          <span class="tec">CMJ <b>35,4 cm</b></span><span class="nro" aria-hidden="true">02</span>
+          <div class="cont"><h3>Saltos</h3><p>CMJ, SJ, drop jump y saltos repetidos: altura, potencia e índice de fuerza reactiva.</p></div>
+        </article>
+        <article class="panel">
+          <img src="presentacion/gimnasio.webp" width="800" height="600" loading="lazy" alt="Un atleta hace una sentadilla con barra en un gimnasio.">
+          <span class="tec">80 % de 90 kg <b>72 kg</b></span><span class="nro" aria-hidden="true">03</span>
+          <div class="cont"><h3>Gimnasio</h3><p>Registro de series, 1RM estimado, velocidad de la barra y calculadora de discos.</p></div>
+        </article>
+        <article class="panel">
+          <img src="presentacion/deporte.webp" width="800" height="600" loading="lazy" alt="Cinco patinadores de velocidad ruedan en fila por una pista.">
+          <span class="tec">Tu deporte</span><span class="nro" aria-hidden="true">04</span>
+          <div class="cont"><h3>Deporte</h3><p>Lecciones de técnica de tu deporte, para practicarlas paso a paso, solo o con tu equipo.</p></div>
+        </article>
+        <article class="panel">
+          <img src="presentacion/nutricion.webp" width="800" height="600" loading="lazy" alt="Un plato con pollo a la plancha, arroz, ensalada y aguacate.">
+          <span class="tec">Proteína <b>1,6 g/kg</b></span><span class="nro" aria-hidden="true">05</span>
+          <div class="cont"><h3>Nutrición</h3><p>Objetivo del día, plan de comidas, recetas y escáner de códigos de barras.</p></div>
+        </article>
+        <article class="panel">
+          <img src="presentacion/recuperacion.webp" width="800" height="600" loading="lazy" alt="Un atleta se masajea la pierna con un rodillo de espuma en el gimnasio.">
+          <span class="tec"><b>29</b> métodos</span><span class="nro" aria-hidden="true">06</span>
+          <div class="cont"><h3>Recuperación</h3><p>Qué hacer después de entrenar o de una lesión: cómo se hace, cuánto y qué dice la evidencia.</p></div>
+        </article>
+      </div>
+      <div class="wrap carrete-pie">
+        <div class="carrete-barra" aria-hidden="true"><i id="c-barra"></i></div>
+        <span>Las cifras son ejemplos.</span>
+      </div>
+    </div>
+  </section>
+
   <section class="bloque" id="mide" aria-labelledby="h-mide">
     <div class="wrap">
-      <h2 id="h-mide">Lo que mides con el teléfono</h2>
-      <p class="entrada">Todo sale del video, del GPS o de datos que escribes tú. Cada resultado se guarda por atleta, para ver si mejora de verdad.</p>
-      <table class="medidas">
-        <tr><th scope="row">Saltos</th><td>CMJ, SJ, drop jump y saltos repetidos con el video del teléfono: altura, potencia e índice de fuerza reactiva.</td><td class="val"><span class="num">35,4 cm</span><small>altura de un CMJ</small></td></tr>
-        <tr><th scope="row">Sprint</th><td>Tiempos parciales marcando cada distancia en el video, velocidad máxima y perfil fuerza-velocidad.</td><td class="val"><span class="num">1,84 s</span><small>10 m desde parado</small></td></tr>
-        <tr><th scope="row">Carreras con GPS</th><td>Carrera, bici o caminata: ruta en el mapa, ritmo, parciales por kilómetro, desnivel y mejores marcas.</td><td class="val"><span class="num">5:26 /km</span><small>ritmo en 6,26 km</small></td></tr>
-        <tr><th scope="row">Fuerza</th><td>1RM estimado, velocidad de la barra y las cargas de cada serie según tu 1RM.</td><td class="val"><span class="num">72 kg</span><small>80 % de un 1RM de 90 kg</small></td></tr>
-        <tr><th scope="row">Carga y bienestar</th><td>Minutos por esfuerzo de cada sesión, cuestionario diario y la carga de la semana frente a la del mes.</td><td class="val"><span class="num">420 UA</span><small>60 min a esfuerzo 7</small></td></tr>
-        <tr><th scope="row">Nutrición</th><td>Objetivo del día, registro de comidas, escáner de códigos de barras y recetas.</td><td class="val"><span class="num">1,6 g/kg</span><small>proteína del día</small></td></tr>
-      </table>
-      <p class="nota">Los valores de la derecha son ejemplos.</p>
+      <h2 id="h-mide" class="sube">Cada sesión deja un número.</h2>
+      <p class="entrada sube" style="--i:1">Todo sale del video, del GPS o de datos que escribes tú. Cada resultado se guarda por atleta, para ver si mejora de verdad.</p>
+      <div class="datos">
+        <article class="tarjeta sube mira" id="t-sprint">
+          <h3>Sprint</h3>
+          <p class="sub">Este punto tarda lo mismo que el sprint del ejemplo: 10 metros desde parado.</p>
+          <div class="dib">
+            <svg viewBox="0 0 520 86" role="img" aria-label="Un punto recorre un carril de 10 metros en 1,84 segundos.">
+              <line class="carril" x1="20" y1="44" x2="500" y2="44"/>
+              <line class="rastro" id="sp-rastro" x1="20" y1="44" x2="20" y2="44"/>
+              <line class="marca-m" x1="20" y1="30" x2="20" y2="58"/><line class="marca-m" x1="260" y1="36" x2="260" y2="52"/><line class="marca-m" x1="500" y1="30" x2="500" y2="58"/>
+              <text class="txt-s" x="20" y="78" text-anchor="middle">0 m</text><text class="txt-s" x="260" y="78" text-anchor="middle">5 m</text><text class="txt-s" x="500" y="78" text-anchor="middle">10 m</text>
+              <rect class="corredor" id="sp-punto" x="13" y="26" width="14" height="36" rx="7"/>
+            </svg>
+          </div>
+          <div class="valor"><b class="num"><span id="sp-t">1,84</span> s</b><span>10 m desde parado</span></div>
+        </article>
+
+        <article class="tarjeta sube mira" style="--i:1">
+          <h3>Carreras con GPS</h3>
+          <p class="sub">Carrera, bici o caminata: ruta en el mapa, ritmo, parciales por kilómetro y desnivel.</p>
+          <div class="dib">
+            <svg viewBox="0 0 520 150" role="img" aria-label="Una ruta en circuito que se dibuja sola, con una marca por kilómetro.">
+              <path class="ruta-base" d="M92 112C40 104 38 46 104 34C170 22 214 64 262 52C316 38 350 14 410 26C478 40 494 104 432 120C372 136 322 96 262 106C200 116 150 122 92 112Z"/>
+              <path class="ruta" pathLength="1" d="M92 112C40 104 38 46 104 34C170 22 214 64 262 52C316 38 350 14 410 26C478 40 494 104 432 120C372 136 322 96 262 106C200 116 150 122 92 112Z"/>
+              <circle class="km" style="--i:0" cx="60" cy="66" r="5"/><circle class="km" style="--i:1" cx="168" cy="36" r="5"/><circle class="km" style="--i:2" cx="300" cy="42" r="5"/><circle class="km" style="--i:3" cx="430" cy="32" r="5"/><circle class="km" style="--i:4" cx="450" cy="112" r="5"/><circle class="km" style="--i:5" cx="300" cy="100" r="5"/>
+            </svg>
+          </div>
+          <div class="valor"><b class="num"><span id="gps-km">6,26</span> km</b><span>a 5:26 por kilómetro</span></div>
+        </article>
+
+        <article class="tarjeta sube mira">
+          <h3>Carga y bienestar</h3>
+          <p class="sub">Minutos por esfuerzo de cada sesión, cuestionario diario y la carga de la semana frente a la del mes.</p>
+          <div class="dib">
+            <svg viewBox="0 0 520 120" role="img" aria-label="Siete barras, una por día de la semana; la de hoy está resaltada.">
+              <rect class="barra-c" style="--i:0" x="24" y="52" width="48" height="60" rx="8"/><rect class="barra-c" style="--i:1" x="94" y="30" width="48" height="82" rx="8"/><rect class="barra-c" style="--i:2" x="164" y="88" width="48" height="24" rx="8"/><rect class="barra-c" style="--i:3" x="234" y="42" width="48" height="70" rx="8"/><rect class="barra-c" style="--i:4" x="304" y="66" width="48" height="46" rx="8"/><rect class="barra-c hoy" style="--i:5" x="374" y="14" width="48" height="98" rx="8"/><rect class="barra-c" style="--i:6" x="444" y="96" width="48" height="16" rx="8"/>
+            </svg>
+          </div>
+          <div class="valor"><b class="num"><span id="carga-n">420</span> UA</b><span>60 min a esfuerzo 7</span></div>
+        </article>
+
+        <article class="tarjeta sube mira" style="--i:1">
+          <h3>Nutrición</h3>
+          <p class="sub">Lo que comes frente a lo que necesitas, con recetas y plan de comidas.</p>
+          <div class="nutri">
+            <svg viewBox="0 0 120 120" role="img" aria-label="Un anillo que se llena hasta casi tres cuartos."><circle class="anillo-b" cx="60" cy="60" r="48"/><circle class="anillo" pathLength="1" cx="60" cy="60" r="48"/></svg>
+            <div class="plato"><img src="presentacion/avena.webp" width="800" height="600" loading="lazy" alt="Un tazón de avena con rodajas de plátano y crema de maní."></div>
+          </div>
+          <div class="valor"><b class="num">1,6 g/kg</b><span>proteína del día</span></div>
+        </article>
+      </div>
+      <p class="nota">Los valores son ejemplos.</p>
     </div>
   </section>
 
   <section class="bloque" aria-labelledby="h-dentro">
     <div class="wrap">
-      <h2 id="h-dentro">La app por dentro</h2>
-      <p class="entrada">Cuatro pantallas de Ímpetu, con datos de ejemplo.</p>
+      <h2 id="h-dentro" class="sube">La app por dentro</h2>
+      <p class="entrada sube" style="--i:1">Cuatro pantallas de Ímpetu, con datos de ejemplo.</p>
     </div>
     <div class="wrap" style="padding:0">
-      <div class="capturas" tabindex="0" role="group" aria-label="Capturas de la app">
-        <figure><img src="presentacion/cap-salto.webp" width="540" height="960" loading="lazy" alt="Pantalla «Analiza tu salto»: video a 240 cuadros por segundo y salto CMJ."><figcaption>Eliges los cuadros por segundo del video y el tipo de salto.</figcaption></figure>
-        <figure><img src="presentacion/cap-gps.webp" width="540" height="960" loading="lazy" alt="Pantalla de una carrera con GPS: mapa de la ruta, 6,26 km, ritmo 5:26 por kilómetro y parciales."><figcaption>Una carrera con GPS: ruta, ritmo y parciales por kilómetro.</figcaption></figure>
-        <figure><img src="presentacion/cap-equipo.webp" width="540" height="960" loading="lazy" alt="Pantalla «Compara al equipo»: resumen de la semana con sesiones, carga, bienestar y mejor CMJ de cada atleta."><figcaption>El equipo lado a lado, semana por semana.</figcaption></figure>
-        <figure><img src="presentacion/cap-marcas.webp" width="540" height="960" loading="lazy" alt="Pantalla de mejores marcas en carrera y curvas de forma, fatiga y frescura."><figcaption>Mejores marcas, forma y fatiga.</figcaption></figure>
+      <div class="capturas" id="capturas" tabindex="0" role="group" aria-label="Capturas de la app">
+        <figure><div class="tel"><img src="presentacion/cap-salto.webp" width="540" height="960" loading="lazy" alt="Pantalla «Analiza tu salto»: video a 240 cuadros por segundo y salto CMJ."></div><figcaption>Eliges los cuadros por segundo del video y el tipo de salto.</figcaption></figure>
+        <figure><div class="tel"><img src="presentacion/cap-gps.webp" width="540" height="960" loading="lazy" alt="Pantalla de una carrera con GPS: mapa de la ruta, 6,26 km, ritmo 5:26 por kilómetro y parciales."></div><figcaption>Una carrera con GPS: ruta, ritmo y parciales por kilómetro.</figcaption></figure>
+        <figure><div class="tel"><img src="presentacion/cap-equipo.webp" width="540" height="960" loading="lazy" alt="Pantalla «Compara al equipo»: resumen de la semana con sesiones, carga, bienestar y mejor CMJ de cada atleta."></div><figcaption>El equipo lado a lado, semana por semana.</figcaption></figure>
+        <figure><div class="tel"><img src="presentacion/cap-marcas.webp" width="540" height="960" loading="lazy" alt="Pantalla de mejores marcas en carrera y curvas de forma, fatiga y frescura."></div><figcaption>Mejores marcas, forma y fatiga.</figcaption></figure>
       </div>
     </div>
   </section>
 
   <section class="bloque" aria-labelledby="h-duo">
     <div class="wrap">
-      <h2 id="h-duo">El entrenador planifica. El atleta lo ve en su teléfono.</h2>
-      <p class="entrada">Cada uno usa su propia app. Lo que el atleta mide le llega al entrenador, y lo que el entrenador planifica le llega al atleta.</p>
+      <h2 id="h-duo" class="sube">El entrenador planifica. El atleta lo ve en su teléfono.</h2>
+      <p class="entrada sube" style="--i:1">Cada uno usa su propia app. Lo que el atleta mide le llega al entrenador, y lo que el entrenador planifica le llega al atleta.</p>
+      <div class="enlace sube" aria-hidden="true">
+        <svg viewBox="0 0 600 110">
+          <line class="hilo" x1="150" y1="40" x2="450" y2="40"/><line class="hilo" x1="150" y1="72" x2="450" y2="72"/>
+          <circle class="pulso" style="--i:0" cx="448" cy="40" r="5"/><circle class="pulso" style="--i:1" cx="448" cy="40" r="5"/><circle class="pulso" style="--i:2" cx="448" cy="40" r="5"/>
+          <circle class="pulso v" style="--i:0" cx="152" cy="72" r="5"/><circle class="pulso v" style="--i:1" cx="152" cy="72" r="5"/><circle class="pulso v" style="--i:2" cx="152" cy="72" r="5"/>
+          <rect class="nodo" x="6" y="22" width="144" height="66" rx="33"/><text class="nodo-t" x="78" y="63" text-anchor="middle">Entrenador</text>
+          <rect class="nodo" x="450" y="22" width="144" height="66" rx="33"/><text class="nodo-t" x="522" y="63" text-anchor="middle">Atleta</text>
+          <text class="txt-s" x="300" y="28" text-anchor="middle">lo que mide</text><text class="txt-s" x="300" y="96" text-anchor="middle">el plan</text>
+        </svg>
+      </div>
       <div class="dos">
-        <div>
+        <div class="sube">
           <h3>Si entrenas a otros</h3>
           <ul>
             <li><b>Varios clubes y equipos</b>, e invitación a cada atleta con un QR, un enlace o un código.</li>
@@ -308,7 +595,7 @@
             <li><b>Panel del equipo</b> con avisos de bienestar, carga y lesiones.</li>
           </ul>
         </div>
-        <div>
+        <div class="sube" style="--i:1">
           <h3>Si entrenas tú</h3>
           <ul>
             <li><b>Tu plan del día</b> con la rutina y los kilos ya calculados para ti.</li>
@@ -321,13 +608,38 @@
     </div>
   </section>
 
+  <section class="bloque" aria-labelledby="h-mos">
+    <div class="wrap">
+      <h2 id="h-mos" class="sube">Entrenamiento, deporte, gimnasio, nutrición.</h2>
+      <p class="entrada sube" style="--i:1">La app trae ejercicios, técnica de varios deportes y recetas, cada uno con su imagen y su explicación.</p>
+      <div class="mosaico" id="mosaico">
+        <div class="col">
+          <figure class="foto mira"><img src="presentacion/peso-muerto.webp" width="800" height="600" loading="lazy" alt="Un atleta levanta una barra del suelo en peso muerto."><figcaption class="etq tec">Peso muerto</figcaption></figure>
+          <figure class="foto mira" style="--i:1"><img src="presentacion/avena.webp" width="800" height="600" loading="lazy" alt="Avena con plátano y crema de maní."><figcaption class="etq tec">Avena con plátano</figcaption></figure>
+          <figure class="foto mira" style="--i:2"><img src="presentacion/pertiga.webp" width="800" height="600" loading="lazy" alt="Una atleta clava la pértiga para saltar."><figcaption class="etq tec">Salto con pértiga</figcaption></figure>
+        </div>
+        <div class="col">
+          <figure class="foto mira" style="--i:1"><img src="presentacion/baloncesto.webp" width="800" height="600" loading="lazy" alt="Un jugador lanza un gancho a canasta frente a un defensor."><figcaption class="etq tec">Baloncesto</figcaption></figure>
+          <figure class="foto mira" style="--i:2"><img src="presentacion/pesas.webp" width="800" height="600" loading="lazy" alt="Una atleta prepara un peso muerto sumo con discos de colores."><figcaption class="etq tec">Pesas</figcaption></figure>
+          <figure class="foto mira" style="--i:3"><img src="presentacion/batido.webp" width="800" height="600" loading="lazy" alt="Un batido rosado con fresas al lado."><figcaption class="etq tec">Batido</figcaption></figure>
+        </div>
+        <div class="col">
+          <figure class="foto mira" style="--i:2"><img src="presentacion/vallas.webp" width="800" height="600" loading="lazy" alt="Un atleta salta una fila de vallas bajas de colores."><figcaption class="etq tec">Saltos de vallas</figcaption></figure>
+          <figure class="foto mira" style="--i:3"><img src="presentacion/lanzamiento.webp" width="800" height="600" loading="lazy" alt="Un atleta gira para lanzar la bala en el círculo."><figcaption class="etq tec">Lanzamiento</figcaption></figure>
+          <figure class="foto mira" style="--i:4"><img src="presentacion/calentado.webp" width="800" height="600" loading="lazy" alt="Un plato de calentado con huevo, arepa y chocolate caliente."><figcaption class="etq tec">Calentado</figcaption></figure>
+        </div>
+      </div>
+      <p class="nota">Las imágenes son las de la app y están hechas con IA.</p>
+    </div>
+  </section>
+
   <section class="bloque" aria-labelledby="h-brinco">
     <div class="wrap">
-      <div class="brinco">
-        <img src="presentacion/brinco.svg" width="250" height="241" loading="lazy" alt="Brinco, un robot blanco con un resorte en vez de piernas, saluda con la mano.">
+      <div class="brinco sube">
+        <div class="fig" aria-hidden="true"><i class="orbita"></i><i class="sombra"></i><img src="presentacion/brinco.svg" width="250" height="241" loading="lazy" alt=""></div>
         <div>
           <h2 id="h-brinco">Él es Brinco.</h2>
-          <p>El robot de Ímpetu. Te saluda al entrar, te recuerda tu sesión aunque la app esté cerrada y te responde cuando le hablas.</p>
+          <p>El robot de Ímpetu. Te saluda al entrar, te recuerda tu sesión aunque la app esté cerrada y te responde cuando le hablas. Y para las dudas de entrenamiento, la app tiene un entrenador con inteligencia artificial.</p>
         </div>
       </div>
     </div>
@@ -335,10 +647,10 @@
 
   <section class="bloque" aria-labelledby="h-ciencia">
     <div class="wrap">
-      <h2 id="h-ciencia">De dónde sale cada número</h2>
-      <p class="entrada">Las fórmulas salen de estudios publicados, y la app te muestra la fuente de cada cálculo. Medir con la cámara es una estimación: Ímpetu te dice cómo mejorar la toma.</p>
-      <p class="formula-grande" aria-label="altura igual a g por t al cuadrado sobre ocho">altura = g · t² / 8</p>
-      <ul class="fuentes">
+      <h2 id="h-ciencia" class="sube">De dónde sale cada número</h2>
+      <p class="entrada sube" style="--i:1">Las fórmulas salen de estudios publicados, y la app te muestra la fuente de cada cálculo. Medir con la cámara es una estimación: Ímpetu te dice cómo mejorar la toma.</p>
+      <p class="formula-caja mira"><span class="formula-grande" role="img" aria-label="altura igual a g por t al cuadrado sobre ocho">altura = g · t² / 8</span></p>
+      <ul class="fuentes sube">
         <li><b>Altura del salto por video</b>Balsalobre-Fernández C, Glaister M, Lockey RA (2015). The validity and reliability of an iPhone app for measuring vertical jump performance. Journal of Sports Sciences, 33(15), 1574–1579.</li>
         <li><b>Perfil del sprint</b>Samozino P, Rabita G, Dorel S, et al. (2016). A simple method for measuring power, force, velocity properties, and mechanical effectiveness in sprint running. Scandinavian Journal of Medicine &amp; Science in Sports, 26(6), 648–658.</li>
         <li><b>Carga de entrenamiento</b>Foster C, Florhaug JA, Franklin J, et al. (2001). A new approach to monitoring exercise training. Journal of Strength and Conditioning Research, 15(1), 109–115.</li>
@@ -348,24 +660,29 @@
 
   <section class="bloque" id="empezar" aria-labelledby="h-empezar">
     <div class="wrap">
-      <h2 id="h-empezar">Cómo empezar</h2>
-      <p class="entrada">Ímpetu funciona en el navegador del teléfono. No hace falta buscarla en una tienda de apps.</p>
-      <ol class="pasos">
-        <li><h3>Ábrela</h3><p>Entra a impetuapp.com desde el teléfono, con Chrome en Android o Safari en iPhone.</p></li>
-        <li><h3>Instálala</h3><p>En Android, menú ⋮ y «Instalar app». En iPhone, botón Compartir y «Añadir a pantalla de inicio».</p></li>
-        <li><h3>Elige tu perfil</h3><p>Entrenador o atleta. Si tu entrenador te invitó, abre su enlace y quedas en su equipo.</p></li>
+      <h2 id="h-empezar" class="sube">Cómo empezar</h2>
+      <p class="entrada sube" style="--i:1">Ímpetu funciona en el navegador del teléfono. No hace falta buscarla en una tienda de apps.</p>
+      <ol class="pasos mira">
+        <li><i style="--i:0"></i><h3>Ábrela</h3><p>Entra a impetuapp.com desde el teléfono, con Chrome en Android o Safari en iPhone.</p></li>
+        <li><i style="--i:1"></i><h3>Instálala</h3><p>En Android, menú ⋮ y «Instalar app». En iPhone, botón Compartir y «Añadir a pantalla de inicio».</p></li>
+        <li><i style="--i:2"></i><h3>Elige tu perfil</h3><p>Entrenador o atleta. Si tu entrenador te invitó, abre su enlace y quedas en su equipo.</p></li>
       </ol>
     </div>
   </section>
-  <div class="bloque" style="padding-top:clamp(56px,8vw,96px)"></div>
 </main>
 
 <footer class="cierre">
+  <div class="rejilla" aria-hidden="true"></div>
   <div class="wrap">
-    <h2>Graba el próximo salto y mira cuánto subió.</h2>
+    <h2 class="sube">Graba el próximo salto y mira cuánto subió.</h2>
     <a class="btn lleno" href="./">Abrir Ímpetu</a>
+    <div class="firma mira" aria-hidden="true">
+      <svg viewBox="-20 14 880 246">
+        <g class="caps" transform="translate(-25.7 -0.5) scale(.95)"><rect style="--i:0" x="27" y="123" width="26" height="88" rx="13"/><rect style="--i:1" x="71" y="65" width="26" height="88" rx="13"/><rect style="--i:2" x="115" y="46" width="26" height="88" rx="13"/><rect style="--i:3" x="159" y="65" width="26" height="88" rx="13"/><rect style="--i:4" x="203" y="123" width="26" height="88" rx="13"/></g>
+        <g class="letras" transform="translate(244 0)"><path style="--i:0" pathLength="1" d="M20 111V189"/><path style="--i:0" pathLength="1" d="M15 75L35 47" stroke-width="19"/><path style="--i:1" pathLength="1" d="M68 111V189M68 140a25 25 0 0 1 50 0V189M118 140a25 25 0 0 1 50 0V189"/><path style="--i:2" pathLength="1" d="M216 111V238"/><circle style="--i:2" pathLength="1" cx="255" cy="150" r="39"/><path style="--i:3" pathLength="1" d="M338 150H416A39 39 0 1 0 406 176"/><path style="--i:4" pathLength="1" d="M464 74V172a18 18 0 0 0 18 18H494M446 111H492"/><path style="--i:5" pathLength="1" d="M536 111V164a25 25 0 0 0 50 0M586 111V189"/></g>
+      </svg>
+    </div>
     <div class="pie">
-      <svg viewBox="-20 14 880 246" role="img" aria-label="Ímpetu"><use href="#logo-impetu"/></svg>
       <span>Análisis del rendimiento para entrenadores y atletas.</span>
       <a href="privacidad.html">Privacidad</a>
     </div>
@@ -386,12 +703,17 @@
   const suave = t => t * t * (3 - 2 * t);
   const llega = t => 1 - (1 - t) ** 3;
   const $ = id => document.getElementById(id);
+  const coma = (v, d) => v.toFixed(d).replace('.', ',');
+  const pon = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  const ve = (el, o) => { el.style.opacity = o.toFixed(3); el.style.visibility = o < .01 ? 'hidden' : 'visible'; };
+  const marca = (el, si) => { if (el.classList.contains('ya') !== si) el.classList.toggle('ya', si); };
+  const ancho = matchMedia('(min-width: 940px)'), grande = matchMedia('(min-width: 1000px)'), medio = matchMedia('(min-width: 820px)');
 
+  /* ================= 1. El salto, cuadro a cuadro ================= */
   // El video: cuadros 80 a 273. Despegue en el 112, aterrizaje en el 241. El eje horizontal es el tiempo.
   const C0 = 80, CD = 112, CA = 241, C1 = 273, FPS = 240;
   // La escena: las cinco huellas van cada 80 px y dibujan el logo a escala (26 × 88 cada 44, tope a 77).
   const PASO = 80, X0 = 140, ANCHO = 47.27, ALTO = 160, SUELO = 345, TOPE = 140;
-
   // Tramos del recorrido (0 a 1)
   //  0,00–0,07  portada quieta          0,07–0,19  se agacha y llega al despegue
   //  0,19–0,60  vuelo, cuadro a cuadro  0,60–0,66  aterriza y amortigua
@@ -400,23 +722,17 @@
 
   const capas = {}; document.querySelectorAll('.capa').forEach(c => capas[c.dataset.capa] = c);
   const vivo = $('vivo'), huellas = [...document.querySelectorAll('.huella')], grupo = $('huellas'), piso = $('piso'), nombre = $('nombre');
-  const etD = $('et-despegue'), etA = $('et-aterrizaje'), nCuadro = $('n-cuadro'), nAire = $('n-aire'), nAltura = $('n-altura'), pista = $('pista');
+  const etD = $('et-despegue'), etA = $('et-aterrizaje'), nCuadro = $('n-cuadro'), nAire = $('n-aire'), nAltura = $('n-altura'), nTiempo = $('n-tiempo'), pista = $('pista');
+  const estela = $('estela'), ondaD = $('onda-d'), ondaA = $('onda-a'), foto = $('visor-foto'), tinte = $('visor-tinte'), rec = $('visor-rec');
   const btnMarca = capas.d.querySelector('a');
 
-  // rayitas del suelo: una cada 8 cuadros, como la regla de un editor de video
   const NS = 'http://www.w3.org/2000/svg', rayitas = $('rayitas');
   for (let c = C0; c <= C1; c += 8) { if (c === CD) continue; const x = X0 + (c - CD) / (CA - CD) * 4 * PASO, l = document.createElementNS(NS, 'line'); l.setAttribute('class', 'rayita'); l.setAttribute('x1', x.toFixed(1)); l.setAttribute('x2', x.toFixed(1)); l.setAttribute('y1', SUELO); l.setAttribute('y2', SUELO + 7); rayitas.appendChild(l); }
 
-  const coma = (v, d) => v.toFixed(d).replace('.', ',');
-  const pon = (el, t) => { if (el.textContent !== t) el.textContent = t; };
-  const ve = (el, o) => { el.style.opacity = o.toFixed(3); el.style.visibility = o < .01 ? 'hidden' : 'visible'; };
-  const marca = (el, si) => { if (el.classList.contains('ya') !== si) el.classList.toggle('ya', si); };
-  const ancho = matchMedia('(min-width: 940px)');
+  function onda(el, t) { if (t <= 0 || t >= 1) { el.style.opacity = 0; return; } const e = llega(t); el.setAttribute('rx', (12 + 78 * e).toFixed(1)); el.setAttribute('ry', (3 + 15 * e).toFixed(1)); el.style.opacity = (1 - t).toFixed(3); }
 
-  function pinta(p) {
+  function pintaSalto(p) {
     const c = cuadroEn(p);
-
-    // el atleta: una cápsula que se agacha, vuela en parábola y amortigua
     const u = (c - CD) / (CA - CD), cx = X0 + u * 4 * PASO;
     let sube = 0, ap = 0;
     if (c < CD) ap = .3 * (c < 100 ? suave(tramo(c, 84, 100)) : 1 - llega(tramo(c, 100, CD)));
@@ -427,16 +743,16 @@
     vivo.setAttribute('width', w.toFixed(2)); vivo.setAttribute('height', h.toFixed(2)); vivo.setAttribute('rx', (w / 2).toFixed(2));
     vivo.style.opacity = (1 - tramo(p, .665, .71)).toFixed(3);
 
-    // las huellas quedan atrás, una cada cuarto de vuelo
     huellas.forEach((r, i) => marca(r, c >= CD + i * (CA - CD) / 4 - .01));
     marca(etD, c >= CD - .01); marca(etA, c >= CA - .01);
+    estela.setAttribute('stroke-dashoffset', (1 - clamp(u)).toFixed(4));
+    onda(ondaD, tramo(c, CD, CD + 26)); onda(ondaA, tramo(c, CA, CA + 26));
 
-    // lecturas
     pon(nCuadro, String(Math.round(c)).padStart(3, '0'));
     pon(nAire, coma(Math.round(clamp(c - CD, 0, CA - CD) / FPS * 1000 + 1e-6) / 1000, 3));
     pon(nAltura, coma(35.4 * llega(tramo(p, .68, .765)), 1));
+    const ms = Math.round(c / FPS * 1000); pon(nTiempo, '00:' + String(Math.floor(ms / 1000)).padStart(2, '0') + ',' + String(ms % 1000).padStart(3, '0'));
 
-    // capas de texto
     const a = 1 - tramo(p, .085, .15), b = tramo(p, .13, .18) * (1 - tramo(p, .655, .69)), r = tramo(p, .675, .72) * (1 - tramo(p, .80, .835)), d = llega(tramo(p, .835, .90));
     const centro = ancho.matches ? 'translateY(-50%) ' : '';
     ve(capas.a, a); capas.a.style.transform = `${centro}translate3d(0, ${(-26 * (1 - a)).toFixed(1)}px, 0)`;
@@ -446,27 +762,112 @@
     capas.a.setAttribute('aria-hidden', a < .5); capas.d.setAttribute('aria-hidden', d < .5); btnMarca.tabIndex = d < .5 ? -1 : 0;
     ve(pista, 1 - tramo(p, .01, .05));
 
-    // de las cinco huellas al logo
+    // la foto del visor avanza despacio con el video y se apaga cuando llega el logo
+    const fin = tramo(p, .79, .84);
+    foto.style.transform = `scale(${(1.12 - .08 * tramo(p, 0, .7)).toFixed(4)}) translate3d(${(2.5 - 5 * tramo(p, .07, .66)).toFixed(2)}%, 0, 0)`;
+    foto.style.opacity = (1 - fin).toFixed(3); tinte.style.opacity = (1 - fin * .6).toFixed(3); rec.style.opacity = (1 - fin).toFixed(3);
+
     const t = suave(tramo(p, .815, .915)), k = mezcla(1, .3135, t);
-    grupo.setAttribute('transform', `translate(${(8.49 * t).toFixed(2)} ${(127.81 * t).toFixed(2)}) scale(${k.toFixed(4)})`);
-    huellas.forEach(r => r.style.fillOpacity = mezcla(.2, 1, tramo(p, .79, .83)).toFixed(3));
+    grupo.setAttribute('transform', `translate(${(8.49 * t).toFixed(2)} ${(137.81 * t).toFixed(2)}) scale(${k.toFixed(4)})`);
+    const lleno = mezcla(.24, 1, tramo(p, .79, .83)).toFixed(3); huellas.forEach(r => r.style.fillOpacity = lleno);
     piso.style.opacity = (1 - tramo(p, .79, .83)).toFixed(3);
     nombre.style.opacity = tramo(p, .875, .925).toFixed(3);
   }
 
-  let meta = 0, ahora = -1;
-  function lee() { const r = salto.getBoundingClientRect(); meta = clamp(-r.top / Math.max(1, r.height - innerHeight)); return r; }
-  function vuelta() {
-    const r = lee();
-    if (r.bottom > -40 && r.top < innerHeight + 40) {
+  /* ================= 2. Cinta de palabras ================= */
+  const filas = [...document.querySelectorAll('.cinta .fila')];
+  let mitad = [0, 0];
+  const mideCinta = () => { mitad = filas.map(f => f.scrollWidth / 2); };
+  function pintaCinta(y, t) {
+    const d = calma ? 0 : t * .018;
+    filas.forEach((f, i) => { const m = mitad[i] || 1, x = ((y * (i ? .42 : .55) + d) % m + m) % m; f.style.transform = `translate3d(${(i ? x - m : -x).toFixed(1)}px, 0, 0)`; });
+  }
+
+  /* ================= 3. Carrete de disciplinas ================= */
+  const carrete = $('disciplinas'), pistaH = $('pista-h'), paneles = [...pistaH.children], cN = $('c-n'), cBarra = $('c-barra');
+  let dist = 0;
+  const mideCarrete = () => { dist = Math.max(0, pistaH.scrollWidth - innerWidth); carrete.style.height = (innerHeight + dist) + 'px'; };
+  let ultimoPanel = -1;
+  function pintaCarrete(r) {
+    const p = dist ? clamp(-r.top / dist) : 0, x = -p * dist;
+    pistaH.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+    const vw = innerWidth; let cerca = 0, mejor = 1e9;
+    paneles.forEach((el, i) => {
+      const c = el.offsetLeft + el.offsetWidth / 2 + x - vw / 2, o = clamp(c / vw, -1, 1);
+      el.firstElementChild.style.transform = `translate3d(${(o * -6).toFixed(2)}%, 0, 0)`;
+      if (Math.abs(c) < mejor) { mejor = Math.abs(c); cerca = i; }
+    });
+    if (cerca !== ultimoPanel) { ultimoPanel = cerca; cN.textContent = String(cerca + 1).padStart(2, '0'); }
+    cBarra.style.transform = `scaleX(${mezcla(.08, 1, p).toFixed(4)})`;
+  }
+
+  /* ================= 4. Capturas en abanico y mosaico ================= */
+  const capturas = $('capturas'), tels = [...capturas.querySelectorAll('.tel')];
+  function pintaCapturas(r, vh) {
+    if (!grande.matches) { if (tels[0].style.transform) tels.forEach(t => t.style.transform = ''); return; }
+    const p = llega(tramo((vh - r.top) / (vh * .8), .05, 1));
+    tels.forEach((t, i) => { const lado = i - 1.5; t.style.transform = `translate3d(0, ${((1 - p) * (40 + Math.abs(lado) * 46)).toFixed(1)}px, 0) rotateY(${((1 - p) * lado * -16).toFixed(2)}deg) rotateX(${((1 - p) * 10).toFixed(2)}deg)`; });
+  }
+  const mosaico = $('mosaico'), cols = [...mosaico.children], K = [-.07, .06, -.035];
+  function pintaMosaico(r, vh) {
+    const c = r.top + r.height / 2 - vh / 2, f = medio.matches ? 1 : .5;
+    cols.forEach((el, i) => { el.style.transform = `translate3d(0, ${(c * K[i] * f).toFixed(1)}px, 0)`; });
+  }
+
+  /* ================= 5. Lo que se anima al entrar en pantalla ================= */
+  const cuenta = (el, hasta, dec, ms, fmt) => { const t0 = performance.now(); const paso = t => { const k = clamp((t - t0) / ms); el.textContent = fmt ? fmt(hasta * k) : coma(hasta * llega(k), dec); if (k < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso); };
+  const spP = $('sp-punto'), spR = $('sp-rastro'), spT = $('sp-t');
+  function sprint() {   // dura 1,84 s de verdad: arranca lento y acelera, como un sprint desde parado
+    if (calma) { spP.setAttribute('x', 493); spR.setAttribute('x2', 500); return; }
+    const T = 1840, t0 = performance.now();
+    const paso = t => { const k = clamp((t - t0) / T), d = Math.pow(k, 1.55), x = 20 + 480 * d; spP.setAttribute('x', (x - 7).toFixed(1)); spR.setAttribute('x2', x.toFixed(1)); spT.textContent = coma(1.84 * k, 2); if (k < 1) requestAnimationFrame(paso); };
+    requestAnimationFrame(paso);
+  }
+  const alEntrar = { 't-sprint': sprint };
+  const unaVez = new WeakSet();
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return;
+      const el = e.target; el.classList.add('visto');
+      if (!unaVez.has(el)) { unaVez.add(el);
+        if (alEntrar[el.id]) setTimeout(alEntrar[el.id], 350);
+        if (!calma) { const km = el.querySelector('#gps-km'); if (km) cuenta(km, 6.26, 2, 2600, v => coma(v, 2)); const ua = el.querySelector('#carga-n'); if (ua) cuenta(ua, 420, 0, 1100); }
+      }
+      io.unobserve(el);
+    }), { threshold: .28, rootMargin: '0px 0px -6% 0px' });
+    document.querySelectorAll('.sube, .mira').forEach(el => io.observe(el));
+  } else document.querySelectorAll('.sube, .mira').forEach(el => el.classList.add('visto'));
+
+  /* ================= un solo ciclo para todo lo que sigue al scroll ================= */
+  const avance = $('avance');
+  let meta = 0, ahora = -1, yAnt = -1, anchoAnt = 0;
+  const textos = document.querySelector('.textos'), capaA = document.querySelector('.capa[data-capa="a"]');
+  function mideTextos() { textos.style.minHeight = innerWidth < 940 ? Math.ceil(capaA.offsetHeight + 6) + 'px' : ''; }
+  function mide() { mideTextos(); mideCinta(); mideCarrete(); anchoAnt = innerWidth; yAnt = -1; }
+  function vuelta(t) {
+    const vh = innerHeight, y = scrollY;
+    const rs = salto.getBoundingClientRect();
+    meta = clamp(-rs.top / Math.max(1, rs.height - vh));
+    if (rs.bottom > -40 && rs.top < vh + 40) {
       const sig = ahora < 0 || calma ? meta : Math.abs(meta - ahora) < .0004 ? meta : ahora + (meta - ahora) * .2;
-      if (sig !== ahora) { ahora = sig; pinta(ahora); }
+      if (sig !== ahora) { ahora = sig; pintaSalto(ahora); }
+    }
+    pintaCinta(y, t);
+    if (y !== yAnt) {
+      yAnt = y;
+      const alto = raiz.scrollHeight - vh; avance.style.transform = `scaleX(${alto > 0 ? clamp(y / alto).toFixed(4) : 0})`;
+      const rc = carrete.getBoundingClientRect(); if (rc.bottom > -vh && rc.top < vh * 2) pintaCarrete(rc);
+      const rk = capturas.getBoundingClientRect(); if (rk.bottom > -200 && rk.top < vh + 200) pintaCapturas(rk, vh);
+      const rm = mosaico.getBoundingClientRect(); if (rm.bottom > -200 && rm.top < vh + 200) pintaMosaico(rm, vh);
     }
     requestAnimationFrame(vuelta);
   }
-  lee(); ahora = meta; pinta(ahora);
+  mide();
+  { const rs = salto.getBoundingClientRect(); ahora = clamp(-rs.top / Math.max(1, rs.height - innerHeight)); pintaSalto(ahora); }
   requestAnimationFrame(vuelta);
-  ancho.addEventListener?.('change', () => pinta(ahora));
+  addEventListener('resize', () => { if (innerWidth !== anchoAnt || !('ontouchstart' in window)) mide(); pintaSalto(Math.max(ahora, 0)); });
+  addEventListener('load', mide);
+  document.fonts && document.fonts.ready && document.fonts.ready.then(mide);
 })();
 </script>
 </body>
